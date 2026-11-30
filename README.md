@@ -53,7 +53,7 @@ Java 侧的 [Symja](https://github.com/axkr/symja_android_library) 计算机代�
   `session_variables`、`plot` 等工具。
 - **E-Ink 模式**：配色压成白底黑字、关闭动画与水波纹，适配墨水屏。
 - **手动检查更新**：设置里点「检查更新」才会请求 GitHub Releases（不自动、不定时检查）；
-  有新版本时展示版本号与更新说明，并提供 APK 下载入口。**当前仓库尚未发布任何版本**。
+  有新版本时展示版本号与更新说明，并提供 APK 下载入口。。
 - 设置项：MCP 端口、近似值小数位数、E-Ink、检查更新。
 
 ---
@@ -99,28 +99,6 @@ flutter build apk --release --split-per-abi
 flutter analyze
 flutter test
 ```
-
-### GitHub Actions 打包与发布
-
-`.github/workflows/build-apk.yml` 有两种触发方式：
-
-- **手动**：Actions → Build Android APK → Run workflow，构建结果从 Artifacts 下载。
-- **推送标签**：推送 `v*` 标签（如 `v1.0.1`）会自动构建并创建 Release，附
-  `app-arm64-v8a-release.apk`。App 内「设置 → 检查更新」读取的正是这个 Release，
-  因此标签号要与 `pubspec.yaml` 的 `version` 主版本一致（`v1.0.1` ↔ `version: 1.0.1+2`）。
-
-发布签名通过仓库 Secrets 配置（Settings → Secrets and variables → Actions），共四个：
-
-| Secret | 取值 |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | `key.jks` 的 base64 单行编码：`base64 -w0 android/key.jks` |
-| `ANDROID_KEYSTORE_PASSWORD` | `key.properties` 中的 `storePassword` |
-| `ANDROID_KEY_ALIAS` | `key.properties` 中的 `keyAlias` |
-| `ANDROID_KEY_PASSWORD` | `key.properties` 中的 `keyPassword` |
-
-四个都配齐才启用 release 签名；缺任意一个会退回调试签名，构建仍成功但产物不可用于正式发布。
-密钥库与 `key.properties` 绝不入库（见 `.gitignore`）。
-
 ---
 
 ## 依赖的开源项目
@@ -170,11 +148,3 @@ Symja 整个上游项目是 GPL-3.0，但 GPL-only 的 `matheclipse-gpl` 等模�
 5. 不得限制对该库部分的修改及为调试此类修改而进行的逆向工程。
 
 MIT 只约束本项目自己的代码；上述 LGPL 义务与 MIT 并存，不会因选择 MIT 而消失。
-
----
-
-## 说明
-
-- 本仓库**不含任何密钥、签名文件或账号凭据**；`.gitignore` 已排除 `key.properties`、
-  `*.jks` / `*.keystore`、`local.properties`、构建产物与本地缓存。
-- APK 安装包的更新检查只读取公开的 GitHub Releases API，不上传任何用户数据。
