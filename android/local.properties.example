@@ -1,0 +1,10 @@
+# 本机示例：复制成 android/local.properties 后按你的机器修改。
+# 真实文件含本机路径，不入库（见 .gitignore）。
+#
+# 通常 `flutter pub get` 会根据 ANDROID_HOME / ANDROID_SDK_ROOT 自动生成，
+# 只有自动生成的路径不对时才需要手写这两行。
+sdk.dir=/path/to/your/Android/sdk
+flutter.sdk=/path/to/your/flutter
+flutter.buildMode=release
+flutter.versionName=1.0.0
+flutter.versionCode=1

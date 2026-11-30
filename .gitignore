@@ -1,0 +1,40 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.apk
+*.aab
+*.log
+.idea/
+.vscode/
+*.iml
+
+# Android 本地配置：含本机 SDK 路径，因机器而异
+android/local.properties
+
+# 发布签名凭据 —— 绝对不要提交
+android/key.properties
+android/key.jks
+*.jks
+*.keystore
+*.p12
+*.p8
+
+# Gradle / 原生构建产物
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/.cxx/
+android/gradle/wrapper/gradle-wrapper.jar.bak
+
+# 本机工作区数据（AI 工具的会话记忆等，非项目源码）
+.workbuddy/
+
+# 系统文件
+.DS_Store
+Thumbs.db
