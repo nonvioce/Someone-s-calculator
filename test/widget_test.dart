@@ -1010,5 +1010,30 @@ void main() {
       final start = calls.lastWhere((c) => c.method == 'start');
       expect(start.arguments['port'], 9100);
     });
+
+    testWidgets('关于页显示作者、协议与依赖', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '控制台');
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('关于'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('nonvioce'), findsOneWidget);
+      // 依赖表里也有 MIT 标签，这里只数「本软件协议」那一行，避免误判
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('本软件协议'),
+            matching: find.byType(Row),
+          ),
+          matching: find.text('MIT'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('LGPL-3.0'), findsOneWidget);
+      expect(find.text('flutter_math_fork'), findsOneWidget);
+      expect(find.text('某人的计算器 2'), findsOneWidget);
+    });
   });
 }
