@@ -701,7 +701,16 @@ void main() {
 
       expect(calls.where((c) => c.method == 'evaluate' && c.arguments['preview'] == false),
           isEmpty);
-      expect(find.textContaining('命令（小写'), findsOneWidget);
+      expect(find.text('输入'), findsOneWidget);
+      expect(find.text('命令'), findsOneWidget);
+      expect(find.text('图形与工具'), findsOneWidget);
+      expect(find.text('提示'), findsOneWidget);
+
+      // 点帮助里的模板行，应把 'plot ' 填进输入框，不触发求值
+      await tester.tap(find.text('plot <表达式>'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(inPage(ConsolePage, find.byType(TextField)));
+      expect(field.controller!.text, 'plot ');
     });
 
     testWidgets('vars 命令列出变量', (tester) async {
