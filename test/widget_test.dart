@@ -1032,6 +1032,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('某人的计算器 2'), findsOneWidget);
+      // flutter_math_fork 是依赖表第 2 行，也在首屏；必须在滚动前断言，
+      // 否则滚到 Symja 后它会被 ListView 回收，找不到。
+      expect(find.text('flutter_math_fork'), findsOneWidget);
 
       // 依赖表是 ListView，懒构建：LGPL-3.0 那条在首屏之外，没被 build。
       // AboutPage _push_ 在设置面板之上，设置面板和外壳页都 offstage，
@@ -1043,7 +1046,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('flutter_math_fork'), findsOneWidget);
       expect(find.text('LGPL-3.0'), findsOneWidget);
     });
   });
