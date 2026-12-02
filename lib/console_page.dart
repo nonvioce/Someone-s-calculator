@@ -500,7 +500,7 @@ class _HelpNote extends _HelpItem {
 
 /// 一节帮助：标题 + 若干条目，两种形态可以混排。
 class _HelpSection {
-  const _HelpSection(this.title, this.items);
+  const _HelpSection({required this.title, required this.items});
 
   final String title;
   final List<_HelpItem> items;
