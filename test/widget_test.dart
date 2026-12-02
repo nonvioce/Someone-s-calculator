@@ -1010,5 +1010,43 @@ void main() {
       final start = calls.lastWhere((c) => c.method == 'start');
       expect(start.arguments['port'], 9100);
     });
+
+    testWidgets('关于页显示作者、协议与依赖', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '控制台');
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('关于'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('nonvioce'), findsOneWidget);
+      // 依赖表里也有 MIT 标签，这里只数「本软件协议」那一行，避免误判
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('本软件协议'),
+            matching: find.byType(Row),
+          ),
+          matching: find.text('MIT'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('某人的计算器 2'), findsOneWidget);
+      // flutter_math_fork 是依赖表第 2 行，也在首屏；必须在滚动前断言，
+      // 否则滚到 Symja 后它会被 ListView 回收，找不到。
+      expect(find.text('flutter_math_fork'), findsOneWidget);
+
+      // 依赖表是 ListView，懒构建：LGPL-3.0 那条在首屏之外，没被 build。
+      // AboutPage _push_ 在设置面板之上，设置面板和外壳页都 offstage，
+      // 所以 skipOffstage 后剩下的 Scrollable 就是这张依赖表。
+      await tester.scrollUntilVisible(
+        find.text('Symja / matheclipse'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('LGPL-3.0'), findsOneWidget);
+    });
   });
 }

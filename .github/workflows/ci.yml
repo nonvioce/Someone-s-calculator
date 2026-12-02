@@ -29,6 +29,38 @@ jobs:
       - name: 拉取依赖
         run: flutter pub get
 
+      # 关于页里写死了一个 kAppVersion，忘了同步就会显示错版本号。
+      - name: 校验关于页版本号与 pubspec 一致
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          def fail(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+
+          pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+          about = Path("lib/about_page.dart").read_text(encoding="utf-8")
+
+          # pubspec 的 version 行可能有前导空格、行尾注释，build 号用 + 分隔。
+          m = re.search(r"^[ \t]*version[ \t]*:[ \t]*([^\s#]+)", pubspec, re.MULTILINE)
+          if not m:
+              fail("pubspec.yaml 中找不到 version 字段")
+          pub_ver = m.group(1).split("+", 1)[0]
+
+          # kAppVersion 的引号和等号周围空格都不固定，按赋值形式匹配。
+          m = re.search(r"\bkAppVersion\s*=\s*(['\"])(.*?)\1", about)
+          if not m:
+              fail("lib/about_page.dart 中找不到 kAppVersion 赋值")
+          page_ver = m.group(2)
+
+          print(f"pubspec={pub_ver}  about={page_ver}")
+          if pub_ver != page_ver:
+              fail(f"lib/about_page.dart 的 kAppVersion({page_ver}) 与 pubspec.yaml({pub_ver}) 不一致")
+          PY
+
       # infos/warnings 不拦，errors 才拦：这样历史遗留的 lint 提示不会挡住合并，
       # 但任何编译不过、类型不对的代码一定会红。
       - name: 静态检查
