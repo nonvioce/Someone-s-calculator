@@ -17,27 +17,53 @@ class ConsolePage extends StatefulWidget {
 }
 
 class _ConsolePageState extends State<ConsolePage> {
-  // 一行一条，不用分栏 —— 中英文混排在等宽字体里对不齐，分栏只会更乱
-  static const _helpText = '''
-输入任意 Symja 表达式，例如
-  Integrate[x^2, x]
-  Solve[x^2-1==0, x]
-  a = 42
-
-% 表示上一次求值的结果。
-变量、函数定义和历史都会自动保存，重启后恢复。
-
-命令（小写；大写的是 Symja 函数）
-  help 或 ?        显示这份帮助
-  clear 或 cls     清空历史
-  clear 变量名      删除某个变量
-  reset            清空全部变量和历史
-  history          列出输入过的表达式
-  vars             列出当前变量
-  plot 表达式       画图（x 从 -6.3 到 6.3）
-  N 表达式 [位数]   取近似值，默认 15 位
-  mcp              MCP 服务器开关
-  settings         设置（MCP 端口、E-Ink 模式）''';
+  // 结构化数据：每节是「标题 + 条目」，条目分命令和纯要点两种形态。
+  // 不用一整块空格对齐的文本 —— 中文在等宽字体里占两个字符宽，英文占一个，
+  // 靠空格凑出来的列在手机上必然错位；列宽交给 Row + SizedBox 去保证。
+  static const List<_HelpSection> _helpSections = [
+    _HelpSection(
+      title: '输入',
+      items: [
+        _HelpCommand('Integrate[x^2, x]', '积分示例'),
+        _HelpCommand('Solve[x^2-1==0, x]', '解方程示例'),
+        _HelpCommand('a = 42', '赋值示例'),
+        _HelpCommand('%', '上一次求值的结果'),
+        // 符号键只是操作提示，点了会往输入框塞「↑ / ↓ 」，故不可点。
+        _HelpCommand('↑ / ↓', '翻看输入历史', hint: true),
+      ],
+    ),
+    _HelpSection(
+      title: '命令',
+      items: [
+        // help 与 ? 说的是同一件事，合并成一行；点击只填第一种写法。
+        _HelpCommand('help / ?', '显示这份帮助'),
+        // cls 是 clear 的无参简写，同理合并，不再单列一行。
+        _HelpCommand('clear [变量] / cls', '清空历史或删除指定变量'),
+        _HelpCommand('reset', '清空全部变量和历史，不可撤销'),
+        _HelpCommand('history', '列出输入过的表达式'),
+        _HelpCommand('vars', '列出当前变量'),
+      ],
+    ),
+    _HelpSection(
+      title: '图形与工具',
+      items: [
+        _HelpCommand('plot <表达式>', '绘制单变量函数，x ∈ [-6.3, 6.3]'),
+        _HelpCommand('N <表达式> [位数]', '取近似值，第二参数可选，默认 30 位'),
+        _HelpCommand('mcp', '打开 MCP 服务器面板'),
+        _HelpCommand('settings', '打开设置面板'),
+      ],
+    ),
+    _HelpSection(
+      title: '提示',
+      items: [
+        // 这一节是纯要点：左列塞「复制/小写/保存」这类词既不是语法也不能点，
+        // 读起来重复又别扭，统一降级成带 · 的缩进说明文字。
+        _HelpNote('长按结果可复制'),
+        _HelpNote('命令全小写，大写的是 Symja 函数'),
+        _HelpNote('变量和历史自动保存，重启恢复'),
+      ],
+    ),
+  ];
 
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
@@ -139,6 +165,14 @@ class _ConsolePageState extends State<ConsolePage> {
     });
   }
 
+  /// 帮助条目被点击：把模板填进输入框，光标留在末尾方便接着输入。
+  /// 控制器和焦点都属于页面，所以只通过回调下发，不往 widget 里传 context。
+  void _pick(String template) {
+    _ctrl.text = template;
+    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+    _focus.requestFocus();
+  }
+
   Future<void> _submit(String raw) async {
     final input = raw.trim();
     if (input.isEmpty) return;
@@ -167,7 +201,9 @@ class _ConsolePageState extends State<ConsolePage> {
     switch (parts.first) {
       case 'help':
       case '?':
-        s.addLocal(input, text: _helpText);
+        // 照旧记一条进历史，方便滚动回看。真正的正文由 _helpSections 渲染，
+        // 这里只存一个标记；重启恢复后 input 仍是 help/?，视图照样能点。
+        s.addLocal(input, text: '帮助');
         return true;
 
       case 'cls':
@@ -345,8 +381,11 @@ class _ConsolePageState extends State<ConsolePage> {
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                     itemCount: entries.length,
-                    itemBuilder: (_, i) =>
-                        _EntryTile(index: i + 1, entry: entries[i]),
+                    itemBuilder: (_, i) => _EntryTile(
+                          index: i + 1,
+                          entry: entries[i],
+                          onPick: _pick,
+                        ),
                   ),
           ),
           SafeArea(top: false, child: _inputBar(session)),
@@ -434,16 +473,164 @@ class _ConsolePageState extends State<ConsolePage> {
       );
 }
 
+/// 帮助条目只有两种形态，用 sealed class 而不是 dynamic：
+/// 字段都有固定类型，_HelpView 里判一次 is 就能安全地分别渲染。
+sealed class _HelpItem {
+  const _HelpItem();
+}
+
+/// 可点的命令/示例：左列语法（monospace），右列说明。
+class _HelpCommand extends _HelpItem {
+  const _HelpCommand(this.syntax, this.desc, {this.hint = false});
+
+  final String syntax;
+  final String desc;
+
+  /// 符号键提示（如 ↑ / ↓）不是命令，没有可填进输入框的模板，
+  /// 点它只会把符号塞进输入框，故标记后不接 onTap。
+  final bool hint;
+}
+
+/// 纯要点：没有语法列，整行不可点，只占一条带 · 的缩进文字。
+class _HelpNote extends _HelpItem {
+  const _HelpNote(this.text);
+
+  final String text;
+}
+
+/// 一节帮助：标题 + 若干条目，两种形态可以混排。
+class _HelpSection {
+  const _HelpSection(this.title, this.items);
+
+  final String title;
+  final List<_HelpItem> items;
+}
+
+/// help / ? 的可点击帮助视图。
+///
+/// 用 Row + 固定宽度的语法列 + Expanded 说明列，而不是空格对齐：
+/// 等宽字体下中文占两个字符宽、英文占一个，靠空格凑出来的列在手机上
+/// 必然错位；固定列宽才能让四节的说明都从同一位置起。
+class _HelpView extends StatelessWidget {
+  const _HelpView({required this.onPick});
+
+  /// 点某条后由页面把模板填进输入框 —— 控件在页面手里，不往下传 context。
+  final void Function(String) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    // 手写 children 而不是 Wrap：每行都要占满整宽，点击区域也要覆盖整行，
+    // Wrap 会在窄屏上把说明列挤到下一行，破坏列对齐。
+    final children = <Widget>[];
+    for (var i = 0; i < _helpSections.length; i++) {
+      final section = _helpSections[i];
+      children.add(Padding(
+        // 第一节紧贴输入行，其余节上方留 14 与上一节分开
+        padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 6),
+        child: Text(
+          section.title,
+          style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary) ??
+              TextStyle(color: scheme.primary),
+        ),
+      ));
+      for (var j = 0; j < section.items.length; j++) {
+        // 行距 4：行间留一点呼吸，又不像列表项那样占掉太多高度
+        if (j > 0) children.add(const SizedBox(height: 4));
+        children.add(_item(section.items[j], scheme));
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+  }
+
+  Widget _item(_HelpItem item, ColorScheme scheme) {
+    if (item is _HelpCommand) {
+      return _command(item.syntax, item.desc, item.hint, scheme);
+    }
+    // sealed class 只有两种实现，到这里必然是 _HelpNote。
+    final note = item as _HelpNote;
+    return _note(note.text, scheme);
+  }
+
+  Widget _command(String syntax, String desc, bool hint, ColorScheme scheme) {
+    return InkWell(
+      // 整行可点：手机上点左侧语法比点零散文字更容易命中；
+      // 符号提示没有可填的模板，onTap 留 null —— InkWell 无 onTap 时没有波纹。
+      onTap: hint ? null : () => onPick(_template(syntax)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            // 148 + 12px 等宽：最长的 Solve[x^2-1==0, x] 是 19 字符，
+            // 再窄就会折行把右列顶歪；宁可 ellipsis 截断也不换行。
+            width: 148,
+            child: Text(
+              syntax,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 12,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              desc,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _note(String text, ColorScheme scheme) => Padding(
+        // 缩进 8 与命令左列拉开一点；整行不可点，只作辅助说明。
+        padding: const EdgeInsets.only(left: 8),
+        child: Text(
+          '· $text',
+          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+        ),
+      );
+
+  /// 展示用的语法串 → 能直接填进输入框的模板。
+  /// 合并行（help / ?）只取第一种写法；占位符（前面带空格的 <表达式> /
+  /// [位数] / [变量]）只留命令名并补一个空格；函数调用里的 `[` 紧跟函数名，
+  /// 不是占位符，整条保留。
+  static String _template(String syntax) {
+    final first = syntax.split(' / ').first;
+    final m = RegExp(r'\s[<\[]').firstMatch(first);
+    final head = m == null ? first : first.substring(0, m.start);
+    return '$head ';
+  }
+}
+
 /// 历史里的一条：`[n]: 输入` + 结果（LaTeX 渲染 + 纯文本）或错误。
 class _EntryTile extends StatelessWidget {
-  const _EntryTile({required this.index, required this.entry});
+  const _EntryTile({
+    required this.index,
+    required this.entry,
+    required this.onPick,
+  });
 
   final int index;
   final SymjaEntry entry;
+  final void Function(String) onPick;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // help / ? 走结构化视图；普通命令和系统消息 tex 也是 null，但 input 不匹配，
+    // 所以不会误伤其它 entry。保留 [n]: help 那一行，回看时仍能定位。
+    final isHelp = (entry.input == 'help' || entry.input == '?') &&
+        entry.ok &&
+        entry.result!.tex == null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -458,7 +645,12 @@ class _EntryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          if (entry.ok) _ok(context, scheme) else _err(scheme),
+          if (isHelp)
+            _HelpView(onPick: onPick)
+          else if (entry.ok)
+            _ok(context, scheme)
+          else
+            _err(scheme),
         ],
       ),
     );
