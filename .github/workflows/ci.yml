@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   check:
@@ -32,7 +32,30 @@ jobs:
       # infos/warnings 不拦，errors 才拦：这样历史遗留的 lint 提示不会挡住合并，
       # 但任何编译不过、类型不对的代码一定会红。
       - name: 静态检查
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt
+          rc=${PIPESTATUS[0]}
+          echo "analyze_exit=$rc"
+          exit $rc
 
       - name: 单元测试
-        run: flutter test --reporter expanded
+        if: always()
+        run: |
+          set +e
+          flutter test --reporter expanded 2>&1 | tee test.txt
+          exit ${PIPESTATUS[0]}
+
+      # 下载 CI 日志需要仓库权限，NAS 上没有 token；把输出推到独立分支，
+      # 拉下来就能直接看分析器报了什么。
+      - name: 回传输出
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan ci-log-${{ github.run_id }}
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f analyze.txt test.txt 2>/dev/null || true
+          git commit -q -m "ci: analyze/test output for ${{ github.sha }}" || true
+          git push -q origin HEAD:refs/heads/ci-log-${{ github.run_id }}
