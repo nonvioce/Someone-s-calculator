@@ -1031,9 +1031,20 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('LGPL-3.0'), findsOneWidget);
-      expect(find.text('flutter_math_fork'), findsOneWidget);
       expect(find.text('某人的计算器 2'), findsOneWidget);
+
+      // 依赖表是 ListView，懒构建：LGPL-3.0 那条在首屏之外，没被 build。
+      // AboutPage _push_ 在设置面板之上，设置面板和外壳页都 offstage，
+      // 所以 skipOffstage 后剩下的 Scrollable 就是这张依赖表。
+      await tester.scrollUntilVisible(
+        find.text('Symja / matheclipse'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('flutter_math_fork'), findsOneWidget);
+      expect(find.text('LGPL-3.0'), findsOneWidget);
     });
   });
 }
