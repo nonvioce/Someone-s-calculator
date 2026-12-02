@@ -69,9 +69,12 @@ jobs:
 
       # 只挂 arm64：App 的「检查更新」取 Release 里第一个 .apk 资源，
       # 挂多个会误下到 32 位包。tag 必须与 pubspec.yaml 的 version 对应。
+      # tag 里带 `-`（如 v1.1.0-beta.1）按预发布处理，不会被当成正式版本。
       - name: 发布 Release（附 arm64 APK）
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          name: ${{ github.ref_name }}
