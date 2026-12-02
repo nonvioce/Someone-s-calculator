@@ -9,6 +9,54 @@ import 'session_store.dart';
 import 'settings.dart';
 import 'symja.dart';
 
+// 结构化数据：每节是「标题 + 条目」，条目分命令和纯要点两种形态。
+// 不用一整块空格对齐的文本 —— 中文在等宽字体里占两个字符宽，英文占一个，
+// 靠空格凑出来的列在手机上必然错位；列宽交给 Row + SizedBox 去保证。
+const List<_HelpSection> _helpSections = [
+  _HelpSection(
+    title: '输入',
+    items: [
+      _HelpCommand('Integrate[x^2, x]', '积分示例'),
+      _HelpCommand('Solve[x^2-1==0, x]', '解方程示例'),
+      _HelpCommand('a = 42', '赋值示例'),
+      _HelpCommand('%', '上一次求值的结果'),
+      // 符号键只是操作提示，点了会往输入框塞「↑ / ↓ 」，故不可点。
+      _HelpCommand('↑ / ↓', '翻看输入历史', hint: true),
+    ],
+  ),
+  _HelpSection(
+    title: '命令',
+    items: [
+      // help 与 ? 说的是同一件事，合并成一行；点击只填第一种写法。
+      _HelpCommand('help / ?', '显示这份帮助'),
+      // cls 是 clear 的无参简写，同理合并，不再单列一行。
+      _HelpCommand('clear [变量] / cls', '清空历史或删除指定变量'),
+      _HelpCommand('reset', '清空全部变量和历史，不可撤销'),
+      _HelpCommand('history', '列出输入过的表达式'),
+      _HelpCommand('vars', '列出当前变量'),
+    ],
+  ),
+  _HelpSection(
+    title: '图形与工具',
+    items: [
+      _HelpCommand('plot <表达式>', '绘制单变量函数，x ∈ [-6.3, 6.3]'),
+      _HelpCommand('N <表达式> [位数]', '取近似值，第二参数可选，默认 30 位'),
+      _HelpCommand('mcp', '打开 MCP 服务器面板'),
+      _HelpCommand('settings', '打开设置面板'),
+    ],
+  ),
+  _HelpSection(
+    title: '提示',
+    items: [
+      // 这一节是纯要点：左列塞「复制/小写/保存」这类词既不是语法也不能点，
+      // 读起来重复又别扭，统一降级成带 · 的缩进说明文字。
+      _HelpNote('长按结果可复制'),
+      _HelpNote('命令全小写，大写的是 Symja 函数'),
+      _HelpNote('变量和历史自动保存，重启恢复'),
+    ],
+  ),
+];
+
 class ConsolePage extends StatefulWidget {
   const ConsolePage({super.key});
 
@@ -17,54 +65,6 @@ class ConsolePage extends StatefulWidget {
 }
 
 class _ConsolePageState extends State<ConsolePage> {
-  // 结构化数据：每节是「标题 + 条目」，条目分命令和纯要点两种形态。
-  // 不用一整块空格对齐的文本 —— 中文在等宽字体里占两个字符宽，英文占一个，
-  // 靠空格凑出来的列在手机上必然错位；列宽交给 Row + SizedBox 去保证。
-  static const List<_HelpSection> _helpSections = [
-    _HelpSection(
-      title: '输入',
-      items: [
-        _HelpCommand('Integrate[x^2, x]', '积分示例'),
-        _HelpCommand('Solve[x^2-1==0, x]', '解方程示例'),
-        _HelpCommand('a = 42', '赋值示例'),
-        _HelpCommand('%', '上一次求值的结果'),
-        // 符号键只是操作提示，点了会往输入框塞「↑ / ↓ 」，故不可点。
-        _HelpCommand('↑ / ↓', '翻看输入历史', hint: true),
-      ],
-    ),
-    _HelpSection(
-      title: '命令',
-      items: [
-        // help 与 ? 说的是同一件事，合并成一行；点击只填第一种写法。
-        _HelpCommand('help / ?', '显示这份帮助'),
-        // cls 是 clear 的无参简写，同理合并，不再单列一行。
-        _HelpCommand('clear [变量] / cls', '清空历史或删除指定变量'),
-        _HelpCommand('reset', '清空全部变量和历史，不可撤销'),
-        _HelpCommand('history', '列出输入过的表达式'),
-        _HelpCommand('vars', '列出当前变量'),
-      ],
-    ),
-    _HelpSection(
-      title: '图形与工具',
-      items: [
-        _HelpCommand('plot <表达式>', '绘制单变量函数，x ∈ [-6.3, 6.3]'),
-        _HelpCommand('N <表达式> [位数]', '取近似值，第二参数可选，默认 30 位'),
-        _HelpCommand('mcp', '打开 MCP 服务器面板'),
-        _HelpCommand('settings', '打开设置面板'),
-      ],
-    ),
-    _HelpSection(
-      title: '提示',
-      items: [
-        // 这一节是纯要点：左列塞「复制/小写/保存」这类词既不是语法也不能点，
-        // 读起来重复又别扭，统一降级成带 · 的缩进说明文字。
-        _HelpNote('长按结果可复制'),
-        _HelpNote('命令全小写，大写的是 Symja 函数'),
-        _HelpNote('变量和历史自动保存，重启恢复'),
-      ],
-    ),
-  ];
-
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
