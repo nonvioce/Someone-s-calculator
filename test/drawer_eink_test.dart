@@ -57,7 +57,8 @@ void main() {
     expect(plain.iconColor, Colors.black);
 
     final selected = tileOf(tester, '计算器');
-    expect(selected.tileColor, Colors.black);
+    // 底色统一白，选中靠 selectedTileColor 盖成黑底。
+    expect(selected.tileColor, Colors.white);
     expect(selected.selectedTileColor, Colors.black);
     expect(selected.selectedColor, Colors.white);
 
