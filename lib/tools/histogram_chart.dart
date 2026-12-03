@@ -96,7 +96,7 @@ class _HistogramPainter extends CustomPainter {
 
   static const _padLeft = 44.0;
   static const _padRight = 12.0;
-  static const _padTop = 14.0;
+  static const _padTop = 8.0;
   static const _padBottom = 34.0;
 
   @override
@@ -108,14 +108,6 @@ class _HistogramPainter extends CustomPainter {
       size.height - _padBottom,
     );
     if (plot.width <= 0 || plot.height <= 0) return;
-
-    _text(
-      canvas,
-      '频率密度 f/d，柱面积之和 = 1',
-      Offset(plot.left + 2, plot.top + 2),
-      label,
-      11,
-    );
 
     var maxH = 0.0;
     for (final v in heights) {
