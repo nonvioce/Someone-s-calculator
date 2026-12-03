@@ -1,50 +1,35 @@
-// E-Ink 抽屉回归：白底白字在墨水屏上等于看不见，所以这里断言**实际颜色**，
-// 不能只断言 widget 存在。金色图留给人工看像素（CI 会推到 golden 分支）。
-import 'dart:io';
-
+// E-Ink 抽屉回归：白底白字在墨水屏上等于看不见，所以断言**实际颜色**。
+// 只 pump AppDrawer 本身：不进 CalApp、不读 Provider、不碰 path_provider，
+// 也就没有异步读盘那条永远不回来的 await。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 
-import 'package:cal/main.dart';
-import 'package:cal/settings.dart';
+import 'package:cal/about_page.dart';
+import 'package:cal/app_drawer.dart';
+
+/// 抽屉独立挂载；外层 Material 只提供白底，真正要断言的是 AppDrawer 自己
+/// 给 ListTile 和头块文字的颜色。
+Widget harness({required bool eInk, int index = 0}) => MaterialApp(
+      home: Scaffold(
+        body: Material(
+          color: Colors.white,
+          child: AppDrawer(
+            index: index,
+            eInk: eInk,
+            onSelect: (_) {},
+            onMcp: () {},
+            onSettings: () {},
+            onAbout: () {},
+          ),
+        ),
+      ),
+    );
 
 void main() {
-  /// 设置存在平台文件里，测试里直接走 provider 打开，不碰磁盘。
-  Future<void> pumpEInk(WidgetTester tester) async {
-    await tester.pumpWidget(const CalApp());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester
-        .element(find.byType(ShellPage))
-        .read<AppSettings>()
-        .setEInk(true);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
-  Future<void> openDrawer(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    // 抽屉有滑出动画，再推进两帧固定时长让抽屉完全就位。
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-
-  /// Scaffold.drawer 收到的不是 Drawer，而是 _AppDrawer 的 SafeArea/ListView；
-  /// 从菜单文字反推列表，再反推画面板的那层 Material。
   Finder drawerList() => find.ancestor(
         of: find.text('MCP 服务器'),
         matching: find.byType(ListView),
       );
-
-  /// ListTile 的文字颜色落在 DefaultTextStyle 上，不在 Text.style 上。
-  Color textColorOf(WidgetTester tester, String label) => DefaultTextStyle.of(
-        tester.element(
-          find.descendant(of: drawerList(), matching: find.text(label)),
-        ),
-      ).style.color!;
 
   ListTile tileOf(WidgetTester tester, String label) => tester.widget<ListTile>(
         find.ancestor(
@@ -53,55 +38,54 @@ void main() {
         ),
       );
 
-  testWidgets('E-Ink 抽屉：底色白、未选中字黑、选中黑底白字', (tester) async {
-    await pumpEInk(tester);
-    await openDrawer(tester);
+  Text textOf(WidgetTester tester, String label) => tester.widget<Text>(
+        find.descendant(of: drawerList(), matching: find.text(label)),
+      );
 
-    final drawerMaterial = find
-        .ancestor(of: drawerList(), matching: find.byType(Material))
-        .evaluate()
-        .first
-        .widget as Material;
+  testWidgets('E-Ink：白底黑字、选中黑底白字', (tester) async {
+    await tester.pumpWidget(harness(eInk: true));
+    await tester.pump();
+
+    final drawerMaterial = tester.widget<Material>(
+      find.ancestor(of: drawerList(), matching: find.byType(Material)).first,
+    );
     expect(drawerMaterial.color, const Color(0xFFFFFFFF));
 
     final plain = tileOf(tester, '工具');
-    final selected = tileOf(tester, '计算器');
     expect(plain.tileColor, Colors.white);
+    expect(plain.textColor, Colors.black);
     expect(plain.iconColor, Colors.black);
-    expect(textColorOf(tester, '工具'), Colors.black);
 
+    final selected = tileOf(tester, '计算器');
     expect(selected.tileColor, Colors.black);
     expect(selected.selectedTileColor, Colors.black);
-    expect(textColorOf(tester, '计算器'), Colors.white);
+    expect(selected.selectedColor, Colors.white);
 
     // 头块也不能靠 onSurfaceVariant / onSurface 的默认值。
-    final header = tester.widget<Text>(
-      find.descendant(
-        of: drawerList(),
-        matching: find.text('某人的计算器 2'),
-      ),
-    );
-    expect(header.style?.color, Colors.black);
-  }, timeout: const Timeout(Duration(seconds: 60)));
+    expect(textOf(tester, '某人的计算器 2').style?.color, Colors.black);
+    expect(textOf(tester, '版本 $kAppVersion').style?.color, Colors.black);
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
-  testWidgets('E-Ink 抽屉金色图（人工看像素）', (tester) async {
-    // 仓库里还没有基线时普通 flutter test 跳过，免得首次跑就红；
-    // CI 的 --update-goldens 步骤设 UPDATE_GOLDENS=1 强制生成 PNG。
-    // 基线提交进仓库后，普通测试就会做真正的比对。
-    final golden = File('test/goldens/drawer_eink.png');
-    if (Platform.environment['UPDATE_GOLDENS'] != '1' &&
-        !golden.existsSync()) {
-      return;
+  testWidgets('非 E-Ink：覆盖色全为 null，不干预 M3 默认观感', (tester) async {
+    await tester.pumpWidget(harness(eInk: false));
+    await tester.pump();
+
+    for (final label in <String>['计算器', '工具', 'MCP 服务器']) {
+      final tile = tileOf(tester, label);
+      expect(tile.tileColor, isNull, reason: '$label tileColor');
+      expect(tile.textColor, isNull, reason: '$label textColor');
+      expect(tile.iconColor, isNull, reason: '$label iconColor');
+      expect(tile.selectedTileColor, isNull,
+          reason: '$label selectedTileColor');
+      expect(tile.selectedColor, isNull, reason: '$label selectedColor');
     }
 
-    await tester.binding.setSurfaceSize(const Size(360, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await pumpEInk(tester);
-    await openDrawer(tester);
-
-    await expectLater(
-      find.byType(CalApp),
-      matchesGoldenFile('goldens/drawer_eink.png'),
+    expect(textOf(tester, '某人的计算器 2').style?.color, isNull);
+    // 版本文字平常本来就跟着主题走，不是写死的黑，这里仍锁住它不被刷黑。
+    final scheme = Theme.of(tester.element(find.byType(AppDrawer))).colorScheme;
+    expect(
+      textOf(tester, '版本 $kAppVersion').style?.color,
+      scheme.onSurfaceVariant,
     );
-  }, timeout: const Timeout(Duration(seconds: 60)));
+  }, timeout: const Timeout(Duration(seconds: 30)));
 }

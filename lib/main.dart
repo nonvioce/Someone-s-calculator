@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'about_page.dart';
+import 'app_drawer.dart';
 import 'calculator_page.dart';
 import 'console_page.dart';
 import 'mcp.dart';
@@ -222,8 +223,12 @@ class _ShellPageState extends State<ShellPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      drawer: _AppDrawer(
+      // 必须在这里 watch：抽屉已经不读 Provider，这里若用 read（或不读），
+      // 切 E-Ink 时 ShellPage 不会重建，抽屉配色就留在旧值上 —— 这正是
+      // 之前"开了 E-Ink 抽屉却没变"的老 bug。
+      drawer: AppDrawer(
         index: _index,
+        eInk: context.watch<AppSettings>().eInk,
         onSelect: _selectPage,
         onMcp: () => _closeDrawerThen(() => showMcpPanel(context)),
         onSettings: () => _closeDrawerThen(() => showSettingsPanel(context)),
@@ -239,140 +244,6 @@ class _ShellPageState extends State<ShellPage> {
           CalculatorPage(onMenu: _openMenu),
           ToolsPage(onMenu: _openMenu),
           ConsolePage(onMenu: _openMenu),
-        ],
-      ),
-    );
-  }
-}
-
-/// 左上角菜单拉出的抽屉。三页共用，当前页那一条高亮。
-/// MCP / 设置 / 关于也放这里：控制台顶栏和设置面板里的入口都撤了。
-class _AppDrawer extends StatelessWidget {
-  const _AppDrawer({
-    required this.index,
-    required this.onSelect,
-    required this.onMcp,
-    required this.onSettings,
-    required this.onAbout,
-  });
-
-  final int index;
-  final ValueChanged<int> onSelect;
-  final VoidCallback onMcp;
-  final VoidCallback onSettings;
-  final VoidCallback onAbout;
-
-  static const _pages = <({IconData icon, String label})>[
-    (icon: Icons.calculate_outlined, label: '计算器'),
-    (icon: Icons.widgets_outlined, label: '工具'),
-    (icon: Icons.terminal_outlined, label: '控制台'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    // 必须 watch：read 只取一次，切 E-Ink 后抽屉不会重建，配色就留在旧的。
-    final eInk = context.watch<AppSettings>().eInk;
-    final scheme = Theme.of(context).colorScheme;
-
-    // 墨水屏上只有纯黑纯白最稳：M3 的默认 surface/选中色经过灰阶滤镜
-    // 会糊成一片浅灰，默认色一旦跟着变白就成了白底白字。E-Ink 下每个
-    // ListTile 显式给色；普通模式传 null，继续走原来的 M3 默认观感。
-    final Color? tileColor = eInk ? Colors.white : null;
-    final Color? textColor = eInk ? Colors.black : null;
-    final Color? iconColor = eInk ? Colors.black : null;
-    final Color? selectedColor = eInk ? Colors.white : null;
-    final Color? selectedTileColor = eInk ? Colors.black : null;
-    // 选中项是黑底，前后各隔一条黑线，免得黑底贴着白底糊在一起。
-    const Divider eInkDivider = Divider(
-      color: Colors.black,
-      height: 1,
-      thickness: 1,
-    );
-    const Divider eInkHeaderDivider = Divider(
-      color: Colors.black,
-      height: 1.5,
-      thickness: 1.5,
-    );
-
-    return SafeArea(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SizedBox(
-            height: 96,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '某人的计算器 2',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: eInk ? Colors.black : null,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '版本 $kAppVersion',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: eInk ? Colors.black : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (eInk) eInkHeaderDivider,
-          for (var i = 0; i < _pages.length; i++) ...[
-            if (eInk && i > 0) eInkDivider,
-            ListTile(
-              leading: Icon(_pages[i].icon, color: iconColor),
-              title: Text(_pages[i].label),
-              selected: i == index,
-              tileColor: tileColor,
-              textColor: textColor,
-              iconColor: iconColor,
-              selectedColor: selectedColor,
-              selectedTileColor: selectedTileColor,
-              onTap: () => onSelect(i),
-            ),
-          ],
-          if (eInk) eInkDivider else const Divider(),
-          ListTile(
-            leading: Icon(Icons.cloud_outlined, color: iconColor),
-            title: const Text('MCP 服务器'),
-            tileColor: tileColor,
-            textColor: textColor,
-            iconColor: iconColor,
-            selectedColor: selectedColor,
-            selectedTileColor: selectedTileColor,
-            onTap: onMcp,
-          ),
-          if (eInk) eInkDivider,
-          ListTile(
-            leading: Icon(Icons.settings_outlined, color: iconColor),
-            title: const Text('设置'),
-            tileColor: tileColor,
-            textColor: textColor,
-            iconColor: iconColor,
-            selectedColor: selectedColor,
-            selectedTileColor: selectedTileColor,
-            onTap: onSettings,
-          ),
-          if (eInk) eInkDivider,
-          ListTile(
-            leading: Icon(Icons.info_outline, color: iconColor),
-            title: const Text('关于'),
-            tileColor: tileColor,
-            textColor: textColor,
-            iconColor: iconColor,
-            selectedColor: selectedColor,
-            selectedTileColor: selectedTileColor,
-            onTap: onAbout,
-          ),
         ],
       ),
     );

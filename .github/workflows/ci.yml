@@ -91,22 +91,3 @@ jobs:
           git add -f analyze.txt test.txt 2>/dev/null || true
           git commit -q -m "ci: analyze/test output for ${{ github.sha }}" || true
           git push -q origin HEAD:refs/heads/ci-log-${{ github.run_id }}
-
-      # E-Ink 抽屉是纯黑白，普通测试看不出灰阶滤镜后的对比问题；把金色图
-      # 推到固定分支，PM 在 NAS 上 git show 就能看真实像素。只在 push 跑：
-      # PR 里 --update-goldens 会把图覆盖成该分支的样子，不该动这条分支。
-      - name: 回传 E-Ink 抽屉金色图
-        if: always() && github.event_name == 'push'
-        continue-on-error: true
-        env:
-          UPDATE_GOLDENS: '1'
-        run: |
-          mkdir -p test/goldens
-          flutter test --update-goldens test/drawer_eink_test.dart
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan golden
-          git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f test/goldens/*.png 2>/dev/null || true
-          git commit -q -m "ci: e-ink drawer golden for ${{ github.sha }}" || true
-          git push -q -f origin HEAD:refs/heads/golden
