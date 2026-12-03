@@ -93,7 +93,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// IndexedStack 里只有当前页 onstage，所以这个菜单按钮只会命中一个。
+  Future<void> openMenu(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+  }
+
+  /// 抽屉里的某个入口：开菜单 → 点条目 → 等面板/页面起来。
+  Future<void> tapMenuItem(WidgetTester tester, String label) async {
+    await openMenu(tester);
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openSettingsFromMenu(WidgetTester tester) =>
+      tapMenuItem(tester, '设置');
+
+  /// 底部栏撤进抽屉了：先点当前页左上角的菜单，再点抽屉里的目标页。
   Future<void> goTo(WidgetTester tester, String tab) async {
+    final pages = <String, Type>{
+      '计算器': CalculatorPage,
+      '工具': ToolsPage,
+      '控制台': ConsolePage,
+    };
+    // 本来就在目标页就不必开菜单：IndexedStack 里只有当前页 onstage，
+    // find.byType 默认 skipOffstage，所以这查到的就是当前显示的那一页。
+    if (find.byType(pages[tab]!).evaluate().isNotEmpty) return;
+    await openMenu(tester);
     await tester.tap(find.text(tab));
     await tester.pumpAndSettle();
   }
@@ -170,13 +196,30 @@ void main() {
   }
 
   group('外壳', () {
-    testWidgets('三个界面：计算器 / 工具 / 控制台', (tester) async {
+    testWidgets('底部栏换成抽屉：默认进计算器，菜单能到三页与三个入口', (tester) async {
       await pumpApp(tester);
-      expect(find.text('计算器'), findsWidgets);
-      expect(find.text('工具'), findsWidgets);
-      expect(find.text('控制台'), findsWidgets);
       // 默认进计算器
       expect(find.byType(CalculatorPage), findsOneWidget);
+      // 底部栏确实撤了，入口也不再常驻在页面上
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('MCP 服务器'), findsNothing);
+
+      await openMenu(tester);
+      for (final label in [
+        '计算器',
+        '工具',
+        '控制台',
+        'MCP 服务器',
+        '设置',
+        '关于',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: '菜单里缺少 $label');
+      }
+      // 当前页对应的那一条高亮
+      expect(
+        tester.widget<ListTile>(find.widgetWithText(ListTile, '计算器')).selected,
+        isTrue,
+      );
     });
   });
 
@@ -753,9 +796,8 @@ void main() {
       expect(find.text('线性回归'), findsOneWidget);
     });
 
-    testWidgets('搜索框让开状态栏（回归：这页是唯一没有 AppBar 的 tab）', (tester) async {
-      // 真机上搜索框和状态栏的时钟叠在一起 —— 计算器/控制台都有自己的
-      // Scaffold 扛状态栏，工具页直接返回一个 Column，得自己让开安全区
+    testWidgets('搜索框让开状态栏（现在由工具页的 AppBar 负责）', (tester) async {
+      // 真机上搜索框和状态栏的时钟叠在一起，顶栏必须把这块安全区吃掉
       tester.view.padding = const FakeViewPadding(top: 120);
       addTearDown(tester.view.resetPadding);
 
@@ -931,11 +973,10 @@ void main() {
   });
 
   group('设置', () {
-    testWidgets('齿轮打开设置面板；E-Ink 打开后主题换灰阶、动画关掉', (tester) async {
+    testWidgets('菜单打开设置面板；E-Ink 打开后主题换灰阶、动画关掉', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
+      await openSettingsFromMenu(tester);
       expect(find.text('MCP 服务器端口'), findsOneWidget);
 
       await tester.tap(find.byType(SwitchListTile));
@@ -952,8 +993,7 @@ void main() {
     testWidgets('近似值位数：滑动条能调，计算器的 N[...] 跟着变', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
+      await openSettingsFromMenu(tester);
 
       await tester.drag(find.byType(Slider), const Offset(-400, 0));
       await tester.pumpAndSettle();
@@ -979,8 +1019,7 @@ void main() {
     testWidgets('检查更新是手动的：打开设置不会自动联网', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
+      await openSettingsFromMenu(tester);
 
       expect(find.text('检查更新'), findsOneWidget);
       expect(find.textContaining('手动检查'), findsOneWidget);
@@ -991,8 +1030,7 @@ void main() {
     testWidgets('设置的 MCP 端口会传给原生侧', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
+      await openSettingsFromMenu(tester);
 
       await tester.enterText(find.byType(TextField).last, '9100');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -1002,8 +1040,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 换个入口启动 MCP，应当带上刚设的端口
-      await tester.tap(find.byIcon(Icons.cloud_outlined));
-      await tester.pumpAndSettle();
+      await tapMenuItem(tester, 'MCP 服务器');
       await tester.tap(find.widgetWithText(FilledButton, '启动'));
       await tester.pumpAndSettle();
 
@@ -1014,10 +1051,7 @@ void main() {
     testWidgets('关于页显示作者、协议与依赖', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('关于'));
-      await tester.pumpAndSettle();
+      await tapMenuItem(tester, '关于');
 
       expect(find.text('nonvioce'), findsOneWidget);
       // 依赖表里也有 MIT 标签，这里只数「本软件协议」那一行，避免误判
@@ -1037,7 +1071,7 @@ void main() {
       expect(find.text('flutter_math_fork'), findsOneWidget);
 
       // 依赖表是 ListView，懒构建：LGPL-3.0 那条在首屏之外，没被 build。
-      // AboutPage _push_ 在设置面板之上，设置面板和外壳页都 offstage，
+      // AboutPage 是 push 在外壳页之上的新路由，外壳页 offstage，
       // 所以 skipOffstage 后剩下的 Scrollable 就是这张依赖表。
       await tester.scrollUntilVisible(
         find.text('Symja / matheclipse'),

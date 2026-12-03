@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'about_page.dart';
 import 'calculator_page.dart';
 import 'console_page.dart';
+import 'mcp.dart';
 import 'settings.dart';
 import 'symja.dart';
 import 'tools_page.dart';
@@ -105,10 +107,6 @@ class _App extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: Color(0xFFE0E0E0),
-      ),
       // 卡片全靠描边分辨，不靠阴影（墨水屏上阴影就是一团脏灰）
       cardTheme: CardThemeData(
         color: Colors.white,
@@ -173,12 +171,15 @@ class _Grayscale {
   ]);
 }
 
-/// 三个界面（Q16 的「双界面」+ 插件页）：
+/// 三个页面共用一个外壳：
 ///   计算器 —— 默认入口，卡西欧式按键
 ///   工具   —— 16 个插件的网格入口
 ///   控制台 —— 表达式 REPL
 ///
-/// 用 IndexedStack 保住各页状态：切回来时控制台的历史、计算器正在输入的
+/// 底部栏改成左上角菜单拉出的抽屉：NavigationBar 常驻要占掉约 80dp，
+/// 竖屏时那正是计算器键盘最需要的高度。抽屉默认收起，只在打开时占屏。
+///
+/// 仍用 IndexedStack 保住各页状态：切回来时控制台的历史、计算器正在输入的
 /// 表达式都还在。
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -189,36 +190,125 @@ class ShellPage extends StatefulWidget {
 
 class _ShellPageState extends State<ShellPage> {
   int _index = 0;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void _openMenu() => _scaffoldKey.currentState?.openDrawer();
+
+  /// 抽屉里点页面：先收起抽屉再换页，免得抽屉悬在新页面上。
+  void _selectPage(int index) {
+    Navigator.of(context).pop();
+    setState(() => _index = index);
+  }
+
+  /// 先收起抽屉，等这一帧过完再弹面板。
+  /// 面板是一个新的 ModalRoute，若跟抽屉的退场重叠，抽屉会卡在面板底下。
+  void _closeDrawerThen(VoidCallback action) {
+    Navigator.of(context).pop();
+    WidgetsBinding.instance.addPostFrameCallback((_) => action());
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: _AppDrawer(
+        index: _index,
+        onSelect: _selectPage,
+        onMcp: () => _closeDrawerThen(() => showMcpPanel(context)),
+        onSettings: () => _closeDrawerThen(() => showSettingsPanel(context)),
+        onAbout: () => _closeDrawerThen(
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AboutPage()),
+          ),
+        ),
+      ),
       body: IndexedStack(
         index: _index,
-        children: const [
-          CalculatorPage(),
-          ToolsPage(),
-          ConsolePage(),
+        children: [
+          CalculatorPage(onMenu: _openMenu),
+          ToolsPage(onMenu: _openMenu),
+          ConsolePage(onMenu: _openMenu),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.calculate_outlined),
-            selectedIcon: Icon(Icons.calculate),
-            label: '计算器',
+    );
+  }
+}
+
+/// 左上角菜单拉出的抽屉。三页共用，当前页那一条高亮。
+/// MCP / 设置 / 关于也放这里：控制台顶栏和设置面板里的入口都撤了。
+class _AppDrawer extends StatelessWidget {
+  const _AppDrawer({
+    required this.index,
+    required this.onSelect,
+    required this.onMcp,
+    required this.onSettings,
+    required this.onAbout,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onMcp;
+  final VoidCallback onSettings;
+  final VoidCallback onAbout;
+
+  static const _pages = <({IconData icon, String label})>[
+    (icon: Icons.calculate_outlined, label: '计算器'),
+    (icon: Icons.widgets_outlined, label: '工具'),
+    (icon: Icons.terminal_outlined, label: '控制台'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          SizedBox(
+            height: 96,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '某人的计算器 2',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '版本 $kAppVersion',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.widgets_outlined),
-            selectedIcon: Icon(Icons.widgets),
-            label: '工具',
+          for (var i = 0; i < _pages.length; i++)
+            ListTile(
+              leading: Icon(_pages[i].icon),
+              title: Text(_pages[i].label),
+              selected: i == index,
+              onTap: () => onSelect(i),
+            ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('MCP 服务器'),
+            onTap: onMcp,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.terminal_outlined),
-            selectedIcon: Icon(Icons.terminal),
-            label: '控制台',
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('设置'),
+            onTap: onSettings,
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('关于'),
+            onTap: onAbout,
           ),
         ],
       ),
