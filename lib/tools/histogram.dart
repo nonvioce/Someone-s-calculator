@@ -1,7 +1,7 @@
 // tools/histogram.dart
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import 'histogram_chart.dart';
 import 'tool_kit.dart';
 
 /// 直方图统计。
@@ -71,7 +71,8 @@ class _HistogramPageState extends State<HistogramPage> {
         );
       }
 
-      // 图表：横轴标签 [左, 右)，左端点/右端点用精确值；柱高是频率密度 f/d，用数值。
+      // 图表：横轴是连续数值轴，边界从 a 起逐组累加 d，共 n+1 个。
+      // 边界标签尽量用 Symja 原文（1/2 就写 1/2）；柱高是频率密度 f/d。
       final lr = parseSymjaList(
         (await session.compute(
           'With[{a=$a,d=$d,f=$f}, Table[{a+i*d, a+(i+1)*d}, {i,0,Length[f]-1}]]',
@@ -82,8 +83,35 @@ class _HistogramPageState extends State<HistogramPage> {
           'With[{a=$a,d=$d,f=$f}, N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]',
         )).text,
       ).map(asNumber).whereType<double>().toList(growable: false);
-      if (lr.length == dens.length && dens.isNotEmpty) {
-        outputs.add(ToolChart('直方图', _histChart(lr, dens)));
+      // 数值边界也走 Symja 的 N[]：a、d 填分数时 Dart 的 double.parse
+      // 解析不了 "1/2"，不能拿原文直接算坐标。
+      final edges = parseSymjaList(
+        (await session.compute(
+          'With[{a=$a,d=$d,f=$f}, N[Table[a+i*d, {i,0,Length[f]}], 8]]',
+        )).text,
+      ).map(asNumber).whereType<double>().toList(growable: false);
+      if (edges.length == dens.length + 1 && dens.isNotEmpty) {
+        // 先放数值做兜底，再用 lr 里的精确端点替换（含末组右端点）。
+        final edgeLabels = [
+          for (var i = 0; i < edges.length; i++) '${edges[i]}',
+        ];
+        for (var i = 0; i < lr.length && i + 1 < edgeLabels.length; i++) {
+          final item = lr[i];
+          if (item is List && item.length >= 2) {
+            edgeLabels[i] = '${item[0]}';
+            edgeLabels[i + 1] = '${item[1]}';
+          }
+        }
+        outputs.add(
+          ToolChart(
+            '直方图',
+            HistogramChart(
+              edges: edges,
+              heights: dens,
+              edgeLabels: edgeLabels,
+            ),
+          ),
+        );
       }
       return outputs;
     },
@@ -95,79 +123,4 @@ class _HistogramPageState extends State<HistogramPage> {
       'Module[{cum=Accumulate[f],k}, '
       'k=First[FirstPosition[cum, q_ /; q>p]]; '
       'a+(k-1)*d+(p-If[k==1,0,cum[[k-1]]])/f[[k]]*d]]';
-
-  Widget _histChart(List<Object> lr, List<double> dens) {
-    var maxD = 0.0;
-    for (final v in dens) {
-      if (v > maxD) maxD = v;
-    }
-    final labels = <String>[
-      for (final item in lr)
-        if (item is List && item.length == 2)
-          '[${item[0]}, ${item[1]})'
-        else
-          '$item',
-    ];
-
-    return SizedBox(
-      height: 400,
-      child: BarChart(
-        BarChartData(
-          alignment: BarChartAlignment.spaceBetween,
-          groupsSpace: 0,
-          maxY: maxD == 0 ? 1.0 : maxD * 1.1,
-          barTouchData: BarTouchData(enabled: false),
-          borderData: FlBorderData(show: true),
-          gridData: FlGridData(show: false),
-          titlesData: FlTitlesData(
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) {
-                  final i = value.toInt();
-                  if (i < 0 || i >= labels.length) return const Text('');
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      labels[i],
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                },
-              ),
-            ),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) =>
-                    Text(value.toStringAsFixed(2)),
-              ),
-            ),
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          ),
-          barGroups: [
-            for (var i = 0; i < dens.length; i++)
-              BarChartGroupData(
-                x: i,
-                barRods: [
-                  BarChartRodData(
-                    toY: dens[i],
-                    width: 16,
-                    color: Colors.blue,
-                    borderRadius: BorderRadius.zero,
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
