@@ -58,7 +58,10 @@ jobs:
           fi
 
       - name: 构建 APK（按 ABI 分包）
-        run: flutter build apk --release --split-per-abi
+        run: |
+          set +e
+          flutter build apk --release --split-per-abi 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
 
       - name: 上传全部 APK 到 Actions Artifacts
         uses: actions/upload-artifact@v4
@@ -78,3 +81,17 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
+
+      # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志
+      # 推到独立分支，拉下来就能看到 Gradle/dart 到底报了什么。
+      - name: 回传构建日志
+        if: failure()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan build-log-${{ github.run_id }}
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f build.log 2>/dev/null || true
+          git commit -q -m "ci: build log for ${{ github.sha }}" || true
+          git push -q origin HEAD:refs/heads/build-log-${{ github.run_id }}
