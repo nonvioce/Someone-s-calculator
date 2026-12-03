@@ -101,6 +101,17 @@ class _App extends StatelessWidget {
       colorScheme: cs,
       scaffoldBackgroundColor: Colors.white,
       canvasColor: Colors.white,
+      // 抽屉不能只靠默认色：M3 的 surface 层色经过灰阶滤镜会糊成一片浅灰，
+      // 某些默认色再被压白就成了白底白字。底色写死纯白，再描一圈黑边，
+      // 让抽屉和页面在墨水屏上分得开。
+      drawerTheme: const DrawerThemeData(
+        backgroundColor: Colors.white,
+        scrimColor: Colors.black54,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: Colors.black, width: 1.5),
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
@@ -259,7 +270,30 @@ class _AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 必须 watch：read 只取一次，切 E-Ink 后抽屉不会重建，配色就留在旧的。
+    final eInk = context.watch<AppSettings>().eInk;
     final scheme = Theme.of(context).colorScheme;
+
+    // 墨水屏上只有纯黑纯白最稳：M3 的默认 surface/选中色经过灰阶滤镜
+    // 会糊成一片浅灰，默认色一旦跟着变白就成了白底白字。E-Ink 下每个
+    // ListTile 显式给色；普通模式传 null，继续走原来的 M3 默认观感。
+    final Color? tileColor = eInk ? Colors.white : null;
+    final Color? textColor = eInk ? Colors.black : null;
+    final Color? iconColor = eInk ? Colors.black : null;
+    final Color? selectedColor = eInk ? Colors.white : null;
+    final Color? selectedTileColor = eInk ? Colors.black : null;
+    // 选中项是黑底，前后各隔一条黑线，免得黑底贴着白底糊在一起。
+    const Divider eInkDivider = Divider(
+      color: Colors.black,
+      height: 1,
+      thickness: 1,
+    );
+    const Divider eInkHeaderDivider = Divider(
+      color: Colors.black,
+      height: 1.5,
+      thickness: 1.5,
+    );
+
     return SafeArea(
       child: ListView(
         padding: EdgeInsets.zero,
@@ -271,43 +305,72 @@ class _AppDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '某人的计算器 2',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: eInk ? Colors.black : null,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '版本 $kAppVersion',
                     style: TextStyle(
                       fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                      color: eInk ? Colors.black : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          for (var i = 0; i < _pages.length; i++)
+          if (eInk) eInkHeaderDivider,
+          for (var i = 0; i < _pages.length; i++) ...[
+            if (eInk && i > 0) eInkDivider,
             ListTile(
-              leading: Icon(_pages[i].icon),
+              leading: Icon(_pages[i].icon, color: iconColor),
               title: Text(_pages[i].label),
               selected: i == index,
+              tileColor: tileColor,
+              textColor: textColor,
+              iconColor: iconColor,
+              selectedColor: selectedColor,
+              selectedTileColor: selectedTileColor,
               onTap: () => onSelect(i),
             ),
-          const Divider(),
+          ],
+          if (eInk) eInkDivider else const Divider(),
           ListTile(
-            leading: const Icon(Icons.cloud_outlined),
+            leading: Icon(Icons.cloud_outlined, color: iconColor),
             title: const Text('MCP 服务器'),
+            tileColor: tileColor,
+            textColor: textColor,
+            iconColor: iconColor,
+            selectedColor: selectedColor,
+            selectedTileColor: selectedTileColor,
             onTap: onMcp,
           ),
+          if (eInk) eInkDivider,
           ListTile(
-            leading: const Icon(Icons.settings_outlined),
+            leading: Icon(Icons.settings_outlined, color: iconColor),
             title: const Text('设置'),
+            tileColor: tileColor,
+            textColor: textColor,
+            iconColor: iconColor,
+            selectedColor: selectedColor,
+            selectedTileColor: selectedTileColor,
             onTap: onSettings,
           ),
+          if (eInk) eInkDivider,
           ListTile(
-            leading: const Icon(Icons.info_outline),
+            leading: Icon(Icons.info_outline, color: iconColor),
             title: const Text('关于'),
+            tileColor: tileColor,
+            textColor: textColor,
+            iconColor: iconColor,
+            selectedColor: selectedColor,
+            selectedTileColor: selectedTileColor,
             onTap: onAbout,
           ),
         ],
