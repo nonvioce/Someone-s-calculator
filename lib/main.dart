@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'about_page.dart';
-import 'app_drawer.dart';
 import 'calculator_page.dart';
 import 'console_page.dart';
 import 'mcp.dart';
+import 'nav_rail.dart';
 import 'settings.dart';
 import 'symja.dart';
 import 'tools_page.dart';
@@ -102,17 +102,6 @@ class _App extends StatelessWidget {
       colorScheme: cs,
       scaffoldBackgroundColor: Colors.white,
       canvasColor: Colors.white,
-      // 抽屉不能只靠默认色：M3 的 surface 层色经过灰阶滤镜会糊成一片浅灰，
-      // 某些默认色再被压白就成了白底白字。底色写死纯白，再描一圈黑边，
-      // 让抽屉和页面在墨水屏上分得开。
-      drawerTheme: const DrawerThemeData(
-        backgroundColor: Colors.white,
-        scrimColor: Colors.black54,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: Colors.black, width: 1.5),
-        ),
-      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
@@ -183,16 +172,12 @@ class _Grayscale {
   ]);
 }
 
-/// 三个页面共用一个外壳：
-///   计算器 —— 默认入口，卡西欧式按键
-///   工具   —— 16 个插件的网格入口
-///   控制台 —— 表达式 REPL
+/// 计算器是唯一主界面：工具 / 控制台 / 关于都是推入的路由，只能返回计算器；
+/// MCP / 设置仍是底部面板，关掉面板自然回到计算器。
 ///
-/// 底部栏改成左上角菜单拉出的抽屉：NavigationBar 常驻要占掉约 80dp，
-/// 竖屏时那正是计算器键盘最需要的高度。抽屉默认收起，只在打开时占屏。
-///
-/// 仍用 IndexedStack 保住各页状态：切回来时控制台的历史、计算器正在输入的
-/// 表达式都还在。
+/// 图标条取代了原来的抽屉：抽屉要滑出整屏、遮住键盘，图标条只占顶栏一条，
+/// 展开时计算器照常能用。也不再用 IndexedStack 保三页状态 —— 控制台历史由
+/// SessionStore 落盘，工具页没有需要保住的状态。
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
 
@@ -201,50 +186,60 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
-  int _index = 0;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _railOpen = false;
 
-  void _openMenu() => _scaffoldKey.currentState?.openDrawer();
-
-  /// 抽屉里点页面：先收起抽屉再换页，免得抽屉悬在新页面上。
-  void _selectPage(int index) {
-    Navigator.of(context).pop();
-    setState(() => _index = index);
+  /// 点任意图标先收起图标条，再执行动作 —— 推了页面 / 弹了面板之后，
+  /// 图标条不该继续悬在新页面上方。
+  void _run(VoidCallback action) {
+    setState(() => _railOpen = false);
+    action();
   }
 
-  /// 先收起抽屉，等这一帧过完再弹面板。
-  /// 面板是一个新的 ModalRoute，若跟抽屉的退场重叠，抽屉会卡在面板底下。
-  void _closeDrawerThen(VoidCallback action) {
-    Navigator.of(context).pop();
-    WidgetsBinding.instance.addPostFrameCallback((_) => action());
-  }
+  void _push(Widget page) => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => page),
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      // 必须在这里 watch：抽屉已经不读 Provider，这里若用 read（或不读），
-      // 切 E-Ink 时 ShellPage 不会重建，抽屉配色就留在旧值上 —— 这正是
-      // 之前"开了 E-Ink 抽屉却没变"的老 bug。
-      drawer: AppDrawer(
-        index: _index,
-        eInk: context.watch<AppSettings>().eInk,
-        onSelect: _selectPage,
-        onMcp: () => _closeDrawerThen(() => showMcpPanel(context)),
-        onSettings: () => _closeDrawerThen(() => showSettingsPanel(context)),
-        onAbout: () => _closeDrawerThen(
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AboutPage()),
-          ),
-        ),
+    // 必须在这里 watch：图标条自己不读 Provider，这里若用 read（或不读），
+    // 切 E-Ink 时 ShellPage 不会重建，图标条配色就留在旧值上。
+    final eInk = context.watch<AppSettings>().eInk;
+
+    // 五个入口只给图标，tooltip 供无障碍和测试定位，界面上没有汉字。
+    final navItems = <NavRailItem>[
+      NavRailItem(
+        icon: Icons.widgets_outlined,
+        tooltip: '工具',
+        onTap: () => _run(() => _push(const ToolsPage())),
       ),
-      body: IndexedStack(
-        index: _index,
-        children: [
-          CalculatorPage(onMenu: _openMenu),
-          ToolsPage(onMenu: _openMenu),
-          ConsolePage(onMenu: _openMenu),
-        ],
+      NavRailItem(
+        icon: Icons.terminal_outlined,
+        tooltip: '控制台',
+        onTap: () => _run(() => _push(const ConsolePage())),
+      ),
+      NavRailItem(
+        icon: Icons.cloud_outlined,
+        tooltip: 'MCP 服务器',
+        onTap: () => _run(() => showMcpPanel(context)),
+      ),
+      NavRailItem(
+        icon: Icons.settings_outlined,
+        tooltip: '设置',
+        onTap: () => _run(() => showSettingsPanel(context)),
+      ),
+      NavRailItem(
+        icon: Icons.info_outline,
+        tooltip: '关于',
+        onTap: () => _run(() => _push(const AboutPage())),
+      ),
+    ];
+
+    return Scaffold(
+      body: CalculatorPage(
+        navItems: navItems,
+        railExpanded: _railOpen,
+        onToggleRail: () => setState(() => _railOpen = !_railOpen),
+        eInk: eInk,
       ),
     );
   }

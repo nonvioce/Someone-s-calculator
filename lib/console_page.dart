@@ -58,10 +58,7 @@ const List<_HelpSection> _helpSections = [
 ];
 
 class ConsolePage extends StatefulWidget {
-  const ConsolePage({super.key, this.onMenu});
-
-  /// 由外壳注入的抽屉入口；单测直接构造页面时留空即可。
-  final VoidCallback? onMenu;
+  const ConsolePage({super.key});
 
   @override
   State<ConsolePage> createState() => _ConsolePageState();
@@ -341,15 +338,13 @@ class _ConsolePageState extends State<ConsolePage> {
 
     return Scaffold(
       appBar: AppBar(
-        // 不显示标题 —— 三页顶栏保持一致，切页面时不忽长忽短。
+        // 不显示标题 —— 这是从计算器推入的路由，顶栏只放返回键和几个操作。
         // 应用名在启动器和最近任务里都看得到，这里没必要占一行。
-        leading: widget.onMenu == null
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.menu),
-                tooltip: '菜单',
-                onPressed: widget.onMenu,
-              ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: '返回计算器',
+          onPressed: () => Navigator.maybePop(context),
+        ),
         actions: [
           IconButton(
             tooltip: '变量',

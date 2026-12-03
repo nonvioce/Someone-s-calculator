@@ -9,6 +9,7 @@ import 'package:cal/console_page.dart';
 import 'package:cal/curve_plot.dart';
 import 'package:cal/expr_editor.dart';
 import 'package:cal/main.dart';
+import 'package:cal/nav_rail.dart';
 import 'package:cal/settings.dart';
 import 'package:cal/tools/cuo_wei_xiang_jian.dart';
 import 'package:cal/tools/tool_kit.dart';
@@ -93,38 +94,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// IndexedStack 里只有当前页 onstage，所以这个菜单按钮只会命中一个。
+  /// 计算器顶栏的折叠菜单按钮：展开图标条。
   Future<void> openMenu(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
   }
 
-  /// 抽屉里的某个入口：开菜单 → 点条目 → 等面板/页面起来。
-  Future<void> tapMenuItem(WidgetTester tester, String label) async {
+  /// 图标条里的某个入口：开菜单 → 点图标（按 tooltip 定位）→ 等页面起来。
+  Future<void> tapMenuItem(WidgetTester tester, String tip) async {
     await openMenu(tester);
-    await tester.tap(find.text(label));
+    await tester.tap(find.byTooltip(tip));
     await tester.pumpAndSettle();
   }
 
   Future<void> openSettingsFromMenu(WidgetTester tester) =>
       tapMenuItem(tester, '设置');
 
-  /// 底部栏撤进抽屉了：先点当前页左上角的菜单，再点抽屉里的目标页。
+  /// 计算器是唯一主界面：工具 / 控制台是推入的路由，点图标条里的图标进入。
+  /// '计算器' 不是菜单项 —— 关掉底部面板后本来就在计算器上。
   Future<void> goTo(WidgetTester tester, String tab) async {
-    final pages = <String, Type>{
-      '计算器': CalculatorPage,
-      '工具': ToolsPage,
-      '控制台': ConsolePage,
-    };
-    // 本来就在目标页就不必开菜单：IndexedStack 里只有当前页 onstage，
-    // find.byType 默认 skipOffstage，所以这查到的就是当前显示的那一页。
-    if (find.byType(pages[tab]!).evaluate().isNotEmpty) return;
-    await openMenu(tester);
-    await tester.tap(find.text(tab));
-    await tester.pumpAndSettle();
+    if (tab == '计算器') {
+      expect(find.byType(CalculatorPage), findsOneWidget);
+      return;
+    }
+    final page = tab == '工具' ? ToolsPage : ConsolePage;
+    if (find.byType(page).evaluate().isNotEmpty) return;
+    await tapMenuItem(tester, tab);
   }
 
-  /// IndexedStack 会让三个页面同时存在，所以查找必须限定在某一页里。
+  /// 工具 / 控制台是独立路由，限定在页内查找避免搜索框等同名控件撞车。
   Finder inPage(Type page, Finder matching) =>
       find.descendant(of: find.byType(page), matching: matching);
 
@@ -196,30 +194,43 @@ void main() {
   }
 
   group('外壳', () {
-    testWidgets('底部栏换成抽屉：默认进计算器，菜单能到三页与三个入口', (tester) async {
+    testWidgets('图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字',
+        (tester) async {
       await pumpApp(tester);
-      // 默认进计算器
+      // 计算器是唯一主界面，其它页面只能从菜单图标进入
       expect(find.byType(CalculatorPage), findsOneWidget);
-      // 底部栏确实撤了，入口也不再常驻在页面上
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('MCP 服务器'), findsNothing);
 
       await openMenu(tester);
-      for (final label in [
-        '计算器',
-        '工具',
-        '控制台',
-        'MCP 服务器',
-        '设置',
-        '关于',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: '菜单里缺少 $label');
+      // 五个入口都按 tooltip 定位，界面上没有汉字标签
+      for (final tip in ['工具', '控制台', 'MCP 服务器', '设置', '关于']) {
+        expect(find.byTooltip(tip), findsOneWidget, reason: '图标条缺少 $tip');
       }
-      // 当前页对应的那一条高亮
-      expect(
-        tester.widget<ListTile>(find.widgetWithText(ListTile, '计算器')).selected,
-        isTrue,
-      );
+      expect(find.byTooltip('菜单'), findsNothing);
+      expect(find.byTooltip('收起菜单'), findsOneWidget);
+
+      // 顶栏范围内不能出现文字标签（抽屉那种 ListTile 已经没有了）
+      for (final tip in ['工具', '控制台', 'MCP 服务器', '设置', '关于']) {
+        expect(
+          find.descendant(of: find.byType(NavRail), matching: find.text(tip)),
+          findsNothing,
+          reason: '图标条里不该出现文字 $tip',
+        );
+      }
+      // 展开不挤压键盘：计算器按键照常可用
+      expect(find.byKey(const ValueKey('key-1')), findsOneWidget);
+    });
+
+    testWidgets('再点一次菜单按钮收起图标条', (tester) async {
+      await pumpApp(tester);
+      await openMenu(tester);
+      expect(find.byTooltip('工具'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('收起菜单'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('工具'), findsNothing);
+      expect(find.byTooltip('菜单'), findsOneWidget);
     });
   });
 
@@ -726,6 +737,19 @@ void main() {
   });
 
   group('控制台', () {
+    testWidgets('左上角是返回箭头，点它回计算器', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '控制台');
+
+      expect(find.byTooltip('返回计算器'), findsOneWidget);
+      expect(find.byTooltip('菜单'), findsNothing);
+
+      await tester.tap(find.byTooltip('返回计算器'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConsolePage), findsNothing);
+      expect(find.byType(CalculatorPage), findsOneWidget);
+    });
+
     testWidgets('提交表达式会送到通道并渲染结果', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '控制台');
@@ -772,6 +796,19 @@ void main() {
   });
 
   group('工具页', () {
+    testWidgets('左上角是返回箭头，点它回计算器', (tester) async {
+      await pumpApp(tester);
+      await goTo(tester, '工具');
+
+      expect(find.byTooltip('返回计算器'), findsOneWidget);
+      expect(find.byTooltip('菜单'), findsNothing);
+
+      await tester.tap(find.byTooltip('返回计算器'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsPage), findsNothing);
+      expect(find.byType(CalculatorPage), findsOneWidget);
+    });
+
     testWidgets('列出插件，并能按名字过滤', (tester) async {
       await pumpApp(tester);
       await goTo(tester, '工具');
@@ -975,7 +1012,6 @@ void main() {
   group('设置', () {
     testWidgets('菜单打开设置面板；E-Ink 打开后主题换灰阶、动画关掉', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '控制台');
       await openSettingsFromMenu(tester);
       expect(find.text('MCP 服务器端口'), findsOneWidget);
 
@@ -992,7 +1028,6 @@ void main() {
 
     testWidgets('近似值位数：滑动条能调，计算器的 N[...] 跟着变', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '控制台');
       await openSettingsFromMenu(tester);
 
       await tester.drag(find.byType(Slider), const Offset(-400, 0));
@@ -1018,7 +1053,6 @@ void main() {
 
     testWidgets('检查更新是手动的：打开设置不会自动联网', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '控制台');
       await openSettingsFromMenu(tester);
 
       expect(find.text('检查更新'), findsOneWidget);
@@ -1029,7 +1063,6 @@ void main() {
 
     testWidgets('设置的 MCP 端口会传给原生侧', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '控制台');
       await openSettingsFromMenu(tester);
 
       await tester.enterText(find.byType(TextField).last, '9100');
@@ -1050,7 +1083,6 @@ void main() {
 
     testWidgets('关于页显示作者、协议与依赖', (tester) async {
       await pumpApp(tester);
-      await goTo(tester, '控制台');
       await tapMenuItem(tester, '关于');
 
       expect(find.text('nonvioce'), findsOneWidget);

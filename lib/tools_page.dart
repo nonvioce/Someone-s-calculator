@@ -11,10 +11,7 @@ import 'settings.dart';
 /// 绘图采样和排版。原来那批纯 Dart 的算法（rational / math_expressions）
 /// 已经全部撤掉 —— 同一个算式不该有 Dart 和 Symja 两份实现。
 class ToolsPage extends StatefulWidget {
-  const ToolsPage({super.key, this.onMenu});
-
-  /// 由外壳注入的抽屉入口；单测直接构造页面时留空即可。
-  final VoidCallback? onMenu;
+  const ToolsPage({super.key});
 
   @override
   State<ToolsPage> createState() => _ToolsPageState();
@@ -46,17 +43,15 @@ class _ToolsPageState extends State<ToolsPage> {
     final items = kTools.where((t) => t.matches(_q)).toList();
 
     // 现在有 AppBar 了：状态栏由 Scaffold 的顶栏让开，不需要自己算。
-    // SafeArea 只留 bottom: false —— 底部栏已经撤进抽屉，下面没有要避让的东西。
+    // 这页是推入的路由，左上角的返回箭头回计算器；没有底部栏要避让。
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 44,
-        leading: widget.onMenu == null
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.menu),
-                tooltip: '菜单',
-                onPressed: widget.onMenu,
-              ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: '返回计算器',
+          onPressed: () => Navigator.maybePop(context),
+        ),
       ),
       body: SafeArea(
         bottom: false,

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'expr_editor.dart';
 import 'expr_node.dart';
 import 'expr_parse.dart';
+import 'nav_rail.dart';
 import 'settings.dart';
 import 'symja.dart';
 import 'symja_functions.dart';
@@ -18,10 +19,19 @@ import 'symja_functions.dart';
 /// 按键把节点插进当前光标槽，分数竖排、指数上标、多参数函数各有自己的槽。
 /// 纯文本输入留给控制台。
 class CalculatorPage extends StatefulWidget {
-  const CalculatorPage({super.key, this.onMenu});
+  const CalculatorPage({
+    super.key,
+    this.navItems = const [],
+    this.railExpanded = false,
+    this.onToggleRail,
+    this.eInk = false,
+  });
 
-  /// 由外壳注入的抽屉入口；单测直接构造页面时留空即可。
-  final VoidCallback? onMenu;
+  /// 顶栏图标条的入口；单测直接构造页面时留空即可。
+  final List<NavRailItem> navItems;
+  final bool railExpanded;
+  final VoidCallback? onToggleRail;
+  final bool eInk;
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -310,15 +320,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     return Scaffold(
       appBar: AppBar(
-        // 不显示标题、顶栏压扁 —— 省下来的竖向空间给键盘
+        // 顶栏压扁 —— 省下来的竖向空间给键盘。菜单按钮在 title 的图标条里，
+        // leading 留空；展开的图标条只占这一条，不挤下面的键盘。
         toolbarHeight: 44,
-        leading: widget.onMenu == null
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.menu),
-                tooltip: '菜单',
-                onPressed: widget.onMenu,
-              ),
+        titleSpacing: 0,
+        leading: null,
+        title: NavRail(
+          items: widget.navItems,
+          expanded: widget.railExpanded,
+          onToggle: widget.onToggleRail ?? () {},
+          eInk: widget.eInk,
+        ),
         actions: [
           // 精确 / 近似 切换。默认精确：`1/3` 就是 `1/3`，这是符号计算的意义所在。
           TextButton(
