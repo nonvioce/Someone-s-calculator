@@ -312,12 +312,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
       appBar: AppBar(
         // 不显示标题、顶栏压扁 —— 省下来的竖向空间给键盘
         toolbarHeight: 44,
-        leading: onMenu == null
+        leading: widget.onMenu == null
             ? null
             : IconButton(
                 icon: const Icon(Icons.menu),
                 tooltip: '菜单',
-                onPressed: onMenu,
+                onPressed: widget.onMenu,
               ),
         actions: [
           // 精确 / 近似 切换。默认精确：`1/3` 就是 `1/3`，这是符号计算的意义所在。

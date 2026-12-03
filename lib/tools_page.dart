@@ -50,12 +50,12 @@ class _ToolsPageState extends State<ToolsPage> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 44,
-        leading: onMenu == null
+        leading: widget.onMenu == null
             ? null
             : IconButton(
                 icon: const Icon(Icons.menu),
                 tooltip: '菜单',
-                onPressed: onMenu,
+                onPressed: widget.onMenu,
               ),
       ),
       body: SafeArea(

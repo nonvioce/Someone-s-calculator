@@ -343,12 +343,12 @@ class _ConsolePageState extends State<ConsolePage> {
       appBar: AppBar(
         // 不显示标题 —— 三页顶栏保持一致，切页面时不忽长忽短。
         // 应用名在启动器和最近任务里都看得到，这里没必要占一行。
-        leading: onMenu == null
+        leading: widget.onMenu == null
             ? null
             : IconButton(
                 icon: const Icon(Icons.menu),
                 tooltip: '菜单',
-                onPressed: onMenu,
+                onPressed: widget.onMenu,
               ),
         actions: [
           IconButton(
