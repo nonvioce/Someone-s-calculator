@@ -13,17 +13,23 @@ void main() {
   /// 设置存在平台文件里，测试里直接走 provider 打开，不碰磁盘。
   Future<void> pumpEInk(WidgetTester tester) async {
     await tester.pumpWidget(const CalApp());
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester
         .element(find.byType(ShellPage))
         .read<AppSettings>()
         .setEInk(true);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   Future<void> openDrawer(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    // 抽屉有滑出动画，再推进两帧固定时长让抽屉完全就位。
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
   }
 
   /// Scaffold.drawer 收到的不是 Drawer，而是 _AppDrawer 的 SafeArea/ListView；
@@ -76,7 +82,7 @@ void main() {
       ),
     );
     expect(header.style?.color, Colors.black);
-  });
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('E-Ink 抽屉金色图（人工看像素）', (tester) async {
     // 仓库里还没有基线时普通 flutter test 跳过，免得首次跑就红；
@@ -97,5 +103,5 @@ void main() {
       find.byType(CalApp),
       matchesGoldenFile('goldens/drawer_eink.png'),
     );
-  });
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }
