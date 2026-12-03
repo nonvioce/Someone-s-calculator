@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// 与 pubspec.yaml 的 version 保持一致（去掉 +build 号），CI 会校验，改版本时两边一起改
-const String kAppVersion = '1.1.0-beta.2';
+const String kAppVersion = '1.1.0-beta.3';
 
 const _repoUrl = 'https://github.com/nonvioce/Someone-s-calculator';
 
