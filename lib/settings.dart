@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'about_page.dart';
 import 'session_store.dart';
 import 'update_check.dart';
 
@@ -87,7 +86,7 @@ class AppSettings extends ChangeNotifier {
   });
 }
 
-/// 弹出设置面板。控制台顶栏的齿轮按钮走这里。
+/// 弹出设置面板。左上角菜单里的「设置」走这里。
 Future<void> showSettingsPanel(BuildContext context) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -279,16 +278,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     ),
                   ),
               ],
-              const Divider(height: 24),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.info_outline),
-                title: const Text('关于'),
-                subtitle: const Text('作者、开源协议与第三方依赖'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AboutPage()),
-                ),
-              ),
             ],
           ),
         ),

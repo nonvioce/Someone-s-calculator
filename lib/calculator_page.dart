@@ -18,7 +18,10 @@ import 'symja_functions.dart';
 /// 按键把节点插进当前光标槽，分数竖排、指数上标、多参数函数各有自己的槽。
 /// 纯文本输入留给控制台。
 class CalculatorPage extends StatefulWidget {
-  const CalculatorPage({super.key});
+  const CalculatorPage({super.key, this.onMenu});
+
+  /// 由外壳注入的抽屉入口；单测直接构造页面时留空即可。
+  final VoidCallback? onMenu;
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -309,6 +312,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
       appBar: AppBar(
         // 不显示标题、顶栏压扁 —— 省下来的竖向空间给键盘
         toolbarHeight: 44,
+        leading: widget.onMenu == null
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: '菜单',
+                onPressed: widget.onMenu,
+              ),
         actions: [
           // 精确 / 近似 切换。默认精确：`1/3` 就是 `1/3`，这是符号计算的意义所在。
           TextButton(

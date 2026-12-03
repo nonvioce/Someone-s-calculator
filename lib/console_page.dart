@@ -58,7 +58,10 @@ const List<_HelpSection> _helpSections = [
 ];
 
 class ConsolePage extends StatefulWidget {
-  const ConsolePage({super.key});
+  const ConsolePage({super.key, this.onMenu});
+
+  /// 由外壳注入的抽屉入口；单测直接构造页面时留空即可。
+  final VoidCallback? onMenu;
 
   @override
   State<ConsolePage> createState() => _ConsolePageState();
@@ -338,14 +341,16 @@ class _ConsolePageState extends State<ConsolePage> {
 
     return Scaffold(
       appBar: AppBar(
-        // 不显示标题 —— 三个 tab 里只有这页还挂着应用名，切页面时顶栏
-        // 忽长忽短。应用名在启动器和最近任务里都看得到，这里没必要占一行。
+        // 不显示标题 —— 三页顶栏保持一致，切页面时不忽长忽短。
+        // 应用名在启动器和最近任务里都看得到，这里没必要占一行。
+        leading: widget.onMenu == null
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.menu),
+                tooltip: '菜单',
+                onPressed: widget.onMenu,
+              ),
         actions: [
-          IconButton(
-            tooltip: 'MCP 服务器',
-            icon: const Icon(Icons.cloud_outlined),
-            onPressed: () => showMcpPanel(context),
-          ),
           IconButton(
             tooltip: '变量',
             icon: Badge(
@@ -364,11 +369,6 @@ class _ConsolePageState extends State<ConsolePage> {
             tooltip: '清空历史',
             icon: const Icon(Icons.cleaning_services_outlined),
             onPressed: () => _submit('cls'),
-          ),
-          IconButton(
-            tooltip: '设置',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => showSettingsPanel(context),
           ),
         ],
       ),
