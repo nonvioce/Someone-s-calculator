@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'about_page.dart';
+import 'app_drawer.dart';
 import 'calculator_page.dart';
 import 'console_page.dart';
 import 'mcp.dart';
@@ -101,6 +102,17 @@ class _App extends StatelessWidget {
       colorScheme: cs,
       scaffoldBackgroundColor: Colors.white,
       canvasColor: Colors.white,
+      // 抽屉不能只靠默认色：M3 的 surface 层色经过灰阶滤镜会糊成一片浅灰，
+      // 某些默认色再被压白就成了白底白字。底色写死纯白，再描一圈黑边，
+      // 让抽屉和页面在墨水屏上分得开。
+      drawerTheme: const DrawerThemeData(
+        backgroundColor: Colors.white,
+        scrimColor: Colors.black54,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: Colors.black, width: 1.5),
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
@@ -211,8 +223,12 @@ class _ShellPageState extends State<ShellPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      drawer: _AppDrawer(
+      // 必须在这里 watch：抽屉已经不读 Provider，这里若用 read（或不读），
+      // 切 E-Ink 时 ShellPage 不会重建，抽屉配色就留在旧值上 —— 这正是
+      // 之前"开了 E-Ink 抽屉却没变"的老 bug。
+      drawer: AppDrawer(
         index: _index,
+        eInk: context.watch<AppSettings>().eInk,
         onSelect: _selectPage,
         onMcp: () => _closeDrawerThen(() => showMcpPanel(context)),
         onSettings: () => _closeDrawerThen(() => showSettingsPanel(context)),
@@ -228,88 +244,6 @@ class _ShellPageState extends State<ShellPage> {
           CalculatorPage(onMenu: _openMenu),
           ToolsPage(onMenu: _openMenu),
           ConsolePage(onMenu: _openMenu),
-        ],
-      ),
-    );
-  }
-}
-
-/// 左上角菜单拉出的抽屉。三页共用，当前页那一条高亮。
-/// MCP / 设置 / 关于也放这里：控制台顶栏和设置面板里的入口都撤了。
-class _AppDrawer extends StatelessWidget {
-  const _AppDrawer({
-    required this.index,
-    required this.onSelect,
-    required this.onMcp,
-    required this.onSettings,
-    required this.onAbout,
-  });
-
-  final int index;
-  final ValueChanged<int> onSelect;
-  final VoidCallback onMcp;
-  final VoidCallback onSettings;
-  final VoidCallback onAbout;
-
-  static const _pages = <({IconData icon, String label})>[
-    (icon: Icons.calculate_outlined, label: '计算器'),
-    (icon: Icons.widgets_outlined, label: '工具'),
-    (icon: Icons.terminal_outlined, label: '控制台'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SizedBox(
-            height: 96,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '某人的计算器 2',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '版本 $kAppVersion',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          for (var i = 0; i < _pages.length; i++)
-            ListTile(
-              leading: Icon(_pages[i].icon),
-              title: Text(_pages[i].label),
-              selected: i == index,
-              onTap: () => onSelect(i),
-            ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: const Text('MCP 服务器'),
-            onTap: onMcp,
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_outlined),
-            title: const Text('设置'),
-            onTap: onSettings,
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('关于'),
-            onTap: onAbout,
-          ),
         ],
       ),
     );
