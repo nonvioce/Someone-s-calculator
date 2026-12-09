@@ -10,6 +10,11 @@ name: Symja 函数审计
 on:
   workflow_dispatch:
   push:
+    # 必须排除自己回传的日志分支：audit.txt 落在 symja-audit/ 下，正好命中下面的
+    # paths 过滤 —— 不排除的话「失败 → 推 symja-audit-log-* → 又触发 → 又失败 →
+    # 又推一个日志分支」会无限循环下去。
+    branches-ignore:
+      - 'symja-audit-log-*'
     paths:
       - 'symja-audit/**'
       - 'android/**'

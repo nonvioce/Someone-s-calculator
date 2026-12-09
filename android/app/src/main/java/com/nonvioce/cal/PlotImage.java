@@ -34,12 +34,28 @@ public final class PlotImage {
     private static final int PAD_TOP = 14;
     private static final int PAD_BOTTOM = 30;
 
+    /** 单边像素上限。超过就放弃渲染（只回坐标），别让 Bitmap 分配把进程撑爆。 */
+    private static final int MAX_SIDE = 4096;
+    /** 总像素上限：4096x4096 的 ARGB_8888 要 64MB，16M 像素约 64MB 已是极限。 */
+    private static final long MAX_PIXELS = 16L * 1024 * 1024;
+    /** 单轴刻度数量上限。正常情况下 niceStep 只产生 6~10 条。 */
+    private static final int MAX_TICKS = 64;
+
     private PlotImage() {
     }
 
     /** 渲染成 base64 编码的 PNG。任何失败都返回 null（MCP 那边就只回坐标）。 */
     public static String renderPngBase64(String plotJson, int width, int height) {
         try {
+            // 尺寸校验：0 / 负数会让 createBitmap 抛 IllegalArgumentException，
+            // 超大值直接 OOM（OutOfMemoryError 是 Error，外面的 catch 兜不住）。
+            // 目前唯一的调用方写死 640x400，这里是防御性的，但接口是 public 的。
+            if (width <= 0 || height <= 0 || width > MAX_SIDE || height > MAX_SIDE
+                    || (long) width * height > MAX_PIXELS) {
+                Log.w(TAG, "位图尺寸超出允许范围: " + width + "x" + height);
+                return null;
+            }
+
             JSONObject root = new JSONObject(plotJson);
             JSONArray elements = root.optJSONArray("elements");
             if (elements == null || elements.length() == 0) return null;
@@ -100,13 +116,13 @@ public final class PlotImage {
 
             // ── 网格与刻度 ────────────────────────────────────────
             double stepX = niceStep(fx1 - fx0);
-            for (double v = Math.ceil(fx0 / stepX) * stepX; v <= fx1; v += stepX) {
+            for (double v : ticks(fx0, fx1, stepX)) {
                 float px = m.x(v);
                 canvas.drawLine(px, plotT, px, plotB, grid);
                 canvas.drawText(fmt(v), px - 10, plotB + 14, text);
             }
             double stepY = niceStep(fy1 - fy0);
-            for (double v = Math.ceil(fy0 / stepY) * stepY; v <= fy1; v += stepY) {
+            for (double v : ticks(fy0, fy1, stepY)) {
                 float py = m.y(v);
                 canvas.drawLine(plotL, py, plotR, py, grid);
                 canvas.drawText(fmt(v), 4, py + 4, text);
@@ -194,10 +210,45 @@ public final class PlotImage {
         if (!finite(span) || span <= 0) return 1;
         double raw = span / 6.0;
         double mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        // 跨度极小（subnormal）时 mag 会下溢成 0，步长跟着变 0 —— 兜成 1，
+        // 否则调用方除以 0 得到 Infinity / NaN。
         for (double mm : new double[]{1, 2, 5, 10}) {
-            if (raw <= mm * mag) return mm * mag;
+            if (raw <= mm * mag) {
+                double step = mm * mag;
+                return (finite(step) && step > 0) ? step : 1;
+            }
         }
-        return 10 * mag;
+        double step = 10 * mag;
+        return (finite(step) && step > 0) ? step : 1;
+    }
+
+    /**
+     * [lo, hi] 上的刻度值。
+     *
+     * 为什么不用 `for (v = ...; v <= hi; v += step)`：double 的 `v += step` 在
+     * |v| 远大于 step 时**不前进**（加上去被舍掉），循环就永远转下去 —— 渲染线程
+     * 直接卡死。改成按下标 `first + i * step` 推进，并且封顶 MAX_TICKS 条，
+     * 两种失控（不前进 / 条数爆炸）都堵住。
+     *
+     * 跨度或步长非有限、为 0、为负时直接放弃（返回空数组）：niceStep 在
+     * subnormal 跨度下会下溢返回 0，除以 0 得到 NaN/Infinity，没法画。
+     */
+    private static double[] ticks(double lo, double hi, double step) {
+        if (!finite(lo) || !finite(hi) || !finite(step) || step <= 0) return new double[0];
+        double span = hi - lo;
+        if (!finite(span) || span <= 0) return new double[0];
+
+        double first = Math.ceil(lo / step) * step;
+        if (!finite(first)) return new double[0];
+
+        double[] out = new double[MAX_TICKS];
+        int n = 0;
+        for (int i = 0; i < MAX_TICKS; i++) {
+            double v = first + i * step;
+            if (!finite(v) || v > hi) break;
+            out[n++] = v;
+        }
+        return java.util.Arrays.copyOf(out, n);
     }
 
     private static String fmt(double v) {

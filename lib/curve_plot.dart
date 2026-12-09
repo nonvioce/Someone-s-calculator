@@ -387,15 +387,13 @@ class _CurvePainter extends CustomPainter {
       ..color = const Color(0xFFE8E8EE)
       ..strokeWidth = 1;
 
-    final stepX = _niceStep(x1 - x0);
-    for (var x = (x0 / stepX).ceil() * stepX; x <= x1; x += stepX) {
+    for (final x in _ticks(x0, x1, _niceStep(x1 - x0))) {
       final px = sx(x);
       if (px >= plot.left && px <= plot.right) {
         canvas.drawLine(Offset(px, plot.top), Offset(px, plot.bottom), paint);
       }
     }
-    final stepY = _niceStep(y1 - y0);
-    for (var y = (y0 / stepY).ceil() * stepY; y <= y1; y += stepY) {
+    for (final y in _ticks(y0, y1, _niceStep(y1 - y0))) {
       final py = sy(y);
       if (py >= plot.top && py <= plot.bottom) {
         canvas.drawLine(Offset(plot.left, py), Offset(plot.right, py), paint);
@@ -410,14 +408,12 @@ class _CurvePainter extends CustomPainter {
     double Function(double) sy,
   ) {
     const c = Color(0xFF757575);
-    final stepX = _niceStep(x1 - x0);
-    for (var x = (x0 / stepX).ceil() * stepX; x <= x1; x += stepX) {
+    for (final x in _ticks(x0, x1, _niceStep(x1 - x0))) {
       final px = sx(x);
       if (px < plot.left || px > plot.right) continue;
       _text(canvas, _fmt(x), Offset(px - 12, plot.bottom + 6), c, 10);
     }
-    final stepY = _niceStep(y1 - y0);
-    for (var y = (y0 / stepY).ceil() * stepY; y <= y1; y += stepY) {
+    for (final y in _ticks(y0, y1, _niceStep(y1 - y0))) {
       final py = sy(y);
       if (py < plot.top || py > plot.bottom) continue;
       _text(canvas, _fmt(y), Offset(2, py - 6), c, 10);
@@ -454,14 +450,62 @@ class _CurvePainter extends CustomPainter {
   }
 
   /// 取 1/2/5 这种"好看"的刻度间隔。
+  ///
+  /// 两处兜底，都是实测出来的（不是理论上）：
+  ///  1. `raw` 下溢成 0 时 `math.log(0)` 是 -Infinity，`.floor()` 直接抛
+  ///     `Unsupported operation: Infinity or NaN toInt` —— 画布绘制里抛异常
+  ///     整个 CustomPaint 就废了。所以 raw 非正/非有限时先返回 1。
+  ///  2. `math.pow(10, 289)` 在 Dart 里下溢成 0.0（Java 的 Math.pow 不会），
+  ///     于是 `m * mag` 全是 0，步长变 0 —— 调用方除以 0 得到 Infinity/NaN。
+  ///     所以算出来的步长再统一校验一次。
   static double _niceStep(double span) {
     if (span <= 0 || !span.isFinite) return 1;
     final raw = span / 6;
+    if (raw <= 0 || !raw.isFinite) return 1;
     final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
     for (final m in const [1.0, 2.0, 5.0, 10.0]) {
-      if (raw <= m * mag) return m * mag;
+      if (raw <= m * mag) {
+        final step = m * mag;
+        return (step.isFinite && step > 0) ? step : 1;
+      }
     }
-    return 10 * mag;
+    final step = 10 * mag;
+    return (step.isFinite && step > 0) ? step : 1;
+  }
+
+  /// 单轴刻度数量上限。正常情况下 _niceStep 只产生 6~10 条。
+  static const _maxTicks = 64;
+
+  /// [lo, hi] 上的刻度值。
+  ///
+  /// 为什么不用 `for (var v = ...; v <= hi; v += step)`：double 的 `v += step`
+  /// 在 |v| 远大于 step 时**不前进**（加上去被舍掉），循环就永远转下去 ——
+  /// 画布绘制是在 UI 线程上做的，整个界面会直接卡死。改成按下标
+  /// `first + i * step` 推进并封顶 [_maxTicks] 条，两种失控（不前进 / 条数爆炸）
+  /// 都堵住。
+  ///
+  /// 跨度或步长非有限、为 0、为负时直接放弃（返回空列表）：_niceStep 在
+  /// subnormal 跨度下会下溢返回 0，除以 0 得到 NaN/Infinity，没法画。
+  static List<double> _ticks(double lo, double hi, double step) {
+    if (!lo.isFinite || !hi.isFinite || !step.isFinite || step <= 0) {
+      return const [];
+    }
+    final span = hi - lo;
+    if (!span.isFinite || span <= 0) return const [];
+
+    // 必须用 ceilToDouble()：Dart 的 ceil() 返回 **int**，量级超过 2^63 时会
+    // 饱和成 9223372036854775807（实测 1e300.ceil() 就是这个值），拿它当刻度
+    // 起点就全错了。
+    final first = (lo / step).ceilToDouble() * step;
+    if (!first.isFinite) return const [];
+
+    final out = <double>[];
+    for (var i = 0; i < _maxTicks; i++) {
+      final v = first + i * step;
+      if (!v.isFinite || v > hi) break;
+      out.add(v);
+    }
+    return out;
   }
 
   static String _fmt(double v) {

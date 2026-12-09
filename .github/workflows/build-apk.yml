@@ -40,7 +40,11 @@ jobs:
 
       # 签名凭据全部放在仓库 Secrets 里。四个都配齐才启用发布签名；
       # 否则 build.gradle.kts 会退回调试签名，构建仍可成功（仅供自测）。
+      # 输出 signed=true/false：下面「发布 Release」只在 signed=true 时才创建 ——
+      # 调试签名的包挂进 Release 页，App 内「检查更新」读到的正是它，用户会下到
+      # 一个装不上（覆盖安装会因签名不一致失败）的包。
       - name: 恢复发布签名凭据
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -53,14 +57,20 @@ jobs:
               "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
             keytool -list -keystore android/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
             echo "已启用 release 签名"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::未配齐签名 Secrets，本次 APK 使用调试签名，仅供自测，不可用于发布"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 构建 APK（按 ABI 分包）
+      # 不加 --split-per-abi：build.gradle.kts 的 packaging.jniLibs.excludes 只保留
+      # arm64-v8a 的原生库（注释里写了另外两条路都试过、都不行）。两个一起用的话，
+      # 分出来的 armeabi-v7a / x86 APK 里会被剔掉 libflutter.so —— 装上直接崩。
+      # 所以只出一个包，包里只有 arm64 的库，与现有 excludes 一致。
+      - name: 构建 APK（单包，仅 arm64）
         run: |
           set +e
-          flutter build apk --release --split-per-abi 2>&1 | tee build.log
+          flutter build apk --release 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
 
       - name: 上传全部 APK 到 Actions Artifacts
@@ -70,17 +80,24 @@ jobs:
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
-      # 只挂 arm64：App 的「检查更新」取 Release 里第一个 .apk 资源，
-      # 挂多个会误下到 32 位包。tag 必须与 pubspec.yaml 的 version 对应。
+      # App 的「检查更新」取 Release 里第一个 .apk 资源，所以只挂一个包。
+      # tag 必须与 pubspec.yaml 的 version 对应。
       # tag 里带 `-`（如 v1.1.0-beta.1）按预发布处理，不会被当成正式版本。
+      # 未签名（signed != true）时**不创建 Release**：调试签名的包发出去，
+      # 用户从「检查更新」下载后覆盖安装会因签名不一致失败，比没有更新更糟。
+      # 产物仍然留在上面的 artifact 里，自测不受影响。
       - name: 发布 Release（附 arm64 APK）
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          files: build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
+
+      - name: 未签名：跳过发布 Release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed != 'true'
+        run: echo "::warning::未配齐签名 Secrets，本次不创建 Release；APK 仅保留在 Actions Artifacts 里"
 
       # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志
       # 推到独立分支，拉下来就能看到 Gradle/dart 到底报了什么。

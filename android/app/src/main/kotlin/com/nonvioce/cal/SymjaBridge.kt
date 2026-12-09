@@ -52,6 +52,14 @@ object SymjaBridge {
     /** 存档里所有定义加起来的上限，防止异常巨大的定义把文件撑爆。 */
     private const val MAX_SESSION_CHARS = 100_000
 
+    /**
+     * 回灌存档时单条定义的超时。
+     *
+     * 比界面求值（15s）短：回灌是批量操作，一条卡住整批都等着；而存档里的
+     * 语句绝大多数是 `a = 5` / `f(x_) := x^2 + 1` 这种秒回的。
+     */
+    private const val IMPORT_TIMEOUT_MS = 5_000L
+
     /** 单独出现的 % 才当"上一次结果"；`50%` 这种百分号不受影响。 */
     private val PERCENT = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
 
@@ -118,8 +126,14 @@ object SymjaBridge {
         preview: Boolean,
         done: (Map<String, Any?>) -> Unit,
     ) = dispatch(taskId, {
-        // `%` 由我们替换成上一次的用户可见结果
-        val prepared = lastOutput?.let { PERCENT.replace(expr, "($it)") } ?: expr
+        // `%` 由我们替换成上一次的用户可见结果。
+        // lastOutput 是任意求值结果，可能含 `$` / `\`（比如 TeX 里的 \frac、
+        // 或者结果本身带 $），直接塞进 Regex 的**替换串**会被当成分组引用 /
+        // 转义，轻则替换结果错乱、重则抛 IllegalArgumentException。
+        // quoteReplacement 把这两个字符转义掉，替换串才按字面量处理。
+        val prepared = lastOutput?.let {
+            PERCENT.replace(expr, java.util.regex.Matcher.quoteReplacement("($it)"))
+        } ?: expr
 
         val t0 = System.nanoTime()
         val r = evaluator.evaluateWithTimeout(prepared, timeoutMs, TimeUnit.MILLISECONDS, true, null)
@@ -434,6 +448,10 @@ object SymjaBridge {
      *
      * 单条失败不影响其它条 —— 旧存档里的语句可能在新版 Symja 上不再合法，
      * 这时宁可少恢复一个变量，也不该让整个会话恢复失败。
+     *
+     * 每条都走 [evaluateWithTimeout]：存档内容不可信，一条跑不出来的定义
+     * （比如一个难解的积分）会**永久占住那条唯一的工作线程**，之后所有求值
+     * 都在队列里饿死。超时按超时记进 failed，语义上和"这条语句不合法"一致。
      */
     fun importSession(
         taskId: Long,
@@ -444,8 +462,14 @@ object SymjaBridge {
         val failed = ArrayList<String>()
         for (d in defs) {
             try {
-                evaluator.evaluate(d)
-                applied++
+                val r = evaluator.evaluateWithTimeout(
+                    d, IMPORT_TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null
+                )
+                if (r == null) {
+                    failed.add("$d  ⟵ 超时（${IMPORT_TIMEOUT_MS}ms）")
+                } else {
+                    applied++
+                }
             } catch (t: Throwable) {
                 failed.add("$d  ⟵ ${t.javaClass.simpleName}")
             }

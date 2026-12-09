@@ -4,12 +4,22 @@ name: Analyze & Test
 # APK 打包仍然只在打 tag 或手动触发时进行（见 build-apk.yml），不浪费 Actions 额度。
 on:
   push:
-    branches: ['**']
+    # 排除三类日志分支：失败时回传的日志分支里只有 txt，推上去必然又触发一次
+    # 必然失败的 CI，然后回传又推一个日志分支 —— 无限刷屏。
+    #   ci-log-*          本工作流自己回传的（analyze.txt / test.txt）
+    #   build-log-*       build-apk.yml 回传的（build.log）
+    #   symja-audit-log-* symja-audit.yml 回传的（audit.txt）
+    branches-ignore:
+      - 'ci-log-*'
+      - 'build-log-*'
+      - 'symja-audit-log-*'
   pull_request:
   workflow_dispatch:
 
+# 顶层只给读权限：这份权限会发给**每一个** job，包括外部 PR 触发的那些。
+# 需要写权限的只有「回传输出」那一个 job，它在下面自己声明 contents: write。
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -78,10 +88,44 @@ jobs:
           flutter test --reporter expanded 2>&1 | tee test.txt
           exit ${PIPESTATUS[0]}
 
-      # 下载 CI 日志需要仓库权限，NAS 上没有 token；失败时把输出推到独立分支，
-      # 拉下来就能直接看分析器报了什么（成功时不推，免得堆一堆日志分支）。
+      # 把日志交给下面那个有写权限的 job。成功时也传（便宜），失败时才是刚需。
+      - name: 上传日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: |
+            analyze.txt
+            test.txt
+          if-no-files-found: ignore
+
+  # 下载 CI 日志需要仓库权限，NAS 上没有 token；失败时把输出推到独立分支，
+  # 拉下来就能直接看分析器报了什么（成功时不推，免得堆一堆日志分支）。
+  #
+  # 单独拆一个 job 而不是塞在 check 里：只有这个 job 需要 contents: write，
+  # 拆出来之后 check（含外部 PR 触发的那些）就只拿到顶层 contents: read。
+  report:
+    needs: check
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # download-artifact 取本 run 的产物走 runner 的 runtime token，显式给上
+      # actions: read 免得 job 级 permissions 把未列出的 scope 全清成 none。
+      actions: read
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回日志
+        # check 在产出日志之前就挂了（比如装 Flutter 失败）时没有 artifact，
+        # 这时照样要往下走，把空分支推上去好让人知道"确实挂了且没日志"。
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ci-logs
+
       - name: 回传输出
-        if: failure()
         continue-on-error: true
         run: |
           git config user.name "ci-bot"

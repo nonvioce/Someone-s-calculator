@@ -73,23 +73,48 @@ class MainActivity : FlutterActivity() {
                     "start" -> {
                         // 端口来自设置页；没传就用服务里的默认值
                         val port = call.argument<Int>("port")
-                        // 用 ContextCompat 而不是直接调 startForegroundService：
-                        // minSdk 是 24，而这个 API 要 26 才有。
-                        ContextCompat.startForegroundService(
-                            this,
-                            Intent(this, McpService::class.java)
-                                .setAction(McpService.ACTION_START)
-                                .apply { if (port != null) putExtra(McpService.EXTRA_PORT, port) },
-                        )
-                        result.success(mcpStatus().toMutableMap().apply { put("running", true) })
+                        try {
+                            // 用 ContextCompat 而不是直接调 startForegroundService：
+                            // minSdk 是 24，而这个 API 要 26 才有。
+                            ContextCompat.startForegroundService(
+                                this,
+                                Intent(this, McpService::class.java)
+                                    .setAction(McpService.ACTION_START)
+                                    .apply { if (port != null) putExtra(McpService.EXTRA_PORT, port) },
+                            )
+                            result.success(
+                                mcpStatus().toMutableMap().apply { put("running", true) }
+                            )
+                        } catch (e: Exception) {
+                            // App 在后台时起前台服务，Android 12+ 会抛
+                            // ForegroundServiceStartNotAllowedException（IllegalStateException
+                            // 的子类，API 31 才有，所以这里按 Exception 兜而不是直接点名那个类）；
+                            // 缺权限则是 SecurityException。异常一旦穿透方法通道，
+                            // Dart 侧的 invokeMethod 只会拿到一个笼统的 PlatformException，
+                            // 面板上看不出是"系统不让起"还是"端口被占"。这里回一个明确的错误。
+                            result.error(
+                                "mcp_start_failed",
+                                "启动 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}",
+                                null,
+                            )
+                        }
                     }
 
                     "stop" -> {
-                        startService(
-                            Intent(this, McpService::class.java)
-                                .setAction(McpService.ACTION_STOP),
-                        )
-                        result.success(null)
+                        try {
+                            startService(
+                                Intent(this, McpService::class.java)
+                                    .setAction(McpService.ACTION_STOP),
+                            )
+                            result.success(null)
+                        } catch (e: Exception) {
+                            // 同上：后台起普通服务同样可能抛 IllegalStateException。
+                            result.error(
+                                "mcp_stop_failed",
+                                "停止 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}",
+                                null,
+                            )
+                        }
                     }
 
                     else -> result.notImplemented()

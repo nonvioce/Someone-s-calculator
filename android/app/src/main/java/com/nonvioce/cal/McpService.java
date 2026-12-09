@@ -57,6 +57,11 @@ public class McpService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopServer();
+            // 只有「真的要把服务停掉」这条分支才 stopSelf()。
+            // 它不能放在 stopServer() 里：改端口重启时 onStartCommand 会先
+            // stopServer() 再 startServer()，而 stopSelf() 触发的 onDestroy()
+            // 又会回头 stopServer() 把刚起的服务器拆掉。
+            stopSelf();
             return START_NOT_STICKY;
         }
 
@@ -113,6 +118,18 @@ public class McpService extends Service {
         }
     }
 
+    /**
+     * 纯拆除：停掉 HTTP 服务器并撤掉前台通知。
+     *
+     * **刻意不调 stopSelf()**：改端口重启走的是 onStartCommand 里的
+     * `stopServer(); startServer(port);`，一旦这里 stopSelf()，系统随后回调的
+     * onDestroy() 会再进一次 stopServer()，把刚起的新服务器拆掉 —— 端口改了却
+     * 连不上，最难查的那种。stopSelf() 只在 ACTION_STOP 分支调（见 onStartCommand）。
+     *
+     * 也正因为不 stopSelf()，紧接着的 startForeground() 仍然合法：
+     * Android 12+ 上「先 stopSelf 再 startForeground」会抛
+     * ForegroundServiceDidNotStartInTimeException 之类的异常。
+     */
     private void stopServer() {
         running = false;
         if (server != null) {
@@ -121,7 +138,6 @@ public class McpService extends Service {
         }
         serverThread = null;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
         Log.i(TAG, "MCP server stopped");
     }
 

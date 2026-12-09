@@ -36,6 +36,15 @@ public class McpServer extends NanoHTTPD {
      */
     private static final long EVAL_TIMEOUT_MS = 15000L;
 
+    /**
+     * 请求体上限（1 MiB）。
+     *
+     * 为什么必须有：服务绑的是所有网卡且没有鉴权（见构造函数的注释），
+     * 同网段任何一个坏请求都能把 Content-Length 写成 2GB —— 原来的
+     * `new byte[len]` 会直接把这个进程撑爆。
+     */
+    private static final int MAX_BODY_BYTES = 1024 * 1024;
+
     /** 最近 100 条求值记录，供 history://recent 资源读取。 */
     private final List<String> evalHistory = java.util.Collections.synchronizedList(new ArrayList<>());
     private volatile boolean initialized = false;
@@ -527,8 +536,13 @@ public class McpServer extends NanoHTTPD {
             }
             case "history://recent": {
                 JSONArray historyJson = new JSONArray();
-                for (String entry : evalHistory) {
-                    historyJson.put(entry);
+                // synchronizedList 只保证单个 add/remove 原子，遍历必须自己持锁 ——
+                // 另一个请求线程可能正在 callEvaluate 里往里写，不加锁会撞
+                // ConcurrentModificationException（list 的迭代器是 fail-fast 的）。
+                synchronized (evalHistory) {
+                    for (String entry : evalHistory) {
+                        historyJson.put(entry);
+                    }
                 }
                 contents.put(resourceContent(uri, "application/json", historyJson.toString(2)));
                 break;
@@ -547,8 +561,24 @@ public class McpServer extends NanoHTTPD {
     private String readBody(IHTTPSession session) throws IOException {
         String contentLength = session.getHeaders().get("content-length");
         if (contentLength == null) return null;
-        int len = Integer.parseInt(contentLength);
-        if (len == 0) return null;
+
+        // Content-Length 是客户端可控的：非数字会抛 NumberFormatException、负数会抛
+        // NegativeArraySizeException、超大值直接把进程撑爆（OOM）。这三种都是
+        // RuntimeException / Error，NanoHTTPD 的线程兜不住，而服务又绑在所有网卡上
+        // 且无鉴权 —— 局域网一个坏请求就能把 App 打崩。所以这里一律不抛，返回 null
+        // 让上层回一个干净的 JSON-RPC 错误。
+        int len;
+        try {
+            len = Integer.parseInt(contentLength.trim());
+        } catch (NumberFormatException e) {
+            Log.w(TAG, "Content-Length 不是合法整数: " + contentLength);
+            return null;
+        }
+        if (len <= 0 || len > MAX_BODY_BYTES) {
+            Log.w(TAG, "Content-Length 超出允许范围 (1.." + MAX_BODY_BYTES + "): " + len);
+            return null;
+        }
+
         byte[] buf = new byte[len];
         int total = 0;
         while (total < len) {
