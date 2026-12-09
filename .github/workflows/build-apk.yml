@@ -40,9 +40,9 @@ jobs:
 
       # 签名凭据全部放在仓库 Secrets 里。四个都配齐才启用发布签名；
       # 否则 build.gradle.kts 会退回调试签名，构建仍可成功（仅供自测）。
-      # 输出 signed=true/false：下面「发布 Release」只在 signed=true 时才创建 ——
-      # 调试签名的包挂进 Release 页，App 内「检查更新」读到的正是它，用户会下到
-      # 一个装不上（覆盖安装会因签名不一致失败）的包。
+      # 输出 signed=true/false：正式版只有 signed=true 才建 Release（调试签名的包
+      # 用户覆盖安装会因签名不一致失败）；预发布在 signed=false 时也建 Release，
+      # 但会在正文标注「调试签名，仅供自测」—— 详见下方「发布 Release」前的注释。
       - name: 恢复发布签名凭据
         id: signing
         env:
@@ -82,10 +82,19 @@ jobs:
 
       # App 的「检查更新」取 Release 里第一个 .apk 资源，所以只挂一个包。
       # tag 必须与 pubspec.yaml 的 version 对应。
-      # tag 里带 `-`（如 v1.1.0-beta.1）按预发布处理，不会被当成正式版本。
-      # 未签名（signed != true）时**不创建 Release**：调试签名的包发出去，
-      # 用户从「检查更新」下载后覆盖安装会因签名不一致失败，比没有更新更糟。
-      # 产物仍然留在上面的 artifact 里，自测不受影响。
+      # tag 里带 `-`（如 v1.2.0-beta.1）按预发布处理，不会被当成正式版本。
+      #
+      # 发布门控分三种情况（只有 tag 推送才会走到这里）：
+      # 1. 正式 tag（v* 且不含 `-`）：必须 signed=true 才建 Release。调试签名的包
+      #    挂进正式版，用户覆盖安装会因签名不一致失败，比没有更新更糟 —— 宁可不发。
+      # 2. 预发布 tag（含 `-`）且 signed=true：正常建带签名包的 prerelease。
+      # 3. 预发布 tag 且 signed!=true：也建 Release，但正文明确标注调试签名、仅供自测。
+      #    预发布本来就是给自测的，仓库没配 Secrets 时不该被静默跳过。
+      #
+      # 用「有签名 / 无签名」两个独立 step，而不是在一个 step 里按条件拼 body：
+      # 这样每个分支的 if、正文、prerelease 都写死在各自 step 里，和上面三种情况
+      # 一一对应，比拼字符串更好读、也不依赖 action 对 body 与 generate_release_notes
+      # 的组合行为。
       - name: 发布 Release（附 arm64 APK）
         if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
@@ -95,9 +104,29 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
 
-      - name: 未签名：跳过发布 Release
-        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed != 'true'
-        run: echo "::warning::未配齐签名 Secrets，本次不创建 Release；APK 仅保留在 Actions Artifacts 里"
+      # 预发布且未签名：照建 Release，但把「调试签名」写进正文，避免被当成正式版。
+      - name: 警告：预发布使用调试签名
+        if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
+        run: echo "::warning::预发布 ${{ github.ref_name }} 未配齐签名 Secrets，Release 将挂调试签名包，仅供自测"
+
+      # 这里只用 body、不开 generate_release_notes：正文必须保留调试签名声明，
+      # 不依赖 action 把自动生成的 notes 追加到 body 的行为。
+      - name: 发布预发布 Release（调试签名，仅供自测）
+        if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
+          prerelease: true
+          name: ${{ github.ref_name }}
+          body: |
+            > **调试签名，仅供自测，不可覆盖安装正式版。**
+            >
+            > 本次构建未配齐发布签名 Secrets，APK 使用调试签名，仅用于自测。
+            > 它与正式版签名不一致，无法覆盖安装到已装正式版的设备上。
+
+      - name: 未签名且正式版：跳过发布 Release
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
+        run: echo "::warning::正式版未配齐签名 Secrets，本次不创建 Release；APK 仅保留在 Actions Artifacts 里"
 
       # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志
       # 推到独立分支，拉下来就能看到 Gradle/dart 到底报了什么。
