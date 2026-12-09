@@ -63,14 +63,26 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # 不加 --split-per-abi：build.gradle.kts 的 packaging.jniLibs.excludes 只保留
-      # arm64-v8a 的原生库（注释里写了另外两条路都试过、都不行）。两个一起用的话，
-      # 分出来的 armeabi-v7a / x86 APK 里会被剔掉 libflutter.so —— 装上直接崩。
-      # 所以只出一个包，包里只有 arm64 的库，与现有 excludes 一致。
-      - name: 构建 APK（单包，仅 arm64）
+      # 【必须保留 --split-per-abi，不要改回单包】
+      #
+      # 1. 安装谱系：--split-per-abi 会给 arm64 分包的 versionCode 加 2000 偏移。
+      #    pubspec 里 build 号是 10，arm64 包就是 2000+10=2010；正式版 v1.1.0
+      #    （build 8）当时发出去的就是 2008。已有 2008 的设备上，单包的
+      #    versionCode 只有个位数（build 号直接用），会被判定成降级、安装直接被拒
+      #    —— 老板真机报的「安卓版本低于已安装的正式版」就是这个原因。改回单包
+      #    就等于从 2008 掉回 9，覆盖安装必然失败。
+      # 2. 历史一致：正式版一直是用 --split-per-abi 发 arm64 包的。
+      #
+      # 关于 build.gradle.kts 的 packaging.jniLibs.excludes（剔掉 armeabi-v7a /
+      # x86 / x86_64）：它只作用于非 arm64 的分包 —— 那些包本来就不发布，剔不剔都
+      # 无所谓。arm64 分包的 lib/arm64-v8a/**（含 libflutter.so）不在剔除范围里，
+      # 是完整的。Release 只挂 arm64 这一个包，两者并不冲突。（上一批判断「两者
+      # 一起用会剔掉 libflutter.so」，其实是把非 arm64 分包的剔除误当成 arm64
+      # 也受影响，那个判断是错的。）
+      - name: 构建 APK（--split-per-abi，发布 arm64 分包）
         run: |
           set +e
-          flutter build apk --release 2>&1 | tee build.log
+          flutter build apk --release --split-per-abi 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
 
       - name: 上传全部 APK 到 Actions Artifacts
@@ -99,7 +111,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
@@ -115,7 +127,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           prerelease: true
           name: ${{ github.ref_name }}
           body: |
