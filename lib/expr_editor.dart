@@ -10,8 +10,8 @@ import 'math_layout.dart';
 /// 渲染分两层：
 ///   · [math_layout] 负责"量"和"摆" —— 每个结构先算出 width/ascent/descent，
 ///     再按**基线对齐**摆开（思路取自 Planète Casio 的 TeX 引擎）。
-///   · 本文件负责"长什么样" —— 每种节点怎么变成盒子，以及点击命中、光标、
-///     选区这些交互。
+///   · 本文件负责"长什么样" —— 每种节点怎么变成盒子，以及点击命中、光标
+///     这些交互。
 ///
 /// 为什么不再直接用 Column/Row + 居中：那样分数、Σ、根号各自按自己的盒子居中，
 /// 于是 `∫` 的基线和后面 `dx` 的基线对不上，一行里就开始错位。基线对齐才是
@@ -21,7 +21,6 @@ class ExprEditor extends StatelessWidget {
     super.key,
     required this.doc,
     required this.onChanged,
-    required this.onCaretTapped,
     this.fontSize = 22,
   });
 
@@ -30,51 +29,17 @@ class ExprEditor extends StatelessWidget {
   /// 光标或内容变化后调用，让页面刷新。
   final VoidCallback onChanged;
 
-  /// 用户点了**光标已经所在的那个位置**（且没有选区）—— 页面据此弹出"粘贴"。
-  final VoidCallback onCaretTapped;
-
   final double fontSize;
 
-  /// 点一个节点。
-  ///
-  /// 三种语义：
-  ///  · 有选区时 → 扩展选区（"按住选中一个，再点另一个"）
-  ///  · 没选区、但点的是光标已经待着的地方 → 交给页面弹粘贴
-  ///  · 其余 → 移动光标
+  /// 点一个节点：左半边把光标放它前面，右半边放它后面。
   void _tapNode(SlotPath parent, int index, bool before) {
-    if (doc.selection != null) {
-      doc.extendSelectionTo(parent, index);
-      onChanged();
-      return;
-    }
-    final target = SlotPath(parent.steps, before ? index : index + 1);
-    if (doc.cursor == target) {
-      onCaretTapped();
-      return;
-    }
-    doc.cursor = target;
+    doc.cursor = SlotPath(parent.steps, before ? index : index + 1);
     onChanged();
   }
 
-  /// 长按一个节点 → 选中它，工具条随之出现。
-  void _longPressNode(SlotPath parent, int index) {
-    doc.selectNodeAt(parent, index);
-    onChanged();
-  }
-
-  /// 点槽的空白处：有选区就取消选区，否则光标落到槽尾。
+  /// 点槽的空白处：光标落到槽尾。
   void _tapSlot(SlotPath path, SeqNode seq) {
-    if (doc.selection != null) {
-      doc.clearSelection();
-      onChanged();
-      return;
-    }
-    final p = SlotPath(path.steps, seq.children.length);
-    if (doc.cursor == p) {
-      onCaretTapped();
-      return;
-    }
-    doc.cursor = p;
+    doc.cursor = SlotPath(path.steps, seq.children.length);
     onChanged();
   }
 
@@ -87,7 +52,6 @@ class ExprEditor extends StatelessWidget {
       scheme: Theme.of(context).colorScheme,
       baseSize: fontSize,
       onTapNode: _tapNode,
-      onLongPressNode: _longPressNode,
       onTapSlot: _tapSlot,
     );
 
@@ -121,7 +85,6 @@ class _Renderer {
     required this.scheme,
     required this.baseSize,
     required this.onTapNode,
-    required this.onLongPressNode,
     required this.onTapSlot,
   });
 
@@ -135,7 +98,6 @@ class _Renderer {
   final double baseSize;
 
   final void Function(SlotPath parent, int index, bool before) onTapNode;
-  final void Function(SlotPath parent, int index) onLongPressNode;
   final void Function(SlotPath path, SeqNode seq) onTapSlot;
 
   /// 上下标、上下限的字号比例（LaTeX 的 \scriptstyle）。
@@ -197,7 +159,7 @@ class _Renderer {
         Text(text, style: style),
       );
 
-  /// 给盒子套一层点击：左半边把光标放前面、右半边放后面，长按选中。
+  /// 给盒子套一层点击：左半边把光标放前面、右半边放后面。
   ///
   /// 用 Builder 拿宽度：Builder 自身不是 RenderObject，`findRenderObject()`
   /// 会往下找到 GestureDetector 那个 box，尺寸正是节点的尺寸。
@@ -206,7 +168,6 @@ class _Renderer {
         Builder(
           builder: (inner) => GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onLongPress: () => onLongPressNode(parent, index),
             onTapDown: (d) {
               final r = inner.findRenderObject() as RenderBox?;
               final before = d.localPosition.dx < (r?.size.width ?? 0) / 2;
@@ -215,17 +176,6 @@ class _Renderer {
             // 结构自身是"占满"的，空白处也要能点中（分数横线附近尤其明显）
             child: box.child,
           ),
-        ),
-      );
-
-  MathBox _highlighted(MathBox box) => MathBox(
-        box.metrics,
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: box.child,
         ),
       );
 
@@ -279,11 +229,9 @@ class _Renderer {
     bool hug = false,
   }) {
     final focused = doc.cursor.sameSlotAs(path);
-    final sel = doc.selection;
-    final selectedHere = sel != null && !sel.isEmpty && sel.path.sameSlotAs(path);
 
-    // 空槽只有一个光标那么宽，手指点不到 —— 而"点光标处弹粘贴"恰恰最常在
-    // 空槽里用（先按 ln 再粘参数）。给个最小的可点面积。
+    // 空槽只有一个光标那么宽，手指根本点不中 —— 光标落在空槽里时得给个最小
+    // 的可点面积，否则用户没法把光标放进去（先按 ln 再点参数槽是常事）。
     final minW = focused && seq.isEmpty ? (hug ? 8.0 : compact ? 22.0 : 26.0) : 0.0;
     final minH = focused && seq.isEmpty ? (hug ? 12.0 : compact ? 24.0 : 30.0) : 0.0;
 
@@ -291,11 +239,7 @@ class _Renderer {
     for (var i = 0; i < seq.children.length; i++) {
       if (focused && doc.cursor.offset == i) items.add(_caret(s));
       final node = seq.children[i];
-      var box = this.node(node, path, i, s);
-      if (selectedHere && i >= sel.start && i < sel.end) {
-        box = _highlighted(box);
-      }
-      items.add(FlowItem(box, atom: _atomOfNode(node)));
+      items.add(FlowItem(this.node(node, path, i, s), atom: _atomOfNode(node)));
     }
     if (focused && doc.cursor.offset >= seq.children.length) {
       items.add(_caret(s));

@@ -2,6 +2,7 @@
 // 真机端到端验证另做（本构建机没有 KVM，跑不了模拟器）。
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cal/calculator_page.dart';
@@ -622,26 +623,16 @@ void main() {
     });
   });
 
-  group('复制粘贴', () {
+  group('结果区与输入框', () {
     /// 把系统通道的剪贴板换成内存版，并记录写入。
     List<String> mockClipboard(WidgetTester tester) {
       final copied = <String>[];
-      String? available;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        switch (call.method) {
-          case 'Clipboard.setData':
-            final t = (call.arguments as Map)['text'] as String;
-            copied.add(t);
-            available = t; // 有写有读，跟真剪贴板一样
-            return null;
-          case 'Clipboard.getData':
-            return available == null
-                ? null
-                : <String, dynamic>{'text': available};
-          default:
-            return null;
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
         }
+        return null;
       });
       addTearDown(() => TestDefaultBinaryMessengerBinding
           .instance.defaultBinaryMessenger
@@ -649,77 +640,63 @@ void main() {
       return copied;
     }
 
+    /// 让通道对**任何**表达式都回同一份结果文本（测结果区渲染用）。
+    void mockResult(String text) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(symja, (call) async {
+        switch (call.method) {
+          case 'evaluate':
+            return <String, dynamic>{
+              'ok': true,
+              'text': text,
+              // tex 故意给 null：解列表的排版是我们自己从**文本形状**认出来的，
+              // 不依赖内核给的 LaTeX。
+              'tex': null,
+              'ms': 7,
+            };
+          case 'variables':
+            return <String, dynamic>{'ok': true, 'vars': <dynamic>[]};
+          default:
+            return null;
+        }
+      });
+    }
+
     Finder inEditor(String text) => find.descendant(
         of: find.byType(ExprEditor), matching: find.text(text));
 
-    /// 长按 [from] 再点 [to]，选中两者之间（含）的一段。
-    Future<void> selectRange(
-        WidgetTester tester, String from, String to) async {
-      await tester.longPress(inEditor(from));
-      await tester.pumpAndSettle();
-      await tester.tap(inEditor(to));
-      await tester.pumpAndSettle();
-    }
-
-    /// 点"光标已经所在的地方"，弹出粘贴入口。
-    ///
-    /// 直接点光标那根竖线最稳 —— 光标在哪，就点到哪。按节点坐标算的话，
-    /// 光标在某个参数槽里时点节点边界其实落不到同一个位置。
-    Future<void> tapCaret(WidgetTester tester) async {
-      await tester
-          .tapAt(tester.getCenter(find.byKey(const ValueKey('expr-caret'))));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('选中一段 → 操作栏自动出现 → 复制', (tester) async {
+    testWidgets('长按输入框不再选中内容、也不弹操作栏', (tester) async {
       final copied = mockClipboard(tester);
       await pumpApp(tester);
       for (final k in ['2', 'x', '+', '1']) {
         await press(tester, k);
       }
 
-      await selectRange(tester, '2', '1');
-      expect(find.textContaining('已选中  2x+1'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('复制'));
+      await tester.longPress(inEditor('2'));
       await tester.pumpAndSettle();
-      expect(copied, ['2x+1']);
+      await tester.tap(inEditor('1'));
+      await tester.pumpAndSettle();
+
+      // 老板 2026-12-09：计算器输入框的长按复制/粘贴整条删掉。
+      // 断言的是**新行为**：既没有操作栏，也没有往剪贴板写东西。
+      expect(find.textContaining('已选中'), findsNothing);
+      expect(find.byTooltip('复制'), findsNothing);
+      expect(find.byTooltip('剪切'), findsNothing);
+      expect(copied, isEmpty);
     });
 
-    testWidgets('剪切后粘到 Log 的括号里', (tester) async {
-      mockClipboard(tester);
+    testWidgets('点光标处不再出现粘贴入口', (tester) async {
       await pumpApp(tester);
-      for (final k in ['2', 'x', '+', '1']) {
-        await press(tester, k);
-      }
-      await selectRange(tester, '2', '1');
-      await tester.tap(find.byTooltip('剪切'));
-      await tester.pumpAndSettle();
-      expect(find.text('Null'), findsOneWidget); // 全剪掉了
-
       await press(tester, 'ln'); // Log[Null]，光标在参数槽里
       expect(find.text('Log[Null]'), findsOneWidget);
 
-      await tapCaret(tester);
-      expect(find.text('粘贴到光标处'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('粘贴'));
-      await tester.pumpAndSettle();
-      expect(await lastExpr(tester), 'Log[2x+1]');
-    });
-
-    testWidgets('粘贴解析不了的东西会明确报错，不会乱猜', (tester) async {
-      mockClipboard(tester);
-      await pumpApp(tester);
-      await press(tester, 'x');
-
-      // 往剪贴板里塞一段解析不了的，再粘
-      await Clipboard.setData(const ClipboardData(text: 'x@y'));
-      await tapCaret(tester);
-      await tester.tap(find.byTooltip('粘贴'));
+      // 直接点光标那根竖线 —— 以前这会弹"粘贴到光标处"
+      await tester
+          .tapAt(tester.getCenter(find.byKey(const ValueKey('expr-caret'))));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('没法转成按钮式输入'), findsOneWidget);
+      expect(find.text('粘贴到光标处'), findsNothing);
+      expect(find.byTooltip('粘贴'), findsNothing);
     });
 
     testWidgets('点结果直接复制结果', (tester) async {
@@ -735,6 +712,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(copied, contains('x^3/3'));
       expect(find.textContaining('已复制结果'), findsOneWidget);
+    });
+
+    testWidgets('规则列表结果按书写习惯竖排（x_1 / x_2）', (tester) async {
+      final copied = mockClipboard(tester);
+      mockResult('{{x->-1},{x->1}}');
+      await pumpApp(tester);
+      await press(tester, 'solve');
+      await press(tester, '✓');
+      await tester.pumpAndSettle();
+
+      // 原始的规则列表文本不再原样显示 —— 它被换成了解列表
+      expect(find.text('{{x->-1},{x->1}}'), findsNothing);
+      // 结果区里是数学排版（每行一个解）
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('calc-result')),
+          matching: find.byType(Math),
+        ),
+        findsWidgets,
+      );
+
+      // 点整块结果复制的仍是**原始文本**（和以前一样）
+      await tester.tap(find.byKey(const ValueKey('calc-result')));
+      await tester.pumpAndSettle();
+      expect(copied, contains('{{x->-1},{x->1}}'));
+    });
+
+    testWidgets('空解显示「无解」而不是空列表', (tester) async {
+      mockResult('{}');
+      await pumpApp(tester);
+      await press(tester, 'solve');
+      await press(tester, '✓');
+      await tester.pumpAndSettle();
+
+      expect(find.text('无解'), findsOneWidget);
     });
   });
 

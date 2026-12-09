@@ -61,8 +61,7 @@ void main() {
                                     fontSize: 9, color: Color(0xFF999999))),
                             ExprEditor(
                                 doc: doc,
-                                onChanged: () {},
-                                onCaretTapped: () {}),
+                                onChanged: () {}),
                           ],
                         ),
                       ),

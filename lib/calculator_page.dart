@@ -7,9 +7,9 @@ import 'package:provider/provider.dart';
 
 import 'expr_editor.dart';
 import 'expr_node.dart';
-import 'expr_parse.dart';
 import 'nav_rail.dart';
 import 'settings.dart';
+import 'solution_rules.dart';
 import 'symja.dart';
 import 'symja_functions.dart';
 
@@ -47,9 +47,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Timer? _debounce;
   int _seq = 0;
 
-  /// 用户点了"光标已经在的地方"—— 显示粘贴入口。
-  bool _pastePrompt = false;
-
   @override
   void dispose() {
     _debounce?.cancel();
@@ -63,7 +60,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() {
       _committed = null;
       _error = null;
-      _pastePrompt = false; // 动过内容/光标就收起操作栏
     });
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), _runPreview);
@@ -84,106 +80,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Future<void> _copy(String text, String what) async {
     await Clipboard.setData(ClipboardData(text: text));
     _snack('已复制$what：$text');
-  }
-
-  /// 从剪贴板读一段 Symja 表达式，解析成节点树后整体替换。
-  ///
-  /// 解析器只认一个明确的子集，**认不出来就报错**，不会猜着解析 ——
-  /// 猜错了你会看到算错的结果，那比报错糟糕得多。
-  Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = (data?.text ?? '').trim();
-    if (text.isEmpty) {
-      _snack('剪贴板里没有文本');
-      return;
-    }
-    try {
-      final parsed = parseSymjaExpr(text);
-      setState(() {
-        _pastePrompt = false;
-        if (_doc.selection != null) _doc.deleteSelection(); // 有选区就替换掉
-        _doc.insertNodesAtCursor(parsed.children); // 否则插到光标处
-        _preview = null;
-        _committed = null;
-        _error = null;
-      });
-      _onDocChanged();
-      _snack('已粘贴到光标处：${_doc.toSymja()}');
-    } on ExprParseException catch (e) {
-      _snack('这段表达式没法转成按钮式输入 —— $e');
-    }
-  }
-
-  // ------------------------------------------------------------------ 选区操作
-
-  /// 操作栏上的图标按钮。压扁一点，别把这条栏撑高。
-  Widget _barButton(IconData icon, String tip, VoidCallback onTap) => IconButton(
-        tooltip: tip,
-        icon: Icon(icon, size: 20),
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-        onPressed: onTap,
-      );
-
-  Future<void> _copySelection() async {
-    final t = _doc.selectionText;
-    if (t.isEmpty) return;
-    await _copy(t, '选中内容');
-    setState(() => _doc.clearSelection());
-  }
-
-  Future<void> _cutSelection() async {
-    final t = _doc.selectionText;
-    if (t.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: t));
-    setState(() {
-      _doc.deleteSelection();
-      _pastePrompt = false;
-    });
-    _onDocChanged();
-    _snack('已剪切：$t');
-  }
-
-  void _dismissBar() {
-    setState(() {
-      _pastePrompt = false;
-      _doc.clearSelection();
-    });
-  }
-
-  /// 选中部分内容后自动出现的操作栏；或点了光标处时的粘贴入口。
-  Widget? _contextBar() {
-    final sel = _doc.selection;
-    final hasSel = sel != null && !sel.isEmpty;
-    if (!hasSel && !_pastePrompt) return null;
-
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 12, right: 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                hasSel ? '已选中  ${_doc.selectionText}' : '粘贴到光标处',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              ),
-            ),
-            // 用图标而不是文字按钮 —— 文字太占地方，一条栏塞不下几个
-            if (hasSel) ...[
-              _barButton(Icons.copy, '复制', _copySelection),
-              _barButton(Icons.cut, '剪切', _cutSelection),
-            ] else
-              _barButton(Icons.paste, '粘贴', _paste),
-            _barButton(Icons.close, '取消选择', _dismissBar),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _runPreview() async {
@@ -338,7 +234,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SymjaSession>();
-    final bar = _contextBar();
 
     return Scaffold(
       appBar: AppBar(
@@ -380,7 +275,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
         child: Column(
           children: [
             _display(context),
-            ?bar,
             const Divider(height: 1),
             Expanded(child: _keypad(context)),
           ],
@@ -392,6 +286,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Widget _display(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final shown = _committed ?? _preview;
+    // 只看形状识别「规则列表」，认不出来就是 null —— 普通结果一个字都不动。
+    final solutions =
+        (shown == null || _error != null) ? null : parseSolutionRules(shown.text);
 
     return Container(
       width: double.infinity,
@@ -412,7 +309,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
               child: ExprEditor(
                 doc: _doc,
                 onChanged: _onDocChanged,
-                onCaretTapped: () => setState(() => _pastePrompt = true),
               ),
             ),
           ),
@@ -432,18 +328,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
           ),
           const SizedBox(height: 6),
           SizedBox(
-            height: 52,
+            height: solutions == null ? 52 : _solutionBoxHeight(solutions.length),
             width: double.infinity,
             child: GestureDetector(
               key: const ValueKey('calc-result'),
-              // 点结果 = 复制结果
+              // 点结果 = 复制结果（复制的永远是**原始文本**，不是排版后的那一列）
               onTap: shown == null ? null : () => _copy(shown.text, '结果'),
               behavior: HitTestBehavior.opaque,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: _resultView(context, shown),
-              ),
+              child: solutions == null
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: _resultView(context, shown, null),
+                    )
+                  // 解是竖排的，可能比原来那一行高 —— 框长高一点，行数多了就在框里滚，
+                  // 不去挤下面的键盘（键盘高度一变，手指刚瞄好的键就换位置了）。
+                  // 横向也开滚动：方程组的解一行可能很长，溢出比朴素更糟。
+                  : Align(
+                      alignment: Alignment.topRight,
+                      child: SingleChildScrollView(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          reverse: true,
+                          child: _resultView(context, shown, solutions),
+                        ),
+                      ),
+                    ),
             ),
           ),
         ],
@@ -451,7 +361,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  Widget _resultView(BuildContext context, SymjaResult? shown) {
+  /// 结果区的框高：普通结果固定 52；解列表按行数长高，封顶 160（再多就在框里滚）。
+  double _solutionBoxHeight(int lines) =>
+      (34.0 * lines + 14).clamp(52.0, 160.0).toDouble();
+
+  Widget _resultView(
+    BuildContext context,
+    SymjaResult? shown,
+    List<SolutionGroup>? solutions,
+  ) {
     final scheme = Theme.of(context).colorScheme;
 
     if (_error != null) {
@@ -466,23 +384,29 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
     if (shown == null) return const SizedBox.shrink();
 
-    // 用 Text 而不是 SelectableText：点结果是"复制"，选中文字反而挡住点击
-    final plain = Text(
-      shown.text,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 22),
-    );
-    final tex = shown.tex;
-    final body = tex == null
-        ? plain
-        : Math.tex(
-            tex,
-            mathStyle: MathStyle.display,
-            textStyle: TextStyle(fontSize: 26, color: scheme.onSurface),
-            onErrorFallback: (_) => plain,
-          );
+    final Widget body;
+    if (solutions != null) {
+      body = _solutionView(context, solutions);
+    } else {
+      // 用 Text 而不是 SelectableText：点结果是"复制"，选中文字反而挡住点击
+      final plain = Text(
+        shown.text,
+        style: const TextStyle(fontFamily: 'monospace', fontSize: 22),
+      );
+      final tex = shown.tex;
+      body = tex == null
+          ? plain
+          : Math.tex(
+              tex,
+              mathStyle: MathStyle.display,
+              textStyle: TextStyle(fontSize: 26, color: scheme.onSurface),
+              onErrorFallback: (_) => plain,
+            );
+    }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (_committed != null) ...[
           Icon(Icons.check_circle, size: 16, color: scheme.primary),
@@ -493,6 +417,51 @@ class _CalculatorPageState extends State<CalculatorPage> {
         ],
         body,
       ],
+    );
+  }
+
+  /// 解列表：每行一个解，竖排。
+  ///
+  /// 只用于**显示** —— 老板明确说了不要回填，所以这里没有任何点击回填的入口；
+  /// 点整块结果仍然是复制原始文本（由外层 GestureDetector 负责）。
+  Widget _solutionView(BuildContext context, List<SolutionGroup> groups) {
+    final scheme = Theme.of(context).colorScheme;
+
+    if (groups.isEmpty) {
+      // `{}` 是「无解」，不是「空列表」—— 空列表用户会以为是算错了。
+      return Text(
+        '无解',
+        style: TextStyle(
+          fontFamily: 'monospace',
+          fontSize: 22,
+          color: scheme.onSurface,
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var i = 0; i < groups.length; i++) _solutionRow(context, groups, i),
+      ],
+    );
+  }
+
+  Widget _solutionRow(BuildContext context, List<SolutionGroup> groups, int i) {
+    final scheme = Theme.of(context).colorScheme;
+    final plain = Text(
+      solutionPlainLine(groups, i),
+      style: const TextStyle(fontFamily: 'monospace', fontSize: 22),
+    );
+    final tex = solutionLineTex(groups, i);
+    // 值里有认不出的形状就整行退回纯文本 —— 宁可朴素，也不要渲染出错的东西。
+    if (tex == null) return plain;
+    return Math.tex(
+      tex,
+      mathStyle: MathStyle.display,
+      textStyle: TextStyle(fontSize: 26, color: scheme.onSurface),
+      onErrorFallback: (_) => plain,
     );
   }
 
