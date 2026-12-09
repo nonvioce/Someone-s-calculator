@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'symja_mode.dart';
+
 /// 与 Java 内核通信的通道。原生侧注册在 [MainActivity]。
 const MethodChannel symjaChannel = MethodChannel('com.nonvioce.cal/symja');
 
@@ -104,18 +106,81 @@ class SymjaSession extends ChangeNotifier {
   /// 而且刚好一屏能看完。
   int approximateDigits = 15;
 
-  static final _assignment = RegExp(r'=(?!=)');
-
-  /// 按当前模式把表达式包成近似求值。
+  /// 求值一条表达式，并按当前「精确 / 近似」模式决定要不要再取一次近似。
   ///
-  /// **跳过带赋值的表达式**：`a = 1/3` 包成 `N[a = 1/3]` 就变成"先赋值再取近似"，
-  /// 显示和存储都可能走样；`f[x_] := x^2` 更会被直接毁掉。
-  /// `=(?!=)` 恰好放过 `==`（方程），所以 `Solve[x^2-1==0, x]` 不受影响。
-  String _applyMode(String expr) {
-    if (!approximate) return expr;
-    if (_assignment.hasMatch(expr)) return expr;
-    // 保留 k 位小数。用 Round 而不是 N[expr, k]：Symja 的 N 忽略第二个参数
-    return 'N[Round[$expr, 1/10^$approximateDigits]]';
+  /// 为什么是**两段**而不是把用户表达式直接包成 `N[Round[expr, 1/10^k]]`：
+  /// 那个包装对符号结果是破坏性的 —— `N[Round[Expand[(x+1)^2], 1/10^15]]` 里
+  /// Round 拿到的不是数，Symja 只能原样吐回或报错，于是「展开了但看起来没展开」。
+  /// 所以改成：**先按原样求值，只有结果确实是纯数值时**才对这个结果取近似；
+  /// 符号表达式（多项式、方程的解、矩阵……）原样返回，一个字符都不动。
+  ///
+  /// 两段都走同一个 [preview] 语义：第二段是"把已经算出来的数取近似"，
+  /// 不该顶掉用户在计算器上按 ANS 拿到的东西之外的东西，所以 preview 一路传下去。
+  Future<SymjaResult> _evalWithMode(
+    String input, {
+    required int taskId,
+    required Duration timeout,
+    required bool wantTeX,
+    required bool preview,
+    required bool applyMode,
+  }) async {
+    final first = await _invokeEvaluate(
+      input,
+      taskId: taskId,
+      timeout: timeout,
+      wantTeX: wantTeX,
+      preview: preview,
+    );
+
+    if (!applyMode ||
+        !shouldApplyApproximation(input, approximate: approximate)) {
+      return first;
+    }
+    // 符号结果原样返回 —— 这正是 Expand / Factor / Solve 这类函数的全部意义。
+    if (!isNumericResultText(first.text)) return first;
+
+    try {
+      final second = await _invokeEvaluate(
+        approximateResultExpr(first.text, approximateDigits),
+        taskId: taskId,
+        timeout: timeout,
+        wantTeX: wantTeX,
+        preview: preview,
+      );
+      return SymjaResult(
+        text: second.text,
+        tex: second.tex,
+        elapsedMs: first.elapsedMs + second.elapsedMs,
+      );
+    } on SymjaException {
+      // 近似这一段失败不该把已经算对的精确结果弄丢
+      return first;
+    }
+  }
+
+  Future<SymjaResult> _invokeEvaluate(
+    String expr, {
+    required int taskId,
+    required Duration timeout,
+    required bool wantTeX,
+    required bool preview,
+  }) async {
+    final m = await symjaChannel.invokeMapMethod<String, dynamic>('evaluate', {
+      'taskId': taskId,
+      'expr': expr,
+      'timeoutMs': timeout.inMilliseconds,
+      'wantTeX': wantTeX,
+      // 显式声明这不是预览：预览不更新 `%`，正式求值要更新
+      'preview': preview,
+    });
+    if (m == null || m['ok'] != true) {
+      throw SymjaException('${m?['error'] ?? '原生侧返回了空结果'}');
+    }
+    return SymjaResult(
+      text: '${m['text']}',
+      tex: m['tex'] as String?,
+      elapsedMs: (m['ms'] as num?)?.toInt() ?? 0,
+    );
   }
 
   int _seq = 0;
@@ -146,30 +211,19 @@ class SymjaSession extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final m = await symjaChannel.invokeMapMethod<String, dynamic>(
-        'evaluate',
-        {
-          'taskId': id,
-          'expr': _applyMode(input),
-          'timeoutMs': timeout.inMilliseconds,
-          'wantTeX': wantTeX,
-          // 显式声明这不是预览：预览不更新 `%`，正式求值要更新
-          'preview': false,
-        },
-      );
-
-      if (m == null || m['ok'] != true) {
-        _record(input, error: '${m?['error'] ?? '原生侧返回了空结果'}');
-        throw SymjaException('${m?['error'] ?? '原生侧返回了空结果'}');
-      }
-
-      final r = SymjaResult(
-        text: '${m['text']}',
-        tex: m['tex'] as String?,
-        elapsedMs: (m['ms'] as num?)?.toInt() ?? 0,
+      final r = await _evalWithMode(
+        input,
+        taskId: id,
+        timeout: timeout,
+        wantTeX: wantTeX,
+        preview: false,
+        applyMode: true,
       );
       _record(input, result: r);
       return r;
+    } on SymjaException catch (e) {
+      _record(input, error: '$e');
+      rethrow;
     } on PlatformException catch (e) {
       final msg = '通道错误 ${e.code}: ${e.message}';
       _record(input, error: msg);
@@ -191,24 +245,18 @@ class SymjaSession extends ChangeNotifier {
     final input = expr.trim();
     if (input.isEmpty) return null;
     try {
-      final m = await symjaChannel.invokeMapMethod<String, dynamic>(
-        'evaluate',
-        {
-          'taskId': ++_seq,
-          'expr': _applyMode(input),
-          'timeoutMs': 4000,
-          'wantTeX': true,
-          'preview': true,
-        },
+      return await _evalWithMode(
+        input,
+        taskId: ++_seq,
+        timeout: const Duration(seconds: 4),
+        wantTeX: true,
+        preview: true,
+        applyMode: true,
       );
-      if (m == null || m['ok'] != true) return null;
-      return SymjaResult(
-        text: '${m['text']}',
-        tex: m['tex'] as String?,
-        elapsedMs: (m['ms'] as num?)?.toInt() ?? 0,
-      );
-    } on PlatformException {
+    } on SymjaException {
       // 预览失败静默即可——用户按 = 的时候会看到真正的错误
+      return null;
+    } on PlatformException {
       return null;
     }
   }
@@ -230,28 +278,19 @@ class SymjaSession extends ChangeNotifier {
     final input = expr.trim();
     if (input.isEmpty) throw const SymjaException('表达式为空');
     try {
-      final m = await symjaChannel.invokeMapMethod<String, dynamic>(
-        'evaluate',
-        {
-          'taskId': ++_seq,
-          // 工具页传 applyMode: false —— 它在表达式里自己写 N[...]，
-          // 不该被计算器顶栏那个"精确 / 近似"开关二次改写（否则"精确值"
-          // 那一条也会变成近似值，两条输出就没区别了）。
-          'expr': applyMode ? _applyMode(input) : input,
-          'timeoutMs': timeout.inMilliseconds,
-          'wantTeX': wantTeX,
-          // preview=true 同时意味着原生侧不更新 lastOutput，
-          // 所以工具算完不会顶掉用户在计算器上按 ANS 拿到的东西。
-          'preview': true,
-        },
-      );
-      if (m == null || m['ok'] != true) {
-        throw SymjaException('${m?['error'] ?? '未知错误'}');
-      }
-      return SymjaResult(
-        text: '${m['text']}',
-        tex: m['tex'] as String?,
-        elapsedMs: (m['ms'] as num?)?.toInt() ?? 0,
+      // 工具页传 applyMode: false —— 它在表达式里自己写 N[...]，
+      // 不该被计算器顶栏那个"精确 / 近似"开关二次改写（否则"精确值"
+      // 那一条也会变成近似值，两条输出就没区别了）。
+      //
+      // preview=true 同时意味着原生侧不更新 lastOutput，
+      // 所以工具算完不会顶掉用户在计算器上按 ANS 拿到的东西。
+      return await _evalWithMode(
+        input,
+        taskId: ++_seq,
+        timeout: timeout,
+        wantTeX: wantTeX,
+        preview: true,
+        applyMode: applyMode,
       );
     } on PlatformException catch (e) {
       throw SymjaException('通道错误 ${e.code}: ${e.message}');

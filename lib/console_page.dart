@@ -3,16 +3,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:provider/provider.dart';
 
+import 'console_commands.dart';
 import 'curve_plot.dart';
 import 'mcp.dart';
 import 'session_store.dart';
 import 'settings.dart';
 import 'symja.dart';
+import 'symja_functions.dart';
+import 'symja_mode.dart';
+
+/// 补全列表最多显示几行。老板要求不超过 6 条，多了反而挡视线。
+const int _maxSuggestions = 6;
+
+// 帮助页「命令」节的核心命令；其余命令归到「图形与工具」节。
+// 这里只决定分组，命令名 / 用法 / 说明都从 kConsoleCommands 取，不再各写一份。
+const Set<String> _coreCommandNames = <String>{
+  'help',
+  'clear',
+  'reset',
+  'history',
+  'vars',
+};
 
 // 结构化数据：每节是「标题 + 条目」，条目分命令和纯要点两种形态。
 // 不用一整块空格对齐的文本 —— 中文在等宽字体里占两个字符宽，英文占一个，
 // 靠空格凑出来的列在手机上必然错位；列宽交给 Row + SizedBox 去保证。
-const List<_HelpSection> _helpSections = [
+//
+// 用 final 而不是 const：下面用 for + if 从 kConsoleCommands 生成命令条目，
+// 保证帮助页与 _runCommand 共用同一份命令清单。
+final List<_HelpSection> _helpSections = [
   _HelpSection(
     title: '输入',
     items: [
@@ -27,22 +46,18 @@ const List<_HelpSection> _helpSections = [
   _HelpSection(
     title: '命令',
     items: [
-      // help 与 ? 说的是同一件事，合并成一行；点击只填第一种写法。
-      _HelpCommand('help / ?', '显示这份帮助'),
-      // cls 是 clear 的无参简写，同理合并，不再单列一行。
-      _HelpCommand('clear [变量] / cls', '清空历史或删除指定变量'),
-      _HelpCommand('reset', '清空全部变量和历史，不可撤销'),
-      _HelpCommand('history', '列出输入过的表达式'),
-      _HelpCommand('vars', '列出当前变量'),
+      // 命令条目全部来自 kConsoleCommands：help/clear/... 的用法与说明
+      // 只有一处定义，改命令时不会漏掉帮助页。
+      for (final c in kConsoleCommands)
+        if (_coreCommandNames.contains(c.name)) _HelpCommand(c.usage, c.desc),
     ],
   ),
   _HelpSection(
     title: '图形与工具',
     items: [
-      _HelpCommand('plot <表达式>', '绘制单变量函数，x ∈ [-6.3, 6.3]'),
-      _HelpCommand('N <表达式> [位数]', '取近似值，第二参数可选，默认 30 位'),
-      _HelpCommand('mcp', '打开 MCP 服务器面板'),
-      _HelpCommand('settings', '打开设置面板'),
+      // plot / N / mcp / settings 同样出自 kConsoleCommands，按列表顺序排。
+      for (final c in kConsoleCommands)
+        if (!_coreCommandNames.contains(c.name)) _HelpCommand(c.usage, c.desc),
     ],
   ),
   _HelpSection(
@@ -74,18 +89,115 @@ class _ConsolePageState extends State<ConsolePage> {
   final List<String> _typed = [];
   int _recall = -1;
 
+  /// 当前该显示的补全建议。由输入框内容实时算出来，空列表即不显示。
+  List<_Suggestion> _suggestions = const <_Suggestion>[];
+
   @override
   void initState() {
     super.initState();
+    // 输入内容或光标一动就重算建议：用户打字、模板回填、历史回翻都要覆盖到，
+    // 所以挂在 controller 上，而不是只写 TextField.onChanged。
+    _ctrl.addListener(_refreshSuggestions);
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
 
   @override
   void dispose() {
+    _ctrl.removeListener(_refreshSuggestions);
     _ctrl.dispose();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// 重新计算补全建议。只取光标所在的词（最后一个空格之后）当查询词 ——
+  /// 输入 `plot si` 时应当补 `si` 对应的函数，而不是把 `plot` 再补一遍。
+  void _refreshSuggestions() {
+    if (!mounted) return;
+    final next = _computeSuggestions(_ctrl.value);
+    setState(() => _suggestions = next);
+  }
+
+  List<_Suggestion> _computeSuggestions(TextEditingValue value) {
+    final query = _queryToken(value);
+    if (query.trim().isEmpty) return const <_Suggestion>[];
+
+    // ---- 第一优先：命令。前缀 > 包含 > 别名 > 中文说明包含 ----
+    // 命令按**区分大小写**匹配：项目约定大写开头的是 Symja 函数，
+    // 若这里也忽略大小写，输入 `S` 会先弹出 `settings` 而不是 `Sin`/`Solve`。
+    final commands = <ConsoleCommand>[];
+    void addCommand(ConsoleCommand c) {
+      if (!commands.contains(c)) commands.add(c);
+    }
+
+    for (final c in kConsoleCommands) {
+      if (c.name.startsWith(query) ||
+          c.aliases.any((a) => a.startsWith(query))) {
+        addCommand(c);
+      }
+    }
+    for (final c in kConsoleCommands) {
+      if (c.name.contains(query) || c.aliases.any((a) => a.contains(query))) {
+        addCommand(c);
+      }
+    }
+    for (final c in kConsoleCommands) {
+      if (c.desc.contains(query)) addCommand(c);
+    }
+
+    if (commands.isNotEmpty) {
+      final items = commands.map(_Suggestion.fromCommand).toList();
+      // 完整敲出一个唯一命令（如 `vars`）就不再挡视线；还有别的候选时继续显示，
+      // 方便用户在 clear / cls 这类相近写法之间挑。
+      if (items.length == 1 && items.first.matchesExactly(query)) {
+        return const <_Suggestion>[];
+      }
+      return items.take(_maxSuggestions).toList();
+    }
+
+    // ---- 没有命令命中，再匹配 Symja 函数（大小写不敏感 + 中文说明）----
+    final lower = query.toLowerCase();
+    final functions = <String>[];
+    void addFunction(String name) {
+      if (!functions.contains(name)) functions.add(name);
+    }
+
+    for (final name in kSymjaFunctions) {
+      if (name.toLowerCase().startsWith(lower)) addFunction(name);
+    }
+    for (final name in kSymjaFunctions) {
+      if (name.toLowerCase().contains(lower)) addFunction(name);
+    }
+    for (final name in kSymjaFunctions) {
+      final help = kSymjaFunctionHelp[name];
+      if (help != null && help.contains(query)) addFunction(name);
+    }
+
+    final items = functions.map(_Suggestion.fromFunction).toList();
+    if (items.length == 1 && items.first.matchesExactly(query)) {
+      return const <_Suggestion>[];
+    }
+    return items.take(_maxSuggestions).toList();
+  }
+
+  /// 光标所在的词：光标前最后一个空格之后、光标后第一个空格之前。
+  /// 按需求只补**第一个 token** —— 前面已经有命令/表达式时直接返回空，
+  /// 免得在 `plot x` 的参数位置弹出一堆函数建议。
+  String _queryToken(TextEditingValue value) {
+    final text = value.text;
+    var cursor = value.selection.baseOffset;
+    if (cursor < 0 || cursor > text.length) cursor = text.length;
+
+    final before = text.substring(0, cursor);
+    final start = before.lastIndexOf(RegExp(r'\s')) + 1;
+    // start 之前除了空白还有内容，说明已经在第二个 token 上，不补全。
+    if (text.substring(0, start).trim().isNotEmpty) return '';
+
+    final rest = text.substring(cursor);
+    final ws = RegExp(r'\s').firstMatch(rest);
+    final end = ws == null ? text.length : cursor + ws.start;
+
+    return text.substring(start, end);
   }
 
   // ------------------------------------------------------------------ 启动恢复
@@ -95,24 +207,28 @@ class _ConsolePageState extends State<ConsolePage> {
     final session = context.read<SymjaSession>();
     final data = await _store.load();
     if (data != null) {
-      final defs =
-          ((data['defs'] as List?) ?? const []).map((e) => '$e').toList();
+      final defs = ((data['defs'] as List?) ?? const [])
+          .map((e) => '$e')
+          .toList();
       final r = await session.importSession(defs);
 
       final hist = (data['history'] as List?) ?? const [];
-      session.restoreHistory(hist.map((h) {
-        final m = h as Map;
-        return (
-          input: '${m['input']}',
-          text: '${m['text']}',
-          ms: (m['ms'] as num?)?.toInt() ?? 0,
-        );
-      }));
+      session.restoreHistory(
+        hist.map((h) {
+          final m = h as Map;
+          return (
+            input: '${m['input']}',
+            text: '${m['text']}',
+            ms: (m['ms'] as num?)?.toInt() ?? 0,
+          );
+        }),
+      );
 
       if (defs.isNotEmpty && mounted) {
         session.addLocal(
           '（会话恢复）',
-          text: '恢复了 ${r.applied} 个定义'
+          text:
+              '恢复了 ${r.applied} 个定义'
               '${r.failed.isEmpty ? '' : '，${r.failed.length} 个失败'}',
         );
       }
@@ -131,11 +247,13 @@ class _ConsolePageState extends State<ConsolePage> {
       'defs': defs,
       'history': session.history
           .where((e) => e.result != null)
-          .map((e) => <String, dynamic>{
-                'input': e.input,
-                'text': e.result!.text,
-                'ms': e.result!.elapsedMs,
-              })
+          .map(
+            (e) => <String, dynamic>{
+              'input': e.input,
+              'text': e.result!.text,
+              'ms': e.result!.elapsedMs,
+            },
+          )
           .toList(),
     });
   }
@@ -145,7 +263,9 @@ class _ConsolePageState extends State<ConsolePage> {
   void _recallPrev() {
     if (_typed.isEmpty) return;
     setState(() {
-      _recall = _recall < 0 ? _typed.length - 1 : (_recall - 1).clamp(0, _typed.length - 1);
+      _recall = _recall < 0
+          ? _typed.length - 1
+          : (_recall - 1).clamp(0, _typed.length - 1);
       _ctrl.text = _typed[_recall];
       _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
     });
@@ -173,6 +293,31 @@ class _ConsolePageState extends State<ConsolePage> {
     _focus.requestFocus();
   }
 
+  /// 点补全建议：只替换光标所在的词，前面已输入的内容（如 `plot `）保留下来；
+  /// 模板以 `[]` 结尾时把光标停在括号中间，否则停在末尾。
+  void _pickSuggestion(_Suggestion s) {
+    final text = _ctrl.text;
+    var cursor = _ctrl.selection.baseOffset;
+    if (cursor < 0 || cursor > text.length) cursor = text.length;
+
+    final before = text.substring(0, cursor);
+    final start = before.lastIndexOf(RegExp(r'\s')) + 1;
+    final rest = text.substring(cursor);
+    final ws = RegExp(r'\s').firstMatch(rest);
+    final end = ws == null ? text.length : cursor + ws.start;
+
+    final next = text.substring(0, start) + s.template + text.substring(end);
+    final offset = start + s.cursorOffset;
+
+    _ctrl.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+    // 回填后 _refreshSuggestions 会把列表收起（查询词已与模板不再匹配）；
+    // 焦点留在输入框，用户可以接着打字。
+    _focus.requestFocus();
+  }
+
   Future<void> _submit(String raw) async {
     final input = raw.trim();
     if (input.isEmpty) return;
@@ -184,11 +329,16 @@ class _ConsolePageState extends State<ConsolePage> {
 
     final handled = await _runCommand(input, session);
     if (!handled) {
+      // Symja 大小写敏感，`expand[...]` 里的 `expand` 是未知符号、会被原样吐回，
+      // 用户只会看到「这个函数没用」。所以在交给内核之前把函数头的大小写纠正掉，
+      // 并把改写明明白白写在结果下面 —— 悄悄改会让人以为自己敲错了。
+      final (expr, note) = normalizeFunctionCase(input);
       try {
-        await session.evaluate(input);
+        await session.evaluate(expr);
       } on SymjaException {
         // 失败已记进 session.history，不需要额外处理
       }
+      if (note != null) session.addLocal(input, text: note);
       await session.refreshVariables();
     }
     await _persist(session);
@@ -198,20 +348,23 @@ class _ConsolePageState extends State<ConsolePage> {
   /// 返回 true 表示是控制台命令、已经处理掉了。
   Future<bool> _runCommand(String input, SymjaSession s) async {
     final parts = input.split(RegExp(r'\s+'));
-    switch (parts.first) {
+    final token = parts.first;
+    // 先查清单确认是不是命令（含 ? / cls 两个别名），再按规范名分派。
+    // 命令名从此只有 kConsoleCommands 一处定义，不会再和帮助页漂移。
+    final cmd = consoleCommandFor(token);
+    if (cmd == null) return false;
+
+    switch (cmd.name) {
       case 'help':
-      case '?':
         // 照旧记一条进历史，方便滚动回看。真正的正文由 _helpSections 渲染，
         // 这里只存一个标记；重启恢复后 input 仍是 help/?，视图照样能点。
         s.addLocal(input, text: '帮助');
         return true;
 
-      case 'cls':
-        s.clearHistory();
-        return true;
-
       case 'clear':
-        if (parts.length == 1) {
+        // cls 是 clear 的无参简写：旧代码里 `cls foo` 也是清空历史、忽略 foo。
+        // 这里必须按原始 token 区分，不能把 cls 当 clear 去删变量。
+        if (token == 'cls' || parts.length == 1) {
           s.clearHistory();
         } else {
           await s.clearVariable(parts[1]);
@@ -232,7 +385,8 @@ class _ConsolePageState extends State<ConsolePage> {
           text: _typed.isEmpty
               ? '(无)'
               : [
-                  for (var i = 0; i < _typed.length; i++) '[${i + 1}] ${_typed[i]}',
+                  for (var i = 0; i < _typed.length; i++)
+                    '[${i + 1}] ${_typed[i]}',
                 ].join('\n'),
         );
         return true;
@@ -256,7 +410,7 @@ class _ConsolePageState extends State<ConsolePage> {
         return true;
 
       case 'plot':
-        final expr = input.substring('plot'.length).trim();
+        final expr = input.substring(cmd.name.length).trim();
         if (expr.isEmpty) {
           s.addLocal(input, error: '用法：plot <表达式>');
           return true;
@@ -377,14 +531,81 @@ class _ConsolePageState extends State<ConsolePage> {
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                     itemCount: entries.length,
                     itemBuilder: (_, i) => _EntryTile(
-                          index: i + 1,
-                          entry: entries[i],
-                          onPick: _pick,
-                        ),
+                      index: i + 1,
+                      entry: entries[i],
+                      onPick: _pick,
+                    ),
                   ),
           ),
+          // 建议列表夹在历史区和输入栏之间。Expanded 在上面吃掉剩余高度，
+          // 所以列表出现 / 收起只会改变历史区高度，输入栏始终贴底、不会跳动。
+          if (_suggestions.isNotEmpty) _suggestionList(),
           SafeArea(top: false, child: _inputBar(session)),
         ],
+      ),
+    );
+  }
+
+  /// 输入框上方的补全列表，最多 _maxSuggestions 行，整体高度上限按 6 行算。
+  Widget _suggestionList() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      key: const ValueKey('console-suggestions'),
+      constraints: const BoxConstraints(maxHeight: _maxSuggestions * 48.0),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      // 用 Material 包一层，InkWell 的点击水波纹才有地方画。
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          children: [
+            for (final s in _suggestions)
+              InkWell(
+                key: ValueKey('console-suggestion-${s.name}'),
+                onTap: () => _pickSuggestion(s),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        // 给名字固定一列，说明才能对齐；超长函数名用省略号。
+                        width: 150,
+                        child: Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 14,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          s.desc,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -392,9 +613,7 @@ class _ConsolePageState extends State<ConsolePage> {
   Widget _inputBar(SymjaSession session) {
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
       ),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
       child: Row(
@@ -460,12 +679,67 @@ class _ConsolePageState extends State<ConsolePage> {
   }
 
   Widget _tinyBtn(IconData icon, String tip, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        child: Tooltip(
-          message: tip,
-          child: Icon(icon, size: 18),
-        ),
-      );
+    onTap: onTap,
+    child: Tooltip(message: tip, child: Icon(icon, size: 18)),
+  );
+}
+
+/// 一条补全候选。命令和函数统一成这个形状，列表渲染只认这几个字段。
+class _Suggestion {
+  const _Suggestion({
+    required this.name,
+    required this.desc,
+    required this.template,
+    required this.cursorOffset,
+    this.aliases = const <String>[],
+    this.ignoreCase = false,
+  });
+
+  /// 命令候选：模板直接取清单里的，别名用于「已完整输入就不显示」的判断。
+  factory _Suggestion.fromCommand(ConsoleCommand c) {
+    return _Suggestion(
+      name: c.name,
+      desc: c.desc,
+      template: c.template,
+      // `N[]` 这类模板把光标放在 `[` 与 `]` 之间；其余停在末尾。
+      cursorOffset: c.template.endsWith('[]')
+          ? c.template.length - 1
+          : c.template.length,
+      aliases: c.aliases,
+    );
+  }
+
+  /// 函数候选：填 `Name[]`，光标停在括号里，直接输入参数即可。
+  factory _Suggestion.fromFunction(String name) {
+    final template = '$name[]';
+    return _Suggestion(
+      name: name,
+      desc: kSymjaFunctionHelp[name] ?? 'Symja 函数',
+      template: template,
+      cursorOffset: template.length - 1,
+      // 函数检索本就忽略大小写（`expand` 会先被纠正成 `Expand`），判断「已完整输入」同理。
+      ignoreCase: true,
+    );
+  }
+
+  final String name;
+  final String desc;
+  final String template;
+
+  /// 光标在模板内的偏移；调用方加上替换起点就是输入框里的绝对位置。
+  final int cursorOffset;
+  final List<String> aliases;
+
+  /// 比较「查询词是否已等于候选」时是否忽略大小写。
+  /// 命令区分大小写（大写的是 Symja 函数），函数候选则忽略。
+  final bool ignoreCase;
+
+  /// 查询词是否已经就是这个候选本身。命中则不必再弹建议。
+  bool matchesExactly(String query) {
+    final lower = query.toLowerCase();
+    bool same(String s) => ignoreCase ? s.toLowerCase() == lower : s == query;
+    return same(name) || aliases.any(same);
+  }
 }
 
 /// 帮助条目只有两种形态，用 sealed class 而不是 dynamic：
@@ -521,15 +795,18 @@ class _HelpView extends StatelessWidget {
     final children = <Widget>[];
     for (var i = 0; i < _helpSections.length; i++) {
       final section = _helpSections[i];
-      children.add(Padding(
-        // 第一节紧贴输入行，其余节上方留 14 与上一节分开
-        padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 6),
-        child: Text(
-          section.title,
-          style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary) ??
-              TextStyle(color: scheme.primary),
+      children.add(
+        Padding(
+          // 第一节紧贴输入行，其余节上方留 14 与上一节分开
+          padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 6),
+          child: Text(
+            section.title,
+            style:
+                theme.textTheme.labelLarge?.copyWith(color: scheme.primary) ??
+                TextStyle(color: scheme.primary),
+          ),
         ),
-      ));
+      );
       for (var j = 0; j < section.items.length; j++) {
         // 行距 4：行间留一点呼吸，又不像列表项那样占掉太多高度
         if (j > 0) children.add(const SizedBox(height: 4));
@@ -586,13 +863,13 @@ class _HelpView extends StatelessWidget {
   }
 
   Widget _note(String text, ColorScheme scheme) => Padding(
-        // 缩进 8 与命令左列拉开一点；整行不可点，只作辅助说明。
-        padding: const EdgeInsets.only(left: 8),
-        child: Text(
-          '· $text',
-          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-        ),
-      );
+    // 缩进 8 与命令左列拉开一点；整行不可点，只作辅助说明。
+    padding: const EdgeInsets.only(left: 8),
+    child: Text(
+      '· $text',
+      style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+    ),
+  );
 
   /// 展示用的语法串 → 能直接填进输入框的模板。
   /// 合并行（help / ?）只取第一种写法；占位符（前面带空格的 <表达式> /
@@ -623,7 +900,8 @@ class _EntryTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // help / ? 走结构化视图；普通命令和系统消息 tex 也是 null，但 input 不匹配，
     // 所以不会误伤其它 entry。保留 [n]: help 那一行，回看时仍能定位。
-    final isHelp = (entry.input == 'help' || entry.input == '?') &&
+    final isHelp =
+        (entry.input == 'help' || entry.input == '?') &&
         entry.ok &&
         entry.result!.tex == null;
     return Padding(
@@ -687,20 +965,20 @@ class _EntryTile extends StatelessWidget {
   }
 
   Widget _err(ColorScheme scheme) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.error_outline, size: 18, color: scheme.error),
-          const SizedBox(width: 6),
-          Expanded(
-            child: SelectableText(
-              entry.error ?? '未知错误',
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 13,
-                color: scheme.error,
-              ),
-            ),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Icons.error_outline, size: 18, color: scheme.error),
+      const SizedBox(width: 6),
+      Expanded(
+        child: SelectableText(
+          entry.error ?? '未知错误',
+          style: TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 13,
+            color: scheme.error,
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }

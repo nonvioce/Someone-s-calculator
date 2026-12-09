@@ -580,7 +580,7 @@ void main() {
       expect(committed.last.arguments['expr'], 'Sin[x]');
     });
 
-    testWidgets('切到近似后，求值套上 N[...]', (tester) async {
+    testWidgets('切到近似后，符号结果不再被 N[...] 改写', (tester) async {
       await pumpApp(tester);
       await press(tester, 'sin');
       await press(tester, 'x');
@@ -592,7 +592,9 @@ void main() {
       await press(tester, '✓');
       final committed = calls.where(
           (c) => c.method == 'evaluate' && c.arguments['preview'] == false);
-      expect(committed.last.arguments['expr'], 'N[Round[Sin[x], 1/10^10]]');
+      // mock 回的是符号结果 x^3/3 —— 近似模式**不该**再发第二段 N[Round[...]]：
+      // 那层包装会毁掉符号运算（Expand 展开的结果就是这么没的）。
+      expect(committed.map((c) => c.arguments['expr']).toList(), ['Sin[x]']);
     });
 
     testWidgets('近似模式不碰赋值表达式（否则赋值会被变成求值）', (tester) async {
@@ -1026,7 +1028,8 @@ void main() {
       expect(app.theme!.splashFactory, NoSplash.splashFactory);
     });
 
-    testWidgets('近似值位数：滑动条能调，计算器的 N[...] 跟着变', (tester) async {
+    testWidgets('近似值位数：滑动条能调，数值结果才套 N[...] 且带上这个位数',
+        (tester) async {
       await pumpApp(tester);
       await openSettingsFromMenu(tester);
 
@@ -1039,11 +1042,30 @@ void main() {
       await tester.tapAt(const Offset(10, 10)); // 关面板
       await tester.pumpAndSettle();
 
+      // 这个用例要验「数值结果才取近似」，所以把 mock 换成回纯数值的
+      // （默认那个 mock 回的是符号结果 x^3/3，走不到第二段）。
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(symja, (call) async {
+        calls.add(call);
+        if (call.method == 'evaluate') {
+          return <String, dynamic>{
+            'ok': true,
+            'text': '2',
+            'tex': '2',
+            'ms': 1,
+          };
+        }
+        return <String, dynamic>{'ok': true};
+      });
+
       // 计算器切到「近似」，送进引擎的表达式应当带上这个位数
       await goTo(tester, '计算器');
       await tester.tap(find.text('精确'));
       await tester.pumpAndSettle();
       await press(tester, '2');
+      // 两段求值（先精确、再对数值结果取近似）都要在路上，等防抖走完
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
 
       expect(
         calls.lastWhere((c) => c.method == 'evaluate').arguments['expr'],

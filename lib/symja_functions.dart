@@ -13,7 +13,7 @@ const List<String> kSymjaFunctions = <String>[
   'Simplify', 'FullSimplify', 'Together', 'Apart', 'Cancel', 'ExpandAll',
   'Collect', 'Coefficient', 'Numerator', 'Denominator', 'Solve', 'NSolve',
   'Reduce', 'FindRoot', 'Eliminate', 'Roots', 'Det', 'Inverse',
-  'Transpose', 'Eigenvalues', 'Eigenvectors', 'MatrixPower', 'MatrixRank', 'Trace',
+  'Transpose', 'Eigenvalues', 'Eigenvectors', 'MatrixPower', 'MatrixRank', 'Tr',
   'Norm', 'IdentityMatrix', 'DiagonalMatrix', 'RowReduce', 'Dot', 'Cross',
   'LinearSolve', 'LeastSquares', 'QRDecomposition', 'LUDecomposition', 'CholeskyDecomposition', 'SingularValueDecomposition',
   'PolynomialQ', 'PolynomialQuotient', 'PolynomialRemainder', 'PolynomialGCD', 'PolynomialLCM', 'CoefficientList',
@@ -76,7 +76,7 @@ const Map<String, String> kSymjaFunctionHelp = <String, String>{
   // 线性代数
   'Det': '行列式', 'Inverse': '逆矩阵', 'Transpose': '转置',
   'Eigenvalues': '特征值', 'Eigenvectors': '特征向量', 'MatrixPower': '矩阵的幂',
-  'MatrixRank': '矩阵的秩', 'Trace': '迹', 'Norm': '范数',
+  'MatrixRank': '矩阵的秩', 'Tr': '矩阵的迹', 'Norm': '范数',
   'IdentityMatrix': '单位矩阵', 'DiagonalMatrix': '对角矩阵',
   'RowReduce': '化成行最简形', 'Dot': '点积', 'Cross': '叉积',
   'LinearSolve': '解线性方程组', 'LeastSquares': '最小二乘解',

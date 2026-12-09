@@ -122,6 +122,60 @@ void main() {
       d.insert(PowNode(base: SeqNode([LitNode('x')]), exp: SeqNode([LitNode('2')])));
       expect(d.toSymja(), 'x^2');
     });
+
+    test('光标在括号内**末尾**按 ^：整个括号组当底', () {
+      // 旧行为只取左边一个节点 → (x+1^2)，Expand 展开后就是 x+1，「Expand 没用」。
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makePower(); // 光标仍在括号里、且在末尾
+      d.insertChar('2');
+      expect(d.toSymja(), '(x+1)^2');
+    });
+
+    test('光标不在括号末尾：还是只取左边一个节点', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.cursor = const SlotPath(<SlotStep>[SlotStep(0, 0)], 1);
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), '(x^2+1)');
+    });
+
+    test('空括号组不抬升（保住还能继续填的括号）', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), '(Null^2)');
+    });
+
+    test('括号外按 ^ 仍是标准优先级', () {
+      final d = ExprDoc();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), 'x+1^2');
+    });
+
+    test('走出括号再按 ^ 仍然以整组为底（批次 1 的老路径没变）', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.moveCursor(1); // 光标升到根槽，停在括号之后
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), '(x+1)^2');
+    });
   });
 
   group('分式与括号', () {
@@ -152,6 +206,27 @@ void main() {
       d.insertChar('+');
       d.insertChar('1');
       expect(d.toSymja(), '2*(x+1)');
+    });
+
+    test('光标在括号内末尾按 /：整组当分子', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makeFraction();
+      d.insertChar('2');
+      expect(d.toSymja(), '(x+1)/2');
+    });
+
+    test('括号外按 / 仍是左边一个节点当分子', () {
+      final d = ExprDoc();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makeFraction();
+      d.insertChar('2');
+      expect(d.toSymja(), 'x+1/2');
     });
   });
 
@@ -264,6 +339,20 @@ void main() {
       d.cursor = const SlotPath(<SlotStep>[], 1); // 模板右边
       expect(d.toSymja(), 'Integrate[x, x]');
       d.backspace();
+      expect(d.toSymja(), 'Null');
+    });
+
+    test('括号被抬成底之后，退格规则照旧：指数没填就整个幂删掉', () {
+      // 抬升只是换了底是谁，退格规则一个字没动 —— 未填完的模板退格时整个删掉。
+      // 钉住它，免得以后有人以为括号会留在原地。
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makePower(); // 括号抬成底，光标在空指数槽
+      expect(d.toSymja(), '(x+1)^Null');
+      d.backspace(); // 空槽最左 → 退回父槽，未填完的模板整个删掉
       expect(d.toSymja(), 'Null');
     });
   });
