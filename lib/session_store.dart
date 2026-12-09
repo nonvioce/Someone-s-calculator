@@ -22,6 +22,15 @@ class SessionStore {
     return File('${dir.path}/$fileName');
   }
 
+  /// 串行化保存用：上一次保存的 future（已归一化成不抛）。
+  ///
+  /// 同一个实例上的多次 `save()` 必须排队：工具页/控制台会连着触发好几次，
+  /// 并发写同一个临时文件会互相覆盖，改名那一步还会因为文件已被别人改走而失败。
+  Future<void> _tail = Future<void>.value();
+
+  /// 临时文件名序号。配合时间戳保证同一次进程内也不会撞名。
+  int _tmpSeq = 0;
+
   /// 读存档。任何异常都当成「没有存档」返回 null —— 存档问题绝不能挡住启动。
   Future<Map<String, dynamic>?> load() async {
     try {
@@ -37,10 +46,22 @@ class SessionStore {
     }
   }
 
-  Future<void> save(Map<String, dynamic> data) async {
+  /// 写存档。并发调用会**排队**：后一次等前一次真正写完再开始。
+  Future<void> save(Map<String, dynamic> data) {
+    final next = _tail.then((_) => _write(data));
+    // 队列本身不能因为某一次失败而断掉，否则后面的保存永远不再执行。
+    _tail = next.then((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<void> _write(Map<String, dynamic> data) async {
     try {
       final f = await _file();
-      final tmp = File('${f.path}.tmp');
+      // 临时文件名带唯一后缀：固定 `.tmp` 时两次并发保存会写同一个文件，
+      // 内容互相覆盖，改名还可能失败。
+      final tmp = File(
+        '${f.path}.${DateTime.now().microsecondsSinceEpoch}.${_tmpSeq++}.tmp',
+      );
       await tmp.writeAsString(
         jsonEncode(<String, dynamic>{'version': _version, ...data}),
         flush: true,

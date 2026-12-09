@@ -155,6 +155,11 @@ class SymjaSession extends ChangeNotifier {
     } on SymjaException {
       // 近似这一段失败不该把已经算对的精确结果弄丢
       return first;
+    } on PlatformException {
+      // 通道本身出错（原生侧没注册、超时取消等）同样只损失近似值：
+      // 不兜这一手的话，PlatformException 会从 _evalWithMode 逃出去，
+      // evaluate/compute 的外层只能把整条当失败处理，精确结果白白丢掉。
+      return first;
     }
   }
 

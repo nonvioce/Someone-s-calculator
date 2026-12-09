@@ -18,8 +18,10 @@ class ParametricPlotterPage extends StatefulWidget {
 }
 
 class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
-  final ToolField _x = ToolField('x = f(t)', hint: '例如 cos(t)、t^2');
-  final ToolField _y = ToolField('y = g(t)', hint: '例如 sin(t)、t^3');
+  // 提示里必须写 Symja 认的写法：`cos(t)` 会被当成「未知符号 cos 乘 t」，
+  // 采样全是 NaN、图上一条线都没有。函数名大写、参数用方括号。
+  final ToolField _x = ToolField('x = f(t)', hint: '例如 Cos[t]、t^2');
+  final ToolField _y = ToolField('y = g(t)', hint: '例如 Sin[t]、t^3');
   final ToolField _tMin = ToolField('t 最小值', hint: '例如 0');
   final ToolField _tMax = ToolField('t 最大值', hint: '例如 6.3');
   final ToolField _step = ToolField('步长', hint: '例如 0.1');
@@ -35,8 +37,9 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
   @override
   void initState() {
     super.initState();
-    _x.controller.text = 'cos(t)';
-    _y.controller.text = 'sin(t)';
+    // 默认值同样得是 Symja 语法（Cos[t] 而不是 cos(t)），否则打开就是一张空图。
+    _x.controller.text = 'Cos[t]';
+    _y.controller.text = 'Sin[t]';
     _tMin.controller.text = '0';
     _tMax.controller.text = '6.3';
     _step.controller.text = '0.1';
@@ -62,11 +65,11 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
         children: [
           ActionChip(
             label: const Text('椭圆'),
-            onPressed: () => _applyPreset('2*cos(t)', 'sin(t)', '0', '6.3'),
+            onPressed: () => _applyPreset('2*Cos[t]', 'Sin[t]', '0', '6.3'),
           ),
           ActionChip(
             label: const Text('螺旋线'),
-            onPressed: () => _applyPreset('t*cos(t)', 't*sin(t)', '0', '12.6'),
+            onPressed: () => _applyPreset('t*Cos[t]', 't*Sin[t]', '0', '12.6'),
           ),
           ActionChip(
             label: const Text('抛物线'),
@@ -75,8 +78,8 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
           ActionChip(
             label: const Text('心形线'),
             onPressed: () => _applyPreset(
-              '2*cos(t)-cos(2*t)',
-              '2*sin(t)-sin(2*t)',
+              '2*Cos[t]-Cos[2*t]',
+              '2*Sin[t]-Sin[2*t]',
               '0',
               '6.3',
             ),

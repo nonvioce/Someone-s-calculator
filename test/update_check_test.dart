@@ -73,6 +73,37 @@ void main() {
       expect(r.message, contains('检查失败'));
     });
 
+    test('读版本号失败 → failed，不抛到界面上', () async {
+      // 回归：`_appVersion()` 原来在 try 之外，它抛了异常会直接冒到调用方，
+      // 设置面板上「正在连接 GitHub…」就永远转下去。
+      final checker = UpdateChecker(
+        fetch: (_) async => const HttpReply(200, '[]'),
+        appVersion: () async => throw StateError('通道没注册'),
+        openUrl: (_) async => true,
+      );
+
+      final r = await checker.check();
+
+      expect(r.status, UpdateStatus.failed);
+      expect(r.message, contains('读取当前版本失败'));
+      expect(r.currentVersion, fallbackAppVersion);
+    });
+
+    test('读版本号失败时不会去联网', () async {
+      var fetched = false;
+      final checker = UpdateChecker(
+        fetch: (_) async {
+          fetched = true;
+          return const HttpReply(200, '[]');
+        },
+        appVersion: () async => throw StateError('通道没注册'),
+        openUrl: (_) async => true,
+      );
+
+      await checker.check();
+      expect(fetched, isFalse);
+    });
+
     test('HTTP 500 → failed', () async {
       final r = await make('oops', status: 500).check();
       expect(r.status, UpdateStatus.failed);

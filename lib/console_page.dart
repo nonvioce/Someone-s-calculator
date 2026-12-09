@@ -426,10 +426,9 @@ class _ConsolePageState extends State<ConsolePage> {
           s.addLocal(input, error: '用法：N <表达式> [位数]');
           return true;
         }
-        final digits = parts.length >= 3 ? parts.last : '30';
-        final expr = parts.length >= 3
-            ? parts.sublist(1, parts.length - 1).join(' ')
-            : parts.sublist(1).join(' ');
+        // 末尾那个 token 只有是纯数字、且去掉它之后表达式还完整，才当位数；
+        // 否则整行都是表达式（`N Sin[1] + 2` 不能被截成 `N[Sin[1] +, 2]`）。
+        final (:expr, :digits) = parseNArgs(parts.sublist(1));
         try {
           await s.evaluate('N[$expr, $digits]');
         } on SymjaException {

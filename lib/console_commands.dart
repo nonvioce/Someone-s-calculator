@@ -96,3 +96,52 @@ ConsoleCommand? consoleCommandFor(String token) {
   }
   return null;
 }
+
+/// `N <表达式> [位数]` 的默认位数（不写位数时用）。
+const String kDefaultNDigits = '30';
+
+/// 位数只认**纯数字**（不带符号、不带小数点）—— `-5` 更像是表达式的一部分。
+final RegExp _digitsToken = RegExp(r'^\d+$');
+
+/// 表达式是不是「还没写完」。
+///
+/// 用来区分「末尾那个数是位数」和「末尾那个数是表达式的一部分」：
+/// `N Sin[1] + 2` 去掉末尾的 `2` 剩下 `Sin[1] +`，停在运算符上，明显没写完，
+/// 那个 `2` 属于表达式。
+bool _looksIncomplete(String expr) {
+  final t = expr.trim();
+  if (t.isEmpty) return true;
+  // 括号没配平同样说明没写完（如 `N {1, 2 3`）。
+  var depth = 0;
+  for (var i = 0; i < t.length; i++) {
+    final c = t[i];
+    if (c == '[' || c == '(' || c == '{') depth++;
+    if (c == ']' || c == ')' || c == '}') depth--;
+  }
+  if (depth != 0) return true;
+  // 结尾停在运算符 / 开括号上，后面那个数必然属于表达式。
+  const tails = <String>{
+    '+', '-', '*', '/', '^', ',', '(', '[', '{', '=', '<', '>', '!', '&', '|',
+  };
+  return tails.contains(t[t.length - 1]);
+}
+
+/// 解析 `N` 命令的参数部分（**已去掉**命令词本身）。
+///
+/// 以前是无条件把最后一个空格分隔的 token 当位数，于是 `N Sin[1] + 2` 被截成
+/// `N[Sin[1] +, 2]` —— 表达式缺了一半，用户只看到一句语法错误。现在末尾那个
+/// token 要同时满足两条才算位数：
+///  1. 是纯数字；
+///  2. 去掉它之后剩下的表达式**是完整的**（括号配平、不停在运算符上）。
+/// 否则整段都算表达式，位数用默认 30。
+///
+/// 参数只剩一段时也不当位数：`N 5` 里的 `5` 显然是要算的表达式。
+({String expr, String digits}) parseNArgs(List<String> args) {
+  if (args.isEmpty) return (expr: '', digits: kDefaultNDigits);
+  final last = args.last;
+  if (args.length >= 2 && _digitsToken.hasMatch(last)) {
+    final head = args.sublist(0, args.length - 1).join(' ');
+    if (!_looksIncomplete(head)) return (expr: head, digits: last);
+  }
+  return (expr: args.join(' '), digits: kDefaultNDigits);
+}

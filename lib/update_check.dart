@@ -83,7 +83,18 @@ class UpdateChecker {
 
   /// 点「检查更新」时调用。
   Future<UpdateResult> check() async {
-    final current = await _appVersion();
+    // 读版本号也放进 try：它走原生通道，注入的 reader 也可能抛。
+    // 放在外面的话异常会直接冒到调用方，面板上「正在连接…」永远转下去。
+    String current;
+    try {
+      current = await _appVersion();
+    } catch (e) {
+      return UpdateResult(
+        status: UpdateStatus.failed,
+        message: '读取当前版本失败：${_brief(e)}',
+        currentVersion: fallbackAppVersion,
+      );
+    }
 
     late final HttpReply reply;
     try {

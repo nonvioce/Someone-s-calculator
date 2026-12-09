@@ -60,9 +60,12 @@ class McpController extends ChangeNotifier {
       status = _parse(m);
     } on PlatformException catch (e) {
       status = McpStatus(running: false, port: 0, error: e.message);
+    } finally {
+      // 必须放 finally：MissingPluginException（通道没注册）和 _parse 里的
+      // 类型错误都不走上面那个 catch，busy 会永远卡在 true，面板按钮全废。
+      busy = false;
+      notifyListeners();
     }
-    busy = false;
-    notifyListeners();
   }
 
   Future<void> stop() async {
@@ -73,9 +76,10 @@ class McpController extends ChangeNotifier {
       status = McpStatus.idle;
     } on PlatformException catch (e) {
       status = McpStatus(running: false, port: 0, error: e.message);
+    } finally {
+      busy = false;
+      notifyListeners();
     }
-    busy = false;
-    notifyListeners();
   }
 
   static McpStatus _parse(Map<String, dynamic>? m) {

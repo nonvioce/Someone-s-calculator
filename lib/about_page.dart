@@ -70,11 +70,19 @@ const _dependencies = <({
 ];
 
 /// 没有 url_launcher：点链接复制完整地址，再提示一声。
+///
+/// 写剪贴板也可能失败（通道没注册、系统拒绝），失败时要有明确反馈 ——
+/// 没复制成却提示「已复制」，用户会以为地址在剪贴板里。
 Future<void> _copyLink(BuildContext context, String url) async {
-  await Clipboard.setData(ClipboardData(text: url));
+  var ok = true;
+  try {
+    await Clipboard.setData(ClipboardData(text: url));
+  } catch (_) {
+    ok = false;
+  }
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('链接已复制')),
+    SnackBar(content: Text(ok ? '链接已复制' : '复制失败，请手动输入：$url')),
   );
 }
 

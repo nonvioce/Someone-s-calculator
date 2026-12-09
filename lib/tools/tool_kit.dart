@@ -70,14 +70,26 @@ class _ToolScaffoldState extends State<ToolScaffold> {
   String? _error;
   bool _busy = false;
 
+  /// 运行代次。每次开跑 / 换输入框组就 +1。
+  ///
+  /// 为什么需要：`_run` 是异步的，换 field 组（对称变换切模式）时旧 future 还在飞，
+  /// 它回来后会把**上一个模式**的结果写进新页面。所以结果落地前要比对代次，
+  /// 过期的一律丢弃。
+  int _generation = 0;
+
   /// 换了一组输入框（对称变换那种切模式的情况）就把上一次的结果清掉 ——
-  /// 留着上一模式的答案是误导。
+  /// 留着上一模式的答案是误导。同时废掉在飞的 future：它的结果属于旧模式。
+  ///
+  /// `_busy` 也要一起放掉：代次一变，旧 run 的 `finally` 就不会再复位它了，
+  /// 不放掉按钮会永远灰着。
   @override
   void didUpdateWidget(ToolScaffold old) {
     super.didUpdateWidget(old);
     if (!identical(old.fields, widget.fields)) {
+      _generation++;
       _outputs.clear();
       _error = null;
+      _busy = false;
     }
   }
 
@@ -92,6 +104,10 @@ class _ToolScaffoldState extends State<ToolScaffold> {
   }
 
   Future<void> _run() async {
+    // 重入保护：自动跑 + 手点、连点两次都会并发跑两遍（两次采样同时压到
+    // Symja 那条单线程上，结果顺序也不可控）。已在跑就直接忽略这次点击。
+    if (_busy) return;
+    final generation = ++_generation;
     final session = context.read<SymjaSession>();
     setState(() {
       _busy = true;
@@ -100,15 +116,21 @@ class _ToolScaffoldState extends State<ToolScaffold> {
     });
     try {
       final out = await widget.compute(session);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() => _outputs.addAll(out));
     } on SymjaException catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && generation == _generation) {
+        setState(() => _error = '$e');
+      }
     } catch (e) {
       // 输入格式不对（少填了、写了非数字）在这里兜住，别把异常弹到 framework
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && generation == _generation) {
+        setState(() => _error = '$e');
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _generation) {
+        setState(() => _busy = false);
+      }
     }
   }
 
