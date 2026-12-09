@@ -1,0 +1,47 @@
+name: Symja 函数审计
+
+# 全函数审计基线：把 lib/symja_functions.dart 里那 200+ 个函数名逐条丢进
+# 和 App 同版本的 Symja 内核（matheclipse-core 3.2.0）里求值，
+# 一次跑出「未实现 / 报错 / 结果不对」的全量清单。
+#
+# 纯 JVM，不需要 Flutter / Android SDK —— 所以它比 APK 构建快得多，
+# 改 lib/symja_functions.dart 或 SymjaBridge 时能第一时间看到哪些函数是坏的。
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'symja-audit/**'
+      - 'android/**'
+      - 'lib/symja_functions.dart'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 不带 gradle wrapper：gradle 由这个 action 提供，省掉仓库里几十 MB 的二进制
+      - name: 装 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 跑审计
+        continue-on-error: false
+        run: cd symja-audit && gradle test --console=plain
+
+      # 仓库没有 token 可用（现有 ci.yml 推日志分支那套在这里行不通），
+      # 所以失败时把测试报告当 artifact 传上去，本地下载就能看全。
+      - name: 上传审计报告
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: symja-audit-report
+          path: symja-audit/build/reports
+          if-no-files-found: warn

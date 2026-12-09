@@ -1,0 +1,1528 @@
+[
+  {
+    "name": "Abs",
+    "help": "绝对值",
+    "example": "Abs[-3]",
+    "expect": "3",
+    "pending": false
+  },
+  {
+    "name": "Sign",
+    "help": "符号（正负零）",
+    "example": "Sign[-2]",
+    "expect": "-1",
+    "pending": false
+  },
+  {
+    "name": "Max",
+    "help": "最大值",
+    "example": "Max[2, 5, 1]",
+    "expect": "5",
+    "pending": false
+  },
+  {
+    "name": "Min",
+    "help": "最小值",
+    "example": "Min[2, 5, 1]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Sqrt",
+    "help": "平方根",
+    "example": "Sqrt[4]",
+    "expect": "2",
+    "pending": false
+  },
+  {
+    "name": "Power",
+    "help": "幂",
+    "example": "Power[2, 3]",
+    "expect": "8",
+    "pending": false
+  },
+  {
+    "name": "Exp",
+    "help": "e 的幂",
+    "example": "Exp[0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Log",
+    "help": "自然对数",
+    "example": "Log[E]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Log10",
+    "help": "常用对数",
+    "example": "Log10[100]",
+    "expect": "2",
+    "pending": false
+  },
+  {
+    "name": "Log2",
+    "help": "以 2 为底对数",
+    "example": "Log2[8]",
+    "expect": "3",
+    "pending": false
+  },
+  {
+    "name": "Sin",
+    "help": "正弦",
+    "example": "Sin[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "Cos",
+    "help": "余弦",
+    "example": "Cos[0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Tan",
+    "help": "正切",
+    "example": "Tan[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "Cot",
+    "help": "余切",
+    "example": "Cot[Pi/4]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Sec",
+    "help": "正割",
+    "example": "Sec[0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Csc",
+    "help": "余割",
+    "example": "Csc[Pi/2]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "ArcSin",
+    "help": "反正弦",
+    "example": "ArcSin[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCos",
+    "help": "反余弦",
+    "example": "ArcCos[1]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcTan",
+    "help": "反正切",
+    "example": "ArcTan[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCot",
+    "help": "反余切",
+    "example": "ArcCot[1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "ArcSec",
+    "help": "反正割",
+    "example": "ArcSec[1]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCsc",
+    "help": "反余割",
+    "example": "ArcCsc[1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Sinh",
+    "help": "双曲正弦",
+    "example": "Sinh[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "Cosh",
+    "help": "双曲余弦",
+    "example": "Cosh[0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Tanh",
+    "help": "双曲正切",
+    "example": "Tanh[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "Coth",
+    "help": "双曲余切",
+    "example": "Coth[1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Sech",
+    "help": "双曲正割",
+    "example": "Sech[0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Csch",
+    "help": "双曲余割",
+    "example": "Csch[1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "ArcSinh",
+    "help": "反双曲正弦",
+    "example": "ArcSinh[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCosh",
+    "help": "反双曲余弦",
+    "example": "ArcCosh[1]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcTanh",
+    "help": "反双曲正切",
+    "example": "ArcTanh[0]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCoth",
+    "help": "反双曲余切",
+    "example": "ArcCoth[2]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "ArcSech",
+    "help": "反双曲正割",
+    "example": "ArcSech[1]",
+    "expect": "0",
+    "pending": false
+  },
+  {
+    "name": "ArcCsch",
+    "help": "反双曲余割",
+    "example": "ArcCsch[1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "TrigExpand",
+    "help": "三角展开",
+    "example": "TrigExpand[Sin[2*x]]",
+    "expect": "Sin[x]",
+    "pending": false
+  },
+  {
+    "name": "TrigReduce",
+    "help": "三角降幂",
+    "example": "TrigReduce[Sin[x]^2]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "TrigToExp",
+    "help": "三角化为指数",
+    "example": "TrigToExp[Sin[x]]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "ExpToTrig",
+    "help": "指数化为三角",
+    "example": "ExpToTrig[Exp[x]]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "D",
+    "help": "求导",
+    "example": "D[x^3, x]",
+    "expect": "3*x^2",
+    "pending": false
+  },
+  {
+    "name": "Derivative",
+    "help": "导数算子",
+    "example": "Derivative[1][Sin][0]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Integrate",
+    "help": "积分",
+    "example": "Integrate[x^2, x]",
+    "expect": "x^3/3",
+    "pending": false
+  },
+  {
+    "name": "Limit",
+    "help": "极限",
+    "example": "Limit[Sin[x]/x, x -> 0]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Sum",
+    "help": "求和",
+    "example": "Sum[k, {k, 1, 10}]",
+    "expect": "55",
+    "pending": false
+  },
+  {
+    "name": "Product",
+    "help": "连乘",
+    "example": "Product[k, {k, 1, 5}]",
+    "expect": "120",
+    "pending": false
+  },
+  {
+    "name": "Series",
+    "help": "级数展开",
+    "example": "Series[Exp[x], {x, 0, 3}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "DSolve",
+    "help": "解微分方程",
+    "example": "DSolve[y'[x] == y[x], y[x], x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Expand",
+    "help": "展开括号",
+    "example": "Expand[(x+1)^2]",
+    "expect": "2*x",
+    "pending": false
+  },
+  {
+    "name": "Factor",
+    "help": "因式分解",
+    "example": "Factor[x^2-1]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Simplify",
+    "help": "化简",
+    "example": "Simplify[(x^2-1)/(x-1)]",
+    "expect": "x",
+    "pending": false
+  },
+  {
+    "name": "FullSimplify",
+    "help": "尽力化简",
+    "example": "FullSimplify[Sin[x]^2+Cos[x]^2]",
+    "expect": "1",
+    "pending": false
+  },
+  {
+    "name": "Together",
+    "help": "通分",
+    "example": "Together[1/x + 1/y]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Apart",
+    "help": "拆成部分分式",
+    "example": "Apart[1/(x^2-1)]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Cancel",
+    "help": "约分",
+    "example": "Cancel[(x^2-1)/(x-1)]",
+    "expect": "x",
+    "pending": false
+  },
+  {
+    "name": "ExpandAll",
+    "help": "全部展开",
+    "example": "ExpandAll[(x+1)^2*(y+1)]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Collect",
+    "help": "按某变量合并",
+    "example": "Collect[x^2+2*x+1, x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Coefficient",
+    "help": "取某项系数",
+    "example": "Coefficient[x^2+2*x+1, x, 1]",
+    "expect": "2",
+    "pending": false
+  },
+  {
+    "name": "Numerator",
+    "help": "分子",
+    "example": "Numerator[(x+1)/y]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Denominator",
+    "help": "分母",
+    "example": "Denominator[(x+1)/y]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Solve",
+    "help": "解方程（符号解）",
+    "example": "Solve[x^2-1 == 0, x]",
+    "expect": "-1",
+    "pending": false
+  },
+  {
+    "name": "NSolve",
+    "help": "解方程（数值解）",
+    "example": "NSolve[x^2-2 == 0, x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Reduce",
+    "help": "化简方程组",
+    "example": "Reduce[x > 0 && x < 1, x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "FindRoot",
+    "help": "数值求根",
+    "example": "FindRoot[x^2-2 == 0, {x, 1}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Eliminate",
+    "help": "消元",
+    "example": "Eliminate[{x+y == 1, x-y == 0}, x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Roots",
+    "help": "求全部根",
+    "example": "Roots[x^2-1 == 0, x]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Det",
+    "help": "行列式",
+    "example": "Det[{{1,2},{3,4}}]",
+    "expect": "-2",
+    "pending": false
+  },
+  {
+    "name": "Inverse",
+    "help": "逆矩阵",
+    "example": "Inverse[{{1,0},{0,1}}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Transpose",
+    "help": "转置",
+    "example": "Transpose[{{1,2},{3,4}}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Eigenvalues",
+    "help": "特征值",
+    "example": "Eigenvalues[{{1,0},{0,2}}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Eigenvectors",
+    "help": "特征向量",
+    "example": "Eigenvectors[{{1,0},{0,2}}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "MatrixPower",
+    "help": "矩阵的幂",
+    "example": "MatrixPower[{{1,0},{0,1}}, 2]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "MatrixRank",
+    "help": "矩阵的秩",
+    "example": "MatrixRank[{{1,2},{3,4}}]",
+    "expect": "2",
+    "pending": false
+  },
+  {
+    "name": "Trace",
+    "help": "迹",
+    "example": "Trace[{{1,2},{3,4}}]",
+    "expect": "5",
+    "pending": false
+  },
+  {
+    "name": "Norm",
+    "help": "范数",
+    "example": "Norm[{3,4}]",
+    "expect": "5",
+    "pending": false
+  },
+  {
+    "name": "IdentityMatrix",
+    "help": "单位矩阵",
+    "example": "IdentityMatrix[2]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "DiagonalMatrix",
+    "help": "对角矩阵",
+    "example": "DiagonalMatrix[{1,2}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "RowReduce",
+    "help": "化成行最简形",
+    "example": "RowReduce[{{1,2},{3,4}}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "Dot",
+    "help": "点积",
+    "example": "Dot[{{1,2}}, {{3},{4}}]",
+    "expect": "11",
+    "pending": false
+  },
+  {
+    "name": "Cross",
+    "help": "叉积",
+    "example": "Cross[{1,0,0}, {0,1,0}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "LinearSolve",
+    "help": "解线性方程组",
+    "example": "LinearSolve[{{1,0},{0,1}}, {1,2}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "LeastSquares",
+    "help": "最小二乘解",
+    "example": "LeastSquares[{{1},{1}}, {1,2}]",
+    "expect": null,
+    "pending": false
+  },
+  {
+    "name": "QRDecomposition",
+    "help": "QR 分解",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LUDecomposition",
+    "help": "LU 分解",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "CholeskyDecomposition",
+    "help": "Cholesky 分解",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "SingularValueDecomposition",
+    "help": "奇异值分解",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolynomialQ",
+    "help": "是否为多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolynomialQuotient",
+    "help": "多项式除法的商",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolynomialRemainder",
+    "help": "多项式除法的余式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolynomialGCD",
+    "help": "多项式最大公因式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolynomialLCM",
+    "help": "多项式最小公倍式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "CoefficientList",
+    "help": "各项系数表",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Exponent",
+    "help": "最高次数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Variables",
+    "help": "含哪些变量",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Prime",
+    "help": "第 n 个素数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PrimeQ",
+    "help": "是否为素数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "NextPrime",
+    "help": "下一个素数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PrimePi",
+    "help": "不超过 n 的素数个数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "FactorInteger",
+    "help": "素因数分解",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "GCD",
+    "help": "最大公因数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LCM",
+    "help": "最小公倍数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Mod",
+    "help": "取余",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Divisors",
+    "help": "因数列表",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "EulerPhi",
+    "help": "欧拉函数 φ",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "MoebiusMu",
+    "help": "莫比乌斯函数 μ",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "DivisorSigma",
+    "help": "因数之和/个数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "JacobiSymbol",
+    "help": "雅可比符号",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Factorial",
+    "help": "阶乘",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Binomial",
+    "help": "二项式系数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Multinomial",
+    "help": "多项式系数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Permutations",
+    "help": "全排列",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Fibonacci",
+    "help": "斐波那契数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LucasL",
+    "help": "卢卡斯数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "BernoulliB",
+    "help": "伯努利数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "StirlingS1",
+    "help": "第一类斯特林数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "StirlingS2",
+    "help": "第二类斯特林数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "CatalanNumber",
+    "help": "卡特兰数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PartitionsP",
+    "help": "整数拆分数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Gamma",
+    "help": "伽玛函数 Γ",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Beta",
+    "help": "贝塔函数 Β",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Erf",
+    "help": "误差函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Erfc",
+    "help": "互补误差函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "BesselJ",
+    "help": "第一类贝塞尔函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "BesselY",
+    "help": "第二类贝塞尔函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "BesselI",
+    "help": "第一类修正贝塞尔",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "BesselK",
+    "help": "第二类修正贝塞尔",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "HermiteH",
+    "help": "埃尔米特多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LaguerreL",
+    "help": "拉盖尔多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LegendreP",
+    "help": "勒让德多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "ChebyshevT",
+    "help": "第一类切比雪夫多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "ChebyshevU",
+    "help": "第二类切比雪夫多项式",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Zeta",
+    "help": "黎曼 ζ 函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "PolyGamma",
+    "help": "多伽玛函数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "HarmonicNumber",
+    "help": "调和数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Mean",
+    "help": "均值",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Median",
+    "help": "中位数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Variance",
+    "help": "方差",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "StandardDeviation",
+    "help": "标准差",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Covariance",
+    "help": "协方差",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Correlation",
+    "help": "相关系数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Quantile",
+    "help": "分位数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Quartiles",
+    "help": "四分位数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Table",
+    "help": "生成表",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Range",
+    "help": "等差数列",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Length",
+    "help": "长度",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "First",
+    "help": "第一个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Last",
+    "help": "最后一个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Rest",
+    "help": "去掉第一个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Most",
+    "help": "去掉最后一个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Take",
+    "help": "取前 n 个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Drop",
+    "help": "去掉前 n 个",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Join",
+    "help": "拼接",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Append",
+    "help": "尾部追加",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Prepend",
+    "help": "头部插入",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Insert",
+    "help": "指定位置插入",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Delete",
+    "help": "删除某位置",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Select",
+    "help": "按条件筛选",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Map",
+    "help": "对每个元素作用",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Apply",
+    "help": "替换表达式头",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Sort",
+    "help": "排序",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Reverse",
+    "help": "反转",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Flatten",
+    "help": "展平嵌套",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Partition",
+    "help": "按长度分组",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Riffle",
+    "help": "交错插入",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Split",
+    "help": "按相邻相同分组",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Union",
+    "help": "并集",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Intersection",
+    "help": "交集",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Complement",
+    "help": "差集",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "And",
+    "help": "与",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Or",
+    "help": "或",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Not",
+    "help": "非",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Xor",
+    "help": "异或",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Implies",
+    "help": "蕴含",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Equivalent",
+    "help": "等价",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Equal",
+    "help": "相等",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Unequal",
+    "help": "不相等",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Less",
+    "help": "小于",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Greater",
+    "help": "大于",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LessEqual",
+    "help": "小于等于",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "GreaterEqual",
+    "help": "大于等于",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "If",
+    "help": "条件分支",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Which",
+    "help": "多路分支",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "N",
+    "help": "取近似值",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Round",
+    "help": "四舍五入",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Floor",
+    "help": "向下取整",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Ceiling",
+    "help": "向上取整",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Rationalize",
+    "help": "化为有理数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RealDigits",
+    "help": "各位数字",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Precision",
+    "help": "精度",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Accuracy",
+    "help": "准确度",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Chop",
+    "help": "把极小量归零",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Re",
+    "help": "实部",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Im",
+    "help": "虚部",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Conjugate",
+    "help": "共轭",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Arg",
+    "help": "辐角",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "ComplexExpand",
+    "help": "复数展开",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Random",
+    "help": "随机数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RandomInteger",
+    "help": "随机整数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RandomReal",
+    "help": "随机实数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RandomComplex",
+    "help": "随机复数",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "SeedRandom",
+    "help": "设定随机种子",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RandomChoice",
+    "help": "随机取元素",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "RandomSample",
+    "help": "随机抽样",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LaplaceTransform",
+    "help": "拉普拉斯变换",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "InverseLaplaceTransform",
+    "help": "逆拉普拉斯变换",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "ZTransform",
+    "help": "Z 变换",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "InverseZTransform",
+    "help": "逆 Z 变换",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Minimize",
+    "help": "符号求最小值",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Maximize",
+    "help": "符号求最大值",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "FindMinimum",
+    "help": "数值最小化",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "FindMaximum",
+    "help": "数值最大化",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "NMinimize",
+    "help": "数值最小化",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "NMaximize",
+    "help": "数值最大化",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Fit",
+    "help": "曲线拟合",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "LinearModelFit",
+    "help": "线性回归拟合",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "FindFit",
+    "help": "一般拟合",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Subsets",
+    "help": "所有子集",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "MemberQ",
+    "help": "是否属于",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Total",
+    "help": "全部相加",
+    "example": null,
+    "expect": null,
+    "pending": true
+  },
+  {
+    "name": "Accumulate",
+    "help": "前缀和",
+    "example": null,
+    "expect": null,
+    "pending": true
+  }
+]
