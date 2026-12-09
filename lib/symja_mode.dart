@@ -6,6 +6,7 @@
 /// 什么表达式该走近似、什么结果才允许被取近似。
 library;
 
+import 'console_commands.dart';
 import 'symja_functions.dart';
 
 /// 带赋值的表达式不参与近似。
@@ -60,14 +61,17 @@ String approximateResultExpr(String resultText, int digits) =>
 
 // ------------------------------------------------------------------ 函数头大小写纠正
 
-/// 控制台命令词：整行由 `_runCommand` 处理，不该被当成函数头去改写。
+/// 控制台命令词（规范名 + 别名）：整行由 `_runCommand` 处理，不该被当成函数头去改写。
 ///
 /// 为什么要在这里也挡一道：`plot`/`N`/`help` 这些命令行是按空格切参数的，
 /// 不是 Symja 表达式，改写它们只会让人以为命令被改坏了。命令行走老路，一个字不动。
-const List<String> kConsoleCommands = <String>[
-  'help', '?', 'cls', 'clear', 'reset', 'history', 'vars', 'mcp', 'settings',
-  'plot', 'N',
-];
+///
+/// 命令名只在 `console_commands.dart` 定义一处，这里从那份清单派生命令词，
+/// 不再各写一份字符串列表。用私有名，免得与导入的 `kConsoleCommands` 撞名。
+final Set<String> _commandWords = <String>{
+  for (final c in kConsoleCommands) c.name,
+  for (final c in kConsoleCommands) ...c.aliases,
+};
 
 /// 函数头：一个标识符紧跟着 `[`。
 ///
@@ -98,7 +102,7 @@ final RegExp _funcHead = RegExp(r'(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)\[');
 
   // 命令行整行不改写
   final firstWord = input.trim().split(RegExp(r'\s+')).first;
-  if (kConsoleCommands.contains(firstWord)) return (input, null);
+  if (_commandWords.contains(firstWord)) return (input, null);
 
   // 只从**最后一个**赋值号右边开始改：左边的 `f[x_]` 是用户自己的定义，
   // 改了就把人家的函数名毁了（一行里可能有多个定义，取最后一个最保守）。
