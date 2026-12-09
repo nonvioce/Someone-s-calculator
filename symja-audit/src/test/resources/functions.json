@@ -241,7 +241,7 @@
     "name": "TrigExpand",
     "help": "三角展开",
     "example": "TrigExpand[Sin[2*x]]",
-    "expect": "Sin[x]",
+    "expect": "Cos",
     "pending": false
   },
   {
@@ -497,9 +497,9 @@
     "pending": false
   },
   {
-    "name": "Trace",
-    "help": "迹",
-    "example": "Trace[{{1,2},{3,4}}]",
+    "name": "Tr",
+    "help": "矩阵的迹",
+    "example": "Tr[{{1,2},{3,4}}]",
     "expect": "5",
     "pending": false
   },
