@@ -1,0 +1,67 @@
+
+Welcome to Gradle 9.9.3!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.3/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :compileJava NO-SOURCE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :compileTestJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/test/java/FunctionAuditTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processTestResources
+> Task :testClasses
+
+> Task :test
+
+FunctionAuditTest > auditAllFunctions() STANDARD_ERROR
+    2026-12-09T11:53:30.145846550Z Test worker ERROR Log4j API could not find a logging provider.
+    SLF4J(W): No SLF4J providers were found.
+    SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+    SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+
+FunctionAuditTest > auditAllFunctions() STANDARD_OUT
+    FAIL TrigExpand: 结果 2*Cos(x)*Sin(x) 里没有期望片段 "Sin[x]"
+    FAIL Trace: 结果 {} 里没有期望片段 "5"
+    InverseFunction: Inverse functions are being used. Values may be lost for multivalued inverses.
+    InverseFunction: Inverse functions are being used. Values may be lost for multivalued inverses.
+    LinearModelFit: The first argument is not a vector or matrix or a list containing a design matrix and response vector.
+    AUDIT SUMMARY: fail=2/218
+      - 不满足 expect: TrigExpand, Trace
+
+FunctionAuditTest > auditAllFunctions() FAILED
+    org.opentest4j.AssertionFailedError: 审计失败 2 条，详见上方 FAIL 行 ==> expected: <0> but was: <2>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//FunctionAuditTest.auditAllFunctions(FunctionAuditTest.java:78)
+
+1 test completed, 1 failed
+
+> Task :test FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796817166245.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 5s
+3 actionable tasks: 3 executed
