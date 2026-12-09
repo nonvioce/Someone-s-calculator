@@ -1,5 +1,6 @@
 import org.junit.jupiter.api.Test;
 import org.matheclipse.core.eval.ExprEvaluator;
+import org.matheclipse.core.interfaces.IExpr;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -81,7 +82,10 @@ class FunctionAuditTest {
     private Fail check(ExprEvaluator evaluator, Entry e) {
         String result;
         try {
-            result = evaluator.evaluate(e.example());
+            // evaluate(String) 返回 IExpr，且解析失败时可能为 null；
+            // 判定仍然基于文本，所以在这里统一转成字符串（保留 null 以命中「结果为空」）。
+            IExpr evaluated = evaluator.evaluate(e.example());
+            result = evaluated == null ? null : evaluated.toString();
         } catch (Throwable t) {
             return new Fail("抛异常", t.getClass().getSimpleName() + ": " + t.getMessage());
         }
