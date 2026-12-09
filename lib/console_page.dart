@@ -8,6 +8,7 @@ import 'mcp.dart';
 import 'session_store.dart';
 import 'settings.dart';
 import 'symja.dart';
+import 'symja_mode.dart';
 
 // 结构化数据：每节是「标题 + 条目」，条目分命令和纯要点两种形态。
 // 不用一整块空格对齐的文本 —— 中文在等宽字体里占两个字符宽，英文占一个，
@@ -184,11 +185,16 @@ class _ConsolePageState extends State<ConsolePage> {
 
     final handled = await _runCommand(input, session);
     if (!handled) {
+      // Symja 大小写敏感，`expand[...]` 里的 `expand` 是未知符号、会被原样吐回，
+      // 用户只会看到「这个函数没用」。所以在交给内核之前把函数头的大小写纠正掉，
+      // 并把改写明明白白写在结果下面 —— 悄悄改会让人以为自己敲错了。
+      final (expr, note) = normalizeFunctionCase(input);
       try {
-        await session.evaluate(input);
+        await session.evaluate(expr);
       } on SymjaException {
         // 失败已记进 session.history，不需要额外处理
       }
+      if (note != null) session.addLocal(input, text: note);
       await session.refreshVariables();
     }
     await _persist(session);

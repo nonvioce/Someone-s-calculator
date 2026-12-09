@@ -6,6 +6,8 @@
 /// 什么表达式该走近似、什么结果才允许被取近似。
 library;
 
+import 'symja_functions.dart';
+
 /// 带赋值的表达式不参与近似。
 ///
 /// `a = 1/3` 取近似就变成"先赋值再取近似"，显示和存储都可能走样；
@@ -55,3 +57,79 @@ bool isNumericResultText(String text) {
 /// 用 `Round` 而不是 `N[expr, k]`：Symja 的 N 忽略第二个参数。
 String approximateResultExpr(String resultText, int digits) =>
     'N[Round[$resultText, 1/10^$digits]]';
+
+// ------------------------------------------------------------------ 函数头大小写纠正
+
+/// 控制台命令词：整行由 `_runCommand` 处理，不该被当成函数头去改写。
+///
+/// 为什么要在这里也挡一道：`plot`/`N`/`help` 这些命令行是按空格切参数的，
+/// 不是 Symja 表达式，改写它们只会让人以为命令被改坏了。命令行走老路，一个字不动。
+const List<String> kConsoleCommands = <String>[
+  'help', '?', 'cls', 'clear', 'reset', 'history', 'vars', 'mcp', 'settings',
+  'plot', 'N',
+];
+
+/// 函数头：一个标识符紧跟着 `[`。
+///
+/// 前面的 `(?<![A-Za-z0-9_])` 是必须的 —— 否则 `2expand[x]` 里的 `expand`
+/// 也会被当成函数头，而它其实只是某个更长符号的一部分。
+final RegExp _funcHead = RegExp(r'(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)\[');
+
+/// 把小写/乱写的函数头改成 Symja 认的那个大小写。
+///
+/// 为什么需要：Symja 大小写敏感，`expand[...]` 里的 `expand` 是**未知符号**，
+/// 会被原样吐回 —— 用户看到的是「这个函数根本没用」，而帮助页那句
+/// 「命令全小写，大写的是 Symja 函数」正好把人往这个坑里带。
+///
+/// 规则（每一条都是为了不误伤）：
+///  - 只看函数头（`name[`），变量名、常量、命令词一律不动；
+///  - 大小写不敏感匹配 [known]，**唯一命中**才改；撞出多种写法就宁可不动；
+///  - 长度 > 1 才改：`n`/`i`/`e`/`x` 这种单字母既可能是常量也可能是用户变量，
+///    猜错比不改更糟；
+///  - 已经是正确大小写的（`Expand[x]`）不动，也不出提示；
+///  - 赋值号左边是**用户自己的定义**（`f[x_] := x^2`），不能动，只改等号右边。
+///
+/// 返回 `(改写后的表达式, 提示文本)`；没改写时提示为 null。
+(String, String?) normalizeFunctionCase(
+  String input, {
+  List<String> known = kSymjaFunctions,
+}) {
+  if (input.trim().isEmpty) return (input, null);
+
+  // 命令行整行不改写
+  final firstWord = input.trim().split(RegExp(r'\s+')).first;
+  if (kConsoleCommands.contains(firstWord)) return (input, null);
+
+  // 只从**最后一个**赋值号右边开始改：左边的 `f[x_]` 是用户自己的定义，
+  // 改了就把人家的函数名毁了（一行里可能有多个定义，取最后一个最保守）。
+  final assigns = _assignment.allMatches(input);
+  final from = assigns.isEmpty ? 0 : assigns.last.end;
+
+  // 小写 → 所有大小写写法；撞出多个就说明这个头不该猜
+  final byLower = <String, List<String>>{};
+  for (final k in known) {
+    byLower.putIfAbsent(k.toLowerCase(), () => <String>[]).add(k);
+  }
+
+  final sb = StringBuffer();
+  var last = 0;
+  var changed = false;
+  for (final m in _funcHead.allMatches(input)) {
+    if (m.start < from) continue;
+    final head = m.group(1)!;
+    if (head.length <= 1) continue;
+    final hits = byLower[head.toLowerCase()];
+    if (hits == null || hits.length != 1) continue;
+    final right = hits.single;
+    if (right == head) continue;
+    sb.write(input.substring(last, m.start));
+    sb.write(right);
+    last = m.start + head.length;
+    changed = true;
+  }
+  if (!changed) return (input, null);
+
+  sb.write(input.substring(last));
+  final expr = sb.toString();
+  return (expr, '（已按 Symja 语法改写为 $expr）');
+}

@@ -107,18 +107,116 @@ void main() {
       expect(d.toSymja(), 'Expand[Null]');
     });
 
-    test('已知陷阱：光标还在括号里就按 ^，底只有最后一个节点', () {
-      // 这是「看起来没展开」的另一条成因：Expand[(x+1^2)] 展开后就是 x+1。
-      // 断言写死当前行为，下一批次若改 takeLeft 语义，这里会红。
+    test('光标还在括号里就按 ^，底取**整个括号**（批次 2 修掉的真凶）', () {
+      // 旧行为只取左边一个节点，得到 Expand[(x+1^2)]，展开后就是 x+1 ——
+      // 用户看到的是「Expand 根本没用」。
       final d = ExprDoc();
       d.makeFunction('Expand');
       d.makeGroup();
       d.insertChar('x');
       d.insert(LitNode('+'));
       d.insertChar('1');
-      d.makePower(); // 光标仍在 GroupNode 内部
+      d.makePower(); // 光标仍在 GroupNode 内部末尾
       d.insertChar('2');
-      expect(d.toSymja(), 'Expand[(x+1^2)]');
+      expect(d.toSymja(), 'Expand[(x+1)^2]');
+    });
+
+    test('光标不在括号末尾时按 ^ 仍是老语义（组内局部幂）', () {
+      // 只在括号**末尾**触发，否则 `(x^2+1)` 这种写法就再也敲不出来。
+      // 先把 x+1 打完，再把光标退回 x 之后（offset 1，槽里还有 3 个节点）。
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.cursor = const SlotPath(<SlotStep>[SlotStep(0, 0)], 1);
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), '(x^2+1)');
+    });
+
+    test('空括号组不触发整组抬升（否则括号被毁、只能得到 (Null)^2）', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), '(Null^2)');
+    });
+
+    test('括号外按 ^ 仍是标准优先级：x+1^2', () {
+      final d = ExprDoc();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makePower();
+      d.insertChar('2');
+      expect(d.toSymja(), 'x+1^2');
+    });
+
+    test('括号内末尾按 / 同样取整组', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.makeFraction();
+      d.insertChar('2');
+      expect(d.toSymja(), '(x+1)/2');
+    });
+  });
+
+  group('函数头大小写纠正', () {
+    test('小写函数头被改写成 Symja 认的写法，并给出提示', () {
+      final (expr, note) = normalizeFunctionCase('expand[(x+1)^2]');
+      expect(expr, 'Expand[(x+1)^2]');
+      expect(note, '（已按 Symja 语法改写为 Expand[(x+1)^2]）');
+    });
+
+    test('全大写同样纠正', () {
+      final (expr, note) = normalizeFunctionCase('EXPAND[x]');
+      expect(expr, 'Expand[x]');
+      expect(note, isNotNull);
+    });
+
+    test('单字母一律不动（n / i / e 撞常量与变量）', () {
+      for (final s in ['n[1/3]', 'i', 'e', 'x', 'N[1/3]', 'I', 'E']) {
+        final (expr, note) = normalizeFunctionCase(s);
+        expect(expr, s, reason: s);
+        expect(note, isNull, reason: s);
+      }
+    });
+
+    test('命令行不参与改写', () {
+      for (final s in ['plot x', 'plot sin[x]', 'N 1/3 30', 'help', 'vars']) {
+        final (expr, note) = normalizeFunctionCase(s);
+        expect(expr, s, reason: s);
+        expect(note, isNull, reason: s);
+      }
+    });
+
+    test('大小写已经正确的不动、也不出提示', () {
+      final (expr, note) = normalizeFunctionCase('Expand[x]');
+      expect(expr, 'Expand[x]');
+      expect(note, isNull);
+    });
+
+    test('赋值的右值被改写，左值的用户定义不动', () {
+      final (expr, note) = normalizeFunctionCase('x = expand[(x+1)^2]');
+      expect(expr, 'x = Expand[(x+1)^2]');
+      expect(note, '（已按 Symja 语法改写为 x = Expand[(x+1)^2]）');
+
+      // 左边的 f[x_] 是用户自己的定义，绝不能被改成 F[x_]
+      final (def, defNote) = normalizeFunctionCase('f[x_] := factor[x^2-1]');
+      expect(def, 'f[x_] := Factor[x^2-1]');
+      expect(defNote, isNotNull);
+    });
+
+    test('不是函数头的标识符不动（变量名不是函数名）', () {
+      for (final s in ['expand', '2expand[x]', 'x*factor', 'foo[x]']) {
+        final (expr, note) = normalizeFunctionCase(s);
+        expect(expr, s, reason: s);
+        expect(note, isNull, reason: s);
+      }
     });
   });
 }

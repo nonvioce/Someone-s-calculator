@@ -18,6 +18,10 @@ on:
 jobs:
   audit:
     runs-on: ubuntu-latest
+    # 失败时要把 audit.txt 推到日志分支，push 需要写权限（照 ci.yml 的老办法）。
+    # 只给 contents: write，不放宽其它 scope。
+    permissions:
+      contents: write
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
@@ -33,11 +37,28 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: 跑审计
-        continue-on-error: false
-        run: cd symja-audit && gradle test --console=plain
+        run: |
+          set +e
+          cd symja-audit && gradle test --console=plain 2>&1 | tee audit.txt
+          rc=${PIPESTATUS[0]}
+          echo "audit_exit=$rc"
+          exit $rc
 
-      # 仓库没有 token 可用（现有 ci.yml 推日志分支那套在这里行不通），
-      # 所以失败时把测试报告当 artifact 传上去，本地下载就能看全。
+      # Hermes 手上没有 GitHub token，下载不了 artifact —— 只传 artifact 等于看不到
+      # 失败清单。照 ci.yml 的老办法：失败时把 audit.txt 推到独立分支，拉下来就能看全。
+      # 成功时不推，免得堆一堆日志分支。
+      - name: 回传审计输出
+        if: failure()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan symja-audit-log-${{ github.run_id }}
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f symja-audit/audit.txt 2>/dev/null || true
+          git commit -q -m "audit: symja audit output for ${{ github.sha }}" || true
+          git push -q origin HEAD:refs/heads/symja-audit-log-${{ github.run_id }}
+
       - name: 上传审计报告
         if: failure()
         uses: actions/upload-artifact@v4

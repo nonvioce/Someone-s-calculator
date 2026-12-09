@@ -370,16 +370,54 @@ class ExprDoc {
     return seq.children.removeAt(cursor.offset);
   }
 
+  /// 光标正停在某个括号组的**内层槽末尾**时，把整个括号节点摘出来当操作数。
+  ///
+  /// 为什么要有：`Expand` → `(` → `x+1` → 光标还在括号里就按 `^2`，旧行为只把
+  /// 左边一个节点（`1`）当底数，得到 `Expand[(x+1^2)]` —— 展开后就是 `x+1`，
+  /// 用户看到的是「Expand 根本没用」。而人在括号里按 `^` 的意图几乎总是
+  /// "这一整组"，因为此刻括号就是他正在写的那个整体。
+  ///
+  /// 只在**末尾**触发：括号中间按 `^`（`(x^2+1)`）仍是老语义，
+  /// 否则组内局部幂就再也敲不出来。
+  ///
+  /// 空括号组不触发：把 `()` 整个抬走当底数只会得到 `(Null)^2`，
+  /// 反而把还能继续填的括号毁了。
+  ExprNode? _takeGroupAtCursor() {
+    if (cursor.steps.isEmpty) return null;
+    final here = cursor.steps.last;
+    final inner = current;
+    if (inner.children.isEmpty) return null;
+    if (cursor.offset != inner.children.length) return null;
+
+    final parentPath =
+        SlotPath(cursor.steps.sublist(0, cursor.steps.length - 1), 0);
+    final parentSeq = slotAt(parentPath);
+    if (here.child < 0 || here.child >= parentSeq.children.length) return null;
+    final node = parentSeq.children[here.child];
+    // 光标所在槽必须确实是这个括号的内层槽（否则可能是同名结构的别处）
+    if (node is! GroupNode || !identical(node.inner, inner)) return null;
+
+    parentSeq.children.removeAt(here.child);
+    // 光标升到括号所在的父槽，停在括号原来的位置上
+    cursor = SlotPath(parentPath.steps, here.child);
+    return node;
+  }
+
   /// 制造一个幂：底 = 光标左边那个节点（没有就用空底），光标落到指数上。
+  ///
+  /// 光标在括号内末尾时底取**整个括号**（见 [_takeGroupAtCursor]）。
   void makePower() {
-    final base = takeLeft();
+    final base = _takeGroupAtCursor() ?? takeLeft();
     final node = PowNode(base: SeqNode(base == null ? null : [base]), exp: SeqNode());
     insert(node, enterSlot: 1);
   }
 
   /// 制造一个分式：分子 = 光标左边那个节点（没有就空着），光标落到分母上。
+  ///
+  /// 括号内末尾同理取整组 —— 否则 `(x+1` 里按 `/` 得到的是 `1/…`，
+  /// 分母里凭空多出一个 `1`。
   void makeFraction() {
-    final num = takeLeft();
+    final num = _takeGroupAtCursor() ?? takeLeft();
     final node = FracNode(num: SeqNode(num == null ? null : [num]), den: SeqNode());
     insert(node, enterSlot: 1);
   }
