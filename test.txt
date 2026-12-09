@@ -1,0 +1,642 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_svg 2.3.0 (2.5.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.0.2 (7.3.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  vector_graphics 1.2.3 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.0 (1.3.8 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+20 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart
+00:00 +0: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:00 +2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 Expa 出现 Expand，点击后填入函数模板
+00:01 +3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 zzz 无建议
+00:01 +4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入为空或只有空白无建议
+00:01 +5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 已完整输入唯一命令时不再弹建议
+00:01 +6: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:01 +7: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:01 +8: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:01 +9: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制失败 → 明确提示失败并给出地址
+00:01 +10: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 抛 MissingPluginException → busy 仍然复位 [E]
+  Expected: throws <Instance of 'MissingPluginException'>
+    Actual: <Instance of 'Future<void>'>
+     Which: threw FlutterError:<Binding has not yet been initialized.
+                  The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+                  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+                  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+                  If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.>
+            stack package:flutter/src/foundation/binding.dart 315:9          BindingBase.checkInstance.<fn>
+                  package:flutter/src/foundation/binding.dart 402:6          BindingBase.checkInstance
+                  package:flutter/src/services/binding.dart 74:54            ServicesBinding.instance
+                  package:flutter/src/services/platform_channel.dart 178:25  _findBinaryMessenger
+                  package:flutter/src/services/platform_channel.dart 319:56  MethodChannel.binaryMessenger
+                  package:flutter/src/services/platform_channel.dart 359:17  MethodChannel._invokeMethod
+                  package:flutter/src/services/platform_channel.dart 539:12  MethodChannel.invokeMethod
+                  package:flutter/src/services/platform_channel.dart 566:49  MethodChannel.invokeMapMethod
+                  package:cal/mcp.dart 56:34                                 McpController.start
+                  test/mcp_busy_test.dart 23:12                              main.<fn>
+                  ===== asynchronous gap ===========================
+                  package:matcher                                            expectLater
+                  package:flutter_test/src/widget_tester.dart 507:8          expectLater
+                  test/mcp_busy_test.dart 22:11                              main.<fn>
+                  
+            which is not an instance of 'MissingPluginException'
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test/mcp_busy_test.dart 22:11                      main.<fn>
+  
+00:02 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 抛 MissingPluginException → busy 仍然复位 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 14:39                      main.<fn>
+  
+00:02 +10 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: stop 抛 MissingPluginException → busy 仍然复位 [E]
+  Expected: throws <Instance of 'MissingPluginException'>
+    Actual: <Instance of 'Future<void>'>
+     Which: threw FlutterError:<Binding has not yet been initialized.
+                  The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+                  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+                  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+                  If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.>
+            stack package:flutter/src/foundation/binding.dart 315:9          BindingBase.checkInstance.<fn>
+                  package:flutter/src/foundation/binding.dart 402:6          BindingBase.checkInstance
+                  package:flutter/src/services/binding.dart 74:54            ServicesBinding.instance
+                  package:flutter/src/services/platform_channel.dart 178:25  _findBinaryMessenger
+                  package:flutter/src/services/platform_channel.dart 319:56  MethodChannel.binaryMessenger
+                  package:flutter/src/services/platform_channel.dart 359:17  MethodChannel._invokeMethod
+                  package:flutter/src/services/platform_channel.dart 539:12  MethodChannel.invokeMethod
+                  package:cal/mcp.dart 75:24                                 McpController.stop
+                  test/mcp_busy_test.dart 33:28                              main.<fn>
+                  ===== asynchronous gap ===========================
+                  package:matcher                                            expectLater
+                  package:flutter_test/src/widget_tester.dart 507:8          expectLater
+                  test/mcp_busy_test.dart 33:11                              main.<fn>
+                  
+            which is not an instance of 'MissingPluginException'
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test/mcp_busy_test.dart 33:11                      main.<fn>
+  
+00:02 +10 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: stop 抛 MissingPluginException → busy 仍然复位 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 14:39                      main.<fn>
+  
+00:02 +10 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 回的类型不对（TypeError）→ busy 仍然复位 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 39:39                      main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 14:39                      main.<fn>
+  
+00:02 +10 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 正常 → busy 复位且状态更新 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 52:39                      main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 14:39                      main.<fn>
+  
+00:02 +10 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:02 +10 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 抛 PlatformException → busy 复位且状态带错误 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 70:39                      main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/mcp_busy_test.dart 14:39                      main.<fn>
+  
+00:02 +11 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +12 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +13 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +14 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +15 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +16 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +17 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +18 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +19 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +20 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +21 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +22 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +23 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +24 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +25 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +26 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +27 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +28 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +29 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:02 +30 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 换 field 组后，在飞的旧结果被丢弃
+00:02 +31 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 换 field 组后按钮不会被旧 run 卡死，新模式能正常跑
+00:03 +32 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 正常一次运行的结果照常显示
+00:03 +33 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: autoRun 打开时自动跑一次
+00:03 +34 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 空列表 → 还没有发布任何版本
+00:03 +35 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 404 → 还没有发布任何版本
+00:03 +36 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 有新版本且带 APK 资源 → 给出 APK 直链
+00:03 +37 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 没有 APK 资源 → 退化成 release 页面
+00:03 +38 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 版本不比当前新 → 已是最新版本
+00:03 +39 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 网络异常 → failed，不抛到界面上
+00:03 +40 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 读版本号失败 → failed，不抛到界面上
+00:03 +41 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 读版本号失败时不会去联网
+00:03 +42 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 HTTP 500 → failed
+00:03 +43 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 不是 JSON → failed
+00:03 +44 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 版本号比较 v 前缀、构建号、预发布后缀都忽略
+00:03 +45 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 下载链接交给注入的 opener
+00:03 +46 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 检查地址指向指定仓库
+00:03 +47 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 挨着插入的节点直接拼接
+00:03 +48 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字键并入左边那个数字，42 是一个节点不是两个
+00:03 +49 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 小数点也并入
+00:03 +50 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 相邻两个字面量要补乘号，否则会粘成一个符号
+00:03 +51 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 字母后面接数字也要补乘号
+00:03 +52 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字后面接字母保留 2x 的写法（Mathematica 认它是乘法）
+00:03 +53 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 运算符两侧不补乘号
+00:03 +54 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 函数调用后面接字母不补（Symja 认它是乘法）
+00:03 +55 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字后面的字母不会被并进去
+00:03 +56 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 空槽序列化成 Null（让求值明确报错，而不是静默算错）
+00:03 +57 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 先打 x 再按 ^ ，x 成为底、光标落到指数
+00:03 +58 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 没有左边的节点时造一个空底的幂
+00:03 +59 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 底是复合表达式时要加括号
+00:03 +60 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 底是单个字面量时不加多余括号
+00:03 +61 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 光标在括号内**末尾**按 ^：整个括号组当底
+00:03 +62 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 光标不在括号末尾：还是只取左边一个节点
+00:03 +63 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 空括号组不抬升（保住还能继续填的括号）
+00:03 +64 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 括号外按 ^ 仍是标准优先级
+00:03 +65 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 走出括号再按 ^ 仍然以整组为底（批次 1 的老路径没变）
+00:03 +66 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 1 再按 / 再打 3 得 1/3
+00:03 +67 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 分母是 x+1 时要加括号
+00:03 +68 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 括号分组
+00:03 +69 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 光标在括号内末尾按 /：整组当分子
+00:03 +70 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 括号外按 / 仍是左边一个节点当分子
+00:03 +71 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 空的 prefill 就是空槽，光标落在第一个槽
+00:03 +72 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 填出 Integrate[x^2, x]
+00:03 +73 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 无参模板
+00:03 +74 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 逗号切到下一个参数，没有就新建
+00:03 +75 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 根号键插空模板，往里填即得
+00:03 +76 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 删掉左边那个字面量
+00:03 +77 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 光标在最左边时按退格什么都不发生
+00:03 +78 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 数字逐位删，不是整个数清掉
+00:03 +79 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 住进空槽里退格：先退回父槽，顺手把没填完的模板也删掉
+00:03 +80 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 左边是没填完的模板：先进去，再退一次才删掉
+00:03 +81 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 填完参数的过程里模板不会被误删
+00:03 +82 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 左边是填完的模板：整个删掉（否则光标永远出不来）
+00:03 +83 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 括号被抬成底之后，退格规则照旧：指数没填就整个幂删掉
+00:03 +84 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标路径 插入带占位槽的节点后光标在正确的槽里
+00:03 +85 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标路径 parent 回到父槽并停在刚退出的那个孩子之后
+00:03 +86 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 选中一个节点
+00:03 +87 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 扩展选区覆盖连续节点
+00:03 +88 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 往左扩展也成立（start 取更小的那个）
+00:03 +89 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 剪切：返回文本、删掉内容、光标落到原位
+00:03 +90 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 只删中间一段，两边保留
+00:03 +91 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 有选区时按退格 = 删掉选中的那段
+00:03 +92 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 没有选区时退格还是老行为
+00:03 +93 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 插入到光标处（粘贴进 Log 的括号里）
+00:03 +94 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 跨槽扩展会被忽略，不会串到别的槽
+00:03 +95 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 矩阵 花括号键造一对括号，光标在里面
+00:03 +96 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 矩阵 花括号里能直接打逗号（矩阵行分隔）
+00:03 +97 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 槽内位置不同，仍算同一个槽（渲染光标靠这个）
+00:03 +98 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 不同槽不算同一个
+00:03 +99 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 打一个字之后，光标仍被认为在根槽里
+00:03 +100 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 进到函数参数里后，根槽不再算聚焦
+00:03 +101 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: clear 清空后回到根槽
+00:03 +102 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 显式给位数：表达式和位数各归各位
+00:03 +103 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 表达式带空格：只去掉最后那个数字
+00:03 +104 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 括号配平的表达式后面接位数
+00:03 +105 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 回归：N Sin[1] + 2 整行都是表达式
+00:03 +106 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 回归：N 1 + 2 整行都是表达式
+00:03 +107 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 只有一段参数：那个数是表达式，不是位数
+00:03 +108 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾不是数字（字母）
+00:03 +109 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾带小数点：不当位数
+00:03 +110 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾带负号：不当位数（更像是表达式的一部分）
+00:03 +111 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 括号没配平：末尾的数字属于表达式
+00:03 +112 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 去掉末尾后停在逗号上：数字属于表达式
+00:03 +113 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 没有参数：表达式为空、位数用默认
+00:03 +114 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 默认位数是 30（与帮助页文案一致）
+00:04 +115 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +116 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +117 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +118 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +119 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +120 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +121 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +122 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +123 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +124 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +125 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +126 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +127 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +128 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +129 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +130 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +131 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +132 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +133 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +134 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +135 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +136 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +137 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +138 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +139 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:04 +140 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 展开态：五个 tooltip 都在，界面上没有文字
+00:04 +141 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: E-Ink 展开：纯白底、纯黑图标、1px 黑底边
+00:04 +142 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 非 E-Ink：不覆盖主题色，图标颜色交给默认
+00:04 +143 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +144 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +145 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +146 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +147 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +148 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:05 +149 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:05 +150 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:06 +151 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 提示文案也用 Symja 写法
+00:06 +152 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:06 +153 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:06 +154 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:06 +155 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:06 +156 -5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -6: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -6: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段抛 PlatformException → 仍然拿到第一段的精确结果 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 18:39         main.mockSecondStageFails
+  test/symja_approx_fallback_test.dart 40:5          main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 35:39         main.<fn>
+  
+00:07 +156 -7: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -7: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段失败不会把这条记成错误历史 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 18:39         main.mockSecondStageFails
+  test/symja_approx_fallback_test.dart 50:5          main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 35:39         main.<fn>
+  
+00:07 +156 -8: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -8: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段抛 PlatformException → 结束后 busy 复位 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 18:39         main.mockSecondStageFails
+  test/symja_approx_fallback_test.dart 60:5          main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 35:39         main.<fn>
+  
+00:07 +156 -9: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -9: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第一段就抛 PlatformException → 仍然算失败（不能吞掉真错误） [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 69:39         main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 35:39         main.<fn>
+  
+00:07 +156 -10: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:07 +156 -10: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段回 ok → 正常用近似值 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 82:39         main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/symja_approx_fallback_test.dart 35:39         main.<fn>
+  
+00:07 +157 -10: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 再点一次菜单按钮收起图标条
+00:07 +157 -11: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 再点一次菜单按钮收起图标条
+00:07 +157 -11: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：最后落盘的是最后一次调用的内容 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 21:39                 main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 29:39                 main.<fn>
+  
+00:07 +157 -12: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 再点一次菜单按钮收起图标条
+00:07 +158 -12: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 ∫ 插出 Integrate 模板，并在显示区露出序列化结果
+00:07 +158 -12: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：不留临时文件 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 21:39                 main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 29:39                 main.<fn>
+  
+00:07 +158 -13: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 ∫ 插出 Integrate 模板，并在显示区露出序列化结果
+00:07 +158 -13: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 串行化：后一次保存等前一次真正写完 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 21:39                 main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 29:39                 main.<fn>
+  
+00:07 +158 -14: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 ∫ 插出 Integrate 模板，并在显示区露出序列化结果
+00:07 +158 -14: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 单次保存照常可读 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 21:39                 main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 29:39                 main.<fn>
+  
+00:07 +158 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 ∫ 插出 Integrate 模板，并在显示区露出序列化结果
+00:07 +158 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 设置连改三项（会并发 _save）后存档是完整的最新值 [E]
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 21:39                 main.<fn>
+  
+  Binding has not yet been initialized.
+  The "instance" getter on the TestDefaultBinaryMessengerBinding binding mixin is only available once that binding has been initialized.
+  Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+  In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+  If TestDefaultBinaryMessengerBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+  package:flutter/src/foundation/binding.dart 315:9  BindingBase.checkInstance.<fn>
+  package:flutter/src/foundation/binding.dart 402:6  BindingBase.checkInstance
+  package:flutter_test/src/binding.dart 115:72       TestDefaultBinaryMessengerBinding.instance
+  test/session_store_test.dart 29:39                 main.<fn>
+  
+00:07 +159 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +160 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +161 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +162 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +163 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +164 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +165 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +166 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +167 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +168 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +169 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:08 +170 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:08 +171 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +172 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +173 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +174 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +175 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +176 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +177 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +178 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +179 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +180 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +181 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +182 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +183 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:08 +184 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:08 +185 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:09 +186 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 实时预览走 preview 标志，不污染 %
+00:09 +187 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 = 提交时把 preview 置 false（正式求值要更新 %）
+00:09 +188 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:09 +189 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 点节点左半边能把光标放回最前面
+00:09 +190 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 点节点右半边把光标放到它后面
+00:09 +191 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） i 收在 ( 的 shift 里：编辑框显示小写 i，送进引擎的是大写 I
+00:09 +192 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:10 +193 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:10 +194 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 用新加的运算符键敲出一个可解的方程
+00:10 +195 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:11 +196 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） shift 层：C 是组合数、P 是排列数
+00:11 +197 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） π 收在 e 的 shift 里
+00:11 +198 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:12 +199 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 能走进空槽（d/dx 模板的分子）
+00:12 +200 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） D[y, x] 画成 dy/dx，而不是代码式的 D(...)
+00:12 +201 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） shift 只吃一次：按完一个键就复位
+00:13 +202 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:13 +203 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 赋值：x = 1
+00:13 +204 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ANS 键在编辑框显示 ANS，送进引擎的仍是 %
+00:13 +205 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 默认精确：求值原样送出去
+00:13 +206 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 切到近似后，符号结果不再被 N[...] 改写
+00:13 +207 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 近似模式不碰赋值表达式（否则赋值会被变成求值）
+00:13 +208 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） CLR 清空
+00:13 +209 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 复制粘贴 选中一段 → 操作栏自动出现 → 复制
+00:14 +210 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 复制粘贴 剪切后粘到 Log 的括号里
+00:14 +211 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 复制粘贴 粘贴解析不了的东西会明确报错，不会乱猜
+00:14 +212 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 复制粘贴 点结果直接复制结果
+00:14 +213 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 左上角是返回箭头，点它回计算器
+00:14 +214 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 提交表达式会送到通道并渲染结果
+00:14 +215 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 help 是本地命令，不求值
+00:15 +216 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 vars 命令列出变量
+00:15 +217 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 失败时显示错误
+00:15 +218 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 左上角是返回箭头，点它回计算器
+00:15 +219 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 列出插件，并能按名字过滤
+00:15 +220 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 拼音首字母也能搜到
+00:15 +221 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 搜索框让开状态栏（现在由工具页的 AppBar 负责）
+00:15 +222 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 直线/圆的方程拼装：0 不写、±1 省 1、正负号对
+00:15 +223 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 卷积：每组的增删按钮贴着自己那组
+00:15 +224 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 函数图像能同时画多条曲线
+00:16 +225 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 输出点一下就复制（图表除外）
+00:16 +226 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 重置按钮清空输入和结果
+00:16 +227 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 分组分配：k!·S(n,k) 是 Symja 算的
+00:16 +228 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 错位相减法的结果公式：尾巴是 −B，不是 +B
+00:16 +229 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 错位相减法把 Sₙ 的公式整条渲染出来
+00:17 +230 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 n 边形染色：(k−1)ⁿ+(k−1)(−1)ⁿ 是 Symja 算的
+00:17 +231 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 菜单打开设置面板；E-Ink 打开后主题换灰阶、动画关掉
+00:17 +232 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 近似值位数：滑动条能调，数值结果才套 N[...] 且带上这个位数
+00:17 +233 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +234 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 设置的 MCP 端口会传给原生侧
+00:18 +235 -15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 关于页显示作者、协议与依赖
+00:18 +236 -15: Some tests failed.
+
+Failing tests:
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 回的类型不对（TypeError）→ busy 仍然复位
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 抛 MissingPluginException → busy 仍然复位
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 抛 PlatformException → busy 复位且状态带错误
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/mcp_busy_test.dart: start 正常 → busy 复位且状态更新
+  ... and 11 more
