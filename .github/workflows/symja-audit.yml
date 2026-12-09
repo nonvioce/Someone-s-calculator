@@ -14,6 +14,9 @@ on:
       - 'symja-audit/**'
       - 'android/**'
       - 'lib/symja_functions.dart'
+      # 把本文件自己也算进触发路径：否则改审计工作流（比如调 paths、加步骤）
+      # 反而不会触发任何一次运行，改完只能靠 workflow_dispatch 手动点，容易忘。
+      - '.github/workflows/symja-audit.yml'
 
 jobs:
   audit:

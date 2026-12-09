@@ -562,967 +562,967 @@
   {
     "name": "QRDecomposition",
     "help": "QR 分解",
-    "example": null,
+    "example": "QRDecomposition[{{1,0},{0,1}}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "LUDecomposition",
     "help": "LU 分解",
-    "example": null,
+    "example": "LUDecomposition[{{1,2},{3,4}}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "CholeskyDecomposition",
     "help": "Cholesky 分解",
-    "example": null,
+    "example": "CholeskyDecomposition[{{2,1},{1,2}}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "SingularValueDecomposition",
     "help": "奇异值分解",
-    "example": null,
+    "example": "SingularValueDecomposition[{{1,0},{0,2}}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "PolynomialQ",
     "help": "是否为多项式",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "PolynomialQ[x^2+1, x]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "PolynomialQuotient",
     "help": "多项式除法的商",
-    "example": null,
+    "example": "PolynomialQuotient[x^2-1, x-1, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "PolynomialRemainder",
     "help": "多项式除法的余式",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "PolynomialRemainder[x^2-1, x-1, x]",
+    "expect": "0",
+    "pending": false
   },
   {
     "name": "PolynomialGCD",
     "help": "多项式最大公因式",
-    "example": null,
+    "example": "PolynomialGCD[x^2-1, x-1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "PolynomialLCM",
     "help": "多项式最小公倍式",
-    "example": null,
+    "example": "PolynomialLCM[x^2-1, x-1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "CoefficientList",
     "help": "各项系数表",
-    "example": null,
+    "example": "CoefficientList[x^2+2*x+1, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Exponent",
     "help": "最高次数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Exponent[x^3+2*x, x]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "Variables",
     "help": "含哪些变量",
-    "example": null,
+    "example": "Variables[x^2+y]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Prime",
     "help": "第 n 个素数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Prime[10]",
+    "expect": "29",
+    "pending": false
   },
   {
     "name": "PrimeQ",
     "help": "是否为素数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "PrimeQ[7]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "NextPrime",
     "help": "下一个素数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "NextPrime[10]",
+    "expect": "11",
+    "pending": false
   },
   {
     "name": "PrimePi",
     "help": "不超过 n 的素数个数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "PrimePi[10]",
+    "expect": "4",
+    "pending": false
   },
   {
     "name": "FactorInteger",
     "help": "素因数分解",
-    "example": null,
+    "example": "FactorInteger[12]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "GCD",
     "help": "最大公因数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "GCD[12, 18]",
+    "expect": "6",
+    "pending": false
   },
   {
     "name": "LCM",
     "help": "最小公倍数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "LCM[4, 6]",
+    "expect": "12",
+    "pending": false
   },
   {
     "name": "Mod",
     "help": "取余",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Mod[7, 3]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Divisors",
     "help": "因数列表",
-    "example": null,
+    "example": "Divisors[12]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "EulerPhi",
     "help": "欧拉函数 φ",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "EulerPhi[10]",
+    "expect": "4",
+    "pending": false
   },
   {
     "name": "MoebiusMu",
     "help": "莫比乌斯函数 μ",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "MoebiusMu[6]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "DivisorSigma",
     "help": "因数之和/个数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "DivisorSigma[1, 6]",
+    "expect": "12",
+    "pending": false
   },
   {
     "name": "JacobiSymbol",
     "help": "雅可比符号",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "JacobiSymbol[1, 3]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Factorial",
     "help": "阶乘",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Factorial[5]",
+    "expect": "120",
+    "pending": false
   },
   {
     "name": "Binomial",
     "help": "二项式系数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Binomial[5, 2]",
+    "expect": "10",
+    "pending": false
   },
   {
     "name": "Multinomial",
     "help": "多项式系数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Multinomial[2, 2]",
+    "expect": "6",
+    "pending": false
   },
   {
     "name": "Permutations",
     "help": "全排列",
-    "example": null,
+    "example": "Permutations[{1,2}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Fibonacci",
     "help": "斐波那契数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Fibonacci[10]",
+    "expect": "55",
+    "pending": false
   },
   {
     "name": "LucasL",
     "help": "卢卡斯数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "LucasL[5]",
+    "expect": "11",
+    "pending": false
   },
   {
     "name": "BernoulliB",
     "help": "伯努利数",
-    "example": null,
+    "example": "BernoulliB[2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "StirlingS1",
     "help": "第一类斯特林数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "StirlingS1[3, 1]",
+    "expect": "2",
+    "pending": false
   },
   {
     "name": "StirlingS2",
     "help": "第二类斯特林数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "StirlingS2[3, 2]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "CatalanNumber",
     "help": "卡特兰数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "CatalanNumber[4]",
+    "expect": "14",
+    "pending": false
   },
   {
     "name": "PartitionsP",
     "help": "整数拆分数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "PartitionsP[5]",
+    "expect": "7",
+    "pending": false
   },
   {
     "name": "Gamma",
     "help": "伽玛函数 Γ",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Gamma[5]",
+    "expect": "24",
+    "pending": false
   },
   {
     "name": "Beta",
     "help": "贝塔函数 Β",
-    "example": null,
+    "example": "Beta[2, 3]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Erf",
     "help": "误差函数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Erf[0]",
+    "expect": "0",
+    "pending": false
   },
   {
     "name": "Erfc",
     "help": "互补误差函数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Erfc[0]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "BesselJ",
     "help": "第一类贝塞尔函数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "BesselJ[0, 0]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "BesselY",
     "help": "第二类贝塞尔函数",
-    "example": null,
+    "example": "BesselY[0, 1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "BesselI",
     "help": "第一类修正贝塞尔",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "BesselI[0, 0]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "BesselK",
     "help": "第二类修正贝塞尔",
-    "example": null,
+    "example": "BesselK[0, 1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "HermiteH",
     "help": "埃尔米特多项式",
-    "example": null,
+    "example": "HermiteH[2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "LaguerreL",
     "help": "拉盖尔多项式",
-    "example": null,
+    "example": "LaguerreL[2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "LegendreP",
     "help": "勒让德多项式",
-    "example": null,
+    "example": "LegendreP[2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "ChebyshevT",
     "help": "第一类切比雪夫多项式",
-    "example": null,
+    "example": "ChebyshevT[2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "ChebyshevU",
     "help": "第二类切比雪夫多项式",
-    "example": null,
+    "example": "ChebyshevU[2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Zeta",
     "help": "黎曼 ζ 函数",
-    "example": null,
+    "example": "Zeta[2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "PolyGamma",
     "help": "多伽玛函数",
-    "example": null,
+    "example": "PolyGamma[0, 1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "HarmonicNumber",
     "help": "调和数",
-    "example": null,
+    "example": "HarmonicNumber[2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Mean",
     "help": "均值",
-    "example": null,
+    "example": "Mean[{1,2,3,4}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Median",
     "help": "中位数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Median[{1,2,3}]",
+    "expect": "2",
+    "pending": false
   },
   {
     "name": "Variance",
     "help": "方差",
-    "example": null,
+    "example": "Variance[{1,2,3,4}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "StandardDeviation",
     "help": "标准差",
-    "example": null,
+    "example": "StandardDeviation[{1,2,3,4}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Covariance",
     "help": "协方差",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Covariance[{1,2,3}, {1,2,3}]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Correlation",
     "help": "相关系数",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Correlation[{1,2,3}, {1,2,3}]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Quantile",
     "help": "分位数",
-    "example": null,
+    "example": "Quantile[{1,2,3,4}, 1/2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Quartiles",
     "help": "四分位数",
-    "example": null,
+    "example": "Quartiles[{1,2,3,4,5}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Table",
     "help": "生成表",
-    "example": null,
+    "example": "Table[i^2, {i, 1, 3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Range",
     "help": "等差数列",
-    "example": null,
+    "example": "Range[3]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Length",
     "help": "长度",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Length[{1,2,3}]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "First",
     "help": "第一个",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "First[{1,2,3}]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Last",
     "help": "最后一个",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Last[{1,2,3}]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "Rest",
     "help": "去掉第一个",
-    "example": null,
+    "example": "Rest[{1,2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Most",
     "help": "去掉最后一个",
-    "example": null,
+    "example": "Most[{1,2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Take",
     "help": "取前 n 个",
-    "example": null,
+    "example": "Take[{1,2,3}, 2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Drop",
     "help": "去掉前 n 个",
-    "example": null,
+    "example": "Drop[{1,2,3}, 1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Join",
     "help": "拼接",
-    "example": null,
+    "example": "Join[{1,2}, {3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Append",
     "help": "尾部追加",
-    "example": null,
+    "example": "Append[{1,2}, 3]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Prepend",
     "help": "头部插入",
-    "example": null,
+    "example": "Prepend[{1,2}, 3]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Insert",
     "help": "指定位置插入",
-    "example": null,
+    "example": "Insert[{1,2,3}, 9, 2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Delete",
     "help": "删除某位置",
-    "example": null,
+    "example": "Delete[{1,2,3}, 2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Select",
     "help": "按条件筛选",
-    "example": null,
+    "example": "Select[{1,2,3,4}, EvenQ]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Map",
     "help": "对每个元素作用",
-    "example": null,
+    "example": "Map[Sqrt, {1,4,9}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Apply",
     "help": "替换表达式头",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Apply[Plus, {1,2,3}]",
+    "expect": "6",
+    "pending": false
   },
   {
     "name": "Sort",
     "help": "排序",
-    "example": null,
+    "example": "Sort[{3,1,2}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Reverse",
     "help": "反转",
-    "example": null,
+    "example": "Reverse[{1,2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Flatten",
     "help": "展平嵌套",
-    "example": null,
+    "example": "Flatten[{{1,2},{3}}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Partition",
     "help": "按长度分组",
-    "example": null,
+    "example": "Partition[{1,2,3,4}, 2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Riffle",
     "help": "交错插入",
-    "example": null,
+    "example": "Riffle[{1,2,3}, 0]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Split",
     "help": "按相邻相同分组",
-    "example": null,
+    "example": "Split[{1,1,2}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Union",
     "help": "并集",
-    "example": null,
+    "example": "Union[{1,2}, {2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Intersection",
     "help": "交集",
-    "example": null,
+    "example": "Intersection[{1,2,3}, {2,3,4}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Complement",
     "help": "差集",
-    "example": null,
+    "example": "Complement[{1,2,3}, {2}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "And",
     "help": "与",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "And[True, False]",
+    "expect": "False",
+    "pending": false
   },
   {
     "name": "Or",
     "help": "或",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Or[True, False]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Not",
     "help": "非",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Not[True]",
+    "expect": "False",
+    "pending": false
   },
   {
     "name": "Xor",
     "help": "异或",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Xor[True, False]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Implies",
     "help": "蕴含",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Implies[True, False]",
+    "expect": "False",
+    "pending": false
   },
   {
     "name": "Equivalent",
     "help": "等价",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Equivalent[True, True]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Equal",
     "help": "相等",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Equal[1, 1]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Unequal",
     "help": "不相等",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Unequal[1, 2]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Less",
     "help": "小于",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Less[1, 2]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Greater",
     "help": "大于",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Greater[2, 1]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "LessEqual",
     "help": "小于等于",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "LessEqual[1, 1]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "GreaterEqual",
     "help": "大于等于",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "GreaterEqual[1, 1]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "If",
     "help": "条件分支",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "If[True, 1, 2]",
+    "expect": "1",
+    "pending": false
   },
   {
     "name": "Which",
     "help": "多路分支",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Which[False, 1, True, 2]",
+    "expect": "2",
+    "pending": false
   },
   {
     "name": "N",
     "help": "取近似值",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "N[1/2]",
+    "expect": "0.5",
+    "pending": false
   },
   {
     "name": "Round",
     "help": "四舍五入",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Round[2.4]",
+    "expect": "2",
+    "pending": false
   },
   {
     "name": "Floor",
     "help": "向下取整",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Floor[2.7]",
+    "expect": "2",
+    "pending": false
   },
   {
     "name": "Ceiling",
     "help": "向上取整",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Ceiling[2.2]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "Rationalize",
     "help": "化为有理数",
-    "example": null,
+    "example": "Rationalize[0.5]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RealDigits",
     "help": "各位数字",
-    "example": null,
+    "example": "RealDigits[123]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Precision",
     "help": "精度",
-    "example": null,
+    "example": "Precision[1.0]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Accuracy",
     "help": "准确度",
-    "example": null,
+    "example": "Accuracy[1.0]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Chop",
     "help": "把极小量归零",
-    "example": null,
+    "example": "Chop[1.0*10^-10]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Re",
     "help": "实部",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Re[3+4*I]",
+    "expect": "3",
+    "pending": false
   },
   {
     "name": "Im",
     "help": "虚部",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Im[3+4*I]",
+    "expect": "4",
+    "pending": false
   },
   {
     "name": "Conjugate",
     "help": "共轭",
-    "example": null,
+    "example": "Conjugate[3+4*I]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Arg",
     "help": "辐角",
-    "example": null,
+    "example": "Arg[I]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "ComplexExpand",
     "help": "复数展开",
-    "example": null,
+    "example": "ComplexExpand[Re[a+b*I]]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Random",
     "help": "随机数",
-    "example": null,
+    "example": "Random[]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RandomInteger",
     "help": "随机整数",
-    "example": null,
+    "example": "RandomInteger[10]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RandomReal",
     "help": "随机实数",
-    "example": null,
+    "example": "RandomReal[1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RandomComplex",
     "help": "随机复数",
-    "example": null,
+    "example": "RandomComplex[]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "SeedRandom",
     "help": "设定随机种子",
-    "example": null,
+    "example": "SeedRandom[1]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RandomChoice",
     "help": "随机取元素",
-    "example": null,
+    "example": "RandomChoice[{1,2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "RandomSample",
     "help": "随机抽样",
-    "example": null,
+    "example": "RandomSample[{1,2,3}, 2]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "LaplaceTransform",
     "help": "拉普拉斯变换",
-    "example": null,
+    "example": "LaplaceTransform[Exp[a*t], t, s]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "InverseLaplaceTransform",
     "help": "逆拉普拉斯变换",
-    "example": null,
+    "example": "InverseLaplaceTransform[1/s, s, t]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "ZTransform",
     "help": "Z 变换",
-    "example": null,
+    "example": "ZTransform[1, n, z]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "InverseZTransform",
     "help": "逆 Z 变换",
-    "example": null,
+    "example": "InverseZTransform[z/(z-1), z, n]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Minimize",
     "help": "符号求最小值",
-    "example": null,
+    "example": "Minimize[x^2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Maximize",
     "help": "符号求最大值",
-    "example": null,
+    "example": "Maximize[-x^2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "FindMinimum",
     "help": "数值最小化",
-    "example": null,
+    "example": "FindMinimum[x^2, {x, 1}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "FindMaximum",
     "help": "数值最大化",
-    "example": null,
+    "example": "FindMaximum[-x^2, {x, 1}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "NMinimize",
     "help": "数值最小化",
-    "example": null,
+    "example": "NMinimize[x^2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "NMaximize",
     "help": "数值最大化",
-    "example": null,
+    "example": "NMaximize[-x^2, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Fit",
     "help": "曲线拟合",
-    "example": null,
+    "example": "Fit[{{1,1},{2,4},{3,9}}, {1,x}, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "LinearModelFit",
     "help": "线性回归拟合",
-    "example": null,
+    "example": "LinearModelFit[{{1,1},{2,3}}, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "FindFit",
     "help": "一般拟合",
-    "example": null,
+    "example": "FindFit[{{1,1},{2,4}}, a*x^2, {a}, x]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "Subsets",
     "help": "所有子集",
-    "example": null,
+    "example": "Subsets[{1,2}]",
     "expect": null,
-    "pending": true
+    "pending": false
   },
   {
     "name": "MemberQ",
     "help": "是否属于",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "MemberQ[{1,2,3}, 2]",
+    "expect": "True",
+    "pending": false
   },
   {
     "name": "Total",
     "help": "全部相加",
-    "example": null,
-    "expect": null,
-    "pending": true
+    "example": "Total[{1,2,3}]",
+    "expect": "6",
+    "pending": false
   },
   {
     "name": "Accumulate",
     "help": "前缀和",
-    "example": null,
+    "example": "Accumulate[{1,2,3}]",
     "expect": null,
-    "pending": true
+    "pending": false
   }
 ]

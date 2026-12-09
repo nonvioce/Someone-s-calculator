@@ -22,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  *   <li>不满足 expect —— 算出来了但不是那个东西。</li>
  * </ul>
  *
- * <p>pending 的条目跳过（本批次只做前 80 个）。
+ * <p>pending 的条目跳过；本批次补齐后 functions.json 里 pending 已是 0，
+ * 这个开关留着是给以后往表里加新函数时先占位用。
  *
  * <p>为什么不用 JSON 库：审计工程刻意只依赖 matheclipse-core 和 JUnit，
  * 而 functions.json 的结构固定（对象数组 + 字符串/布尔/null），
@@ -33,53 +34,70 @@ class FunctionAuditTest {
     /** 一条审计条目。 */
     private record Entry(String name, String help, String example, String expect, boolean pending) {}
 
+    /**
+     * 一条失败：{@code kind} 是归类（未实现 / 抛异常 / 结果为空 / 不满足 expect），
+     * {@code detail} 是给人看的明细。
+     *
+     * <p>拆成两段是因为 Hermes 要的是「按原因归类」的清单：
+     * 未实现的那批是要去补内核实现的，抛异常的那批多半是参数写法问题，
+     * 混在一坨里就得人肉再分一遍。
+     */
+    private record Fail(String kind, String detail) {}
+
     @Test
     void auditAllFunctions() throws IOException {
         List<Entry> entries = loadEntries();
         ExprEvaluator evaluator = new ExprEvaluator(false, (short) 100);
 
         List<String> failures = new ArrayList<>();
+        // LinkedHashMap：汇总里各类别按「第一次出现」的顺序排，别每次跑出来顺序都不一样
+        Map<String, List<String>> byKind = new LinkedHashMap<>();
         int total = 0;
 
         for (Entry e : entries) {
-            if (e.pending()) continue; // 下一批次补
+            if (e.pending()) continue;
             total++;
 
-            String reason = check(evaluator, e);
-            if (reason != null) {
-                String line = "FAIL " + e.name() + ": " + reason;
-                failures.add(line);
-                System.out.println(line);
-            }
+            Fail fail = check(evaluator, e);
+            if (fail == null) continue;
+
+            failures.add("FAIL " + e.name() + ": " + fail.detail());
+            System.out.println("FAIL " + e.name() + ": " + fail.detail());
+
+            // 抛异常那类带上 example：光看函数名猜不出是哪种调用姿势把它弄崩的
+            String label = "抛异常".equals(fail.kind()) ? e.name() + "(" + e.example() + ")" : e.name();
+            byKind.computeIfAbsent(fail.kind(), k -> new ArrayList<>()).add(label);
         }
 
-        System.out.println("AUDIT: fail=" + failures.size() + "/" + total);
-        for (String f : failures) System.out.println(f);
+        System.out.println("AUDIT SUMMARY: fail=" + failures.size() + "/" + total);
+        for (Map.Entry<String, List<String>> g : byKind.entrySet()) {
+            System.out.println("  - " + g.getKey() + ": " + String.join(", ", g.getValue()));
+        }
 
         assertEquals(0, failures.size(), "审计失败 " + failures.size() + " 条，详见上方 FAIL 行");
     }
 
-    /** 通过返回 null，否则返回失败原因。 */
-    private String check(ExprEvaluator evaluator, Entry e) {
+    /** 通过返回 null，否则返回带归类的失败。 */
+    private Fail check(ExprEvaluator evaluator, Entry e) {
         String result;
         try {
             result = evaluator.evaluate(e.example());
         } catch (Throwable t) {
-            return "抛异常 " + t.getClass().getSimpleName() + ": " + t.getMessage();
+            return new Fail("抛异常", t.getClass().getSimpleName() + ": " + t.getMessage());
         }
 
         if (result == null || result.isBlank()) {
-            return "结果为空（example=" + e.example() + "）";
+            return new Fail("结果为空", "example=" + e.example());
         }
 
         // 未实现：Symja 把没实现的函数原样吐回，形如 `Foo[x]`。
         // 只比函数头 —— 参数被化简过也可能只剩头部一样。
         if (result.startsWith(e.name() + "[")) {
-            return "未求值，原样返回 " + result;
+            return new Fail("未实现(原样返回)", result);
         }
 
         if (e.expect() != null && !result.contains(e.expect())) {
-            return "结果 " + result + " 里没有期望片段 \"" + e.expect() + "\"";
+            return new Fail("不满足 expect", "结果 " + result + " 里没有期望片段 \"" + e.expect() + "\"");
         }
 
         return null;
