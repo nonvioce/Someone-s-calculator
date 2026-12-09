@@ -211,7 +211,7 @@ void main() {
       expect(symjaValueToTex(''), isNull);
     });
 
-    test('变量名带 _ / $ → 整行 null（TeX 里会渲染错）', () {
+    test('变量名带 _ / \$ → 整行 null（TeX 里会渲染错）', () {
       final g = parseSolutionRules(r'{x$1->2}')!;
       expect(solutionLineTex(g, 0), isNull);
     });
