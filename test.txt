@@ -1,0 +1,282 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_svg 2.3.0 (2.5.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.0.2 (7.3.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  vector_graphics 1.2.3 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.0 (1.3.8 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+20 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart
+lib/console_page.dart:51:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands)
+                      ^^^^^^^^^^^^^^^^
+lib/console_page.dart:59:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands)
+                      ^^^^^^^^^^^^^^^^
+lib/console_page.dart:133:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+lib/console_page.dart:139:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+lib/console_page.dart:144:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+00:00 +0 -1: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: lib/console_page.dart:51:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+        for (final c in kConsoleCommands)
+                        ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:59:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+        for (final c in kConsoleCommands)
+                        ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:133:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:139:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:144:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  .
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1024:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 816:35                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 810:35                      _CustomZone.run
+  dart:async/zone.dart 702:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 743:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:00 +0 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 数字与四则
+00:00 +1 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 函数调用
+00:00 +2 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 矩阵能解析成嵌套花括号并往返
+00:00 +3 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 幂与分式做成结构（要竖排/上标显示）
+00:00 +4 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 分式分母是复合表达式时序列化补括号
+00:00 +5 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 括号与花括号
+00:00 +6 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +7 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +8 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +9 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +11 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +12 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +13 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +14 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +15 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +16 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +17 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +18 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +19 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +20 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +21 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +22 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +23 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +24 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +25 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +26 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +27 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +28 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +29 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:00 +30 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 挨着插入的节点直接拼接
+00:00 +31 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字键并入左边那个数字，42 是一个节点不是两个
+00:00 +32 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 小数点也并入
+00:00 +33 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 相邻两个字面量要补乘号，否则会粘成一个符号
+00:00 +34 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 字母后面接数字也要补乘号
+00:00 +35 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字后面接字母保留 2x 的写法（Mathematica 认它是乘法）
+00:00 +36 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 运算符两侧不补乘号
+00:00 +37 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 函数调用后面接字母不补（Symja 认它是乘法）
+00:00 +38 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 数字后面的字母不会被并进去
+00:00 +39 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 插入与序列化 空槽序列化成 Null（让求值明确报错，而不是静默算错）
+00:00 +40 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 先打 x 再按 ^ ，x 成为底、光标落到指数
+00:00 +41 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 没有左边的节点时造一个空底的幂
+00:00 +42 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 底是复合表达式时要加括号
+00:00 +43 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 底是单个字面量时不加多余括号
+00:00 +44 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 光标在括号内**末尾**按 ^：整个括号组当底
+00:00 +45 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 光标不在括号末尾：还是只取左边一个节点
+00:00 +46 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 空括号组不抬升（保住还能继续填的括号）
+00:00 +47 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 括号外按 ^ 仍是标准优先级
+00:00 +48 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 幂 走出括号再按 ^ 仍然以整组为底（批次 1 的老路径没变）
+00:00 +49 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 1 再按 / 再打 3 得 1/3
+00:00 +50 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 分母是 x+1 时要加括号
+00:00 +51 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 括号分组
+00:00 +52 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 光标在括号内末尾按 /：整组当分子
+00:00 +53 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 分式与括号 括号外按 / 仍是左边一个节点当分子
+00:00 +54 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 空的 prefill 就是空槽，光标落在第一个槽
+00:00 +55 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 填出 Integrate[x^2, x]
+00:00 +56 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 无参模板
+00:00 +57 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 逗号切到下一个参数，没有就新建
+00:00 +58 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 根号键插空模板，往里填即得
+00:00 +59 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 删掉左边那个字面量
+00:00 +60 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 光标在最左边时按退格什么都不发生
+00:00 +61 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 数字逐位删，不是整个数清掉
+00:00 +62 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 住进空槽里退格：先退回父槽，顺手把没填完的模板也删掉
+00:00 +63 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 左边是没填完的模板：先进去，再退一次才删掉
+00:00 +64 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 填完参数的过程里模板不会被误删
+00:00 +65 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 左边是填完的模板：整个删掉（否则光标永远出不来）
+00:00 +66 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 退格 括号被抬成底之后，退格规则照旧：指数没填就整个幂删掉
+00:00 +67 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标路径 插入带占位槽的节点后光标在正确的槽里
+00:00 +68 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标路径 parent 回到父槽并停在刚退出的那个孩子之后
+00:00 +69 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 选中一个节点
+00:00 +70 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 扩展选区覆盖连续节点
+00:00 +71 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 往左扩展也成立（start 取更小的那个）
+00:00 +72 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 剪切：返回文本、删掉内容、光标落到原位
+00:00 +73 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 只删中间一段，两边保留
+00:00 +74 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 有选区时按退格 = 删掉选中的那段
+00:00 +75 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 没有选区时退格还是老行为
+00:00 +76 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 插入到光标处（粘贴进 Log 的括号里）
+00:00 +77 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 选区与剪切粘贴 跨槽扩展会被忽略，不会串到别的槽
+00:00 +78 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 矩阵 花括号键造一对括号，光标在里面
+00:00 +79 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 矩阵 花括号里能直接打逗号（矩阵行分隔）
+00:00 +80 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 槽内位置不同，仍算同一个槽（渲染光标靠这个）
+00:00 +81 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 不同槽不算同一个
+00:00 +82 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 打一个字之后，光标仍被认为在根槽里
+00:00 +83 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 光标槽判定 进到函数参数里后，根槽不再算聚焦
+00:01 +84 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: clear 清空后回到根槽
+00:01 +85 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +86 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +87 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +88 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +89 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +90 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +91 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +92 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +93 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +94 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +95 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +96 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +97 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +98 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +99 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +100 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +101 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +102 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +103 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +104 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +105 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +106 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +107 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +108 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +109 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:01 +110 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 展开态：五个 tooltip 都在，界面上没有文字
+00:01 +111 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: E-Ink 展开：纯白底、纯黑图标、1px 黑底边
+00:01 +112 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 非 E-Ink：不覆盖主题色，图标颜色交给默认
+00:01 +113 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: histogramTickIndices：边界刻度抽稀 1 组 → 首尾两个边界
+00:01 +114 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: histogramTickIndices：边界刻度抽稀 5 组 → 全部 6 个边界，递增且含首尾
+00:01 +115 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: histogramTickIndices：边界刻度抽稀 20 组 → 至多 maxTicks 个，均匀取且含首尾
+00:01 +116 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: histogramTickIndices：边界刻度抽稀 0 组（以及负数）→ 空列表
+00:01 +117 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: histogramTickIndices：边界刻度抽稀 maxTicks 小于 2 时按 2 算，仍含首尾
+00:01 +118 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+lib/console_page.dart:51:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands)
+                      ^^^^^^^^^^^^^^^^
+lib/console_page.dart:59:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands)
+                      ^^^^^^^^^^^^^^^^
+lib/console_page.dart:133:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+lib/console_page.dart:139:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+lib/console_page.dart:144:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+    for (final c in kConsoleCommands) {
+                    ^^^^^^^^^^^^^^^^
+00:03 +119 -2: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: lib/console_page.dart:51:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+        for (final c in kConsoleCommands)
+                        ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:59:23: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+        for (final c in kConsoleCommands)
+                        ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:133:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:139:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  lib/console_page.dart:144:21: Error: 'kConsoleCommands' is imported from both 'package:cal/console_commands.dart' and 'package:cal/symja_mode.dart'.
+      for (final c in kConsoleCommands) {
+                      ^^^^^^^^^^^^^^^^
+  .
+00:03 +119 -2: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 34:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1024:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/zone_root.dart 48:47                  _rootRunUnary
+  dart:async/zone.dart 816:35                      _CustomZone.runUnary
+  dart:async/future_impl.dart 948:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 977:13               Future._propagateToListeners
+  dart:async/future_impl.dart 862:9                Future._propagateToListeners
+  dart:async/future_impl.dart 720:5                Future._completeWithValue
+  dart:async/future_impl.dart 804:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone_root.dart 35:13                  _rootRun
+  dart:async/zone.dart 810:35                      _CustomZone.run
+  dart:async/zone.dart 702:7                       _CustomZone.runGuarded
+  dart:async/zone.dart 743:23                      _CustomZone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:05 +119 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 数据本来就对称（cos/sin）→ 两轴跨度严格相等
+00:05 +120 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 两轴跨度不同 → 取大的那个，小的被撑开
+00:05 +121 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 圆不会被压成椭圆 —— 单位长度在两轴上占的跨度一样
+00:05 +122 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 退化的数据（单点）也不会崩
+00:05 +123 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 度量 高度是上下两段之和
+00:05 +124 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 二元运算符两侧留中等空隙，关系符留粗空隙
+00:05 +125 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 括号内侧、标点左边不留空
+00:05 +126 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 逗号后面留细空隙
+00:05 +127 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 普通项挨着普通项不留空（x 和 y 不能撑开）
+00:05 +128 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 关系符后面紧跟另一个关系符不留空（== 是两半）
+00:05 +129 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 开头是正负号
+00:05 +130 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 跟在运算符/关系符/左括号/逗号后面也是正负号
+00:05 +131 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 跟在普通项后面才是真的减号
+00:05 +132 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 其他类别不受影响
+00:05 +133 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:06 +134 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 声明的度量 == 真正渲染出来的尺寸
+00:06 +135 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 抬高（上标）把基线上方撑高，下降量只会收不会涨
+00:06 +136 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 光标（atom 为 null）自己占位，但不搅乱两侧的空隙
+00:06 +137 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 连续两个光标也不会把空隙算两遍
+00:06 +138 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 空流是零尺寸
+00:06 +139 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 轴对齐：中间符号的中心落在数学轴上
+00:06 +140 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 上下限各自撑开上/下方，并留出竖直空隙
+00:06 +141 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 基线堆叠：上方最后一块的基线就是这一段的基线
+00:06 +142 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 声明的度量 == 真正渲染出来的尺寸
+00:06 +143 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 分式 横线落在数学轴上，宽度取分子分母较宽的那个
+00:06 +144 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 文字度量 同样的文字和样式量两次结果一致（走缓存也不影响结果）
+00:06 +145 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 文字度量 字号压平（height: 1.0）时，上下两段之和正好是字号
+00:06 +146 -2: Some tests failed.
+
+Failing tests:
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart
