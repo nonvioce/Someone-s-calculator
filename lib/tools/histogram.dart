@@ -36,6 +36,21 @@ class _HistogramPageState extends State<HistogramPage> {
       if (_f.count == 0) throw Exception('请至少填一个频率');
       final f = _f.list;
 
+      // 百分位数那一栏的单位是**比例**（0~1），不是百分数：hint 写的是「如 3/4 或 0.75」，
+      // 中位数那一行用的也是 1/2，而 _quantile 是拿 p 去和累计频率（和为 1）比。
+      // p >= 1 时 `q>p` 永远不命中，FirstPosition 返回空，Symja 只能吐垃圾；
+      // p <= 0 时第一组必然命中，内插出来的值也不对。两种都是静默算错，所以先拦。
+      // 比较用函数写法（Greater / Less / And）：这三个都在函数审计表里逐条验过。
+      if (_pct.text.isNotEmpty) {
+        final p = _pct.text;
+        final pOk = await session.compute(
+          'With[{p=$p}, And[Greater[p,0], Less[p,1]]]',
+        );
+        if (pOk.text != 'True') {
+          throw Exception('百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$p」');
+        }
+      }
+
       // 频率之和必须为 1：交给 Symja 求 Total，再让 Symja 判等。
       //
       // 判等也要走 Symja：频率填小数时 `Total` 回的是 `1.0`，拿 Dart 的

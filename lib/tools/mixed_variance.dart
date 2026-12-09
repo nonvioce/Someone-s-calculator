@@ -28,6 +28,11 @@ class _MixedVariancePageState extends State<MixedVariancePage> {
     title: '混合方差',
     fields: [_sizes, _means, _variances],
     compute: (session) async {
+      // 三个都空着时 count 都是 0，个数一致这条检查会放过去，
+      // 然后 Symja 拿到 Total[{}*{}]/Total[{}] = 0/0，只能给 Indeterminate。
+      if (_sizes.count == 0) {
+        throw Exception('请至少填写一组数据（各层样本量、均值、方差都要填）');
+      }
       if (_sizes.count != _means.count || _sizes.count != _variances.count) {
         throw Exception(
           '三组数据的个数必须一致（现在是 ${_sizes.count}、'

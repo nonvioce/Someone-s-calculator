@@ -37,6 +37,17 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
       }
       final p = _p.text;
       if (p.isEmpty) throw Exception('请填写成功概率 p');
+      // p 必须落在 [0, 1]：p > 1 或 p < 0 时 C(n,i)·p^i·(1-p)^(n-i) 会算出**负概率**，
+      // 界面照常列出来、柱子画到轴下面 —— 静默算错。p 允许写分数（1/3），Dart 解析不了，
+      // 所以交给 Symja 判；判不出来（p 是符号）同样按不合法处理。
+      // 比较用函数写法（GreaterEqual / LessEqual / And）而不是 `>=` / `<=`：
+      // 这三个都在函数审计表里逐条验过，运算符写法没有。
+      final inRange = await session.compute(
+        'With[{p=$p}, And[GreaterEqual[p,0], LessEqual[p,1]]]',
+      );
+      if (inRange.text != 'True') {
+        throw Exception('成功概率 p 必须在 0 到 1 之间，现在是「$p」');
+      }
 
       final outputs = <ToolOutput>[
         ...await exactAndApprox(session, '期望 EX', 'With[{n=$n,p=$p}, n*p]'),

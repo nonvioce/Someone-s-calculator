@@ -79,6 +79,7 @@ class _SymmetryPageState extends State<SymmetryPage> {
           final a = _need(f[2]);
           final b = _need(f[3]);
           final c = _need(f[4]);
+          await _rejectDegenerateLine(session, a, b);
           final expr =
               'With[{A=$a,B=$b,C=$c,x=$x,y=$y}, '
               'Module[{t=(A*x+B*y+C)/(A^2+B^2)}, {x-2*A*t, y-2*B*t}]]';
@@ -112,6 +113,7 @@ class _SymmetryPageState extends State<SymmetryPage> {
         final a = _need(f[3]);
         final b = _need(f[4]);
         final c = _need(f[5]);
+        await _rejectDegenerateLine(session, a, b);
         final expr =
             'With[{P=$p,Q=$q,R=$rr,A=$a,B=$b,C=$c}, '
             'Module[{k=2*(P*A+Q*B)/(A^2+B^2)}, {P-A*k, Q-B*k, R-C*k}]]';
@@ -156,6 +158,24 @@ class _SymmetryPageState extends State<SymmetryPage> {
       out.add(ToolText('对称直线方程（近似）', a.plain, tex: a.tex));
     }
     return out;
+  }
+
+  /// 拦掉 A = B = 0：0·x + 0·y + C = 0 根本不是一条直线（也不是合法的对称轴）。
+  ///
+  /// 两种模式都要除以 A²+B²：A = B = 0 时 Symja 只能给 ComplexInfinity /
+  /// Indeterminate 这种垃圾结果，用户看到的不是报错而是一串没有意义的东西。
+  /// A、B 可能是分数或小数，交给 Symja 判等（Equal / And 都在函数审计表里验过）。
+  Future<void> _rejectDegenerateLine(
+    SymjaSession session,
+    String a,
+    String b,
+  ) async {
+    final zero = await session.compute(
+      'With[{A=$a,B=$b}, And[Equal[A,0], Equal[B,0]]]',
+    );
+    if (zero.text == 'True') {
+      throw Exception('A 和 B 不能同时为 0（那不是一条直线），现在是 A=$a、B=$b');
+    }
   }
 
   /// 取一个标量输入框：空着或填了多个值都直接报中文错。

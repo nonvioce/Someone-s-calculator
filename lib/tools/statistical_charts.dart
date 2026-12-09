@@ -63,10 +63,28 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
 
   void _onRemoveRow() {
     if (_rowCount <= 1) return;
+    final removed = _fields.sublist(_fields.length - 2);
     setState(() {
       _fields.removeRange(_fields.length - 2, _fields.length);
       _runToken++;
     });
+    // 输入框是这一页自己建的（外壳不 dispose），删掉的那两个控制器得自己释放。
+    // 放到下一帧：这一帧里对应的 TextField 还没重建，控制器还有人用。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final f in removed) {
+        f.controller.dispose();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    // 页面自己持有这些 ToolField（见 ToolScaffold 的注释：外壳刻意不 dispose），
+    // 页面没了就得由这里释放，否则每次进出这一页都漏一批 TextEditingController。
+    for (final f in _fields) {
+      f.controller.dispose();
+    }
+    super.dispose();
   }
 
   void _selectType(int i) {
@@ -194,6 +212,18 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     return maxV <= 0 ? 1 : maxV * 1.2;
   }
 
+  /// 坐标轴的"好看"下限：最小值再留 20% 余量；全零或全正时给 0。
+  ///
+  /// 没有它的话下界默认是 0（折线图里更是写死 `minY: 0`），全负数时柱子/折线
+  /// 整个落在画布外面 —— 用户看到的是一张空图，还以为数据没填进去。
+  static double _niceMin(List<double> values) {
+    var minV = values.first;
+    for (final v in values) {
+      if (v < minV) minV = v;
+    }
+    return minV >= 0 ? 0 : minV * 1.2;
+  }
+
   static SideTitles _bottomTitles(List<String> labels) => SideTitles(
     showTitles: true,
     getTitlesWidget: (value, meta) {
@@ -217,6 +247,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     BarChartData(
       alignment: BarChartAlignment.spaceAround,
       maxY: _niceMax(values),
+      minY: _niceMin(values),
       barTouchData: BarTouchData(
         enabled: true,
         touchTooltipData: const BarTouchTooltipData(),
@@ -260,7 +291,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       borderData: FlBorderData(show: true),
       minX: 0,
       maxX: values.length > 1 ? (values.length - 1).toDouble() : 1,
-      minY: 0,
+      minY: _niceMin(values),
       maxY: _niceMax(values),
       lineBarsData: <LineChartBarData>[
         LineChartBarData(

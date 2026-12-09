@@ -8,6 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cal/mcp.dart';
 
 void main() {
+  // 这些用例不是 testWidgets，但要用 TestDefaultBinaryMessengerBinding 换掉
+  // 原生通道 —— 那个 binding 只有先初始化了才拿得到实例，所以第一行就得建好。
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const channel = MethodChannel('com.nonvioce.cal/mcp');
 
   tearDown(() {

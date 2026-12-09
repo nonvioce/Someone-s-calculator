@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cal/symja.dart';
 
 void main() {
+  // 不是 testWidgets，但要用 TestDefaultBinaryMessengerBinding 换掉 Symja 通道 ——
+  // binding 必须先初始化，否则 instance getter 直接抛。
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const channel = MethodChannel('com.nonvioce.cal/symja');
   final exprs = <String>[];
 

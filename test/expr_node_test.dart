@@ -93,6 +93,47 @@ void main() {
     });
   });
 
+  group('大运算符上下限', () {
+    test('上下限都空（不定积分）不算没填完', () {
+      final d = ExprDoc();
+      d.makeBigOp('Integrate', variable: 'x');
+      expect(d.incompleteBoundsError, isNull);
+    });
+
+    test('上下限都填了不算没填完', () {
+      final d = ExprDoc();
+      d.makeBigOp('Sum', variable: 'n', lower: '1', upper: '10');
+      expect(d.incompleteBoundsError, isNull);
+    });
+
+    test('只填下限：序列化照样出 Null，但提交前要拦下来', () {
+      final d = ExprDoc();
+      d.makeBigOp('Sum', variable: 'n', lower: '1');
+      // 序列化不能报错 —— 显示区那行原文还靠它，复制粘贴也要能闭环
+      expect(d.toSymja(), 'Sum[Null, {n, 1, Null}]');
+      expect(d.incompleteBoundsError, 'Sum 的上限还没填');
+    });
+
+    test('只填上限：提示里说的是下限', () {
+      final d = ExprDoc();
+      d.makeBigOp('Product', variable: 'k', upper: '5');
+      expect(d.incompleteBoundsError, 'Product 的下限还没填');
+    });
+
+    test('Limit 没有上限，只填趋近值不算没填完', () {
+      final d = ExprDoc();
+      d.makeBigOp('Limit', variable: 'x', lower: '0');
+      expect(d.incompleteBoundsError, isNull);
+    });
+
+    test('嵌在函数参数里的半成品也要查出来', () {
+      final d = ExprDoc();
+      d.makeFunction('Sin');
+      d.makeBigOp('Sum', variable: 'n', lower: '1');
+      expect(d.incompleteBoundsError, 'Sum 的上限还没填');
+    });
+  });
+
   group('幂', () {
     test('先打 x 再按 ^ ，x 成为底、光标落到指数', () {
       final d = docWith([LitNode('x')]);

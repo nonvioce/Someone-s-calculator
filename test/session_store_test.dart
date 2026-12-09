@@ -13,6 +13,11 @@ import 'package:cal/session_store.dart';
 import 'package:cal/settings.dart';
 
 void main() {
+  // 不是 testWidgets，但要 mock path_provider 的通道 —— 得先把测试 binding 建起来，
+  // 否则 TestDefaultBinaryMessengerBinding.instance 会直接抛「Binding has not yet
+  // been initialized」。
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
   late Directory dir;
 

@@ -71,6 +71,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   String get _source => _doc.toSymja();
 
+  /// 大运算符上下限只填了一边时的提示；填完了就是 null。
+  String? get _incompleteBounds => _doc.incompleteBoundsError;
+
   void _snack(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -189,6 +192,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
       if (mounted) setState(() => _preview = null);
       return;
     }
+    // 上下限只填了一边：序列化出来是 `Sum[f, {x, Null, n}]`，不能送进内核。
+    if (_incompleteBounds != null) {
+      if (mounted) {
+        setState(() {
+          _preview = null;
+          _error = _incompleteBounds;
+        });
+      }
+      return;
+    }
     final session = context.read<SymjaSession>();
     final id = ++_seq;
     final r = await session.preview(expr);
@@ -199,6 +212,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Future<void> _commit() async {
     final expr = _source;
     if (expr.isEmpty || expr == 'Null') return;
+    // 同上：半成品表达式不进内核，直接告诉用户哪里没填完。
+    if (_incompleteBounds != null) {
+      setState(() {
+        _error = _incompleteBounds;
+        _committed = null;
+        _preview = null;
+      });
+      return;
+    }
     _debounce?.cancel();
     final session = context.read<SymjaSession>();
     final id = ++_seq; // 让在途的预览作废

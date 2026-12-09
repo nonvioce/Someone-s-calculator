@@ -83,6 +83,25 @@ class _BisectionMethodPageState extends State<BisectionMethodPage> {
         throw Exception('函数在区间两端点必须异号：f(a) = $fa，f(b) = $fb');
       }
 
+      // 端点本身就是根：直接返回它。
+      //
+      // 不拦的话端点会被塞进二分循环，而循环只认 `fa*fc<0`：`fa == 0` 时
+      // `fa*fc` 恒为 0，永远走不到「缩右端」那一支，区间会一路往左收，
+      // 最后给出的「近似解」跟真正的根没关系 —— 静默算错。
+      if (fa == 0 || fb == 0) {
+        final hitA = fa == 0;
+        final v = hitA ? aVal! : bVal!;
+        return <ToolOutput>[
+          ToolText('近似解', _fmt6(v)),
+          ToolText('迭代次数', '0'),
+          ToolText('最终误差', _fmt6(0)),
+          ToolText(
+            '迭代过程',
+            '（端点 ${hitA ? 'a' : 'b'} 本身正好是根，无需迭代）',
+          ),
+        ];
+      }
+
       // 整个二分过程在 Symja 里跑完（循环、判号、Break 都在里面）。
       final expr =
           'Module[{f=$f, aa=$ra, bb=$rb, tol=${_tolerance.text}, '

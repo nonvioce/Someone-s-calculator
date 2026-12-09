@@ -37,6 +37,14 @@ class _CuoWeiXiangJianPageState extends State<CuoWeiXiangJianPage> {
         throw Exception('「m (指数偏移)」必须是整数');
       }
 
+      // 公比不能是 1：A、B 两个式子都要除以 (vq-1)，q=1 时 Symja 只能给
+      // ComplexInfinity / Indeterminate 这种垃圾结果。q 可能是分数或小数，交给 Symja 判
+      // （Equal 在函数审计表里验过；运算符 `==` 也有先例，见 convolution_calculator）。
+      final isOne = await session.compute('With[{vq=$q}, Equal[vq,1]]');
+      if (isOne.text == 'True') {
+        throw Exception('公比 q 不能等于 1（公式要除以 q−1），现在是「$q」');
+      }
+
       // va/vb/vq/vm 这些前缀名是为了避开 Symja 的内置名（E、D、N 等）。
       final bind = 'va=$a,vb=$b,vq=$q,vm=$m';
       final aExpr = 'With[{$bind}, va*vq^(vm+1)/(vq-1)]';

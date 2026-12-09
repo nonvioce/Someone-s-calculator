@@ -581,6 +581,33 @@ class ExprDoc {
   /// 整棵树 → 一条 Symja 表达式。
   String toSymja() => serializeSeq(root);
 
+  /// 找出「上下限只填了一边」的大运算符，没有就返回 null。
+  ///
+  /// 序列化时空槽一律写成 `Null`（见 [serializeSeq]）：显示区那行原文要能看出
+  /// 哪里还没填，复制出去再粘回来也要能还原成空槽。所以 `Sum[f, {x, Null, n}]`
+  /// 这种半成品**不能**在序列化时报错 —— 一报错显示区就崩了。
+  /// 改在这里拦：提交 / 预览前先问一句，没填完就明确告诉用户，别把
+  /// `Sum[f, {x, Null, n}]` 这种非法表达式送进内核（Symja 可能算出一堆垃圾）。
+  String? get incompleteBoundsError {
+    String? walk(SeqNode seq) {
+      for (final node in seq.children) {
+        if (node is BigOpNode &&
+            node.needsUpper &&
+            node.lower.isEmpty != node.upper.isEmpty) {
+          final missing = node.lower.isEmpty ? '下限' : '上限';
+          return '${node.kind} 的$missing还没填';
+        }
+        for (final slot in _slotsOf(node)) {
+          final e = walk(slot);
+          if (e != null) return e;
+        }
+      }
+      return null;
+    }
+
+    return walk(root);
+  }
+
 
   /// 槽 → 表达式。空槽在 Symja 里写成 `Null`，求值时会明确报错而不是静默算错。
   String serializeSeq(SeqNode seq) {
