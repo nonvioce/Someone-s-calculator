@@ -51,11 +51,18 @@ class NavRail extends StatelessWidget {
     final Color selectedBackground = eInk ? Colors.white : scheme.secondaryContainer;
     final fullShape = Md3ShapeTokens.resolve(Md3ComponentShapes.iconButton);
 
+    // `IconButton.styleFrom` 没有 `selectedBackgroundColor`；选中态背景只能用
+    // `ButtonStyle` + `WidgetStateProperty` 表达。未选中时透明，选中时是
+    // M3 指示器色（E-Ink 下固定纯白，不落到灰色 secondaryContainer）。
     final menu = IconButton(
       isSelected: expanded,
-      style: IconButton.styleFrom(
-        shape: fullShape,
-        selectedBackgroundColor: selectedBackground,
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(fullShape),
+        backgroundColor: WidgetStateProperty.resolveWith<Color?>(
+          (states) => states.contains(WidgetState.selected)
+              ? selectedBackground
+              : Colors.transparent,
+        ),
       ),
       icon: Icon(
         expanded ? Icons.close : Icons.menu,
