@@ -122,8 +122,6 @@ ThemeData _lightTheme() {
     colorScheme: cs,
     // 15 档字阶。不整体乘 1.07：理由见 Md3TypeScale.mediumLanguageHeightFactor。
     textTheme: Md3TypeScale.textTheme,
-    // M3 主题只接五档；其余形状档位就地取 Md3ShapeTokens。
-    shapes: Md3ShapeTokens.themeShapes,
     scaffoldBackgroundColor: cs.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: cs.surface,
@@ -133,6 +131,8 @@ ThemeData _lightTheme() {
       scrolledUnderElevation: Md3Elevation.level2,
       // surfaceTint 已废弃，层级交给 surface container 色阶。
       surfaceTintColor: Colors.transparent,
+      // App bar 基线是直角；档位仍然经过 token 映射，不手写数值。
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.appBar),
       titleTextStyle: Md3TypeScale.titleLarge.copyWith(color: cs.onSurface),
     ),
     cardTheme: CardThemeData(
@@ -141,14 +141,14 @@ ThemeData _lightTheme() {
       color: cs.surfaceContainerHighest,
       elevation: Md3Elevation.level0,
       surfaceTintColor: Colors.transparent,
-      shape: Md3ShapeTokens.mediumShape,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.card),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: cs.surfaceContainerHigh,
       // 模态 Dialog 是 Level 3（6dp），不是 Level 5。
       elevation: Md3Elevation.level3,
       surfaceTintColor: Colors.transparent,
-      shape: Md3ShapeTokens.extraLargeShape,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.dialog),
       titleTextStyle: Md3TypeScale.headlineSmall.copyWith(color: cs.onSurface),
       contentTextStyle:
           Md3TypeScale.bodyMedium.copyWith(color: cs.onSurfaceVariant),
@@ -161,16 +161,12 @@ ThemeData _lightTheme() {
       modalElevation: Md3Elevation.level1,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: cs.onSurfaceVariant,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Md3ShapeTokens.extraLarge),
-        ),
-      ),
+      shape: Md3ShapeTokens.extraLargeTopShape,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         // 按钮圆角是 full（官方语义：容器短边 / 2）。
-        shape: Md3ShapeTokens.fullShape,
+        shape: Md3ShapeTokens.resolve(Md3ComponentShapes.filledButton),
         minimumSize: const Size(Md3Space.space800, Md3Space.space500),
         padding: const EdgeInsets.symmetric(horizontal: Md3Space.space300),
         textStyle: Md3TypeScale.labelLarge,
@@ -178,20 +174,32 @@ ThemeData _lightTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        shape: Md3ShapeTokens.fullShape,
+        shape: Md3ShapeTokens.resolve(Md3ComponentShapes.textButton),
         minimumSize: const Size(Md3Space.space800, Md3Space.space500),
         padding: const EdgeInsets.symmetric(horizontal: Md3Space.space150),
         textStyle: Md3TypeScale.labelLarge,
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: Md3ShapeTokens.resolve(Md3ComponentShapes.outlinedButton),
+        minimumSize: const Size(Md3Space.space800, Md3Space.space500),
+        padding: const EdgeInsets.symmetric(horizontal: Md3Space.space300),
+        textStyle: Md3TypeScale.labelLarge,
+      ),
+    ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
+        // 按钮类形状都是 full；icon button 也不例外。
+        shape: Md3ShapeTokens.resolve(Md3ComponentShapes.iconButton),
         // 视觉容器 40dp（space500）；触控目标由 MaterialTapTargetSize.padded
         // 补到 48dp（android-ui-rules F1）。直接写 48 会顶破 44dp 的顶栏。
         minimumSize: const Size(Md3Space.space500, Md3Space.space500),
       ),
     ),
     listTileTheme: ListTileThemeData(
+      // 基线列表项是直角（lists.md 未给圆角）。
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.listTile),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: Md3Space.space200),
       titleTextStyle: Md3TypeScale.bodyLarge.copyWith(color: cs.onSurface),
@@ -200,14 +208,14 @@ ThemeData _lightTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: const OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
         borderSide: BorderSide(color: cs.outline),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
         borderSide: BorderSide(color: cs.primary, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(
@@ -219,14 +227,15 @@ ThemeData _lightTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: cs.surface,
       // Chip 圆角是 small（8dp）。
-      shape: Md3ShapeTokens.smallShape,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.chip),
       side: BorderSide(color: cs.outlineVariant),
       labelStyle: Md3TypeScale.labelLarge.copyWith(color: cs.onSurface),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: cs.surface,
       indicatorColor: cs.secondaryContainer,
-      indicatorShape: Md3ShapeTokens.fullShape,
+      indicatorShape:
+          Md3ShapeTokens.resolve(Md3ComponentShapes.navigationIndicator),
       selectedIconTheme: IconThemeData(
         color: cs.onSecondaryContainer,
         size: Md3Space.space300,
@@ -239,6 +248,10 @@ ThemeData _lightTheme() {
           Md3TypeScale.labelMedium.copyWith(color: cs.onSurface),
       unselectedLabelTextStyle:
           Md3TypeScale.labelMedium.copyWith(color: cs.onSurfaceVariant),
+    ),
+    // Snackbar 圆角官方未给（snackbar.md：不要照抄 4dp/28dp），取 none。
+    snackBarTheme: SnackBarThemeData(
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.snackBar),
     ),
     dividerTheme: DividerThemeData(
       // 分割线用 outlineVariant（color-system.md）。
@@ -315,6 +328,7 @@ ThemeData _applyEInk(ThemeData base) {
       elevation: Md3Elevation.level0,
       scrolledUnderElevation: Md3Elevation.level0,
       surfaceTintColor: Colors.transparent,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.appBar),
       titleTextStyle: Md3TypeScale.titleLarge.copyWith(color: Colors.black),
     ),
     // 卡片全靠描边分辨，不靠阴影（墨水屏上阴影就是一团脏灰）。
@@ -347,23 +361,21 @@ ThemeData _applyEInk(ThemeData base) {
       surfaceTintColor: Colors.transparent,
       dragHandleColor: Colors.black,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(Md3ShapeTokens.extraLarge),
-        ),
+        borderRadius: Md3ShapeTokens.extraLargeTopRadius,
         side: inkBorder,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: const OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
         borderSide: inkBorder,
       ),
       enabledBorder: const OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
         borderSide: inkBorder,
       ),
       focusedBorder: const OutlineInputBorder(
-        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderRadius: Md3ComponentShapes.inputFieldRadius,
         borderSide: BorderSide(color: Colors.black, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(
@@ -374,7 +386,7 @@ ThemeData _applyEInk(ThemeData base) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      shape: Md3ShapeTokens.smallShape,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.chip),
       side: inkBorder,
       labelStyle: Md3TypeScale.labelLarge.copyWith(color: Colors.black),
     ),
@@ -382,7 +394,8 @@ ThemeData _applyEInk(ThemeData base) {
       backgroundColor: Colors.white,
       elevation: Md3Elevation.level0,
       indicatorColor: Colors.white,
-      indicatorShape: Md3ShapeTokens.fullShape,
+      indicatorShape:
+          Md3ShapeTokens.resolve(Md3ComponentShapes.navigationIndicator),
       selectedIconTheme:
           const IconThemeData(color: Colors.black, size: Md3Space.space300),
       unselectedIconTheme:
@@ -398,8 +411,10 @@ ThemeData _applyEInk(ThemeData base) {
       actionTextColor: Colors.white,
       contentTextStyle: Md3TypeScale.bodyMedium.copyWith(color: Colors.white),
       elevation: Md3Elevation.level0,
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.snackBar),
     ),
     listTileTheme: ListTileThemeData(
+      shape: Md3ShapeTokens.resolve(Md3ComponentShapes.listTile),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: Md3Space.space200),
       titleTextStyle: Md3TypeScale.bodyLarge.copyWith(color: Colors.black),

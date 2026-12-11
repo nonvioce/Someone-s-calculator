@@ -178,10 +178,29 @@ abstract final class Md3TypeScale {
       );
 }
 
+/// 形状档位（对应 `shapes.json` 的十档）。
+///
+/// Flutter 的 `ThemeData` 没有 `shapes` 字段，也不存在可直接构造的
+/// `Shapes` 类；档位统一由 [Md3ShapeTokens.resolve] 映射成
+/// `OutlinedBorder`，再逐个赋给组件主题（组件映射见 [Md3ComponentShapes]）。
+enum Md3ShapeTier {
+  none,
+  extraSmall,
+  small,
+  medium,
+  large,
+  largeIncreased,
+  extraLarge,
+  extraLargeIncreased,
+  extraExtraLarge,
+  full,
+}
+
 /// 形状（10 档）。
 ///
 /// 来源：`05-Design-Tokens/shapes.json#shapes`（官网十档逐一核对）。
-/// Compose 的 `Shapes` 只有五档，其余档位需要就地取这里的常量的形状。
+/// 每档用 `RoundedRectangleBorder` 常量表达；`full` 用 `StadiumBorder`
+/// （按容器短边取半径，不写死 dp）。
 abstract final class Md3ShapeTokens {
   // 来源：05-Design-Tokens/shapes.json#shapes.none
   static const double none = 0;
@@ -268,16 +287,59 @@ abstract final class Md3ShapeTokens {
   /// 来源：05-Design-Tokens/shapes.json#shapes.full
   static const StadiumBorder fullShape = StadiumBorder();
 
-  /// `Shapes` 只有 extraSmall / small / medium / large / extraLarge 五个槽位。
-  /// 其余档位（none / largeIncreased / extraLargeIncreased / extraExtraLarge /
-  /// full）按知识库要求就地取上面的形状，不要塞进主题。
-  static const Shapes themeShapes = Shapes(
-    extraSmall: extraSmallShape,
-    small: smallShape,
-    medium: mediumShape,
-    large: largeShape,
-    extraLarge: extraLargeShape,
-  );
+  /// `extraLarge` 的非对称上边用法（bottom sheet 顶部圆角）。
+  ///
+  /// 来源：`05-Design-Tokens/shapes.json#asymmetric_variants`（extraLargeTop）；
+  /// `02-Components/bottom-sheet.md`：28dp 只作用于顶部两角。
+  static const BorderRadius extraLargeTopRadius =
+      BorderRadius.vertical(top: Radius.circular(extraLarge));
+
+  static const RoundedRectangleBorder extraLargeTopShape =
+      RoundedRectangleBorder(borderRadius: extraLargeTopRadius);
+
+  /// 把形状档位映射成可赋给组件主题 / `ButtonStyle` 的 shape。
+  static OutlinedBorder resolve(Md3ShapeTier tier) => switch (tier) {
+        Md3ShapeTier.none => noneShape,
+        Md3ShapeTier.extraSmall => extraSmallShape,
+        Md3ShapeTier.small => smallShape,
+        Md3ShapeTier.medium => mediumShape,
+        Md3ShapeTier.large => largeShape,
+        Md3ShapeTier.largeIncreased => largeIncreasedShape,
+        Md3ShapeTier.extraLarge => extraLargeShape,
+        Md3ShapeTier.extraLargeIncreased => extraLargeIncreasedShape,
+        Md3ShapeTier.extraExtraLarge => extraExtraLargeShape,
+        Md3ShapeTier.full => fullShape,
+      };
+}
+
+/// 组件 → 形状档位映射。
+///
+/// 取值依据：
+/// - card = medium(12)、dialog = extraLarge(28)、chip = small(8)、
+///   button（含 icon button）= full：`shapes.json#verified_component_defaults`；
+///   卡片另有 `02-Components/cards.md`（`CardDefaults.shape` 默认即 medium）。
+/// - text field = extraSmall(4)：`02-Components/text-fields.md` 明确官方未给
+///   dp，Compose 实现默认 4dp，沿用既有取值。
+/// - bottom sheet 顶部 = extraLarge(28)：`02-Components/bottom-sheet.md`。
+/// - list tile / app bar / snackbar = none：`lists.md`、`app-bars.md` 未给圆角；
+///   `snackbar.md` 明确「圆角未给，不要照抄其他组件的 4dp/28dp」，故取 none。
+abstract final class Md3ComponentShapes {
+  static const Md3ShapeTier appBar = Md3ShapeTier.none;
+  static const Md3ShapeTier card = Md3ShapeTier.medium;
+  static const Md3ShapeTier dialog = Md3ShapeTier.extraLarge;
+  static const Md3ShapeTier bottomSheet = Md3ShapeTier.extraLarge;
+  static const Md3ShapeTier filledButton = Md3ShapeTier.full;
+  static const Md3ShapeTier textButton = Md3ShapeTier.full;
+  static const Md3ShapeTier outlinedButton = Md3ShapeTier.full;
+  static const Md3ShapeTier iconButton = Md3ShapeTier.full;
+  static const Md3ShapeTier inputField = Md3ShapeTier.extraSmall;
+  static const Md3ShapeTier chip = Md3ShapeTier.small;
+  static const Md3ShapeTier listTile = Md3ShapeTier.none;
+  static const Md3ShapeTier navigationIndicator = Md3ShapeTier.full;
+  static const Md3ShapeTier snackBar = Md3ShapeTier.none;
+
+  /// 描边式输入框用的圆角；与 [inputField] 档位同源。
+  static const BorderRadius inputFieldRadius = Md3ShapeTokens.extraSmallRadius;
 }
 
 /// 间距（18 个官方 system token）。

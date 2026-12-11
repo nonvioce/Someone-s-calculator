@@ -21,8 +21,12 @@ void main() {
     );
   }
 
-  BorderRadius radiusOf(OutlinedBorder? shape) =>
+  BorderRadius radiusOf(ShapeBorder? shape) =>
       (shape! as RoundedRectangleBorder).borderRadius as BorderRadius;
+
+  /// `ButtonStyle.shape` 是 WidgetStateProperty；取默认态（无状态）的形状。
+  OutlinedBorder? buttonShape(ButtonStyle? style) =>
+      style?.shape?.resolve(<WidgetState>{});
 
   group('浅色主题', () {
     test('4 档代表字阶与 typography.json 一致', () {
@@ -41,14 +45,80 @@ void main() {
       expect(text.titleMedium!.height! * 16, closeTo(24, 0.001));
     });
 
-    test('Shapes 五档与 shapes.json 一致', () {
-      final shapes = buildCalTheme(eInk: false).shapes;
+    test('形状档位映射覆盖 shapes.json 十档', () {
+      const expected = <Md3ShapeTier, OutlinedBorder>{
+        Md3ShapeTier.none: Md3ShapeTokens.noneShape,
+        Md3ShapeTier.extraSmall: Md3ShapeTokens.extraSmallShape,
+        Md3ShapeTier.small: Md3ShapeTokens.smallShape,
+        Md3ShapeTier.medium: Md3ShapeTokens.mediumShape,
+        Md3ShapeTier.large: Md3ShapeTokens.largeShape,
+        Md3ShapeTier.largeIncreased: Md3ShapeTokens.largeIncreasedShape,
+        Md3ShapeTier.extraLarge: Md3ShapeTokens.extraLargeShape,
+        Md3ShapeTier.extraLargeIncreased:
+            Md3ShapeTokens.extraLargeIncreasedShape,
+        Md3ShapeTier.extraExtraLarge: Md3ShapeTokens.extraExtraLargeShape,
+        Md3ShapeTier.full: Md3ShapeTokens.fullShape,
+      };
 
-      expect(radiusOf(shapes.extraSmall), Md3ShapeTokens.extraSmallRadius);
-      expect(radiusOf(shapes.small), Md3ShapeTokens.smallRadius);
-      expect(radiusOf(shapes.medium), Md3ShapeTokens.mediumRadius);
-      expect(radiusOf(shapes.large), Md3ShapeTokens.largeRadius);
-      expect(radiusOf(shapes.extraLarge), Md3ShapeTokens.extraLargeRadius);
+      expected.forEach((tier, shape) {
+        expect(Md3ShapeTokens.resolve(tier), shape, reason: '$tier');
+      });
+      expect(Md3ShapeTokens.resolve(Md3ShapeTier.full), isA<StadiumBorder>());
+
+      // 十档的 dp 值逐项钉死，防止 token 被误改。
+      expect(Md3ShapeTokens.none, 0);
+      expect(Md3ShapeTokens.extraSmall, 4);
+      expect(Md3ShapeTokens.small, 8);
+      expect(Md3ShapeTokens.medium, 12);
+      expect(Md3ShapeTokens.large, 16);
+      expect(Md3ShapeTokens.largeIncreased, 20);
+      expect(Md3ShapeTokens.extraLarge, 28);
+      expect(Md3ShapeTokens.extraLargeIncreased, 32);
+      expect(Md3ShapeTokens.extraExtraLarge, 48);
+    });
+
+    test('组件主题 shape 取自 token 映射', () {
+      final theme = buildCalTheme(eInk: false);
+
+      // none：app bar / list tile / snackbar（官方未给圆角）。
+      expect(theme.appBarTheme.shape, Md3ShapeTokens.noneShape);
+      expect(theme.listTileTheme.shape, Md3ShapeTokens.noneShape);
+      expect(theme.snackBarTheme.shape, Md3ShapeTokens.noneShape);
+
+      // medium(12)：card。
+      expect(theme.cardTheme.shape, Md3ShapeTokens.mediumShape);
+      expect(radiusOf(theme.cardTheme.shape), Md3ShapeTokens.mediumRadius);
+
+      // extraLarge(28)：dialog；bottom sheet 只圆顶部两角。
+      expect(theme.dialogTheme.shape, Md3ShapeTokens.extraLargeShape);
+      expect(radiusOf(theme.dialogTheme.shape), Md3ShapeTokens.extraLargeRadius);
+      expect(theme.bottomSheetTheme.shape, Md3ShapeTokens.extraLargeTopShape);
+      expect(
+        radiusOf(theme.bottomSheetTheme.shape),
+        Md3ShapeTokens.extraLargeTopRadius,
+      );
+
+      // full：按钮类与 nav rail 指示器。
+      expect(
+          buttonShape(theme.filledButtonTheme.style), Md3ShapeTokens.fullShape);
+      expect(
+          buttonShape(theme.textButtonTheme.style), Md3ShapeTokens.fullShape);
+      expect(buttonShape(theme.outlinedButtonTheme.style),
+          Md3ShapeTokens.fullShape);
+      expect(
+          buttonShape(theme.iconButtonTheme.style), Md3ShapeTokens.fullShape);
+      expect(theme.navigationRailTheme.indicatorShape,
+          Md3ShapeTokens.fullShape);
+
+      // small(8)：chip。
+      expect(theme.chipTheme.shape, Md3ShapeTokens.smallShape);
+      expect(radiusOf(theme.chipTheme.shape), Md3ShapeTokens.smallRadius);
+
+      // extraSmall(4)：输入框的描边圆角。
+      final inputBorder =
+          theme.inputDecorationTheme.border! as OutlineInputBorder;
+      expect(inputBorder.borderRadius, Md3ComponentShapes.inputFieldRadius);
+      expect(inputBorder.borderRadius, Md3ShapeTokens.extraSmallRadius);
     });
   });
 
@@ -73,6 +143,16 @@ void main() {
     test('E-Ink 覆盖不会把 token 字号一起改掉', () {
       final text = buildCalTheme(eInk: true).textTheme;
       expectTypeStyle(text.titleMedium, Md3TypeScale.titleMedium, 'titleMedium');
+    });
+
+    test('E-Ink 组件的形状仍来自 token，不因覆盖丢失', () {
+      final theme = buildCalTheme(eInk: true);
+
+      expect(theme.listTileTheme.shape, Md3ShapeTokens.noneShape);
+      expect(theme.snackBarTheme.shape, Md3ShapeTokens.noneShape);
+      expect(theme.chipTheme.shape, Md3ShapeTokens.smallShape);
+      expect(theme.navigationRailTheme.indicatorShape,
+          Md3ShapeTokens.fullShape);
     });
   });
 }
