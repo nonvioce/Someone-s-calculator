@@ -50,6 +50,8 @@ class HistogramChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final palette = Md3ChartPalette.of(context);
+    final fill = palette.colorAt(0);
     final available = math.min(heights.length, edges.length - 1);
     return SizedBox(
       height: height,
@@ -61,8 +63,11 @@ class HistogramChart extends StatelessWidget {
             bins: available < 0 ? 0 : available,
             edgeLabels: edgeLabels,
             tickIndices: histogramTickIndices(heights.length),
-            fill: colors.primary.withValues(alpha: 0.28),
-            stroke: colors.primary,
+            fill: fill.withValues(alpha: 0.28),
+            // E-Ink 的调色板带 1px 黑描边；普通模式沿用填充色描边。
+            stroke: palette.border.style == BorderStyle.none
+                ? fill
+                : palette.border.color,
             grid: colors.outlineVariant,
             label: colors.onSurfaceVariant,
           ),

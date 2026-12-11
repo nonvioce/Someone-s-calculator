@@ -27,11 +27,13 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ToolScaffold(
     title: '二项分布',
     fields: [_n, _p],
     compute: (session) async {
+      // 计算时再取色：build 里捕获的 scheme 在切主题后不会跟着更新。
+      final palette = Md3ChartPalette.of(context);
+      final scheme = Theme.of(context).colorScheme;
       // n 只用来数个数、定循环范围，取整数是记账不是算数；
       // p 原样交给 Symja 解析（1/3 这种分数不能被 Dart 折成小数）。
       final n = int.tryParse(_n.text);
@@ -87,16 +89,21 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
           .whereType<double>()
           .toList(growable: false);
       if (values.length == probs.length) {
-        outputs.add(ToolChart('概率分布', _barChart(values, scheme)));
+        outputs.add(ToolChart('概率分布', _barChart(values, palette, scheme)));
       }
       return outputs;
     },
   );
   }
 
-  /// 柱状图：最高的那一段（可能并排几个）用 error 角色强调，
-  /// 左侧 primary、右侧 tertiary —— 规则不变，颜色改成 M3 语义角色。
-  Widget _barChart(List<double> probs, ColorScheme scheme) {
+  /// 柱状图：最高的那一段（可能并排几个）用第 2 档强调，
+  /// 左侧第 1 档、右侧第 3 档 —— 规则不变，颜色统一走图表调色板
+  /// （E-Ink 下是黑 / 深灰 / 中灰，仍能分清三种分支）。
+  Widget _barChart(
+    List<double> probs,
+    Md3ChartPalette palette,
+    ColorScheme scheme,
+  ) {
     var maxProb = 0.0;
     for (final v in probs) {
       if (v > maxProb) maxProb = v;
@@ -109,8 +116,8 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
       }
     }
     Color colorAt(int i) {
-      if (i >= firstMax && i <= lastMax) return scheme.error;
-      return i < firstMax ? scheme.primary : scheme.tertiary;
+      if (i >= firstMax && i <= lastMax) return palette.colorAt(1);
+      return i < firstMax ? palette.colorAt(0) : palette.colorAt(2);
     }
 
     return SizedBox(
@@ -163,6 +170,7 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
                   BarChartRodData(
                     toY: probs[i],
                     color: colorAt(i),
+                    borderSide: palette.border,
                     width: 16,
                     borderRadius: Md3ShapeTokens.extraSmallRadius,
                   ),

@@ -447,8 +447,8 @@ class _ConsolePageState extends State<ConsolePage> {
       if (!mounted) return false;
       final plot = CurveSeries(
         label: expr,
-        // 曲线是语义上的主数据色，交给主题 primary（E-Ink 下会被压成黑色）。
-        color: Theme.of(context).colorScheme.primary,
+        // 曲线统一走图表调色板（E-Ink 下是黑色，普通模式是 primary）。
+        color: Md3ChartPalette.of(context).colorAt(0),
         points: [
           for (var i = 0; i < s.ys.length; i++) Offset(s.xAt(i), s.ys[i]),
         ],

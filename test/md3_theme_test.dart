@@ -145,6 +145,23 @@ void main() {
       expectTypeStyle(text.titleMedium, Md3TypeScale.titleMedium, 'titleMedium');
     });
 
+    test('图表调色板：E-Ink 是五档可区分灰阶 + 1px 黑描边', () {
+      final palette = buildCalTheme(eInk: true).extension<Md3ChartPalette>();
+      expect(palette, isNotNull, reason: 'E-Ink 主题没有登记图表调色板');
+
+      final colors = [for (final s in palette!.series) s.$1];
+      expect(colors.toSet().length, colors.length, reason: '灰阶不能重复');
+      expect(colors.length, greaterThanOrEqualTo(5));
+      // 白底上最深的一档必须是黑，最浅一档也不能是纯白（否则等于没画）。
+      expect(colors.first, Colors.black);
+      expect(colors, isNot(contains(Colors.white)));
+
+      // 柱 / 饼扇区 / 堆叠段的描边：1px 黑，保证浅灰也在白底上有边界。
+      expect(palette.border.color, Colors.black);
+      expect(palette.border.width, 1);
+      expect(palette.border.style, BorderStyle.solid);
+    });
+
     test('E-Ink 组件的形状仍来自 token，不因覆盖丢失', () {
       final theme = buildCalTheme(eInk: true);
 

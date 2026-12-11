@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 /// 线性回归 —— 十个统计量、散点和回归直线全部由 Symja 算。
@@ -23,11 +24,12 @@ class _RegressionPageState extends State<RegressionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ToolScaffold(
     title: '线性回归',
     fields: [_x, _y],
     compute: (session) async {
+      // 计算时再取色：build 里捕获的 scheme 在切主题后不会跟着更新。
+      final palette = Md3ChartPalette.of(context);
       if (_x.count == 0 || _y.count == 0) {
         throw Exception('请输入 x 和 y 的数据');
       }
@@ -110,7 +112,10 @@ class _RegressionPageState extends State<RegressionPage> {
 
       return <ToolOutput>[
         for (var i = 0; i < 10; i++) ToolText(labels[i], stats[i]),
-        ToolChart('散点与回归直线', _scatterWithLine(scatter, line, scheme)),
+        ToolChart(
+          '散点与回归直线',
+          _scatterWithLine(scatter, line, palette),
+        ),
       ];
     },
   );
@@ -124,7 +129,7 @@ String _clean(String s) => s.split('`').first.trim();
 Widget _scatterWithLine(
   List<FlSpot> scatter,
   List<FlSpot> line,
-  ColorScheme scheme,
+  Md3ChartPalette palette,
 ) {
   if (scatter.isEmpty && line.isEmpty) {
     return const SizedBox(height: 200, child: Center(child: Text('没有可绘制的数据')));
@@ -162,9 +167,9 @@ Widget _scatterWithLine(
                 getDotPainter: (spot, percent, bar, index) =>
                     FlDotCirclePainter(
                       radius: 4,
-                      color: scheme.primary,
+                      color: palette.colorAt(0),
                       strokeWidth: 2,
-                      strokeColor: scheme.primary,
+                      strokeColor: palette.colorAt(0),
                     ),
               ),
             ),
@@ -173,7 +178,7 @@ Widget _scatterWithLine(
               spots: line,
               isCurved: false,
               barWidth: 2,
-              color: scheme.error,
+              color: palette.colorAt(1),
               dotData: FlDotData(show: false),
             ),
         ],

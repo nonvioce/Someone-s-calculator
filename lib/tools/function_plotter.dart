@@ -33,8 +33,8 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
 
   static const int _maxCurves = 5;
 
-  /// 可增减的表达式输入框。列表**就地增删**（对象始终是同一个），
-  /// 外壳靠 `identical(fields)` 判断要不要清空结果，换新 List 会把结果清掉。
+  /// 可增减的表达式输入框。列表就地增删，字段对象本身不动；外壳按字段对象的
+  /// identity 序列判断「是不是换了一组输入框」，重建 List 不会误清结果。
   final List<ToolField> _exprs = <ToolField>[
     ToolField('函数 1', hint: '例如 x^2、Sin[x]、Sqrt[x]'),
   ];
@@ -121,15 +121,6 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    // 每条曲线要有可区分的颜色：用一组语义角色，不写死 Color 值。
-    final curveColors = <Color>[
-      scheme.primary,
-      scheme.error,
-      scheme.tertiary,
-      scheme.secondary,
-      scheme.outline,
-    ];
     return ToolScaffold(
     title: '函数图像绘制',
     runLabel: '绘制',
@@ -139,6 +130,9 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
     fields: _exprs,
     intro: _intro(),
     compute: (session) async {
+      // 计算时再取色：build 里捕获的配色在切主题（尤其 E-Ink）后不会更新。
+      // 五条曲线按调色板顺序取，E-Ink 下是五档可区分灰阶。
+      final palette = Md3ChartPalette.of(context);
       final series = <CurveSeries>[];
       final failed = <String>[];
       final from = _xRange.start, to = _xRange.end;
@@ -160,7 +154,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
           series.add(
             CurveSeries(
               label: raw,
-              color: curveColors[i % curveColors.length],
+              color: palette.colorAt(i),
               // 非有限值（极点处的 ComplexInfinity 等）原样保留，
               // CurvePlot 会把它们当成抬笔断点。
               points: <Offset>[

@@ -79,47 +79,16 @@ ThemeData buildCalTheme({required bool eInk}) {
 ThemeData _lightTheme() {
   // 色值不手写十六进制（colors.json：不存死色值）。由种子色经 HCT 生成，
   // 等价 Material Theme Builder 的 baseline 输出；种子色沿用原来的 indigo。
-  final generated = ColorScheme.fromSeed(
+  final cs = ColorScheme.fromSeed(
     seedColor: Colors.indigo,
     brightness: Brightness.light,
-  );
-
-  // 显式登记主题实际依赖的角色，而不是留空让 Flutter 版本决定默认值。
-  // 值全部来自上面的生成结果，没有手调；组件主题再按语义挑 container 角色。
-  final cs = generated.copyWith(
-    primary: generated.primary,
-    onPrimary: generated.onPrimary,
-    primaryContainer: generated.primaryContainer,
-    onPrimaryContainer: generated.onPrimaryContainer,
-    secondary: generated.secondary,
-    onSecondary: generated.onSecondary,
-    secondaryContainer: generated.secondaryContainer,
-    onSecondaryContainer: generated.onSecondaryContainer,
-    tertiary: generated.tertiary,
-    onTertiary: generated.onTertiary,
-    error: generated.error,
-    onError: generated.onError,
-    errorContainer: generated.errorContainer,
-    onErrorContainer: generated.onErrorContainer,
-    surface: generated.surface,
-    onSurface: generated.onSurface,
-    onSurfaceVariant: generated.onSurfaceVariant,
-    surfaceContainerLowest: generated.surfaceContainerLowest,
-    surfaceContainerLow: generated.surfaceContainerLow,
-    surfaceContainer: generated.surfaceContainer,
-    surfaceContainerHigh: generated.surfaceContainerHigh,
-    surfaceContainerHighest: generated.surfaceContainerHighest,
-    outline: generated.outline,
-    outlineVariant: generated.outlineVariant,
-    inverseSurface: generated.inverseSurface,
-    onInverseSurface: generated.onInverseSurface,
-    inversePrimary: generated.inversePrimary,
-    scrim: generated.scrim,
   );
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: cs,
+    // 图表专用调色板：E-Ink 覆盖时整体换成灰阶版本（见 Md3ChartPalette）。
+    extensions: <ThemeExtension<dynamic>>[Md3ChartPalette.fromScheme(cs)],
     // 15 档字阶。不整体乘 1.07：理由见 Md3TypeScale.mediumLanguageHeightFactor。
     textTheme: Md3TypeScale.textTheme,
     scaffoldBackgroundColor: cs.surface,
@@ -228,7 +197,9 @@ ThemeData _lightTheme() {
       backgroundColor: cs.surface,
       // Chip 圆角是 small（8dp）。
       shape: Md3ShapeTokens.resolve(Md3ComponentShapes.chip),
-      side: BorderSide(color: cs.outlineVariant),
+      // 未选中 Chip 的可交互边界用 outline：outlineVariant 是分割线色，和
+      // surface 背景太接近，一眼看不出这是个可点的控件。E-Ink 覆盖里仍是黑边白底。
+      side: BorderSide(color: cs.outline),
       labelStyle: Md3TypeScale.labelLarge.copyWith(color: cs.onSurface),
     ),
     navigationRailTheme: NavigationRailThemeData(
@@ -310,15 +281,19 @@ ThemeData _applyEInk(ThemeData base) {
 
   return base.copyWith(
     colorScheme: cs,
+    // E-Ink 下图表改用可区分灰阶 + 1px 描边，避免白底白图和「多条线一个黑」。
+    extensions: const <ThemeExtension<dynamic>>[Md3ChartPalette.eInk],
     // textTheme 在 ThemeData 构造时已和默认 Typography 合并，颜色是浅色主题的
     // 深灰；E-Ink 要的是字面意义上的纯黑字，所以这里再显式压一次。
     textTheme: base.textTheme.apply(
       bodyColor: Colors.black,
       displayColor: Colors.black,
     ),
+    // primaryTextTheme 是「坐在 primary 上的文字」。E-Ink 的 primary 是黑底、
+    // onPrimary 是白字，这里必须跟白字成对；写成黑字就是黑底黑字。
     primaryTextTheme: base.primaryTextTheme.apply(
-      bodyColor: Colors.black,
-      displayColor: Colors.black,
+      bodyColor: Colors.white,
+      displayColor: Colors.white,
     ),
     scaffoldBackgroundColor: Colors.white,
     canvasColor: Colors.white,

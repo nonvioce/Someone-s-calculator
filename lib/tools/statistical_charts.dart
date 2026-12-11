@@ -27,8 +27,9 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   /// 折线图是否用光滑曲线（false = 直线）。
   bool _curved = true;
 
-  /// 输入行：每两格是一行（标签、数值）。整条列表**就地增删**，
-  /// 对象始终是同一个 —— 外壳靠 `identical(fields)` 判断要不要清空结果。
+  /// 输入行：每两格是一行（标签、数值）。整条列表**就地增删** ——
+  /// 外壳按字段对象的 identity 序列判断是否换了一组输入框，同一批对象
+  /// 重建列表不会清结果。增删行另有 `_runToken` 换 key，外壳会重建并重画。
   final List<ToolField> _fields = [];
 
   /// 图表类型 / 曲线类型 / 增删数据行后换 key，让外壳重建并 autoRun 立即重画。
@@ -161,7 +162,6 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ToolScaffold(
     key: ValueKey<int>(_runToken),
     title: '统计图表绘制',
@@ -169,6 +169,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     fields: _fields,
     intro: _intro(),
     compute: (session) async {
+      // 在计算时（而不是 build 时）取色：闭包捕获的 scheme 会停在旧主题上，
+      // 切 E-Ink 后重新算也会画出旧配色。
+      final palette = Md3ChartPalette.of(context);
+      final scheme = Theme.of(context).colorScheme;
       // 把输入行读成 (标签, 数值)。这里没有数学计算，只是把输入变成坐标，
       // 所以解析留在 Dart 侧；非数字就抛中文异常。
       final labels = <String>[];
@@ -190,10 +194,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       }
 
       final chart = switch (_type) {
-        1 => _lineChart(values, labels, scheme),
-        2 => _pieChart(values, scheme),
-        3 => _radarChart(values, labels, scheme),
-        _ => _barChart(values, labels, scheme),
+        1 => _lineChart(values, labels, palette, scheme),
+        2 => _pieChart(values, palette),
+        3 => _radarChart(values, labels, palette, scheme),
+        _ => _barChart(values, labels, palette, scheme),
       };
 
       return <ToolOutput>[
@@ -206,18 +210,6 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     },
   );
   }
-
-  /// 类目配色：容器/前景成对出现，饼图文字才能保证对比度。
-  static List<(Color, Color)> _dataPalette(ColorScheme scheme) => [
-    (scheme.primaryContainer, scheme.onPrimaryContainer),
-    (scheme.secondaryContainer, scheme.onSecondaryContainer),
-    (scheme.tertiaryContainer, scheme.onTertiaryContainer),
-    (scheme.errorContainer, scheme.onErrorContainer),
-    (scheme.primary, scheme.onPrimary),
-    (scheme.secondary, scheme.onSecondary),
-    (scheme.tertiary, scheme.onTertiary),
-    (scheme.error, scheme.onError),
-  ];
 
   /// 坐标轴的"好看"上限：最大值再留 20% 余量；全零或全负时给个 1，免得轴退化。
   static double _niceMax(List<double> values) {
@@ -268,9 +260,9 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   Widget _barChart(
     List<double> values,
     List<String> labels,
+    Md3ChartPalette palette,
     ColorScheme scheme,
   ) {
-    final palette = _dataPalette(scheme);
     return BarChart(
     BarChartData(
       alignment: BarChartAlignment.spaceAround,
@@ -296,7 +288,9 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             barRods: [
               BarChartRodData(
                 toY: values[i],
-                color: palette[i % palette.length].$1,
+                color: palette.colorAt(i),
+                // E-Ink 下白/浅灰柱靠 1px 黑描边区分边界（普通模式是 none）。
+                borderSide: palette.border,
                 width: 16,
               ),
             ],
@@ -309,6 +303,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   Widget _lineChart(
     List<double> values,
     List<String> labels,
+    Md3ChartPalette palette,
     ColorScheme scheme,
   ) => LineChart(
     LineChartData(
@@ -333,7 +328,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
               FlSpot(i.toDouble(), values[i]),
           ],
           isCurved: _curved,
-          color: scheme.primary,
+          color: palette.colorAt(0),
           barWidth: 4,
           belowBarData: BarAreaData(show: false),
           dotData: FlDotData(
@@ -341,7 +336,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             getDotPainter: (spot, percent, barData, index) =>
                 FlDotCirclePainter(
                   radius: 4,
-                  color: scheme.primary,
+                  color: palette.colorAt(0),
                   strokeWidth: 2,
                   strokeColor: scheme.surface,
                 ),
@@ -351,8 +346,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     ),
   );
 
-  Widget _pieChart(List<double> values, ColorScheme scheme) {
-    final palette = _dataPalette(scheme);
+  Widget _pieChart(List<double> values, Md3ChartPalette palette) {
     var total = 0.0;
     for (final v in values) {
       total += v;
@@ -364,8 +358,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         sections: <PieChartSectionData>[
           for (var i = 0; i < values.length; i++)
             PieChartSectionData(
-              color: palette[i % palette.length].$1,
+              color: palette.colorAt(i),
               value: values[i],
+              // E-Ink 下浅灰扇区靠 1px 黑描边在白底上显出边界。
+              borderSide: palette.border,
               // 百分比：数据本身没问题时才算，全零就留空。
               title: total == 0
                   ? ''
@@ -373,8 +369,8 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
               radius: 50,
               titleStyle: Md3TypeScale.labelMedium.copyWith(
                 fontWeight: FontWeight.bold,
-                // 文字与扇区容器成对取色，保证对比度。
-                color: palette[i % palette.length].$2,
+                // 文字与扇区成对取色，保证对比度。
+                color: palette.onColorAt(i),
               ),
             ),
         ],
@@ -385,6 +381,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   Widget _radarChart(
     List<double> values,
     List<String> labels,
+    Md3ChartPalette palette,
     ColorScheme scheme,
   ) {
     if (values.length < 3) {
@@ -403,8 +400,8 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             dataEntries: <RadarEntry>[
               for (final v in values) RadarEntry(value: v),
             ],
-            fillColor: scheme.primary.withValues(alpha: 0.3),
-            borderColor: scheme.primary,
+            fillColor: palette.colorAt(0).withValues(alpha: 0.3),
+            borderColor: palette.colorAt(0),
             borderWidth: 2,
           ),
         ],

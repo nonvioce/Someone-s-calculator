@@ -83,15 +83,30 @@ class _ToolScaffoldState extends State<ToolScaffold> {
   ///
   /// `_busy` 也要一起放掉：代次一变，旧 run 的 `finally` 就不会再复位它了，
   /// 不放掉按钮会永远灰着。
+  ///
+  /// 判据是**逐元素的 identity 序列**，不是整个 List 的 identity：页面常在
+  /// `build` 里写 `fields: [_n, _p]`，每次重建都是新 List（切主题、开自动运行、
+  /// 任何 `setState`），拿整表 identity 比较会把「同一组输入框」误判成「换了
+  /// 一组」，用户一开 E-Ink 结果就被清空。对称变换切模式时换的是另一批
+  /// [ToolField] 对象，逐元素比较仍能识别。
   @override
   void didUpdateWidget(ToolScaffold old) {
     super.didUpdateWidget(old);
-    if (!identical(old.fields, widget.fields)) {
+    if (!_sameFieldGroup(old.fields, widget.fields)) {
       _generation++;
       _outputs.clear();
       _error = null;
       _busy = false;
     }
+  }
+
+  static bool _sameFieldGroup(List<ToolField> a, List<ToolField> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 
   @override

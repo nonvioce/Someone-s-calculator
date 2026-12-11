@@ -27,11 +27,13 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ToolScaffold(
     title: '卡方检验',
     fields: [_a, _b, _c, _d],
     compute: (session) async {
+      // 计算时再取色：build 里捕获的 scheme 在切主题后不会跟着更新。
+      final palette = Md3ChartPalette.of(context);
+      final scheme = Theme.of(context).colorScheme;
       final a = _need(_a);
       final b = _need(_b);
       final c = _need(_c);
@@ -52,7 +54,7 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
 
       return [
         ...await exactAndApprox(session, 'K²', k2),
-        ToolChart('各组比例', _barChart(n0, n1, n2, n3, scheme)),
+        ToolChart('各组比例', _barChart(n0, n1, n2, n3, palette, scheme)),
       ];
     },
   );
@@ -64,6 +66,7 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
     double b1,
     double a2,
     double b2,
+    Md3ChartPalette palette,
     ColorScheme scheme,
   ) {
     return Column(
@@ -116,13 +119,15 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
                   BarChartRodData(
                     fromY: 0,
                     toY: a1,
-                    color: scheme.primary,
+                    color: palette.colorAt(0),
+                    borderSide: palette.border,
                     width: 30,
                   ),
                   BarChartRodData(
                     fromY: a1,
                     toY: a1 + b1,
-                    color: scheme.error,
+                    color: palette.colorAt(1),
+                    borderSide: palette.border,
                     width: 30,
                   ),
                 ],
@@ -135,13 +140,15 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
                   BarChartRodData(
                     fromY: 0,
                     toY: a2,
-                    color: scheme.primary,
+                    color: palette.colorAt(0),
+                    borderSide: palette.border,
                     width: 30,
                   ),
                   BarChartRodData(
                     fromY: a2,
                     toY: a2 + b2,
-                    color: scheme.error,
+                    color: palette.colorAt(1),
+                    borderSide: palette.border,
                     width: 30,
                   ),
                 ],
@@ -154,22 +161,28 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _legend(scheme.primary, '类别A'),
+          _legend(palette.colorAt(0), '类别A', palette.border),
           const SizedBox(width: Md3Space.space250),
-          _legend(scheme.error, '类别B'),
+          _legend(palette.colorAt(1), '类别B', palette.border),
         ],
       ),
     ],
     );
   }
 
-  Widget _legend(Color color, String text) => Row(
+  Widget _legend(Color color, String text, BorderSide border) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       Container(
         width: Md3Space.space200,
         height: Md3Space.space200,
-        color: color,
+        decoration: BoxDecoration(
+          color: color,
+          // E-Ink 下浅色块在白底上也要有边界；普通模式 border 是 none。
+          border: border.style == BorderStyle.none
+              ? null
+              : Border.all(color: border.color, width: border.width),
+        ),
       ),
       const SizedBox(width: Md3Space.space100),
       Text(text),

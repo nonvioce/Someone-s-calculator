@@ -433,3 +433,90 @@ abstract final class Md3Elevation {
   /// 静止态最高到 Level 3；+4 / +5 只用于 hover / dragged。
   static const double restingMax = level3;
 }
+
+/// 图表调色板。
+///
+/// 图表不能直接拿 `colorScheme` 的角色当序列色：E-Ink 主题把 `primary` /
+/// `error` / `tertiary` 压成同一个黑，把 `*Container` 压成白，多条曲线、多个
+/// 扇区会糊成一色（白底上甚至是「白图」）。这里把「图表用哪些颜色」集中成一份
+/// 调色板，统计图、卡方、超几何、二项分布、函数/参数绘图、回归、直方图统一从
+/// [Md3ChartPalette.of] 取，不再各页自己拼一套。
+///
+/// 普通模式只用语义色（不碰会被 E-Ink 压平的 `*Container`），浅色变体由语义色
+/// 与 `surface` 按比例混合得到；E-Ink 用五档可区分灰阶，并给柱 / 饼扇区 /
+/// 堆叠段 1px 黑描边，保证白底上有边界。
+@immutable
+class Md3ChartPalette extends ThemeExtension<Md3ChartPalette> {
+  const Md3ChartPalette({required this.series, required this.border});
+
+  /// 每个序列的 `(填充色, 其上的文字色)`，按下标循环使用。
+  final List<(Color, Color)> series;
+
+  /// 柱 / 饼扇区 / 堆叠段的描边。普通模式是 [BorderSide.none]。
+  final BorderSide border;
+
+  int get length => series.length;
+
+  Color colorAt(int index) => series[index % length].$1;
+
+  Color onColorAt(int index) => series[index % length].$2;
+
+  /// 当前主题的图表调色板。
+  ///
+  /// 主题没登记这个扩展时（例如测试里裸 `MaterialApp`）按当前 `ColorScheme`
+  /// 现算一份普通模式调色板，保证调用方永远不用判空。
+  static Md3ChartPalette of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<Md3ChartPalette>() ??
+        Md3ChartPalette.fromScheme(theme.colorScheme);
+  }
+
+  /// 普通模式：4 个语义色 + 它们与 surface 的浅色混合，共 8 档。
+  factory Md3ChartPalette.fromScheme(ColorScheme scheme) {
+    Color light(Color c) =>
+        Color.alphaBlend(c.withValues(alpha: 0.55), scheme.surface);
+    return Md3ChartPalette(
+      series: <(Color, Color)>[
+        (scheme.primary, scheme.onPrimary),
+        (scheme.error, scheme.onError),
+        (scheme.tertiary, scheme.onTertiary),
+        (scheme.secondary, scheme.onSecondary),
+        (light(scheme.primary), scheme.onSurface),
+        (light(scheme.error), scheme.onSurface),
+        (light(scheme.tertiary), scheme.onSurface),
+        (light(scheme.secondary), scheme.onSurface),
+      ],
+      border: BorderSide.none,
+    );
+  }
+
+  /// E-Ink：五档灰阶（0x00 / 0x4D / 0x80 / 0xB3 / 0xD9），相邻档的亮度差足够
+  /// 在墨水屏上分辨；柱 / 饼扇区 / 堆叠段一律 1px 黑描边。
+  static const Md3ChartPalette eInk = Md3ChartPalette(
+    series: <(Color, Color)>[
+      (Color(0xFF000000), Colors.white),
+      (Color(0xFF4D4D4D), Colors.white),
+      (Color(0xFF808080), Colors.black),
+      (Color(0xFFB3B3B3), Colors.black),
+      (Color(0xFFD9D9D9), Colors.black),
+    ],
+    border: BorderSide(color: Colors.black, width: 1),
+  );
+
+  @override
+  Md3ChartPalette copyWith({
+    List<(Color, Color)>? series,
+    BorderSide? border,
+  }) => Md3ChartPalette(
+    series: series ?? this.series,
+    border: border ?? this.border,
+  );
+
+  @override
+  Md3ChartPalette lerp(covariant Md3ChartPalette? other, double t) {
+    if (other == null) return this;
+    // 配色不做逐通道插值：中间态会经过低对比度区间（E-Ink 下尤其明显），
+    // 直接过半切换。
+    return t < 0.5 ? this : other;
+  }
+}

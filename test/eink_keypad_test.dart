@@ -103,6 +103,26 @@ void main() {
     }
   });
 
+  testWidgets('E-Ink：按 ⇧ 后该键变黑底白字（shift 层唯一的状态反馈）',
+      (tester) async {
+    await pumpCalculator(tester, eInk: true);
+
+    // 初始是白底黑字 —— 上面那条测试已经钉住；这里验证按下后的状态。
+    const shiftKey = ValueKey('key-⇧');
+    expect(tester.widget<Material>(find.byKey(shiftKey)).color, Colors.white);
+
+    await tester.tap(find.byKey(shiftKey));
+    await tester.pumpAndSettle();
+
+    final shift = tester.widget<Material>(find.byKey(shiftKey));
+    expect(shift.color, Colors.black, reason: '⇧ 按下后应变成黑底');
+    final label = tester.widget<Text>(find.descendant(
+      of: find.byKey(shiftKey),
+      matching: find.byType(Text),
+    ));
+    expect(label.style?.color, Colors.white, reason: '⇧ 按下后应是白字');
+  });
+
   testWidgets('非 E-Ink：按键没有边框（保持现状，别被 E-Ink 的改动带出来）',
       (tester) async {
     await pumpCalculator(tester, eInk: false);

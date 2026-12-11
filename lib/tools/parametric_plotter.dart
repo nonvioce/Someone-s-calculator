@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../curve_plot.dart';
 import '../symja.dart';
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 class ParametricPlotterPage extends StatefulWidget {
@@ -91,7 +92,6 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ToolScaffold(
     // key 一换，外壳整体重建并重新 autoRun —— 示例按钮靠它重算。
     key: ValueKey<int>(_runToken),
@@ -102,6 +102,9 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
     fields: _fields,
     intro: _intro(),
     compute: (session) async {
+      // 取色放在计算时：build 里取到的 scheme 被 compute 闭包捕获后，切主题
+      // 会一直沿用旧配色（曲线 widget 不会因为主题变化重建）。
+      final palette = Md3ChartPalette.of(context);
       final xRaw = _x.text;
       final yRaw = _y.text;
       final tMinRaw = _tMin.text;
@@ -152,7 +155,7 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
         series = <CurveSeries>[
           CurveSeries(
             label: 'x=$xRaw, y=$yRaw',
-            color: scheme.primary,
+            color: palette.colorAt(0),
             // NaN（极点/无定义点）照传，CurvePlot 会当成断点抬笔。
             points: <Offset>[
               for (var i = 0; i < m; i++) Offset(xs.ys[i], ys.ys[i]),
