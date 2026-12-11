@@ -601,19 +601,31 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // 没有的保持原样。这样"按一下看看有什么"就能发现 shift 层。
     final k = (_shift && raw.shifted != null) ? raw.shifted! : raw;
     final scheme = Theme.of(context).colorScheme;
-    // E-Ink 下按键的底色是白的（配色压成了白底黑字），跟背景一个颜色就看不见了，
-    // 所以改成**描边**区分：功能键／提交键一圈黑，数字键一圈浅灰。
     final eInk = context.watch<AppSettings>().eInk;
+    // E-Ink 下按键的底色是白的（配色压成了白底黑字），跟背景一个颜色就看不见了，
+    // 所以统一描 1px 黑边把白键从白底上框出来。
+    //
+    // 为什么所有键用**同一种**描边：以前功能键用黑边、数字键用浅灰边，一排里
+    // 深浅混着，真机上看着像"有的深有的浅"（老板反馈的正是这个）。描边从此只负责
+    // "框出边界"，全键盘一个样，不再承担区分功能键/数字键的职责。
+    //
+    // 也不再给功能键整片涂黑：墨水屏上一片黑底残影更明显，老板要的是"边框一致"，
+    // 不是"更多黑块"。E-Ink 下只有提交键（primary）保留黑底白字，其余键一律白底黑字。
+    // ⇧ 的 primary 就是 `_shift` 本身，所以按下 shift 时它照样变黑底，状态回显不受影响。
+    final filled = k.primary;
     final bg = eInk
-        ? (k.primary ? Colors.black : Colors.white)
+        ? (filled ? Colors.black : Colors.white)
         : k.primary
             ? scheme.primary
             : k.tint
                 ? scheme.surfaceContainerHighest
                 : scheme.surfaceContainerLow;
     final fg = eInk
-        ? (k.primary ? Colors.white : Colors.black)
+        ? (filled ? Colors.white : Colors.black)
         : (k.primary ? scheme.onPrimary : scheme.onSurface);
+    // 描边圆角和点击水波纹的圆角必须是同一个值，否则点下去水波纹会从
+    // 描边内侧"溢出来"。
+    const keyRadius = BorderRadius.all(Radius.circular(10));
 
     return Material(
       // 加 key 是为了让测试能精确定位按键 —— 编辑器里渲染出的字面量（比如 'x'）
@@ -621,18 +633,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
       key: ValueKey('key-${k.label}'),
       color: bg,
       shape: eInk
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(
-                color: k.tint || k.primary
-                    ? Colors.black
-                    : const Color(0xFF9E9E9E),
-              ),
+          ? const RoundedRectangleBorder(
+              borderRadius: keyRadius,
+              side: BorderSide(color: Colors.black, width: 1),
             )
           : null,
-      borderRadius: eInk ? null : BorderRadius.circular(10),
+      borderRadius: eInk ? null : keyRadius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: keyRadius,
         onTap: () => _press(k),
         child: Center(
           child: Text(
