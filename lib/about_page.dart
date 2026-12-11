@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'theme/md3_tokens.dart';
+
 /// 与 pubspec.yaml 的 version 保持一致（去掉 +build 号），CI 会校验，改版本时两边一起改
 const String kAppVersion = '1.2.0-beta.3';
 
@@ -89,7 +91,10 @@ Future<void> _copyLink(BuildContext context, String url) async {
 Widget _sectionTitle(BuildContext context, String title, {bool first = false}) {
   final primary = Theme.of(context).colorScheme.primary;
   return Padding(
-    padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8),
+    padding: EdgeInsets.only(
+      top: first ? Md3Space.space0 : Md3Space.space250,
+      bottom: Md3Space.space100,
+    ),
     child: Text(
       title,
       style: Theme.of(context).textTheme.labelLarge?.copyWith(color: primary) ??
@@ -100,12 +105,12 @@ Widget _sectionTitle(BuildContext context, String title, {bool first = false}) {
 
 Widget _row({required Widget title, required Widget value}) {
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: Md3Space.space75),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: title),
-        const SizedBox(width: 8),
+        const SizedBox(width: Md3Space.space100),
         Flexible(child: value),
       ],
     ),
@@ -121,21 +126,25 @@ class AboutPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('关于')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          Md3Space.space200,
+          Md3Space.space150,
+          Md3Space.space200,
+          Md3Space.space300,
+        ),
         children: [
-          const Text(
-            '某人的计算器 2',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 4),
+          const Text('某人的计算器 2', style: Md3TypeScale.titleLarge),
+          const SizedBox(height: Md3Space.space50),
           Text(
             '版本 $kAppVersion',
-            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+            style: Md3TypeScale.bodySmall.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Md3Space.space100),
           const Text(
             '运行在 Android 上的符号计算器：Flutter 做界面，Symja 做符号运算。',
-            style: TextStyle(fontSize: 13),
+            style: Md3TypeScale.bodyMedium,
           ),
           _sectionTitle(context, '作者与许可', first: true),
           _row(title: const Text('作者'), value: const Text('nonvioce')),
@@ -144,9 +153,13 @@ class AboutPage extends StatelessWidget {
             onTap: () => _copyLink(context, _repoUrl),
             child: _row(
               title: const Text('开源仓库'),
-              value: const Text(
+              value: Text(
                 'github.com/nonvioce/Someone-s-calculator',
-                style: TextStyle(decoration: TextDecoration.underline),
+                // 可点链接保留下划线，颜色改用 primary 语义角色。
+                style: Md3TypeScale.bodyMedium.copyWith(
+                  decoration: TextDecoration.underline,
+                  color: colors.primary,
+                ),
               ),
             ),
           ),
@@ -158,8 +171,7 @@ class AboutPage extends StatelessWidget {
                 const Text('MIT'),
                 Text(
                   'Copyright (c) 2026 nonvioce',
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: Md3TypeScale.bodySmall.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
                 ),
@@ -174,26 +186,25 @@ class AboutPage extends StatelessWidget {
                 children: [
                   Text(
                     dep.name,
-                    style: const TextStyle(
+                    style: Md3TypeScale.bodyMedium.copyWith(
                       fontFamily: 'monospace',
-                      fontSize: 13,
                     ),
                   ),
                   Text(
                     dep.version,
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: Md3TypeScale.bodySmall.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: Md3Space.space25),
                   GestureDetector(
                     onTap: () => _copyLink(context, dep.url),
                     child: Text(
                       dep.url,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: colors.onSurfaceVariant,
+                      // 同样是可点链接：下划线 + primary。
+                      style: Md3TypeScale.labelSmall.copyWith(
+                        decoration: TextDecoration.underline,
+                        color: colors.primary,
                       ),
                     ),
                   ),
@@ -201,12 +212,12 @@ class AboutPage extends StatelessWidget {
               ),
               value: Text(
                 dep.license,
-                style: TextStyle(fontSize: 12, color: colors.primary),
+                style: Md3TypeScale.bodySmall.copyWith(color: colors.primary),
               ),
             ),
           _sectionTitle(context, 'LGPL 说明'),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Md3Space.space75),
             child: Text(
               '本软件静态链接了 LGPL-3.0 的 Symja / matheclipse-core（含 '
               'matheclipse-parser、matheclipse-external）。这些库不受本软件 MIT '
@@ -215,15 +226,18 @@ class AboutPage extends StatelessWidget {
               'implementation("org.matheclipse:matheclipse-core:3.2.0") '
               '即替换点），可自行修改并重新链接。完整第三方声明见仓库的 '
               'NOTICE.md，LGPL-3.0 与 GPL-3.0 全文见 LICENSES/ 目录。',
-              style: TextStyle(fontSize: 12, height: 1.5),
+              // 长中文段落用 token 的中文行高帮助方法，不写死 height: 1.5。
+              style: Md3TypeScale.withMediumLanguageHeight(
+                Md3TypeScale.bodySmall,
+              ),
             ),
           ),
           _sectionTitle(context, '致谢'),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Md3Space.space75),
             child: Text(
               '界面排版参考 TeX 的基线模型；函数面板的说明文本来自 Symja 文档。',
-              style: TextStyle(fontSize: 12),
+              style: Md3TypeScale.bodySmall,
             ),
           ),
         ],

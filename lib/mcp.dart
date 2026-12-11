@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'settings.dart';
+import 'theme/md3_tokens.dart';
 
 /// MCP 服务器的控制通道。
 const MethodChannel mcpChannel = MethodChannel('com.nonvioce.cal/mcp');
@@ -120,7 +121,12 @@ class _McpSheet extends StatelessWidget {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.fromLTRB(
+          Md3Space.space250,
+          Md3Space.space0,
+          Md3Space.space250,
+          Md3Space.space250,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +137,7 @@ class _McpSheet extends StatelessWidget {
                   s.running ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
                   color: s.running ? scheme.primary : scheme.outline,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Md3Space.space100),
                 Text('MCP 服务器',
                     style: Theme.of(context).textTheme.titleMedium),
                 const Spacer(),
@@ -140,42 +146,46 @@ class _McpSheet extends StatelessWidget {
                       style: const TextStyle(fontFamily: 'monospace')),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Md3Space.space150),
             const Text(
               '把计算引擎开放给 AI 客户端。只读 + 求值：'
               '对方可以计算、读取当前变量和语法文档，但不能创建插件或写入文件。',
-              style: TextStyle(fontSize: 13),
+              style: Md3TypeScale.bodyMedium,
             ),
             if (s.error != null) ...[
-              const SizedBox(height: 10),
-              Text(s.error!,
-                  style: TextStyle(color: scheme.error, fontSize: 13)),
+              const SizedBox(height: Md3Space.space125),
+              Text(
+                s.error!,
+                style: Md3TypeScale.bodyMedium.copyWith(color: scheme.error),
+              ),
             ],
             if (s.running && s.tools.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: Md3Space.space150),
               Text('暴露的工具（${s.tools.length}）',
                   style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 6),
+              const SizedBox(height: Md3Space.space75),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: Md3Space.space75,
+                runSpacing: Md3Space.space75,
                 children: [
                   for (final t in s.tools)
                     Chip(
-                      label: Text(t, style: const TextStyle(fontSize: 12)),
+                      label: Text(t, style: Md3TypeScale.labelMedium),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize:
                           MaterialTapTargetSize.shrinkWrap,
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Md3Space.space150),
               SelectableText(
                 s.endpoint,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                style: Md3TypeScale.bodyMedium.copyWith(
+                  fontFamily: 'monospace',
+                ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: Md3Space.space200),
             Row(
               children: [
                 FilledButton.icon(
@@ -187,7 +197,7 @@ class _McpSheet extends StatelessWidget {
                   icon: Icon(s.running ? Icons.stop : Icons.play_arrow),
                   label: Text(s.running ? '停止' : '启动'),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Md3Space.space150),
                 TextButton(
                   onPressed: ctrl.busy ? null : ctrl.refresh,
                   child: const Text('刷新'),

@@ -11,6 +11,7 @@ import 'settings.dart';
 import 'symja.dart';
 import 'symja_functions.dart';
 import 'symja_mode.dart';
+import 'theme/md3_tokens.dart';
 
 /// 补全列表最多显示几行。老板要求不超过 6 条，多了反而挡视线。
 const int _maxSuggestions = 6;
@@ -446,7 +447,8 @@ class _ConsolePageState extends State<ConsolePage> {
       if (!mounted) return false;
       final plot = CurveSeries(
         label: expr,
-        color: const Color(0xFF3F51B5),
+        // 曲线是语义上的主数据色，交给主题 primary（E-Ink 下会被压成黑色）。
+        color: Theme.of(context).colorScheme.primary,
         points: [
           for (var i = 0; i < s.ys.length; i++) Offset(s.xAt(i), s.ys[i]),
         ],
@@ -527,7 +529,12 @@ class _ConsolePageState extends State<ConsolePage> {
                 ? const Center(child: Text('输入表达式开始，或输入 help'))
                 : ListView.builder(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    padding: const EdgeInsets.fromLTRB(
+                      Md3Space.space150,
+                      Md3Space.space150,
+                      Md3Space.space150,
+                      Md3Space.space50,
+                    ),
                     itemCount: entries.length,
                     itemBuilder: (_, i) => _EntryTile(
                       index: i + 1,
@@ -551,7 +558,9 @@ class _ConsolePageState extends State<ConsolePage> {
     final scheme = theme.colorScheme;
     return Container(
       key: const ValueKey('console-suggestions'),
-      constraints: const BoxConstraints(maxHeight: _maxSuggestions * 48.0),
+      constraints: BoxConstraints(
+        maxHeight: _maxSuggestions * Md3Space.space600,
+      ),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: theme.dividerColor)),
       ),
@@ -568,8 +577,8 @@ class _ConsolePageState extends State<ConsolePage> {
                 onTap: () => _pickSuggestion(s),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                    horizontal: Md3Space.space150,
+                    vertical: Md3Space.space125,
                   ),
                   child: Row(
                     children: [
@@ -580,21 +589,19 @@ class _ConsolePageState extends State<ConsolePage> {
                           s.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: Md3TypeScale.bodyMedium.copyWith(
                             fontFamily: 'monospace',
-                            fontSize: 14,
                             color: scheme.primary,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: Md3Space.space125),
                       Expanded(
                         child: Text(
                           s.desc,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: Md3TypeScale.bodySmall.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -614,7 +621,12 @@ class _ConsolePageState extends State<ConsolePage> {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
       ),
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      padding: const EdgeInsets.fromLTRB(
+        Md3Space.space100,
+        Md3Space.space75,
+        Md3Space.space100,
+        Md3Space.space75,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -625,12 +637,12 @@ class _ConsolePageState extends State<ConsolePage> {
               _tinyBtn(Icons.keyboard_arrow_down, '下一条', _recallNext),
             ],
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: Md3Space.space50),
           Text(
             '[${session.history.length + 1}]:',
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            style: Md3TypeScale.bodyMedium.copyWith(fontFamily: 'monospace'),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: Md3Space.space75),
           Expanded(
             // 用 Focus 捕获方向键做历史回翻。输入框是单行的，
             // 上下键不会被光标移动占用，所以能冒泡到这里。
@@ -650,7 +662,9 @@ class _ConsolePageState extends State<ConsolePage> {
               child: TextField(
                 controller: _ctrl,
                 focusNode: _focus,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
+                style: Md3TypeScale.bodyLarge.copyWith(
+                  fontFamily: 'monospace',
+                ),
                 decoration: const InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
@@ -797,7 +811,10 @@ class _HelpView extends StatelessWidget {
       children.add(
         Padding(
           // 第一节紧贴输入行，其余节上方留 14 与上一节分开
-          padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 6),
+          padding: EdgeInsets.only(
+            top: i == 0 ? Md3Space.space0 : Md3Space.space175,
+            bottom: Md3Space.space75,
+          ),
           child: Text(
             section.title,
             style:
@@ -808,7 +825,7 @@ class _HelpView extends StatelessWidget {
       );
       for (var j = 0; j < section.items.length; j++) {
         // 行距 4：行间留一点呼吸，又不像列表项那样占掉太多高度
-        if (j > 0) children.add(const SizedBox(height: 4));
+        if (j > 0) children.add(const SizedBox(height: Md3Space.space50));
         children.add(_item(section.items[j], scheme));
       }
     }
@@ -843,9 +860,8 @@ class _HelpView extends StatelessWidget {
               syntax,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: Md3TypeScale.bodySmall.copyWith(
                 fontFamily: 'monospace',
-                fontSize: 12,
                 color: scheme.primary,
               ),
             ),
@@ -853,7 +869,9 @@ class _HelpView extends StatelessWidget {
           Expanded(
             child: Text(
               desc,
-              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              style: Md3TypeScale.bodyMedium.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -863,10 +881,12 @@ class _HelpView extends StatelessWidget {
 
   Widget _note(String text, ColorScheme scheme) => Padding(
     // 缩进 8 与命令左列拉开一点；整行不可点，只作辅助说明。
-    padding: const EdgeInsets.only(left: 8),
+    padding: const EdgeInsets.only(left: Md3Space.space100),
     child: Text(
       '· $text',
-      style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+      style: Md3TypeScale.bodyMedium.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
     ),
   );
 
@@ -904,19 +924,18 @@ class _EntryTile extends StatelessWidget {
         entry.ok &&
         entry.result!.tex == null;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: Md3Space.space175),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText(
             '[$index]: ${entry.input}',
-            style: TextStyle(
+            style: Md3TypeScale.bodyMedium.copyWith(
               fontFamily: 'monospace',
-              fontSize: 14,
               color: scheme.primary,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Md3Space.space75),
           if (isHelp)
             _HelpView(onPick: onPick)
           else if (entry.ok)
@@ -932,7 +951,7 @@ class _EntryTile extends StatelessWidget {
     final r = entry.result!;
     final plain = SelectableText(
       r.text,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
+      style: Md3TypeScale.bodyLarge.copyWith(fontFamily: 'monospace'),
     );
     if (r.tex == null) return plain;
     return Column(
@@ -945,17 +964,18 @@ class _EntryTile extends StatelessWidget {
           child: Math.tex(
             r.tex!,
             mathStyle: MathStyle.display,
-            textStyle: TextStyle(fontSize: 22, color: scheme.onSurface),
+            textStyle: Md3TypeScale.titleLarge.copyWith(
+              color: scheme.onSurface,
+            ),
             // ComplexInfinity 之类的输出不是合法 LaTeX，直接退回纯文本
             onErrorFallback: (_) => plain,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Md3Space.space50),
         SelectableText(
           r.text,
-          style: TextStyle(
+          style: Md3TypeScale.bodySmall.copyWith(
             fontFamily: 'monospace',
-            fontSize: 12,
             color: scheme.onSurfaceVariant,
           ),
         ),
@@ -967,13 +987,12 @@ class _EntryTile extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Icon(Icons.error_outline, size: 18, color: scheme.error),
-      const SizedBox(width: 6),
+      const SizedBox(width: Md3Space.space75),
       Expanded(
         child: SelectableText(
           entry.error ?? '未知错误',
-          style: TextStyle(
+          style: Md3TypeScale.bodyMedium.copyWith(
             fontFamily: 'monospace',
-            fontSize: 13,
             color: scheme.error,
           ),
         ),

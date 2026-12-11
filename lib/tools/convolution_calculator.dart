@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../symja.dart';
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 /// 卷积（分布列相加）：把 X、Y 两个分布列逐对组合，得到 X + Y 的分布列。
@@ -178,7 +179,7 @@ class _ConvolutionCalculatorPageState extends State<ConvolutionCalculatorPage> {
   /// 一行「删除一行 / 添加一行」—— 输入框自己的标签已经写明了是 X 还是 Y，
   /// 不用再来一行标题重复。
   Widget _rowButtons(String name, List<_Row> rows) => Padding(
-    padding: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.only(top: Md3Space.space100),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [

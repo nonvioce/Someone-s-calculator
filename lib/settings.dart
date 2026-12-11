@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'session_store.dart';
+import 'theme/md3_tokens.dart';
 import 'update_check.dart';
 
 /// 全局设置。目前两项：MCP 端口、E-Ink 模式。
@@ -166,17 +167,17 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       child: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            20 + MediaQuery.viewInsetsOf(context).bottom,
+            Md3Space.space250,
+            Md3Space.space0,
+            Md3Space.space250,
+            Md3Space.space250 + MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('设置', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 16),
+              const SizedBox(height: Md3Space.space200),
               TextField(
                 controller: _port,
                 keyboardType: TextInputType.number,
@@ -190,11 +191,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   helperText:
                       '默认 ${AppSettings.defaultMcpPort}。服务器正在运行时改端口会重启它。',
                   errorText: _portError,
-                  border: const OutlineInputBorder(),
+                  // 不写 border：圆角/描边交给 inputDecorationTheme 的 token。
                   isDense: true,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Md3Space.space100),
               Row(
                 children: [
                   const Text('近似值小数位数'),
@@ -215,9 +216,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               ),
               const Text(
                 '工具页的「（近似）」和计算器的「近似」都用这个位数。',
-                style: TextStyle(fontSize: 12),
+                style: Md3TypeScale.bodySmall,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Md3Space.space100),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: eInk,
@@ -225,7 +226,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 subtitle: const Text('所有颜色换成灰阶，动画关闭'),
                 onChanged: (v) => _settings.setEInk(v),
               ),
-              const Divider(height: 24),
+              const Divider(height: Md3Space.space300),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.update),
@@ -254,8 +255,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     Expanded(
                       child: Text(
                         '新版本 ${_update!.latestVersion}',
-                        style: const TextStyle(
-                            fontFamily: 'monospace', fontSize: 12),
+                        style: Md3TypeScale.bodySmall.copyWith(
+                          fontFamily: 'monospace',
+                        ),
                       ),
                     ),
                     TextButton.icon(
@@ -269,12 +271,12 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 ),
                 if (_update!.notes != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: Md3Space.space100),
                     child: Text(
                       _update!.notes!,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+                      style: Md3TypeScale.bodySmall,
                     ),
                   ),
               ],

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/md3_tokens.dart';
+
 /// 直方图用自绘，而不是 fl_chart 的 BarChart：
 /// BarChart 是**类目轴**，横坐标只能取 0、1、2…，柱宽写死（原来是 16 像素），
 /// `[0, 1)` 这种区间会被当成一个类目居中摆放，柱子之间必然留缝 ——
@@ -120,7 +122,7 @@ class _HistogramPainter extends CustomPainter {
         plot.center.dx,
         plot.center.dy - 8,
         label,
-        14,
+        Md3TypeScale.bodyMedium.fontSize!,
         size.width,
       );
       return;
@@ -146,9 +148,18 @@ class _HistogramPainter extends CustomPainter {
       _text(
         canvas,
         text,
-        Offset(plot.left - 6 - _painter(text, label, 10).width, py - 6),
+        Offset(
+          plot.left -
+              6 -
+              _painter(
+                text,
+                label,
+                Md3TypeScale.labelSmall.fontSize!,
+              ).width,
+          py - 6,
+        ),
         label,
-        10,
+        Md3TypeScale.labelSmall.fontSize!,
       );
     }
 
@@ -190,7 +201,15 @@ class _HistogramPainter extends CustomPainter {
       final labels = edgeLabels;
       final text =
           (labels != null && i < labels.length) ? labels[i] : _fmt(edges[i]);
-      _centerTop(canvas, text, px, plot.bottom + 7, label, 10, size.width);
+      _centerTop(
+        canvas,
+        text,
+        px,
+        plot.bottom + 7,
+        label,
+        Md3TypeScale.labelSmall.fontSize!,
+        size.width,
+      );
     }
   }
 

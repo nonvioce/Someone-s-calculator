@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../curve_plot.dart';
 import '../symja.dart';
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 class FunctionPlotterPage extends StatefulWidget {
@@ -31,15 +32,6 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
   static const double _perUnit = 60;
 
   static const int _maxCurves = 5;
-
-  /// 每条曲线的固定颜色，下标与输入框一一对应。
-  static const List<Color> _curveColors = <Color>[
-    Colors.blue,
-    Colors.red,
-    Colors.green,
-    Colors.orange,
-    Colors.purple,
-  ];
 
   /// 可增减的表达式输入框。列表**就地增删**（对象始终是同一个），
   /// 外壳靠 `identical(fields)` 判断要不要清空结果，换新 List 会把结果清掉。
@@ -79,7 +71,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
     children: [
       SizedBox(
         width: 64,
-        child: Text(label, style: const TextStyle(fontSize: 12)),
+        child: Text(label, style: Md3TypeScale.bodySmall),
       ),
       Expanded(
         child: RangeSlider(
@@ -96,7 +88,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
         child: Text(
           '${v.start.round()} ~ ${v.end.round()}',
           textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+          style: Md3TypeScale.bodySmall.copyWith(fontFamily: 'monospace'),
         ),
       ),
     ],
@@ -108,7 +100,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
     children: [
       _rangeRow('横轴范围', _xRange, (v) => setState(() => _xRange = v)),
       _rangeRow('纵轴范围', _yRange, (v) => setState(() => _yRange = v)),
-      const SizedBox(height: 8),
+      const SizedBox(height: Md3Space.space100),
       Row(
         children: [
           OutlinedButton.icon(
@@ -116,7 +108,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
             icon: const Icon(Icons.add),
             label: const Text('添加函数'),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Md3Space.space150),
           OutlinedButton.icon(
             onPressed: _exprs.length > 1 ? _removeCurve : null,
             icon: const Icon(Icons.remove),
@@ -128,7 +120,17 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
   );
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // 每条曲线要有可区分的颜色：用一组语义角色，不写死 Color 值。
+    final curveColors = <Color>[
+      scheme.primary,
+      scheme.error,
+      scheme.tertiary,
+      scheme.secondary,
+      scheme.outline,
+    ];
+    return ToolScaffold(
     title: '函数图像绘制',
     runLabel: '绘制',
     runIcon: Icons.show_chart,
@@ -158,7 +160,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
           series.add(
             CurveSeries(
               label: raw,
-              color: _curveColors[i % _curveColors.length],
+              color: curveColors[i % curveColors.length],
               // 非有限值（极点处的 ComplexInfinity 等）原样保留，
               // CurvePlot 会把它们当成抬笔断点。
               points: <Offset>[
@@ -194,4 +196,5 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
       ];
     },
   );
+  }
 }

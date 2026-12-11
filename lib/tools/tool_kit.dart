@@ -4,6 +4,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:provider/provider.dart';
 
 import '../symja.dart';
+import '../theme/md3_tokens.dart';
 
 /// 工具页的公共外壳。
 ///
@@ -159,7 +160,7 @@ class _ToolScaffoldState extends State<ToolScaffold> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < group.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
+                if (i > 0) const SizedBox(width: Md3Space.space125),
                 Expanded(child: group[i].build(context)),
               ],
             ],
@@ -175,7 +176,7 @@ class _ToolScaffoldState extends State<ToolScaffold> {
       if (before != null) {
         flush();
         rows.add(before);
-        rows.add(const SizedBox(height: 8));
+        rows.add(const SizedBox(height: Md3Space.space100));
       }
       if (!f.rowWithPrevious) flush();
       group.add(f);
@@ -186,16 +187,19 @@ class _ToolScaffoldState extends State<ToolScaffold> {
 
   /// 计算中：给个可见的反馈，复杂表达式可能要算好几秒。
   Widget _busyStrip(ColorScheme scheme) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.symmetric(vertical: Md3Space.space125),
     child: Row(
       children: [
         const SizedBox(
-          width: 14,
-          height: 14,
+          width: Md3Space.space175,
+          height: Md3Space.space175,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        const SizedBox(width: 10),
-        Text('计算中…', style: TextStyle(color: scheme.outline)),
+        const SizedBox(width: Md3Space.space125),
+        Text(
+          '计算中…',
+          style: Md3TypeScale.bodyMedium.copyWith(color: scheme.outline),
+        ),
       ],
     ),
   );
@@ -207,14 +211,19 @@ class _ToolScaffoldState extends State<ToolScaffold> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          Md3Space.space200,
+          Md3Space.space100,
+          Md3Space.space200,
+          Md3Space.space300,
+        ),
         children: [
           if (widget.intro != null) ...[
             widget.intro!,
-            const SizedBox(height: 12),
+            const SizedBox(height: Md3Space.space150),
           ],
           ..._fieldRows(context),
-          const SizedBox(height: 12),
+          const SizedBox(height: Md3Space.space150),
           Row(
             children: [
               Expanded(
@@ -224,7 +233,7 @@ class _ToolScaffoldState extends State<ToolScaffold> {
                   label: Text(widget.runLabel),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: Md3Space.space150),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _reset,
                 icon: const Icon(Icons.refresh),
@@ -235,11 +244,11 @@ class _ToolScaffoldState extends State<ToolScaffold> {
           if (_busy) _busyStrip(scheme),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.only(top: Md3Space.space200),
               child: Card(
                 color: scheme.errorContainer,
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(Md3Space.space175),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -248,11 +257,13 @@ class _ToolScaffoldState extends State<ToolScaffold> {
                         size: 20,
                         color: scheme.onErrorContainer,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: Md3Space.space125),
                       Expanded(
                         child: Text(
                           _error!,
-                          style: TextStyle(color: scheme.onErrorContainer),
+                          style: Md3TypeScale.bodyMedium.copyWith(
+                            color: scheme.onErrorContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -262,7 +273,7 @@ class _ToolScaffoldState extends State<ToolScaffold> {
             ),
           for (final o in _outputs)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: Md3Space.space150),
               child: _OutputCard(output: o),
             ),
         ],
@@ -315,14 +326,14 @@ class ToolField {
   String get list => '{${_tokens.join(', ')}}';
 
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: Md3Space.space75),
     child: TextField(
       controller: controller,
       keyboardType: keyboard,
+      // 不写 border：圆角/描边交给 inputDecorationTheme 的 token。
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        border: const OutlineInputBorder(),
         isDense: true,
       ),
     ),
@@ -376,12 +387,12 @@ class _OutputCard extends StatelessWidget {
     if (o is ToolChart) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(Md3Space.space150),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(o.label, style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 8),
+              const SizedBox(height: Md3Space.space100),
               o.chart,
             ],
           ),
@@ -395,7 +406,7 @@ class _OutputCard extends StatelessWidget {
       child: InkWell(
         onTap: () => _copy(context, t.text),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(Md3Space.space175),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -405,16 +416,17 @@ class _OutputCard extends StatelessWidget {
                   children: [
                     Text(
                       t.label,
-                      style: TextStyle(fontSize: 12, color: scheme.outline),
+                      style: Md3TypeScale.labelMedium.copyWith(
+                        color: scheme.outline,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: Md3Space.space75),
                     // 有 TeX 就用数学排版显示；太长或没生成就退回纯文本
                     if (t.tex != null)
                       Math.tex(
                         t.tex!,
                         mathStyle: MathStyle.text,
-                        textStyle: TextStyle(
-                          fontSize: 20,
+                        textStyle: Md3TypeScale.titleLarge.copyWith(
                           color: scheme.onSurface,
                         ),
                         onErrorFallback: (_) => _plain(t.text),
@@ -424,7 +436,7 @@ class _OutputCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Md3Space.space100),
               Icon(Icons.copy_outlined, size: 18, color: scheme.outline),
             ],
           ),
@@ -436,7 +448,10 @@ class _OutputCard extends StatelessWidget {
   /// 纯文本渲染。刻意用 `Text` 而不是 `SelectableText` —— 后者会把点击吃掉拿去
   /// 做选区，整张卡片的"点一下复制"就时灵时不灵了。
   Widget _plain(String text) =>
-      Text(text, style: const TextStyle(fontFamily: 'monospace', fontSize: 16));
+      Text(
+        text,
+        style: Md3TypeScale.bodyLarge.copyWith(fontFamily: 'monospace'),
+      );
 }
 
 /// 近似值的 Symja 写法：保留 k 位**小数**。

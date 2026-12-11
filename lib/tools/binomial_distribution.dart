@@ -2,6 +2,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 /// 二项分布 B(n, p)。
@@ -25,7 +26,9 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
   final _p = ToolField('p (成功概率)', hint: '分数或小数，如 1/3');
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ToolScaffold(
     title: '二项分布',
     fields: [_n, _p],
     compute: (session) async {
@@ -84,14 +87,16 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
           .whereType<double>()
           .toList(growable: false);
       if (values.length == probs.length) {
-        outputs.add(ToolChart('概率分布', _barChart(values)));
+        outputs.add(ToolChart('概率分布', _barChart(values, scheme)));
       }
       return outputs;
     },
   );
+  }
 
-  /// 柱状图：最高的那一段（可能并排几个）涂红，左边蓝、右边绿 —— 保留原来的配色规则。
-  Widget _barChart(List<double> probs) {
+  /// 柱状图：最高的那一段（可能并排几个）用 error 角色强调，
+  /// 左侧 primary、右侧 tertiary —— 规则不变，颜色改成 M3 语义角色。
+  Widget _barChart(List<double> probs, ColorScheme scheme) {
     var maxProb = 0.0;
     for (final v in probs) {
       if (v > maxProb) maxProb = v;
@@ -104,8 +109,8 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
       }
     }
     Color colorAt(int i) {
-      if (i >= firstMax && i <= lastMax) return Colors.red;
-      return i < firstMax ? Colors.blue.shade300 : Colors.green.shade300;
+      if (i >= firstMax && i <= lastMax) return scheme.error;
+      return i < firstMax ? scheme.primary : scheme.tertiary;
     }
 
     return SizedBox(
@@ -123,10 +128,12 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
                 showTitles: true,
                 reservedSize: 30,
                 getTitlesWidget: (value, meta) => Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: Md3Space.space100),
                   child: Text(
                     '${value.toInt()}',
-                    style: const TextStyle(fontSize: 10),
+                    style: Md3TypeScale.labelSmall.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -138,7 +145,9 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
                 getTitlesWidget: (value, meta) => value % 0.1 == 0
                     ? Text(
                         value.toStringAsFixed(1),
-                        style: const TextStyle(fontSize: 10),
+                        style: Md3TypeScale.labelSmall.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       )
                     : const Text(''),
               ),
@@ -155,7 +164,7 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
                     toY: probs[i],
                     color: colorAt(i),
                     width: 16,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: Md3ShapeTokens.extraSmallRadius,
                   ),
                 ],
               ),

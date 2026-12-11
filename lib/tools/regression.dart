@@ -22,7 +22,9 @@ class _RegressionPageState extends State<RegressionPage> {
   final _y = ToolField('y值', hint: '用空格分隔多个值');
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ToolScaffold(
     title: '线性回归',
     fields: [_x, _y],
     compute: (session) async {
@@ -108,17 +110,22 @@ class _RegressionPageState extends State<RegressionPage> {
 
       return <ToolOutput>[
         for (var i = 0; i < 10; i++) ToolText(labels[i], stats[i]),
-        ToolChart('散点与回归直线', _scatterWithLine(scatter, line)),
+        ToolChart('散点与回归直线', _scatterWithLine(scatter, line, scheme)),
       ];
     },
   );
+  }
 }
 
 /// 去掉 Symja 近似值尾巴上的精度标记（形如 `0.9943767127`` 或 `0.9943767127`10.`）。
 String _clean(String s) => s.split('`').first.trim();
 
 /// 散点 + 回归直线（图不参与复制，所以没有 tex/文本）。
-Widget _scatterWithLine(List<FlSpot> scatter, List<FlSpot> line) {
+Widget _scatterWithLine(
+  List<FlSpot> scatter,
+  List<FlSpot> line,
+  ColorScheme scheme,
+) {
   if (scatter.isEmpty && line.isEmpty) {
     return const SizedBox(height: 200, child: Center(child: Text('没有可绘制的数据')));
   }
@@ -155,9 +162,9 @@ Widget _scatterWithLine(List<FlSpot> scatter, List<FlSpot> line) {
                 getDotPainter: (spot, percent, bar, index) =>
                     FlDotCirclePainter(
                       radius: 4,
-                      color: Colors.blue,
+                      color: scheme.primary,
                       strokeWidth: 2,
-                      strokeColor: Colors.blue,
+                      strokeColor: scheme.primary,
                     ),
               ),
             ),
@@ -166,7 +173,7 @@ Widget _scatterWithLine(List<FlSpot> scatter, List<FlSpot> line) {
               spots: line,
               isCurved: false,
               barWidth: 2,
-              color: Colors.red,
+              color: scheme.error,
               dotData: FlDotData(show: false),
             ),
         ],

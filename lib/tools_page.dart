@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'plugins.dart';
 import 'settings.dart';
+import 'theme/md3_tokens.dart';
 
 /// 工具网格：可搜索的插件入口。
 ///
@@ -21,15 +22,17 @@ class _ToolsPageState extends State<ToolsPage> {
   final _search = TextEditingController();
   String _q = '';
 
-  static const _palette = <Color>[
-    Color(0xFF5C6BC0),
-    Color(0xFF26A69A),
-    Color(0xFFEF5350),
-    Color(0xFFAB47BC),
-    Color(0xFF42A5F5),
-    Color(0xFFFFA726),
-    Color(0xFF66BB6A),
-    Color(0xFF8D6E63),
+  /// 卡片配色改成语义角色配对 (容器, 容器前景)。
+  /// 不写死十六进制：colors.json 要求只绑角色，动态色和深浅主题都能跟着走。
+  static List<(Color, Color)> _cardPalette(ColorScheme scheme) => [
+    (scheme.primaryContainer, scheme.onPrimaryContainer),
+    (scheme.secondaryContainer, scheme.onSecondaryContainer),
+    (scheme.tertiaryContainer, scheme.onTertiaryContainer),
+    (scheme.primary, scheme.onPrimary),
+    (scheme.secondary, scheme.onSecondary),
+    (scheme.tertiary, scheme.onTertiary),
+    (scheme.surfaceContainerHighest, scheme.onSurface),
+    (scheme.errorContainer, scheme.onErrorContainer),
   ];
 
   @override
@@ -41,6 +44,7 @@ class _ToolsPageState extends State<ToolsPage> {
   @override
   Widget build(BuildContext context) {
     final items = kTools.where((t) => t.matches(_q)).toList();
+    final palette = _cardPalette(Theme.of(context).colorScheme);
 
     // 现在有 AppBar 了：状态栏由 Scaffold 的顶栏让开，不需要自己算。
     // 这页是推入的路由，左上角的返回箭头回计算器；没有底部栏要避让。
@@ -58,7 +62,12 @@ class _ToolsPageState extends State<ToolsPage> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                Md3Space.space200,
+                Md3Space.space150,
+                Md3Space.space200,
+                Md3Space.space100,
+              ),
               child: TextField(
                 controller: _search,
                 decoration: InputDecoration(
@@ -74,7 +83,7 @@ class _ToolsPageState extends State<ToolsPage> {
                             setState(() => _q = '');
                           },
                         ),
-                  border: const OutlineInputBorder(),
+                  // 不写 border：圆角/描边交给 inputDecorationTheme 的 token。
                 ),
                 onChanged: (v) => setState(() => _q = v),
               ),
@@ -83,22 +92,28 @@ class _ToolsPageState extends State<ToolsPage> {
               child: items.isEmpty
                   ? const Center(child: Text('没有匹配的工具'))
                   : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      padding: const EdgeInsets.fromLTRB(
+                        Md3Space.space200,
+                        Md3Space.space100,
+                        Md3Space.space200,
+                        Md3Space.space200,
+                      ),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
+                        mainAxisSpacing: Md3Space.space150,
+                        crossAxisSpacing: Md3Space.space150,
                         childAspectRatio: 1.5,
                       ),
                       itemCount: items.length,
                       itemBuilder: (_, i) {
                         final t = items[i];
-                        final color =
-                            _palette[kTools.indexOf(t) % _palette.length];
+                        final (background, foreground) =
+                            palette[kTools.indexOf(t) % palette.length];
                         return _ToolCard(
                           plugin: t,
-                          color: color,
+                          background: background,
+                          foreground: foreground,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => t.build(),
@@ -119,52 +134,51 @@ class _ToolsPageState extends State<ToolsPage> {
 class _ToolCard extends StatelessWidget {
   const _ToolCard({
     required this.plugin,
-    required this.color,
+    required this.background,
+    required this.foreground,
     required this.onTap,
   });
 
   final ToolPlugin plugin;
-  final Color color;
+  final Color background;
+  final Color foreground;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    // E-Ink 下卡片一律白底黑字黑框 —— 彩色渐变灰阶之后是深浅不一的灰块，
-    // 墨水屏上不好看也不好认。
+    // E-Ink 下卡片一律白底黑字黑框 —— 容器色经过灰阶仍是深浅不一的灰块，
+    // 墨水屏上不好看也不好认（1px 纯黑描边是 E-Ink 规则，不走 token 色）。
     final eInk = context.watch<AppSettings>().eInk;
-    final fg = eInk ? Colors.black : Colors.white;
+    final fg = eInk ? Colors.black : foreground;
+
+    // 圆角与主题 cardTheme 一致（medium 12）；E-Ink 主题也是同一档 + 描边。
+    final cardShape = Theme.of(context).cardTheme.shape;
+    final radius = cardShape is RoundedRectangleBorder &&
+            cardShape.borderRadius is BorderRadius
+        ? cardShape.borderRadius as BorderRadius
+        : Md3ShapeTokens.mediumRadius;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: radius,
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: eInk ? Colors.white : null,
+            borderRadius: radius,
+            color: eInk ? Colors.white : background,
             border: eInk ? Border.all(color: Colors.black) : null,
-            gradient: eInk
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [color, Color.lerp(color, Colors.black, 0.22)!],
-                  ),
           ),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(Md3Space.space175),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              // 26 是图标的视觉尺寸，间距 token 没有对应档，保持原值。
               Icon(plugin.icon, color: fg, size: 26),
               Text(
                 plugin.name,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Md3TypeScale.titleMedium.copyWith(color: fg),
               ),
             ],
           ),

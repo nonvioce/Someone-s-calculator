@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme/md3_tokens.dart';
+
 /// 顶栏里的一排图标：收起时只有一个菜单按钮，展开时向右长出一排图标。
 ///
 /// 为什么改成图标条而不是抽屉：抽屉要从左侧滑出整屏，会把计算器键盘整个
@@ -40,13 +42,24 @@ class NavRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 墨水屏上只有纯黑纯白最稳：图标若跟着 M3 默认的灰走，经过灰阶滤镜
-    // 会糊成一片浅灰，看着像没画出来。普通模式传 null，继续走主题默认色。
-    final Color? iconColor = eInk ? Colors.black : null;
+    // 会糊成一片浅灰，看着像没画出来。普通模式用语义色，不写死色值。
+    final scheme = Theme.of(context).colorScheme;
+    final Color iconColor = eInk ? Colors.black : scheme.onSurfaceVariant;
+    final Color selectedIconColor = eInk ? Colors.black : scheme.onSecondaryContainer;
+    // 展开态是唯一的"选中"语义：给它 M3 指示器色 + full 圆角。
+    // E-Ink 下指示器仍是白底黑图标，不引入灰色。
+    final Color selectedBackground = eInk ? Colors.white : scheme.secondaryContainer;
+    final fullShape = Md3ShapeTokens.resolve(Md3ComponentShapes.iconButton);
 
     final menu = IconButton(
+      isSelected: expanded,
+      style: IconButton.styleFrom(
+        shape: fullShape,
+        selectedBackgroundColor: selectedBackground,
+      ),
       icon: Icon(
         expanded ? Icons.close : Icons.menu,
-        color: iconColor,
+        color: expanded ? selectedIconColor : iconColor,
       ),
       tooltip: expanded ? '收起菜单' : '菜单',
       onPressed: onToggle,
@@ -63,10 +76,11 @@ class NavRail extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
+              if (i > 0) const SizedBox(width: Md3Space.space50),
               Tooltip(
                 message: items[i].tooltip,
                 child: IconButton(
+                  style: IconButton.styleFrom(shape: fullShape),
                   icon: Icon(items[i].icon, color: iconColor),
                   onPressed: items[i].onTap,
                 ),

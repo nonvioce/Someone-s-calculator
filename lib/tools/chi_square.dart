@@ -2,6 +2,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 /// 卡方检验（2×2 列联表）。
@@ -25,7 +26,9 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
   final _d = ToolField('d', hint: '第二行右', rowWithPrevious: true);
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ToolScaffold(
     title: '卡方检验',
     fields: [_a, _b, _c, _d],
     compute: (session) async {
@@ -49,13 +52,21 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
 
       return [
         ...await exactAndApprox(session, 'K²', k2),
-        ToolChart('各组比例', _barChart(n0, n1, n2, n3)),
+        ToolChart('各组比例', _barChart(n0, n1, n2, n3, scheme)),
       ];
     },
   );
+  }
 
   /// 等高堆积条形图：两组各按 类别A / 类别B 的比例堆积，纵轴百分比。
-  Widget _barChart(double a1, double b1, double a2, double b2) => Column(
+  Widget _barChart(
+    double a1,
+    double b1,
+    double a2,
+    double b2,
+    ColorScheme scheme,
+  ) {
+    return Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       SizedBox(
@@ -91,7 +102,7 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
               show: true,
               drawVerticalLine: false,
               getDrawingHorizontalLine: (value) => FlLine(
-                color: Colors.grey.withValues(alpha: 0.3),
+                color: scheme.outlineVariant.withValues(alpha: 0.3),
                 strokeWidth: 1,
               ),
             ),
@@ -105,13 +116,13 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
                   BarChartRodData(
                     fromY: 0,
                     toY: a1,
-                    color: Colors.blue,
+                    color: scheme.primary,
                     width: 30,
                   ),
                   BarChartRodData(
                     fromY: a1,
                     toY: a1 + b1,
-                    color: Colors.red,
+                    color: scheme.error,
                     width: 30,
                   ),
                 ],
@@ -124,13 +135,13 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
                   BarChartRodData(
                     fromY: 0,
                     toY: a2,
-                    color: Colors.blue,
+                    color: scheme.primary,
                     width: 30,
                   ),
                   BarChartRodData(
                     fromY: a2,
                     toY: a2 + b2,
-                    color: Colors.red,
+                    color: scheme.error,
                     width: 30,
                   ),
                 ],
@@ -139,23 +150,28 @@ class _ChiSquarePageState extends State<ChiSquarePage> {
           ),
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: Md3Space.space125),
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _legend(Colors.blue, '类别A'),
-          const SizedBox(width: 20),
-          _legend(Colors.red, '类别B'),
+          _legend(scheme.primary, '类别A'),
+          const SizedBox(width: Md3Space.space250),
+          _legend(scheme.error, '类别B'),
         ],
       ),
     ],
-  );
+    );
+  }
 
   Widget _legend(Color color, String text) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(width: 16, height: 16, color: color),
-      const SizedBox(width: 8),
+      Container(
+        width: Md3Space.space200,
+        height: Md3Space.space200,
+        color: color,
+      ),
+      const SizedBox(width: Md3Space.space100),
       Text(text),
     ],
   );

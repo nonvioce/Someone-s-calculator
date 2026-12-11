@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../theme/md3_tokens.dart';
 import 'tool_kit.dart';
 
 class StatisticalChartsPage extends StatefulWidget {
@@ -106,10 +107,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   Widget _intro() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const SizedBox(height: 8),
+      const SizedBox(height: Md3Space.space100),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: Md3Space.space100,
+        runSpacing: Md3Space.space100,
         children: [
           for (var i = 0; i < _chartTypes.length; i++)
             ChoiceChip(
@@ -120,17 +121,17 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         ],
       ),
       if (_type == 1) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: Md3Space.space150),
         Row(
           children: [
             const Text('曲线类型：'),
-            const SizedBox(width: 8),
+            const SizedBox(width: Md3Space.space100),
             ChoiceChip(
               label: const Text('直线'),
               selected: !_curved,
               onSelected: (_) => _setCurved(false),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Md3Space.space100),
             ChoiceChip(
               label: const Text('光滑曲线'),
               selected: _curved,
@@ -139,7 +140,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
           ],
         ),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: Md3Space.space150),
       Row(
         children: [
           OutlinedButton.icon(
@@ -147,7 +148,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             icon: const Icon(Icons.add),
             label: const Text('添加数据'),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Md3Space.space150),
           OutlinedButton.icon(
             onPressed: _rowCount > 1 ? _onRemoveRow : null,
             icon: const Icon(Icons.remove),
@@ -159,7 +160,9 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   );
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ToolScaffold(
     key: ValueKey<int>(_runToken),
     title: '统计图表绘制',
     autoRun: true,
@@ -187,10 +190,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       }
 
       final chart = switch (_type) {
-        1 => _lineChart(values, labels),
-        2 => _pieChart(values),
-        3 => _radarChart(values, labels),
-        _ => _barChart(values, labels),
+        1 => _lineChart(values, labels, scheme),
+        2 => _pieChart(values, scheme),
+        3 => _radarChart(values, labels, scheme),
+        _ => _barChart(values, labels, scheme),
       };
 
       return <ToolOutput>[
@@ -202,6 +205,19 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       ];
     },
   );
+  }
+
+  /// 类目配色：容器/前景成对出现，饼图文字才能保证对比度。
+  static List<(Color, Color)> _dataPalette(ColorScheme scheme) => [
+    (scheme.primaryContainer, scheme.onPrimaryContainer),
+    (scheme.secondaryContainer, scheme.onSecondaryContainer),
+    (scheme.tertiaryContainer, scheme.onTertiaryContainer),
+    (scheme.errorContainer, scheme.onErrorContainer),
+    (scheme.primary, scheme.onPrimary),
+    (scheme.secondary, scheme.onSecondary),
+    (scheme.tertiary, scheme.onTertiary),
+    (scheme.error, scheme.onError),
+  ];
 
   /// 坐标轴的"好看"上限：最大值再留 20% 余量；全零或全负时给个 1，免得轴退化。
   static double _niceMax(List<double> values) {
@@ -224,7 +240,10 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     return minV >= 0 ? 0 : minV * 1.2;
   }
 
-  static SideTitles _bottomTitles(List<String> labels) => SideTitles(
+  static SideTitles _bottomTitles(
+    List<String> labels,
+    ColorScheme scheme,
+  ) => SideTitles(
     showTitles: true,
     getTitlesWidget: (value, meta) {
       final index = value.toInt();
@@ -232,10 +251,13 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         return const SizedBox.shrink();
       }
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.only(top: Md3Space.space100),
         child: Text(
           labels[index],
-          style: const TextStyle(fontSize: 10),
+          // 图表坐标轴文字保留小字号，但取值来自 labelSmall。
+          style: Md3TypeScale.labelSmall.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
@@ -243,7 +265,13 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     },
   );
 
-  Widget _barChart(List<double> values, List<String> labels) => BarChart(
+  Widget _barChart(
+    List<double> values,
+    List<String> labels,
+    ColorScheme scheme,
+  ) {
+    final palette = _dataPalette(scheme);
+    return BarChart(
     BarChartData(
       alignment: BarChartAlignment.spaceAround,
       maxY: _niceMax(values),
@@ -254,7 +282,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       ),
       titlesData: FlTitlesData(
         show: true,
-        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels)),
+        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels, scheme)),
         leftTitles: const AxisTitles(
           sideTitles: SideTitles(showTitles: true, reservedSize: 40),
         ),
@@ -268,22 +296,27 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             barRods: [
               BarChartRodData(
                 toY: values[i],
-                color: Colors.primaries[i % Colors.primaries.length],
+                color: palette[i % palette.length].$1,
                 width: 16,
               ),
             ],
           ),
       ],
     ),
-  );
+    );
+  }
 
-  Widget _lineChart(List<double> values, List<String> labels) => LineChart(
+  Widget _lineChart(
+    List<double> values,
+    List<String> labels,
+    ColorScheme scheme,
+  ) => LineChart(
     LineChartData(
       lineTouchData: const LineTouchData(enabled: true),
       gridData: const FlGridData(show: true),
       titlesData: FlTitlesData(
         show: true,
-        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels)),
+        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels, scheme)),
         leftTitles: const AxisTitles(
           sideTitles: SideTitles(showTitles: true, reservedSize: 40),
         ),
@@ -300,7 +333,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
               FlSpot(i.toDouble(), values[i]),
           ],
           isCurved: _curved,
-          color: Colors.blue,
+          color: scheme.primary,
           barWidth: 4,
           belowBarData: BarAreaData(show: false),
           dotData: FlDotData(
@@ -308,9 +341,9 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             getDotPainter: (spot, percent, barData, index) =>
                 FlDotCirclePainter(
                   radius: 4,
-                  color: Colors.blue,
+                  color: scheme.primary,
                   strokeWidth: 2,
-                  strokeColor: Colors.white,
+                  strokeColor: scheme.surface,
                 ),
           ),
         ),
@@ -318,7 +351,8 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     ),
   );
 
-  Widget _pieChart(List<double> values) {
+  Widget _pieChart(List<double> values, ColorScheme scheme) {
+    final palette = _dataPalette(scheme);
     var total = 0.0;
     for (final v in values) {
       total += v;
@@ -330,17 +364,17 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         sections: <PieChartSectionData>[
           for (var i = 0; i < values.length; i++)
             PieChartSectionData(
-              color: Colors.primaries[i % Colors.primaries.length],
+              color: palette[i % palette.length].$1,
               value: values[i],
               // 百分比：数据本身没问题时才算，全零就留空。
               title: total == 0
                   ? ''
                   : '${(values[i] / total * 100).toStringAsFixed(1)}%',
               radius: 50,
-              titleStyle: const TextStyle(
-                fontSize: 12,
+              titleStyle: Md3TypeScale.labelMedium.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                // 文字与扇区容器成对取色，保证对比度。
+                color: palette[i % palette.length].$2,
               ),
             ),
         ],
@@ -348,13 +382,17 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     );
   }
 
-  Widget _radarChart(List<double> values, List<String> labels) {
+  Widget _radarChart(
+    List<double> values,
+    List<String> labels,
+    ColorScheme scheme,
+  ) {
     if (values.length < 3) {
-      return const Center(
+      return Center(
         child: Text(
           '雷达图需要至少 3 个数据点\n请添加更多数据',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: Colors.grey),
+          style: Md3TypeScale.bodyLarge.copyWith(color: scheme.outline),
         ),
       );
     }
@@ -365,16 +403,18 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
             dataEntries: <RadarEntry>[
               for (final v in values) RadarEntry(value: v),
             ],
-            fillColor: Colors.blue.withValues(alpha: 0.3),
-            borderColor: Colors.blue,
+            fillColor: scheme.primary.withValues(alpha: 0.3),
+            borderColor: scheme.primary,
             borderWidth: 2,
           ),
         ],
         radarBackgroundColor: Colors.transparent,
-        radarBorderData: const BorderSide(color: Colors.grey, width: 1),
-        tickBorderData: const BorderSide(color: Colors.grey, width: 1),
-        gridBorderData: const BorderSide(color: Colors.grey, width: 1),
-        ticksTextStyle: const TextStyle(color: Colors.black, fontSize: 10),
+        radarBorderData: BorderSide(color: scheme.outlineVariant, width: 1),
+        tickBorderData: BorderSide(color: scheme.outlineVariant, width: 1),
+        gridBorderData: BorderSide(color: scheme.outlineVariant, width: 1),
+        ticksTextStyle: Md3TypeScale.labelSmall.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
         tickCount: 5,
         getTitle: (index, angle) {
           if (index >= 0 && index < labels.length) {
@@ -382,9 +422,8 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
           }
           return const RadarChartTitle(text: '');
         },
-        titleTextStyle: const TextStyle(
-          color: Colors.black,
-          fontSize: 12,
+        titleTextStyle: Md3TypeScale.labelMedium.copyWith(
+          color: scheme.onSurfaceVariant,
           fontWeight: FontWeight.bold,
         ),
         titlePositionPercentageOffset: 0.15,

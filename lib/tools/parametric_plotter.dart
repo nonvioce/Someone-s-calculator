@@ -90,7 +90,9 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
   );
 
   @override
-  Widget build(BuildContext context) => ToolScaffold(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ToolScaffold(
     // key 一换，外壳整体重建并重新 autoRun —— 示例按钮靠它重算。
     key: ValueKey<int>(_runToken),
     title: '参数方程绘图',
@@ -150,7 +152,7 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
         series = <CurveSeries>[
           CurveSeries(
             label: 'x=$xRaw, y=$yRaw',
-            color: Colors.blue,
+            color: scheme.primary,
             // NaN（极点/无定义点）照传，CurvePlot 会当成断点抬笔。
             points: <Offset>[
               for (var i = 0; i < m; i++) Offset(xs.ys[i], ys.ys[i]),
@@ -179,4 +181,5 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
       ];
     },
   );
+  }
 }
