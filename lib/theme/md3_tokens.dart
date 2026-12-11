@@ -1,0 +1,373 @@
+/// M3 设计令牌。
+///
+/// 数值唯一来源是知识库 `Android-MD3-Knowledge/05-Design-Tokens/` 与
+/// `01-Foundations/`；本文件不发明数值，也不收录知识库标了 `⚠️ 推断` 或
+/// 「官方未给 dp」的结论。每个常量上方都写了来源文件与 JSON 路径。
+library;
+
+import 'package:flutter/material.dart';
+
+/// 字阶（15 档 baseline）。
+///
+/// 来源：`05-Design-Tokens/typography.json#styles`。
+/// 取的是该文件的 `styles`（官网通行值），不是 `compose_values`——后者是
+/// material3 1.5.0 的实现偏差，1.6.0-alpha02 才修回官网值（见
+/// `typography.json#letterSpacing_fix_1_6_0_alpha02`）。
+///
+/// `TextStyle.height` 是字号的倍数，不是绝对 sp；这里写成「行高 / 字号」，
+/// 字号与行高仍与知识库逐值对应（例如 titleMedium 16 / 24 → height 1.5）。
+abstract final class Md3TypeScale {
+  // 来源：05-Design-Tokens/typography.json#styles.displayLarge
+  static const TextStyle displayLarge = TextStyle(
+    fontSize: 57,
+    height: 64 / 57,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -0.25,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.displayMedium
+  static const TextStyle displayMedium = TextStyle(
+    fontSize: 45,
+    height: 52 / 45,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.displaySmall
+  static const TextStyle displaySmall = TextStyle(
+    fontSize: 36,
+    height: 44 / 36,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.headlineLarge
+  static const TextStyle headlineLarge = TextStyle(
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.headlineMedium
+  static const TextStyle headlineMedium = TextStyle(
+    fontSize: 28,
+    height: 36 / 28,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.headlineSmall
+  static const TextStyle headlineSmall = TextStyle(
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.titleLarge
+  static const TextStyle titleLarge = TextStyle(
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.titleMedium
+  static const TextStyle titleMedium = TextStyle(
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.15,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.titleSmall
+  static const TextStyle titleSmall = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.1,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.bodyLarge
+  static const TextStyle bodyLarge = TextStyle(
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.5,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.bodyMedium
+  static const TextStyle bodyMedium = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.25,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.bodySmall
+  static const TextStyle bodySmall = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.4,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.labelLarge
+  static const TextStyle labelLarge = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.1,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.labelMedium
+  static const TextStyle labelMedium = TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.5,
+  );
+
+  // 来源：05-Design-Tokens/typography.json#styles.labelSmall
+  static const TextStyle labelSmall = TextStyle(
+    fontSize: 11,
+    height: 16 / 11,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.5,
+  );
+
+  /// 直接交给 `ThemeData.textTheme` 的 15 档。
+  static const TextTheme textTheme = TextTheme(
+    displayLarge: Md3TypeScale.displayLarge,
+    displayMedium: Md3TypeScale.displayMedium,
+    displaySmall: Md3TypeScale.displaySmall,
+    headlineLarge: Md3TypeScale.headlineLarge,
+    headlineMedium: Md3TypeScale.headlineMedium,
+    headlineSmall: Md3TypeScale.headlineSmall,
+    titleLarge: Md3TypeScale.titleLarge,
+    titleMedium: Md3TypeScale.titleMedium,
+    titleSmall: Md3TypeScale.titleSmall,
+    bodyLarge: Md3TypeScale.bodyLarge,
+    bodyMedium: Md3TypeScale.bodyMedium,
+    bodySmall: Md3TypeScale.bodySmall,
+    labelLarge: Md3TypeScale.labelLarge,
+    labelMedium: Md3TypeScale.labelMedium,
+    labelSmall: Md3TypeScale.labelSmall,
+  );
+
+  /// 中文等 medium 语言的行高系数。
+  ///
+  /// 来源：`05-Design-Tokens/typography.json#language_height.medium.factor`。
+  ///
+  /// 取舍：知识库的意图是「按语言切换行高上下文，默认 medium」，但**不是**
+  /// 把 15 档统一乘 1.07。那样会偏离官方的逐档行高，而且顶栏、键盘这类
+  /// 固定高度组件是按 small 行高构建的，乘完会挤（`01-Foundations/typography.md`
+  /// 「语言高度」）。
+  ///
+  /// Flutter 侧也不需要这里手乘：MaterialApp 会按 locale 的 ScriptCategory 用
+  /// `Typography` 的 englishLike / dense / tall 几何覆盖行高，中文走 dense 几何，
+  /// 已经按语言加高了行高。所以这里保留官方行高，另留一个显式工具给需要
+  /// 强制中文行高的多行正文块。
+  static const double mediumLanguageHeightFactor = 1.07;
+
+  /// 给需要中文行高的多行正文块显式加高；标题、按钮、固定高度组件不要用。
+  static TextStyle withMediumLanguageHeight(TextStyle style) =>
+      style.copyWith(
+        height: (style.height ?? 1) * mediumLanguageHeightFactor,
+      );
+}
+
+/// 形状（10 档）。
+///
+/// 来源：`05-Design-Tokens/shapes.json#shapes`（官网十档逐一核对）。
+/// Compose 的 `Shapes` 只有五档，其余档位需要就地取这里的常量的形状。
+abstract final class Md3ShapeTokens {
+  // 来源：05-Design-Tokens/shapes.json#shapes.none
+  static const double none = 0;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.extraSmall
+  static const double extraSmall = 4;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.small
+  static const double small = 8;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.medium
+  static const double medium = 12;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.large
+  static const double large = 16;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.largeIncreased
+  static const double largeIncreased = 20;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.extraLarge
+  static const double extraLarge = 28;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.extraLargeIncreased
+  static const double extraLargeIncreased = 32;
+
+  // 来源：05-Design-Tokens/shapes.json#shapes.extraExtraLarge
+  static const double extraExtraLarge = 48;
+
+  static const BorderRadius noneRadius = BorderRadius.zero;
+
+  static const BorderRadius extraSmallRadius =
+      BorderRadius.all(Radius.circular(extraSmall));
+
+  static const BorderRadius smallRadius =
+      BorderRadius.all(Radius.circular(small));
+
+  static const BorderRadius mediumRadius =
+      BorderRadius.all(Radius.circular(medium));
+
+  static const BorderRadius largeRadius =
+      BorderRadius.all(Radius.circular(large));
+
+  static const BorderRadius largeIncreasedRadius =
+      BorderRadius.all(Radius.circular(largeIncreased));
+
+  static const BorderRadius extraLargeRadius =
+      BorderRadius.all(Radius.circular(extraLarge));
+
+  static const BorderRadius extraLargeIncreasedRadius =
+      BorderRadius.all(Radius.circular(extraLargeIncreased));
+
+  static const BorderRadius extraExtraLargeRadius =
+      BorderRadius.all(Radius.circular(extraExtraLarge));
+
+  static const RoundedRectangleBorder noneShape =
+      RoundedRectangleBorder(borderRadius: noneRadius);
+
+  static const RoundedRectangleBorder extraSmallShape =
+      RoundedRectangleBorder(borderRadius: extraSmallRadius);
+
+  static const RoundedRectangleBorder smallShape =
+      RoundedRectangleBorder(borderRadius: smallRadius);
+
+  static const RoundedRectangleBorder mediumShape =
+      RoundedRectangleBorder(borderRadius: mediumRadius);
+
+  static const RoundedRectangleBorder largeShape =
+      RoundedRectangleBorder(borderRadius: largeRadius);
+
+  static const RoundedRectangleBorder largeIncreasedShape =
+      RoundedRectangleBorder(borderRadius: largeIncreasedRadius);
+
+  static const RoundedRectangleBorder extraLargeShape =
+      RoundedRectangleBorder(borderRadius: extraLargeRadius);
+
+  static const RoundedRectangleBorder extraLargeIncreasedShape =
+      RoundedRectangleBorder(borderRadius: extraLargeIncreasedRadius);
+
+  static const RoundedRectangleBorder extraExtraLargeShape =
+      RoundedRectangleBorder(borderRadius: extraExtraLargeRadius);
+
+  /// `full` 不是固定 dp：官方定义是「容器短边 / 2」。
+  /// `StadiumBorder` 正是按短边取半径，所以这里不写死数值。
+  /// 来源：05-Design-Tokens/shapes.json#shapes.full
+  static const StadiumBorder fullShape = StadiumBorder();
+
+  /// `Shapes` 只有 extraSmall / small / medium / large / extraLarge 五个槽位。
+  /// 其余档位（none / largeIncreased / extraLargeIncreased / extraExtraLarge /
+  /// full）按知识库要求就地取上面的形状，不要塞进主题。
+  static const Shapes themeShapes = Shapes(
+    extraSmall: extraSmallShape,
+    small: smallShape,
+    medium: mediumShape,
+    large: largeShape,
+    extraLarge: extraLargeShape,
+  );
+}
+
+/// 间距（18 个官方 system token）。
+///
+/// 来源：`01-Foundations/spacing.md#18-个-system-token（官方全表）`。
+/// 命名规则 `spaceN = N / 100 × 8dp`；基线是 8dp，4dp 是 `space50` 而非第二套基线。
+///
+/// 该页没有给「哪个档用在哪」的映射（原文只有 token 表），所以组件里的
+/// 具体用法按知识库的 ⚠️ 推断取值：16 / 24 / 32 定主结构，2 / 4 / 6 / 10 做微调。
+/// 本批只用到最小可用集合，未用到的 token 仍然保留，避免以后现编数值。
+abstract final class Md3Space {
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space0）
+  static const double space0 = 0;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space25）
+  static const double space25 = 2;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space50）
+  static const double space50 = 4;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space75）
+  static const double space75 = 6;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space100，基线 8dp）
+  static const double space100 = 8;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space125）
+  static const double space125 = 10;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space150）
+  static const double space150 = 12;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space175）
+  static const double space175 = 14;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space200）
+  static const double space200 = 16;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space250）
+  static const double space250 = 20;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space300）
+  static const double space300 = 24;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space400）
+  static const double space400 = 32;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space450）
+  static const double space450 = 36;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space500）
+  static const double space500 = 40;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space600）
+  static const double space600 = 48;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space700）
+  static const double space700 = 56;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space800）
+  static const double space800 = 64;
+
+  // 来源：01-Foundations/spacing.md#18-个-system-token（space900）
+  static const double space900 = 72;
+}
+
+/// 高度（6 级）。
+///
+/// 来源：`01-Foundations/elevation.md#六个等级`。
+/// elevation 不是「重要程度」：0–3 才是静止态，4 / 5 只给 hover / dragged。
+/// surfaceTint 已废弃，视觉层级交给 surface container 色阶，不靠阴影。
+abstract final class Md3Elevation {
+  // 来源：01-Foundations/elevation.md#六个等级（Level 0）
+  static const double level0 = 0;
+
+  // 来源：01-Foundations/elevation.md#六个等级（Level 1）
+  static const double level1 = 1;
+
+  // 来源：01-Foundations/elevation.md#六个等级（Level 2）
+  static const double level2 = 3;
+
+  // 来源：01-Foundations/elevation.md#六个等级（Level 3）
+  static const double level3 = 6;
+
+  // 来源：01-Foundations/elevation.md#六个等级（Level 4，仅交互态）
+  static const double level4 = 8;
+
+  // 来源：01-Foundations/elevation.md#六个等级（Level 5，仅交互态）
+  static const double level5 = 12;
+
+  /// 静止态最高到 Level 3；+4 / +5 只用于 hover / dragged。
+  static const double restingMax = level3;
+}

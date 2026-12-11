@@ -8,6 +8,7 @@ import 'mcp.dart';
 import 'nav_rail.dart';
 import 'settings.dart';
 import 'symja.dart';
+import 'theme/md3_tokens.dart';
 import 'tools_page.dart';
 
 void main() => runApp(const CalApp());
@@ -62,75 +63,365 @@ class _App extends StatelessWidget {
   }
 
   /// E-Ink 模式下额外关掉动画：路由切换和点击水波纹是屏幕上最明显的两处动画。
-  ThemeData _theme(bool eInk) {
-    final base = ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true);
-    if (!eInk) return base;
+  ThemeData _theme(bool eInk) => buildCalTheme(eInk: eInk);
+}
 
-    // 白底黑字。只靠灰阶滤镜不够 —— 配色本来就有浅灰底、浅灰卡片，
-    // 灰阶之后还是灰，看着发闷（而且键盘的浅色按键会跟浅色底糊在一起）。
-    // 这里把整个配色压成"白底、黑字、黑线"，再让下面的控件自己描边。
-    final cs = base.colorScheme.copyWith(
-      primary: Colors.black,
-      onPrimary: Colors.white,
-      primaryContainer: Colors.white,
-      onPrimaryContainer: Colors.black,
-      secondary: Colors.black,
-      onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFE0E0E0),
-      onSecondaryContainer: Colors.black,
-      surface: Colors.white,
-      onSurface: Colors.black,
-      surfaceContainerLowest: Colors.white,
-      surfaceContainerLow: Colors.white,
-      surfaceContainer: Colors.white,
-      surfaceContainerHigh: Colors.white,
-      surfaceContainerHighest: Colors.white,
-      onSurfaceVariant: Colors.black,
-      outline: Colors.black,
-      outlineVariant: const Color(0xFF9E9E9E),
-      inverseSurface: Colors.black,
-      onInverseSurface: Colors.white,
-      error: Colors.black,
-      onError: Colors.white,
-      errorContainer: Colors.white,
-      onErrorContainer: Colors.black,
-      shadow: Colors.black,
-      scrim: Colors.black,
-    );
+/// 构建全 App 主题。
+///
+/// 公开给 `test/md3_theme_test.dart` 直接断言；测试不必启动 Provider、
+/// 异步读盘或假装点设置开关。`_theme()` 只是它的薄包装。
+ThemeData buildCalTheme({required bool eInk}) {
+  final light = _lightTheme();
+  return eInk ? _applyEInk(light) : light;
+}
 
-    return base.copyWith(
-      colorScheme: cs,
-      scaffoldBackgroundColor: Colors.white,
-      canvasColor: Colors.white,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      // 卡片全靠描边分辨，不靠阴影（墨水屏上阴影就是一团脏灰）
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFF9E9E9E)),
+/// 浅色主题：字号 / 圆角 / 间距 / elevation / 组件主题全部从 token 取值。
+ThemeData _lightTheme() {
+  // 色值不手写十六进制（colors.json：不存死色值）。由种子色经 HCT 生成，
+  // 等价 Material Theme Builder 的 baseline 输出；种子色沿用原来的 indigo。
+  final generated = ColorScheme.fromSeed(
+    seedColor: Colors.indigo,
+    brightness: Brightness.light,
+  );
+
+  // 显式登记主题实际依赖的角色，而不是留空让 Flutter 版本决定默认值。
+  // 值全部来自上面的生成结果，没有手调；组件主题再按语义挑 container 角色。
+  final cs = generated.copyWith(
+    primary: generated.primary,
+    onPrimary: generated.onPrimary,
+    primaryContainer: generated.primaryContainer,
+    onPrimaryContainer: generated.onPrimaryContainer,
+    secondary: generated.secondary,
+    onSecondary: generated.onSecondary,
+    secondaryContainer: generated.secondaryContainer,
+    onSecondaryContainer: generated.onSecondaryContainer,
+    tertiary: generated.tertiary,
+    onTertiary: generated.onTertiary,
+    error: generated.error,
+    onError: generated.onError,
+    errorContainer: generated.errorContainer,
+    onErrorContainer: generated.onErrorContainer,
+    surface: generated.surface,
+    onSurface: generated.onSurface,
+    onSurfaceVariant: generated.onSurfaceVariant,
+    surfaceContainerLowest: generated.surfaceContainerLowest,
+    surfaceContainerLow: generated.surfaceContainerLow,
+    surfaceContainer: generated.surfaceContainer,
+    surfaceContainerHigh: generated.surfaceContainerHigh,
+    surfaceContainerHighest: generated.surfaceContainerHighest,
+    outline: generated.outline,
+    outlineVariant: generated.outlineVariant,
+    inverseSurface: generated.inverseSurface,
+    onInverseSurface: generated.onInverseSurface,
+    inversePrimary: generated.inversePrimary,
+    scrim: generated.scrim,
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: cs,
+    // 15 档字阶。不整体乘 1.07：理由见 Md3TypeScale.mediumLanguageHeightFactor。
+    textTheme: Md3TypeScale.textTheme,
+    // M3 主题只接五档；其余形状档位就地取 Md3ShapeTokens。
+    shapes: Md3ShapeTokens.themeShapes,
+    scaffoldBackgroundColor: cs.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: cs.surface,
+      foregroundColor: cs.onSurface,
+      // 未滚动 App bar 是 Level 0，滚动后 Level 2（elevation.md 组件分级）。
+      elevation: Md3Elevation.level0,
+      scrolledUnderElevation: Md3Elevation.level2,
+      // surfaceTint 已废弃，层级交给 surface container 色阶。
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: Md3TypeScale.titleLarge.copyWith(color: cs.onSurface),
+    ),
+    cardTheme: CardThemeData(
+      // Card（filled）是 Level 0；容器用 surfaceContainerHighest（M3 filled
+      // card 的语义角色），靠色阶与页面 surface 区分，不靠阴影。
+      color: cs.surfaceContainerHighest,
+      elevation: Md3Elevation.level0,
+      surfaceTintColor: Colors.transparent,
+      shape: Md3ShapeTokens.mediumShape,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: cs.surfaceContainerHigh,
+      // 模态 Dialog 是 Level 3（6dp），不是 Level 5。
+      elevation: Md3Elevation.level3,
+      surfaceTintColor: Colors.transparent,
+      shape: Md3ShapeTokens.extraLargeShape,
+      titleTextStyle: Md3TypeScale.headlineSmall.copyWith(color: cs.onSurface),
+      contentTextStyle:
+          Md3TypeScale.bodyMedium.copyWith(color: cs.onSurfaceVariant),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: cs.surfaceContainerLow,
+      modalBackgroundColor: cs.surfaceContainerLow,
+      // 模态 bottom sheet 是 Level 1；顶部圆角是 extraLarge 的非对称用法。
+      elevation: Md3Elevation.level1,
+      modalElevation: Md3Elevation.level1,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: cs.onSurfaceVariant,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Md3ShapeTokens.extraLarge),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: Color(0xFF9E9E9E)),
-      splashFactory: NoSplash.splashFactory,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: _NoTransition(),
-          TargetPlatform.iOS: _NoTransition(),
-          TargetPlatform.fuchsia: _NoTransition(),
-          TargetPlatform.linux: _NoTransition(),
-          TargetPlatform.macOS: _NoTransition(),
-          TargetPlatform.windows: _NoTransition(),
-        },
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        // 按钮圆角是 full（官方语义：容器短边 / 2）。
+        shape: Md3ShapeTokens.fullShape,
+        minimumSize: const Size(Md3Space.space800, Md3Space.space500),
+        padding: const EdgeInsets.symmetric(horizontal: Md3Space.space300),
+        textStyle: Md3TypeScale.labelLarge,
       ),
-    );
-  }
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: Md3ShapeTokens.fullShape,
+        minimumSize: const Size(Md3Space.space800, Md3Space.space500),
+        padding: const EdgeInsets.symmetric(horizontal: Md3Space.space150),
+        textStyle: Md3TypeScale.labelLarge,
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        // 视觉容器 40dp（space500）；触控目标由 MaterialTapTargetSize.padded
+        // 补到 48dp（android-ui-rules F1）。直接写 48 会顶破 44dp 的顶栏。
+        minimumSize: const Size(Md3Space.space500, Md3Space.space500),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: Md3Space.space200),
+      titleTextStyle: Md3TypeScale.bodyLarge.copyWith(color: cs.onSurface),
+      subtitleTextStyle:
+          Md3TypeScale.bodySmall.copyWith(color: cs.onSurfaceVariant),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: const OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderSide: BorderSide(color: cs.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderSide: BorderSide(color: cs.primary, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Md3Space.space200,
+        vertical: Md3Space.space150,
+      ),
+      hintStyle: Md3TypeScale.bodySmall.copyWith(color: cs.onSurfaceVariant),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: cs.surface,
+      // Chip 圆角是 small（8dp）。
+      shape: Md3ShapeTokens.smallShape,
+      side: BorderSide(color: cs.outlineVariant),
+      labelStyle: Md3TypeScale.labelLarge.copyWith(color: cs.onSurface),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: cs.surface,
+      indicatorColor: cs.secondaryContainer,
+      indicatorShape: Md3ShapeTokens.fullShape,
+      selectedIconTheme: IconThemeData(
+        color: cs.onSecondaryContainer,
+        size: Md3Space.space300,
+      ),
+      unselectedIconTheme: IconThemeData(
+        color: cs.onSurfaceVariant,
+        size: Md3Space.space300,
+      ),
+      selectedLabelTextStyle:
+          Md3TypeScale.labelMedium.copyWith(color: cs.onSurface),
+      unselectedLabelTextStyle:
+          Md3TypeScale.labelMedium.copyWith(color: cs.onSurfaceVariant),
+    ),
+    dividerTheme: DividerThemeData(
+      // 分割线用 outlineVariant（color-system.md）。
+      color: cs.outlineVariant,
+      thickness: 1,
+      space: Md3Space.space200,
+    ),
+  );
+}
+
+/// E-Ink 覆盖：在 token 主题之上压成白底黑字、0 阴影、1px 黑描边。
+///
+/// 只靠灰阶滤镜不够 —— 配色本来就有浅灰底、浅灰卡片，灰阶之后还是灰，
+/// 看着发闷（而且键盘的浅色按键会跟浅色底糊在一起）。这里把配色压成
+/// "白底、黑字、黑线"，再让控件自己描边；字号 / 圆角 / 间距仍沿用 token。
+ThemeData _applyEInk(ThemeData base) {
+  const inkBorder = BorderSide(color: Colors.black, width: 1);
+
+  final cs = base.colorScheme.copyWith(
+    primary: Colors.black,
+    onPrimary: Colors.white,
+    primaryContainer: Colors.white,
+    onPrimaryContainer: Colors.black,
+    secondary: Colors.black,
+    onSecondary: Colors.white,
+    secondaryContainer: const Color(0xFFE0E0E0),
+    onSecondaryContainer: Colors.black,
+    tertiary: Colors.black,
+    onTertiary: Colors.white,
+    tertiaryContainer: Colors.white,
+    onTertiaryContainer: Colors.black,
+    surface: Colors.white,
+    onSurface: Colors.black,
+    surfaceDim: Colors.white,
+    surfaceBright: Colors.white,
+    surfaceTint: Colors.white,
+    surfaceContainerLowest: Colors.white,
+    surfaceContainerLow: Colors.white,
+    surfaceContainer: Colors.white,
+    surfaceContainerHigh: Colors.white,
+    surfaceContainerHighest: Colors.white,
+    onSurfaceVariant: Colors.black,
+    outline: Colors.black,
+    // 分割线仍用灰：它不是可点击边界，纯黑会喧宾夺主（color-system.md）。
+    outlineVariant: const Color(0xFF9E9E9E),
+    inverseSurface: Colors.black,
+    onInverseSurface: Colors.white,
+    inversePrimary: Colors.white,
+    error: Colors.black,
+    onError: Colors.white,
+    errorContainer: Colors.white,
+    onErrorContainer: Colors.black,
+    shadow: Colors.black,
+    scrim: Colors.black,
+  );
+
+  return base.copyWith(
+    colorScheme: cs,
+    // textTheme 在 ThemeData 构造时已和默认 Typography 合并，颜色是浅色主题的
+    // 深灰；E-Ink 要的是字面意义上的纯黑字，所以这里再显式压一次。
+    textTheme: base.textTheme.apply(
+      bodyColor: Colors.black,
+      displayColor: Colors.black,
+    ),
+    primaryTextTheme: base.primaryTextTheme.apply(
+      bodyColor: Colors.black,
+      displayColor: Colors.black,
+    ),
+    scaffoldBackgroundColor: Colors.white,
+    canvasColor: Colors.white,
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: Colors.black,
+      elevation: Md3Elevation.level0,
+      scrolledUnderElevation: Md3Elevation.level0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: Md3TypeScale.titleLarge.copyWith(color: Colors.black),
+    ),
+    // 卡片全靠描边分辨，不靠阴影（墨水屏上阴影就是一团脏灰）。
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      elevation: Md3Elevation.level0,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: Md3ShapeTokens.mediumRadius,
+        side: inkBorder,
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: Colors.white,
+      elevation: Md3Elevation.level0,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: Md3ShapeTokens.extraLargeRadius,
+        side: inkBorder,
+      ),
+      titleTextStyle:
+          Md3TypeScale.headlineSmall.copyWith(color: Colors.black),
+      contentTextStyle: Md3TypeScale.bodyMedium.copyWith(color: Colors.black),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      modalBackgroundColor: Colors.white,
+      elevation: Md3Elevation.level0,
+      modalElevation: Md3Elevation.level0,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: Colors.black,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Md3ShapeTokens.extraLarge),
+        ),
+        side: inkBorder,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: const OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderSide: inkBorder,
+      ),
+      enabledBorder: const OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderSide: inkBorder,
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: Md3ShapeTokens.extraSmallRadius,
+        borderSide: BorderSide(color: Colors.black, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: Md3Space.space200,
+        vertical: Md3Space.space150,
+      ),
+      hintStyle: Md3TypeScale.bodySmall.copyWith(color: Colors.black),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.white,
+      shape: Md3ShapeTokens.smallShape,
+      side: inkBorder,
+      labelStyle: Md3TypeScale.labelLarge.copyWith(color: Colors.black),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: Colors.white,
+      elevation: Md3Elevation.level0,
+      indicatorColor: Colors.white,
+      indicatorShape: Md3ShapeTokens.fullShape,
+      selectedIconTheme:
+          const IconThemeData(color: Colors.black, size: Md3Space.space300),
+      unselectedIconTheme:
+          const IconThemeData(color: Colors.black, size: Md3Space.space300),
+      selectedLabelTextStyle:
+          Md3TypeScale.labelMedium.copyWith(color: Colors.black),
+      unselectedLabelTextStyle:
+          Md3TypeScale.labelMedium.copyWith(color: Colors.black),
+    ),
+    // SnackBar 默认带 Level 3 阴影；E-Ink 下压到 0，仍用黑底白字。
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: Colors.black,
+      actionTextColor: Colors.white,
+      contentTextStyle: Md3TypeScale.bodyMedium.copyWith(color: Colors.white),
+      elevation: Md3Elevation.level0,
+    ),
+    listTileTheme: ListTileThemeData(
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: Md3Space.space200),
+      titleTextStyle: Md3TypeScale.bodyLarge.copyWith(color: Colors.black),
+      subtitleTextStyle: Md3TypeScale.bodySmall.copyWith(color: Colors.black),
+    ),
+    dividerTheme: const DividerThemeData(
+      color: Color(0xFF9E9E9E),
+      thickness: 1,
+      space: Md3Space.space200,
+    ),
+    splashFactory: NoSplash.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: _NoTransition(),
+        TargetPlatform.iOS: _NoTransition(),
+        TargetPlatform.fuchsia: _NoTransition(),
+        TargetPlatform.linux: _NoTransition(),
+        TargetPlatform.macOS: _NoTransition(),
+        TargetPlatform.windows: _NoTransition(),
+      },
+    ),
+  );
 }
 
 class _NoTransition extends PageTransitionsBuilder {

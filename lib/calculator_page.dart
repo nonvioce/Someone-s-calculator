@@ -12,6 +12,7 @@ import 'settings.dart';
 import 'solution_rules.dart';
 import 'symja.dart';
 import 'symja_functions.dart';
+import 'theme/md3_tokens.dart';
 
 /// 科学计算器（默认主界面）。
 ///
@@ -257,11 +258,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
             },
             child: Text(
               session.approximate ? '≈ 近似' : '精确',
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              // 按钮文字走 labelLarge；颜色交给 TextButton 默认前景色（primary），
+              // E-Ink 下主题会把 primary 压成黑色，这里不用再写一次颜色。
+              style: Md3TypeScale.labelLarge.copyWith(fontFamily: 'monospace'),
             ),
           ),
           IconButton(
@@ -292,8 +291,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     return Container(
       width: double.infinity,
+      // 132 是显示区的固定版式高度，不是间距，保持不变。
       constraints: const BoxConstraints(minHeight: 132),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(
+        Md3Space.space150,
+        Md3Space.space125,
+        Md3Space.space150,
+        Md3Space.space125,
+      ),
       color: scheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -312,7 +317,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Md3Space.space75),
           // 常显。它就是真正送进引擎的那串文本（也是"复制表达式"复制走的内容），
           // 空槽会写成 Null、隐含括号也会露出来。
           Text(
@@ -320,13 +325,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
             textAlign: TextAlign.right,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: Md3TypeScale.labelSmall.copyWith(
               fontFamily: 'monospace',
-              fontSize: 11,
               color: scheme.outline,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Md3Space.space75),
           SizedBox(
             height: solutions == null ? 52 : _solutionBoxHeight(solutions.length),
             width: double.infinity,
@@ -375,9 +379,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     if (_error != null) {
       return SelectableText(
         _error!,
-        style: TextStyle(
+        style: Md3TypeScale.bodyMedium.copyWith(
           fontFamily: 'monospace',
-          fontSize: 13,
           color: scheme.error,
         ),
       );
@@ -391,7 +394,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       // 用 Text 而不是 SelectableText：点结果是"复制"，选中文字反而挡住点击
       final plain = Text(
         shown.text,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 22),
+        style: Md3TypeScale.titleLarge.copyWith(fontFamily: 'monospace'),
       );
       final tex = shown.tex;
       body = tex == null
@@ -399,7 +402,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
           : Math.tex(
               tex,
               mathStyle: MathStyle.display,
-              textStyle: TextStyle(fontSize: 26, color: scheme.onSurface),
+              textStyle: Md3TypeScale.headlineSmall.copyWith(color: scheme.onSurface),
               onErrorFallback: (_) => plain,
             );
     }
@@ -409,11 +412,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (_committed != null) ...[
-          Icon(Icons.check_circle, size: 16, color: scheme.primary),
-          const SizedBox(width: 6),
+          Icon(Icons.check_circle, size: Md3Space.space200, color: scheme.primary),
+          const SizedBox(width: Md3Space.space75),
           Text('${_committed!.elapsedMs} ms',
-              style: TextStyle(fontSize: 11, color: scheme.outline)),
-          const SizedBox(width: 10),
+              style: Md3TypeScale.labelSmall.copyWith(color: scheme.outline)),
+          const SizedBox(width: Md3Space.space125),
         ],
         body,
       ],
@@ -431,9 +434,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       // `{}` 是「无解」，不是「空列表」—— 空列表用户会以为是算错了。
       return Text(
         '无解',
-        style: TextStyle(
+        style: Md3TypeScale.titleLarge.copyWith(
           fontFamily: 'monospace',
-          fontSize: 22,
           color: scheme.onSurface,
         ),
       );
@@ -452,7 +454,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final scheme = Theme.of(context).colorScheme;
     final plain = Text(
       solutionPlainLine(groups, i),
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 22),
+      style: Md3TypeScale.titleLarge.copyWith(fontFamily: 'monospace'),
     );
     final tex = solutionLineTex(groups, i);
     // 值里有认不出的形状就整行退回纯文本 —— 宁可朴素，也不要渲染出错的东西。
@@ -460,7 +462,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return Math.tex(
       tex,
       mathStyle: MathStyle.display,
-      textStyle: TextStyle(fontSize: 26, color: scheme.onSurface),
+      textStyle: Md3TypeScale.headlineSmall.copyWith(color: scheme.onSurface),
       onErrorFallback: (_) => plain,
     );
   }
@@ -569,20 +571,22 @@ class _CalculatorPageState extends State<CalculatorPage> {
         // 行数**按实际排数算**（改键盘时加减一排不用回来改这里 ——
         // 之前写死 9，缩到 8 排之后底下就空出一条）。
         // box.maxHeight 是 padding **之前**的高度，漏掉会溢出。
-        final h =
-            (box.maxHeight - 12 - (rows.length - 1) * 6) / rows.length;
+        final h = (box.maxHeight -
+                Md3Space.space150 -
+                (rows.length - 1) * Md3Space.space75) /
+            rows.length;
         return Padding(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(Md3Space.space75),
           child: Column(
             children: [
               for (var r = 0; r < rows.length; r++) ...[
-                if (r > 0) const SizedBox(height: 6),
+                if (r > 0) const SizedBox(height: Md3Space.space75),
                 SizedBox(
                   height: h,
                   child: Row(
                     children: [
                       for (var c = 0; c < rows[r].length; c++) ...[
-                        if (c > 0) const SizedBox(width: 6),
+                        if (c > 0) const SizedBox(width: Md3Space.space75),
                         Expanded(child: _keyButton(rows[r][c])),
                       ],
                     ],
@@ -624,8 +628,22 @@ class _CalculatorPageState extends State<CalculatorPage> {
         ? (filled ? Colors.white : Colors.black)
         : (k.primary ? scheme.onPrimary : scheme.onSurface);
     // 描边圆角和点击水波纹的圆角必须是同一个值，否则点下去水波纹会从
-    // 描边内侧"溢出来"。
-    const keyRadius = BorderRadius.all(Radius.circular(10));
+    // 描边内侧"溢出来"。10 不在 M3 十档里，取最接近的 medium（12）。
+    const keyRadius = Md3ShapeTokens.mediumRadius;
+
+    // 键帽字号从字阶取：长标签（CLR/ANS/solve…）用 labelLarge，
+    // 数学变量用 titleLarge，其余单字符用 titleMedium。
+    final isLong = k.label.length > 2;
+    final keyStyle = (isLong
+            ? Md3TypeScale.labelLarge
+            : k.mathVar
+                ? Md3TypeScale.titleLarge
+                : Md3TypeScale.titleMedium)
+        .copyWith(
+      color: fg,
+      fontFamily: isLong ? null : (k.mathVar ? 'serif' : 'monospace'),
+      fontStyle: k.mathVar ? FontStyle.italic : FontStyle.normal,
+    );
 
     return Material(
       // 加 key 是为了让测试能精确定位按键 —— 编辑器里渲染出的字面量（比如 'x'）
@@ -645,14 +663,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
         child: Center(
           child: Text(
             k.label,
-            style: TextStyle(
-              color: fg,
-              fontSize: k.label.length > 2 ? 13 : (k.mathVar ? 20 : 17),
-              fontFamily: k.mathVar
-                  ? 'serif'
-                  : (k.label.length > 2 ? null : 'monospace'),
-              fontStyle: k.mathVar ? FontStyle.italic : FontStyle.normal,
-            ),
+            style: keyStyle,
           ),
         ),
       ),
@@ -762,7 +773,12 @@ class _FunctionPaletteState extends State<_FunctionPalette> {
       builder: (context, scroll) => Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              Md3Space.space200,
+              0,
+              Md3Space.space200,
+              Md3Space.space100,
+            ),
             child: TextField(
               controller: _search,
               autofocus: true,
@@ -770,17 +786,19 @@ class _FunctionPaletteState extends State<_FunctionPalette> {
                 isDense: true,
                 hintText: '函数名或中文说明（共 ${kSymjaFunctions.length} 个）',
                 prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
+                border: const OutlineInputBorder(
+                  borderRadius: Md3ShapeTokens.extraSmallRadius,
+                ),
               ),
               onChanged: (v) => setState(() => _q = v),
             ),
           ),
           // 常量做成可点的 —— 它们从键盘上挪走了，得有个地方能按。
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: Md3Space.space200),
             child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Md3Space.space100,
+              runSpacing: Md3Space.space50,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('常量', style: Theme.of(context).textTheme.bodySmall),
@@ -788,8 +806,8 @@ class _FunctionPaletteState extends State<_FunctionPalette> {
                   ActionChip(
                     label: Text(
                       c,
-                      style: const TextStyle(
-                          fontFamily: 'monospace', fontSize: 12),
+                      style: Md3TypeScale.labelMedium
+                          .copyWith(fontFamily: 'monospace'),
                     ),
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -799,7 +817,7 @@ class _FunctionPaletteState extends State<_FunctionPalette> {
               ],
             ),
           ),
-          const Divider(height: 16),
+          const Divider(height: Md3Space.space200),
           Expanded(
             child: fns.isEmpty
                 ? const Center(child: Text('没有匹配的函数'))
@@ -815,7 +833,7 @@ class _FunctionPaletteState extends State<_FunctionPalette> {
                       // 一句中文说明，挂名字后面
                       subtitle: Text(
                         kSymjaFunctionHelp[fns[i]] ?? '',
-                        style: const TextStyle(fontSize: 12),
+                        style: Md3TypeScale.bodySmall,
                       ),
                       onTap: () => Navigator.pop(
                           context, (value: fns[i], isFn: true)),
