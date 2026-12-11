@@ -1,0 +1,331 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  equatable 2.1.0 (3.0.0 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_svg 2.3.0 (2.5.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.0.2 (7.3.0 available)
+  provider 6.1.5+1 (6.1.6 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  vector_graphics 1.2.3 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.0 (1.3.8 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart
+00:00 +0: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+        selectedBackgroundColor: selectedBackground,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+  static ButtonStyle styleFrom({
+                     ^^^^^^^^^
+00:01 +1 -1: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+          selectedBackgroundColor: selectedBackground,
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  /opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+    static ButtonStyle styleFrom({
+                       ^^^^^^^^^
+  .
+00:02 +1 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 度量 高度是上下两段之和
+00:02 +2 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 二元运算符两侧留中等空隙，关系符留粗空隙
+00:02 +3 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 括号内侧、标点左边不留空
+00:02 +4 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 逗号后面留细空隙
+00:02 +5 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 普通项挨着普通项不留空（x 和 y 不能撑开）
+00:02 +6 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 原子间距表 关系符后面紧跟另一个关系符不留空（== 是两半）
+00:02 +7 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 开头是正负号
+00:02 +8 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 跟在运算符/关系符/左括号/逗号后面也是正负号
+00:02 +9 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 跟在普通项后面才是真的减号
+00:02 +10 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 二元运算符什么时候退化成正负号 其他类别不受影响
+00:02 +11 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:02 +12 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:02 +13 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:02 +14 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:02 +15 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:02 +16 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 宽度是各段之和，基线托得住最高的那个
+00:03 +17 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +18 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +19 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +20 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +21 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +22 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +23 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +24 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:03 +25 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 基线堆叠：上方最后一块的基线就是这一段的基线
+00:03 +26 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 声明的度量 == 真正渲染出来的尺寸
+00:03 +27 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 分式 横线落在数学轴上，宽度取分子分母较宽的那个
+00:03 +28 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 文字度量 同样的文字和样式量两次结果一致（走缓存也不影响结果）
+00:03 +29 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 文字度量 字号压平（height: 1.0）时，上下两段之和正好是字号
+00:03 +30 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 数字与四则
+00:03 +31 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 函数调用
+00:03 +32 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 矩阵能解析成嵌套花括号并往返
+00:03 +33 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 幂与分式做成结构（要竖排/上标显示）
+00:03 +34 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 分式分母是复合表达式时序列化补括号
+00:03 +35 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 括号与花括号
+00:03 +36 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 空槽写成 Null，解析回来还是空槽
+00:03 +37 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 基本往返 定积分/求和/极限认成大运算符并能往返
+00:03 +38 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 多字符运算符
+00:03 +39 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 一元负号
+00:03 +40 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 科学计数法不能被拆成并置乘法
+00:03 +41 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 标识符里的下划线和 $
+00:03 +42 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 空白随便加
+00:03 +43 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 不认识就报错，不猜 不支持的运算符
+00:03 +44 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 不认识就报错，不猜 括号不配平
+00:03 +45 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 不认识就报错，不猜 多余的尾巴
+00:03 +46 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 不认识就报错，不猜 空串
+00:03 +47 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 不认识就报错，不猜 报错信息带位置
+00:03 +48 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段抛 PlatformException → 仍然拿到第一段的精确结果
+00:03 +49 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段失败不会把这条记成错误历史
+00:03 +50 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段抛 PlatformException → 结束后 busy 复位
+00:03 +51 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第一段就抛 PlatformException → 仍然算失败（不能吞掉真错误）
+00:03 +52 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_approx_fallback_test.dart: 第二段回 ok → 正常用近似值
+00:04 +53 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 显式给位数：表达式和位数各归各位
+00:04 +54 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 表达式带空格：只去掉最后那个数字
+00:04 +55 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾是位数 括号配平的表达式后面接位数
+00:04 +56 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 回归：N Sin[1] + 2 整行都是表达式
+00:04 +57 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 回归：N 1 + 2 整行都是表达式
+00:04 +58 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 只有一段参数：那个数是表达式，不是位数
+00:04 +59 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾不是数字（字母）
+00:04 +60 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾带小数点：不当位数
+00:04 +61 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 末尾带负号：不当位数（更像是表达式的一部分）
+00:04 +62 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 括号没配平：末尾的数字属于表达式
+00:04 +63 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 末尾不是位数 去掉末尾后停在逗号上：数字属于表达式
+00:04 +64 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 没有参数：表达式为空、位数用默认
+00:04 +65 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_n_args_test.dart: 默认位数是 30（与帮助页文案一致）
+00:05 +66 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:06 +67 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:06 +68 -1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+        selectedBackgroundColor: selectedBackground,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+  static ButtonStyle styleFrom({
+                     ^^^^^^^^^
+00:06 +68 -2: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+          selectedBackgroundColor: selectedBackground,
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  /opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+    static ButtonStyle styleFrom({
+                       ^^^^^^^^^
+  .
+00:06 +69 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 Expa 出现 Expand，点击后填入函数模板
+00:06 +70 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 zzz 无建议
+00:07 +71 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入为空或只有空白无建议
+00:07 +72 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 已完整输入唯一命令时不再弹建议
+00:07 +73 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: help 回归：命令清单仍渲染，点模板填 plot
+00:07 +74 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: vars 回归：仍列出变量
+00:08 +75 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 空列表 → 还没有发布任何版本
+00:08 +76 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 404 → 还没有发布任何版本
+00:08 +77 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 有新版本且带 APK 资源 → 给出 APK 直链
+00:08 +78 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 没有 APK 资源 → 退化成 release 页面
+00:08 +79 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 发布状态 版本不比当前新 → 已是最新版本
+00:08 +80 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 网络异常 → failed，不抛到界面上
+00:08 +81 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 读版本号失败 → failed，不抛到界面上
+00:08 +82 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 读版本号失败时不会去联网
+00:08 +83 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 HTTP 500 → failed
+00:08 +84 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 异常 不是 JSON → failed
+00:08 +85 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 版本号比较 v 前缀、构建号、预发布后缀都忽略
+00:08 +86 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 下载链接交给注入的 opener
+00:08 +87 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/update_check_test.dart: 检查地址指向指定仓库
+00:08 +88 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 数据本来就对称（cos/sin）→ 两轴跨度严格相等
+00:08 +89 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 两轴跨度不同 → 取大的那个，小的被撑开
+00:08 +90 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 圆不会被压成椭圆 —— 单位长度在两轴上占的跨度一样
+00:08 +91 -2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 退化的数据（单点）也不会崩
+lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+        selectedBackgroundColor: selectedBackground,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+  static ButtonStyle styleFrom({
+                     ^^^^^^^^^
+00:08 +92 -3: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart: lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+          selectedBackgroundColor: selectedBackground,
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  /opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+    static ButtonStyle styleFrom({
+                       ^^^^^^^^^
+  .
+00:09 +92 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +93 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +94 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +95 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +96 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +97 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +98 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +99 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +100 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +101 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +102 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +103 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:09 +104 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +105 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +106 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +107 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +108 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +109 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +110 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +111 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +112 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +113 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +114 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +115 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +116 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:10 +117 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:10 +118 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:11 +119 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:11 +120 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:11 +121 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:11 +122 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:11 +123 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:11 +124 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:11 +125 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:11 +126 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:11 +127 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:11 +128 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+        selectedBackgroundColor: selectedBackground,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+  static ButtonStyle styleFrom({
+                     ^^^^^^^^^
+00:12 +129 -3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 提示文案也用 Symja 写法
+00:12 +129 -4: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/md3_theme_test.dart [E]
+  Failed to load "/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/md3_theme_test.dart":
+  Compilation failed for testPath=/home/runner/work/Someone-s-calculator/Someone-s-calculator/test/md3_theme_test.dart: lib/nav_rail.dart:58:9: Error: No named parameter with the name 'selectedBackgroundColor'.
+          selectedBackgroundColor: selectedBackground,
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  /opt/hostedtoolcache/flutter/stable-3.47.7-x64/flutter/packages/flutter/lib/src/material/icon_button.dart:646:22: Context: Found this candidate, but the arguments don't match.
+    static ButtonStyle styleFrom({
+                       ^^^^^^^^^
+  .
+00:13 +130 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：最后落盘的是最后一次调用的内容
+00:13 +131 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：不留临时文件
+00:13 +132 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 串行化：后一次保存等前一次真正写完
+00:13 +133 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 单次保存照常可读
+00:13 +134 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 设置连改三项（会并发 _save）后存档是完整的最新值
+00:14 +135 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +136 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +137 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +138 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +139 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +140 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +141 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +142 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +143 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +144 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +145 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +146 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +147 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +148 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +149 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +150 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +151 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +152 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +153 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +154 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +155 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +156 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +157 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +158 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +159 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +160 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +161 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +162 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +163 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +164 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +165 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +166 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +167 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +168 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +169 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +170 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +171 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +172 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +173 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +174 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +175 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +176 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +177 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +178 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +179 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +180 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +181 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +182 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +183 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +184 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +185 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +186 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +187 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +188 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +189 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +190 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +191 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +192 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +193 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +194 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +195 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +196 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +197 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +198 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +199 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +200 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +201 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +202 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +203 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +204 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +205 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +206 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +207 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +208 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +209 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +210 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +211 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +212 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +213 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +214 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +215 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +216 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +217 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +218 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +219 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +220 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +221 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +222 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +223 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +224 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +225 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +226 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +227 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:14 +228 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:15 +229 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 1/3 放行
+00:15 +230 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:15 +231 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:15 +232 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 直方图：百分位数填 2 被拦下（单位是比例，不是百分数）
+00:15 +233 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 混合方差：三个输入全空要报错（否则是 0/0）
+00:16 +234 -4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二分法：左端点本身就是根时直接返回它，不进循环
+00:16 +235 -4: Some tests failed.
+
+Failing tests:
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/md3_theme_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/md3_theme_test.dart
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart
