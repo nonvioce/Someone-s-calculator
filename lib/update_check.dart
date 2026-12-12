@@ -132,7 +132,14 @@ class UpdateChecker {
         );
       }
 
-      final r = (decoded.first as Map).cast<String, dynamic>();
+      final r = _latestRelease(decoded);
+      if (r == null) {
+        return UpdateResult(
+          status: UpdateStatus.noRelease,
+          message: '仓库还没有发布任何版本',
+          currentVersion: current,
+        );
+      }
       final tag = '${r['tag_name'] ?? ''}';
       final page = '${r['html_url'] ?? ''}';
       final notes = (r['body'] as String?)?.trim();
@@ -179,35 +186,126 @@ class UpdateChecker {
   /// 点「下载」时调用：交给系统浏览器／下载管理器。
   Future<bool> openDownload(String url) => _openUrl(url);
 
-  /// 语义版本比较，返回 -1 / 0 / 1。
-  /// `v1.2.3+4`、`1.2.3-beta` 这类前缀和后缀都按主流写法忽略。
-  static int compareVersions(String a, String b) {
-    List<int> parts(String s) => s
-        .trim()
-        .replaceFirst(RegExp(r'^[vV]'), '')
-        .split('+')
-        .first
-        .split('-')
-        .first
-        .split('.')
-        .map((p) => int.tryParse(p.trim()) ?? 0)
-        .toList();
+  /// 在未 draft 的 release 里取版本号最大的那个。
+  ///
+  /// 列表按创建时间倒序返回，重发一个旧版本时它会排在最前面；直接取
+  /// `decoded.first` 会把旧版本当成最新。这里用 [compareVersions] 选最大。
+  /// 没有可用的 release（空列表、全是 draft）时返回 null。
+  static Map<String, dynamic>? _latestRelease(List<dynamic> releases) {
+    Map<String, dynamic>? best;
+    var bestTag = '';
+    for (final item in releases) {
+      if (item is! Map) continue;
+      final release = item.cast<String, dynamic>();
+      if (release['draft'] == true) continue;
+      final tag = '${release['tag_name'] ?? ''}';
+      if (best == null || compareVersions(tag, bestTag) > 0) {
+        best = release;
+        bestTag = tag;
+      }
+    }
+    return best;
+  }
 
-    final pa = parts(a);
-    final pb = parts(b);
-    final n = math.max(pa.length, pb.length);
+  /// 语义版本比较（SemVer 2.0.0 优先级规则），返回 -1 / 0 / 1。
+  ///
+  /// - 主、次、修订号按数值比较；缺失段按 0 处理（`1.0` == `1.0.0`）；
+  /// - 主次修订都相同时，**没有预发布标识的正式版更大**
+  ///   （`1.2.0` > `1.2.0-beta.5`）；
+  /// - 都有预发布标识时按 `.` 切段逐段比较：纯数字段按数值比，
+  ///   数字段 < 非数字段，非数字段按 ASCII 字典序；前缀相同时段数少的更小
+  ///   （`beta.4` < `beta.4.1`）；
+  /// - build 元数据（`+13`）不参与比较；
+  /// - 容忍 `v`/`V` 前缀、空白和无法解析的段（按 0 处理），不抛异常。
+  static int compareVersions(String a, String b) {
+    final va = _parseVersion(a);
+    final vb = _parseVersion(b);
+
+    final n = math.max(va.core.length, vb.core.length);
     for (var i = 0; i < n; i++) {
-      final x = i < pa.length ? pa[i] : 0;
-      final y = i < pb.length ? pb[i] : 0;
+      final x = i < va.core.length ? va.core[i] : 0;
+      final y = i < vb.core.length ? vb.core[i] : 0;
       if (x != y) return x.compareTo(y);
     }
-    return 0;
+
+    final pa = va.pre;
+    final pb = vb.pre;
+    // 正式版 > 预发布版；两者都是正式版才算相同。
+    if (pa == null && pb == null) return 0;
+    if (pa == null) return 1;
+    if (pb == null) return -1;
+
+    final m = math.min(pa.length, pb.length);
+    for (var i = 0; i < m; i++) {
+      final cmp = _compareIdentifier(pa[i], pb[i]);
+      if (cmp != 0) return cmp;
+    }
+    // 前缀相同：段数少的更小（beta.4 < beta.4.1）。
+    return pa.length.compareTo(pb.length);
   }
+
+  /// 拆出主版本段与预发布段；build 元数据整段丢弃。
+  static _ParsedVersion _parseVersion(String raw) {
+    var s = raw.trim();
+    if (s.isNotEmpty && (s[0] == 'v' || s[0] == 'V')) {
+      s = s.substring(1);
+    }
+    // 第一个 '+' 之后是 build 元数据，不参与比较。
+    final plus = s.indexOf('+');
+    if (plus >= 0) s = s.substring(0, plus);
+    // 第一个 '-' 之后是预发布标识；标识本身可以再含 '-'。
+    String? pre;
+    final dash = s.indexOf('-');
+    if (dash >= 0) {
+      final tail = s.substring(dash + 1).trim();
+      if (tail.isNotEmpty) pre = tail;
+      s = s.substring(0, dash);
+    }
+    final core = s.split('.').map((p) => int.tryParse(p.trim()) ?? 0).toList();
+    final identifiers = pre?.split('.').map((p) => p.trim()).toList();
+    return _ParsedVersion(core, identifiers);
+  }
+
+  /// 预发布标识的比较：数字段按数值，数字段 < 非数字段，非数字按 ASCII。
+  static int _compareIdentifier(String a, String b) {
+    final aNumeric = _digits.hasMatch(a);
+    final bNumeric = _digits.hasMatch(b);
+    if (aNumeric && bNumeric) return _compareNumeric(a, b);
+    if (aNumeric) return -1;
+    if (bNumeric) return 1;
+    return a.compareTo(b);
+  }
+
+  /// 按数值比较仅含数字的字符串，允许超过 int 范围（按十进制串比）。
+  static int _compareNumeric(String a, String b) {
+    final x = _stripLeadingZeros(a);
+    final y = _stripLeadingZeros(b);
+    if (x.length != y.length) return x.length.compareTo(y.length);
+    return x.compareTo(y);
+  }
+
+  static String _stripLeadingZeros(String s) {
+    var i = 0;
+    while (i < s.length - 1 && s.codeUnitAt(i) == 0x30) {
+      i++;
+    }
+    return s.substring(i);
+  }
+
+  static final RegExp _digits = RegExp(r'^\d+$');
 
   static String _brief(Object e) {
     final s = '$e'.replaceAll(RegExp(r'\s+'), ' ');
     return s.length > 72 ? '${s.substring(0, 72)}…' : s;
   }
+}
+
+/// [UpdateChecker.compareVersions] 的中间结果：主版本段 + 预发布段。
+class _ParsedVersion {
+  final List<int> core;
+  final List<String>? pre;
+
+  const _ParsedVersion(this.core, this.pre);
 }
 
 /// 默认的 HTTP GET。GitHub API 要求 User-Agent；加超时，别把界面卡住。

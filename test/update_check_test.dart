@@ -118,12 +118,93 @@ void main() {
   });
 
   group('版本号比较', () {
-    test('v 前缀、构建号、预发布后缀都忽略', () {
+    test('v 前缀、空白、构建号忽略', () {
       expect(UpdateChecker.compareVersions('v1.2.3', '1.2.3'), 0);
+      expect(UpdateChecker.compareVersions('  V1.2.3  ', '1.2.3'), 0);
       expect(UpdateChecker.compareVersions('1.0.0+5', '1.0.0'), 0);
-      expect(UpdateChecker.compareVersions('2.0.0-beta', '2.0.0'), 0);
+      expect(UpdateChecker.compareVersions('v1.2.0+13', '1.2.0+12'), 0);
+    });
+
+    test('主次修订号按数字比较，缺失段按 0', () {
       expect(UpdateChecker.compareVersions('1.10.0', '1.9.9'), 1);
       expect(UpdateChecker.compareVersions('1.0', '1.0.1'), -1);
+      expect(UpdateChecker.compareVersions('1.0', '1.0.0'), 0);
+    });
+
+    test('同一 base 的 prerelease 按段号递增（老板的 beta.4 → beta.5）', () {
+      expect(
+        UpdateChecker.compareVersions('1.2.0-beta.4', '1.2.0-beta.5'),
+        -1,
+      );
+      expect(
+        UpdateChecker.compareVersions('1.2.0-beta.5', '1.2.0-beta.4'),
+        1,
+      );
+    });
+
+    test('正式版大于同 base 的 prerelease', () {
+      expect(UpdateChecker.compareVersions('1.2.0-beta.5', '1.2.0'), -1);
+      expect(UpdateChecker.compareVersions('1.2.0', '1.2.0-beta.5'), 1);
+    });
+
+    test('prerelease 前缀相同则段数少的更小', () {
+      expect(
+        UpdateChecker.compareVersions('1.2.0-beta.4', '1.2.0-beta.4.1'),
+        -1,
+      );
+      expect(
+        UpdateChecker.compareVersions('1.2.0-beta.4.1', '1.2.0-beta.4'),
+        1,
+      );
+    });
+
+    test('prerelease 数字段 < 非数字段，非数字段按 ASCII', () {
+      expect(UpdateChecker.compareVersions('1.0.0-1', '1.0.0-alpha'), -1);
+      expect(UpdateChecker.compareVersions('1.0.0-alpha', '1.0.0-beta'), -1);
+      expect(UpdateChecker.compareVersions('1.0.0-beta', '1.0.0-rc.1'), -1);
+    });
+
+    test('无法解析的段按 0，不抛异常', () {
+      expect(UpdateChecker.compareVersions('', '0.0.0'), 0);
+      expect(UpdateChecker.compareVersions('x.y.z', '0.0.0'), 0);
+      expect(UpdateChecker.compareVersions('1.2.0-', '1.2.0'), 0);
+    });
+  });
+
+  group('候选版本选择', () {
+    test('不取 decoded.first：重发旧版本排前面时仍选版本号最大的', () async {
+      const body = '''
+[{"tag_name":"v1.1.0","html_url":"https://example.com/old","assets":[]},
+ {"tag_name":"v1.2.0-beta.5","html_url":"https://example.com/b5","assets":[]},
+ {"tag_name":"v1.2.0-beta.4","html_url":"https://example.com/b4","assets":[]}]''';
+      final r = await make(body, version: '1.2.0-beta.4').check();
+      expect(r.status, UpdateStatus.available);
+      expect(r.latestVersion, 'v1.2.0-beta.5');
+      expect(r.downloadUrl, 'https://example.com/b5');
+    });
+
+    test('draft release 不参与选择', () async {
+      const body = '''
+[{"tag_name":"v2.0.0","draft":true,"assets":[]},
+ {"tag_name":"v1.1.0","draft":false,"assets":[]}]''';
+      final r = await make(body, version: '1.0.0').check();
+      expect(r.status, UpdateStatus.available);
+      expect(r.latestVersion, 'v1.1.0');
+    });
+
+    test('全是 draft → 还没有发布任何版本', () async {
+      const body = '[{"tag_name":"v2.0.0","draft":true,"assets":[]}]';
+      final r = await make(body).check();
+      expect(r.status, UpdateStatus.noRelease);
+    });
+
+    test('最新候选不比当前新 → 已是最新（不提示升级到 beta）', () async {
+      final r = await make(
+        '[{"tag_name":"v1.2.0-beta.5","assets":[]}]',
+        version: '1.2.0',
+      ).check();
+      expect(r.status, UpdateStatus.upToDate);
+      expect(r.hasDownload, isFalse);
     });
   });
 
