@@ -370,58 +370,27 @@ class ExprDoc {
     return seq.children.removeAt(cursor.offset);
   }
 
-  /// 光标正停在某个括号组的**内层槽末尾**时，把整个括号节点摘出来当操作数。
-  ///
-  /// 为什么要有：`Expand` → `(` → `x+1` → 光标还在括号里就按 `^2`，旧行为只把
-  /// 左边一个节点（`1`）当底数，得到 `Expand[(x+1^2)]` —— 展开后就是 `x+1`，
-  /// 用户看到的是「Expand 根本没用」。而人在括号里按 `^` 的意图几乎总是
-  /// "这一整组"，因为此刻括号就是他正在写的那个整体。
-  ///
-  /// 只在**末尾**触发：括号中间按 `^`（`(x^2+1)`）仍是老语义，
-  /// 否则组内局部幂就再也敲不出来。
-  ///
-  /// 空括号组不触发：把 `()` 整个抬走当底数只会得到 `(Null)^2`，
-  /// 反而把还能继续填的括号毁了。
-  ExprNode? _takeGroupAtCursor() {
-    if (cursor.steps.isEmpty) return null;
-    final here = cursor.steps.last;
-    final inner = current;
-    if (inner.children.isEmpty) return null;
-    if (cursor.offset != inner.children.length) return null;
-
-    final parentPath =
-        SlotPath(cursor.steps.sublist(0, cursor.steps.length - 1), 0);
-    final parentSeq = slotAt(parentPath);
-    if (here.child < 0 || here.child >= parentSeq.children.length) return null;
-    final node = parentSeq.children[here.child];
-    // 光标所在槽必须确实是这个括号的内层槽（否则可能是同名结构的别处）
-    if (node is! GroupNode || !identical(node.inner, inner)) return null;
-
-    parentSeq.children.removeAt(here.child);
-    // 光标升到括号所在的父槽，停在括号原来的位置上
-    cursor = SlotPath(parentPath.steps, here.child);
-    return node;
-  }
-
   /// 制造一个幂：底 = 光标左边那个节点（没有就用空底），光标落到指数上。
   ///
-  /// 光标在括号内末尾时底取**整个括号**（见 [_takeGroupAtCursor]）。
+  /// 光标在括号**内**时只作用于左边那个节点，幂也留在括号里：
+  /// `(` → `x+1` → `^` → `2` 得到 `(x+1^2)`，括号仍括住整个式子。
+  /// 只有光标走出括号**外**再按 `^`，[takeLeft] 取到的才是整个 [GroupNode]，
+  /// 才会得到 `(x+1)^2`。
   void makePower() {
-    final base = _takeGroupAtCursor() ?? takeLeft();
+    final base = takeLeft();
     final node = PowNode(base: SeqNode(base == null ? null : [base]), exp: SeqNode());
     insert(node, enterSlot: 1);
   }
 
   /// 制造一个分式：分子 = 光标左边那个节点（没有就空着），光标落到分母上。
   ///
-  /// 分母**不**做整组抬升，即使光标停在括号内末尾也一样：分数直接建在括号
+  /// 和 `^` 一样**不**做整组抬升：光标停在括号内末尾时，分数直接建在括号
   /// 里面，括号继续括住整个分式。`(` → `1` → `/` 得到 `(1/□)` 而不是
-  /// `(1)/□` —— 此时人想要的是"括号里的分数"，不是"把括号当分子"。
+  /// `(1)/□`；`(x+1` 里按 `/` 得到 `(x+1/2)` —— 此时人想要的是"括号里的
+  /// 分数"，不是"把括号当分子"，符合"括号括住整个式子"的直觉。
   ///
-  /// [`_takeGroupAtCursor`] 是给 `^` 用的：指数的底必须能是整组，否则
-  /// `(x+1)^2` 会退化成 `(x+1^2)`。分式没有这个需求，套过来反而让括号
-  /// 跑到分子上。同理 `(x+1` 里按 `/` 得到 `(x+1/2)`，分数仍在括号内，
-  /// 符合"括号括住整个式子"的直觉。
+  /// 只有光标走出括号**外**时，[takeLeft] 取到的才是整个 [GroupNode]，
+  /// 例如 `2*(x+1)` 走出括号按 `/` → `2` 得到 `2*(x+1)/2`。
   void makeFraction() {
     final num = takeLeft();
     final node = FracNode(num: SeqNode(num == null ? null : [num]), den: SeqNode());

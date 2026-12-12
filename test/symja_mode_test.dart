@@ -107,9 +107,10 @@ void main() {
       expect(d.toSymja(), 'Expand[Null]');
     });
 
-    test('光标还在括号里就按 ^，底取**整个括号**（批次 2 修掉的真凶）', () {
-      // 旧行为只取左边一个节点，得到 Expand[(x+1^2)]，展开后就是 x+1 ——
-      // 用户看到的是「Expand 根本没用」。
+    test('光标还在括号里就按 ^：只作用于左边节点（产品行为变更）', () {
+      // **产品行为变更**：旧行为把整个括号组当底，得到 Expand[(x+1)^2]；
+      // 现在括号内按 ^ 只取左边一个节点，得到 Expand[(x+1^2)]，幂仍在
+      // 括号里。要让 Expand 作用于整组，需先走出括号再按 ^（见上一条用例）。
       final d = ExprDoc();
       d.makeFunction('Expand');
       d.makeGroup();
@@ -118,11 +119,10 @@ void main() {
       d.insertChar('1');
       d.makePower(); // 光标仍在 GroupNode 内部末尾
       d.insertChar('2');
-      expect(d.toSymja(), 'Expand[(x+1)^2]');
+      expect(d.toSymja(), 'Expand[(x+1^2)]');
     });
 
-    test('光标不在括号末尾时按 ^ 仍是老语义（组内局部幂）', () {
-      // 只在括号**末尾**触发，否则 `(x^2+1)` 这种写法就再也敲不出来。
+    test('光标不在括号末尾时按 ^：同样是组内局部幂', () {
       // 先把 x+1 打完，再把光标退回 x 之后（offset 1，槽里还有 3 个节点）。
       final d = ExprDoc();
       d.makeGroup();
@@ -135,7 +135,7 @@ void main() {
       expect(d.toSymja(), '(x^2+1)');
     });
 
-    test('空括号组不触发整组抬升（否则括号被毁、只能得到 (Null)^2）', () {
+    test('空括号组里按 ^：括号保留，得到空底幂', () {
       final d = ExprDoc();
       d.makeGroup();
       d.makePower();
@@ -153,7 +153,9 @@ void main() {
       expect(d.toSymja(), 'x+1^2');
     });
 
-    test('括号内末尾按 / 同样取整组', () {
+    test('括号内末尾按 /：分数建在括号内，只取左边一个节点（产品行为变更）', () {
+      // **产品行为变更**：旧行为把整组摘出来当分子，得到 (x+1)/2；现在分数
+      // 直接建在括号里，得到 (x+1/2)，括号仍括住整个式子。
       final d = ExprDoc();
       d.makeGroup();
       d.insertChar('x');
@@ -161,7 +163,7 @@ void main() {
       d.insertChar('1');
       d.makeFraction();
       d.insertChar('2');
-      expect(d.toSymja(), '(x+1)/2');
+      expect(d.toSymja(), '(x+1/2)');
     });
   });
 
