@@ -1,0 +1,176 @@
+// 解列表布局回归：行数多 / 行太长时结果区怎么排、怎么滚。
+// 只验证 widget 树和滚动几何，不启动 Symja 内核（session 是测试替身）。
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:cal/calculator_page.dart';
+import 'package:cal/settings.dart';
+import 'package:cal/symja.dart';
+
+/// 固定结果的会话替身：编辑器一改，预览就返回这段文本。
+///
+/// 布局测试只关心结果区，不需要真的走 MethodChannel 或内核。
+class _StubSession extends SymjaSession {
+  _StubSession(this.text);
+
+  final String text;
+
+  @override
+  Future<SymjaResult?> preview(String expr) async =>
+      SymjaResult(text: text, tex: null, elapsedMs: 1);
+
+  @override
+  Future<SymjaResult> evaluate(
+    String expr, {
+    Duration timeout = SymjaSession.defaultTimeout,
+    bool wantTeX = true,
+  }) async =>
+      SymjaResult(text: text, tex: null, elapsedMs: 1);
+
+  @override
+  Future<void> refreshVariables() async {}
+}
+
+/// `{{x->1},{x->2},...}`，共 [count] 组解。
+String _solutions(int count) =>
+    '{${[for (var i = 1; i <= count; i++) '{x->$i}'].join(',')}}';
+
+void main() {
+  Future<void> pumpResult(WidgetTester tester, String result) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SymjaSession>.value(
+            value: _StubSession(result),
+          ),
+          // 不调用 load()：测试不碰文件系统；eInk 默认 false。
+          ChangeNotifierProvider<AppSettings>.value(value: AppSettings()),
+        ],
+        child: const MaterialApp(home: CalculatorPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 按一个键触发防抖预览，让结果区拿到上面的文本。
+    await tester.tap(find.byKey(const ValueKey('key-1')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('六个解：六行都构建出来，结果框不再被 160 封顶', (tester) async {
+    await pumpResult(tester, _solutions(6));
+
+    for (var i = 0; i < 6; i++) {
+      expect(
+        find.byKey(ValueKey('solution-row-$i')),
+        findsOneWidget,
+        reason: '第 ${i + 1} 行没建出来',
+      );
+    }
+
+    final size = tester.getSize(find.byKey(const ValueKey('calc-result')));
+    expect(
+      size.height,
+      greaterThan(160),
+      reason: '6 行约需 218 高；旧实现封顶 160 会把最后一行裁掉',
+    );
+  });
+
+  testWidgets('解列表超过可用高度：竖向可滚，滚动条常显', (tester) async {
+    // 10 行约 354 高，超过默认测试窗口可用高度的 45%（约 250），必然溢出。
+    await pumpResult(tester, _solutions(10));
+
+    final scroll = find.byKey(const ValueKey('solution-list-scroll'));
+    expect(scroll, findsOneWidget);
+    final view = tester.widget<SingleChildScrollView>(scroll);
+    expect(view.scrollDirection, Axis.vertical);
+
+    final bar = tester.widget<Scrollbar>(
+      find.byKey(const ValueKey('solution-list-scrollbar')),
+    );
+    expect(bar.thumbVisibility, isTrue);
+    expect(bar.controller, isNotNull, reason: '常显滚动条必须绑 controller');
+
+    // SingleChildScrollView 不是懒加载：视口外的行也应该已经在树里。
+    expect(
+      find.byKey(const ValueKey('solution-row-9')),
+      findsOneWidget,
+      reason: '第 10 行没建出来',
+    );
+
+    expect(view.controller!.offset, 0);
+    await tester.drag(scroll, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(
+      view.controller!.offset,
+      greaterThan(0),
+      reason: '10 行超过上限，应该能向下滚',
+    );
+  });
+
+  testWidgets('超长行：该行独立横向滚动，初始偏移为 0（不是 reverse 的尾部）',
+      (tester) async {
+    final longDigits = '1' * 120;
+    await pumpResult(tester, '{{x->$longDigits}}');
+
+    final row = find.byKey(const ValueKey('solution-row-0'));
+    expect(row, findsOneWidget);
+    final view = tester.widget<SingleChildScrollView>(row);
+    expect(view.scrollDirection, Axis.horizontal);
+    expect(view.reverse, isFalse, reason: 'reverse 会把长行默认停在末尾');
+
+    final scrollable = find.descendant(
+      of: row,
+      matching: find.byType(Scrollable),
+    );
+    expect(scrollable, findsOneWidget);
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.pixels, 0, reason: '初始应从左边（开头）看起');
+    expect(
+      position.maxScrollExtent,
+      greaterThan(0),
+      reason: '120 位数字应真的超出可视宽度，否则测不到横向滚动',
+    );
+  });
+
+  testWidgets('竖向列表里横向滑某一行：只动这一行，不滚整个列表', (tester) async {
+    final longDigits = '1' * 120;
+    // 10 组让列表竖向溢出，第 2 行超长让横向滚动同时存在。
+    final groups = [
+      for (var i = 1; i <= 10; i++)
+        i == 2 ? '{x->$longDigits}' : '{x->$i}',
+    ];
+    await pumpResult(tester, '{${groups.join(',')}}');
+
+    final row = find.byKey(const ValueKey('solution-row-1'));
+    final rowScrollable = find.descendant(
+      of: row,
+      matching: find.byType(Scrollable),
+    );
+    final rowPosition = tester.state<ScrollableState>(rowScrollable).position;
+
+    final list = find.byKey(const ValueKey('solution-list-scroll'));
+    final listView = tester.widget<SingleChildScrollView>(list);
+    final listOffsetBefore = listView.controller!.offset;
+
+    await tester.drag(row, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+
+    expect(rowPosition.pixels, greaterThan(0),
+        reason: '横向拖拽应该滚动这一行');
+    expect(listView.controller!.offset, listOffsetBefore,
+        reason: '横向手势不该把整个列表带着竖向滚');
+  });
+
+  testWidgets('普通结果仍走 FittedBox，不进解列表布局', (tester) async {
+    await pumpResult(tester, 'x^3/3');
+
+    final box = find.byKey(const ValueKey('calc-result'));
+    expect(
+      find.descendant(of: box, matching: find.byType(FittedBox)),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('solution-row-0')), findsNothing);
+  });
+}

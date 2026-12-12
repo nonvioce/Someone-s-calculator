@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +42,12 @@ class CalculatorPage extends StatefulWidget {
 class _CalculatorPageState extends State<CalculatorPage> {
   final _doc = ExprDoc();
 
+  /// 解列表超出结果框时，竖向滚动的控制器。
+  ///
+  /// 必须有 controller 才能让 [Scrollbar] 的 `thumbVisibility` 常显
+  /// （Flutter 不允许没有 controller 的 Scrollbar 常显）。
+  final _solutionScroll = ScrollController();
+
   SymjaResult? _preview;
   SymjaResult? _committed;
   String? _error;
@@ -51,6 +58,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _solutionScroll.dispose();
     super.dispose();
   }
 
@@ -270,24 +278,40 @@ class _CalculatorPageState extends State<CalculatorPage> {
           ),
         ],
       ),
+      // 结果区的高度上限要看**整块可用高度**，而 Column 给非 Expanded 子节点
+      // 的是无界高度 —— 所以在 body 这一层量，再把数值传给 _display。
       body: SafeArea(
-        child: Column(
-          children: [
-            _display(context),
-            const Divider(height: 1),
-            Expanded(child: _keypad(context)),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              _display(context, availableHeight: constraints.maxHeight),
+              const Divider(height: 1),
+              Expanded(child: _keypad(context)),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _display(BuildContext context) {
+  Widget _display(BuildContext context, {required double availableHeight}) {
     final scheme = Theme.of(context).colorScheme;
     final shown = _committed ?? _preview;
     // 只看形状识别「规则列表」，认不出来就是 null —— 普通结果一个字都不动。
     final solutions =
         (shown == null || _error != null) ? null : parseSolutionRules(shown.text);
+
+    // 解列表：按行数估高度，但上限跟可用高度走（见 _solutionMaxHeight）。
+    // 普通结果保持固定 52 高，不参与这套计算。
+    final solutionLimit = _solutionMaxHeight(availableHeight);
+    final solutionDesired =
+        solutions == null ? 0.0 : _solutionDesiredHeight(solutions.length);
+    final solutionHeight = solutions == null
+        ? 52.0
+        // 单行解不缩到比普通结果还矮；超高时让上限决定（此时会走竖向滚动）。
+        : math.max(52.0, math.min(solutionDesired, solutionLimit));
+    final solutionOverflows =
+        solutions != null && solutionDesired > solutionLimit;
 
     return Container(
       width: double.infinity,
@@ -332,7 +356,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
           ),
           const SizedBox(height: Md3Space.space75),
           SizedBox(
-            height: solutions == null ? 52 : _solutionBoxHeight(solutions.length),
+            height: solutionHeight,
             width: double.infinity,
             child: GestureDetector(
               key: const ValueKey('calc-result'),
@@ -345,18 +369,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       alignment: Alignment.centerRight,
                       child: _resultView(context, shown, null),
                     )
-                  // 解是竖排的，可能比原来那一行高 —— 框长高一点，行数多了就在框里滚，
-                  // 不去挤下面的键盘（键盘高度一变，手指刚瞄好的键就换位置了）。
-                  // 横向也开滚动：方程组的解一行可能很长，溢出比朴素更糟。
-                  : Align(
-                      alignment: Alignment.topRight,
-                      child: SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          reverse: true,
-                          child: _resultView(context, shown, solutions),
-                        ),
-                      ),
+                  // 解是竖排的，可能比原来那一行高 —— 框跟着长，超过上限才在框里
+                  // 竖向滚（带常显滚动条），不去挤下面的键盘。
+                  // 横向滚动下沉到**每一行**（见 _solutionRow）：一行太长时只动那一行，
+                  // 不会把整列一起推走。
+                  : _solutionArea(
+                      context,
+                      // solutions 非空意味着 shown 非空；分析器推不出这层关系，
+                      // 这里显式收紧类型。
+                      shown!,
+                      solutions,
+                      overflows: solutionOverflows,
                     ),
             ),
           ),
@@ -365,9 +388,52 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  /// 结果区的框高：普通结果固定 52；解列表按行数长高，封顶 160（再多就在框里滚）。
-  double _solutionBoxHeight(int lines) =>
-      (34.0 * lines + 14).clamp(52.0, 160.0).toDouble();
+  /// 一行解在结果框里大约占的高度（Math.tex headlineSmall + 行距）。
+  static const double _solutionRowHeight = 34.0;
+
+  /// 结果框上下留白之和。
+  static const double _solutionBoxPadding = 14.0;
+
+  /// 解列表按行数需要的高度。
+  ///
+  /// 这是**估算值**：行高来自实际渲染出来的 headlineSmall 一行，不是拍脑袋的
+  /// 固定封顶。估多了最多多留几像素空白，估少了会让最后一行被裁掉。
+  double _solutionDesiredHeight(int lines) =>
+      _solutionRowHeight * lines + _solutionBoxPadding;
+
+  /// 解列表的框高上限：可用高度的 45%，且至少放得下两行。
+  ///
+  /// 旧实现硬封顶 160，5 行解需要约 184，直接被裁掉一行多。上限必须跟屏幕
+  /// 可用高度走，否则小屏和大屏只能二选一。
+  double _solutionMaxHeight(double availableHeight) {
+    final fraction = availableHeight * 0.45;
+    final twoRows = _solutionRowHeight * 2 + _solutionBoxPadding;
+    return math.max(fraction, twoRows);
+  }
+
+  /// 解列表的结果区：竖向滚动兜底，估高不准也不会把内容挤坏；
+  /// 估算超出上限时再套一个常显滚动条，让用户知道还能往下看。
+  ///
+  /// 竖向在外、横向在每一行内（[_solutionRow]），手势按轴分工，互不抢。
+  Widget _solutionArea(
+    BuildContext context,
+    SymjaResult shown,
+    List<SolutionGroup> solutions, {
+    required bool overflows,
+  }) {
+    final scroll = SingleChildScrollView(
+      key: const ValueKey('solution-list-scroll'),
+      controller: _solutionScroll,
+      child: _resultView(context, shown, solutions),
+    );
+    if (!overflows) return scroll;
+    return Scrollbar(
+      key: const ValueKey('solution-list-scrollbar'),
+      controller: _solutionScroll,
+      thumbVisibility: true,
+      child: scroll,
+    );
+  }
 
   Widget _resultView(
     BuildContext context,
@@ -407,9 +473,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
             );
     }
 
+    // 解列表必须撑满整行宽度：每一行自己的横向滚动视口要有确定的宽度，
+    // 否则行内容会按无限宽度排版，"滚动"就无从谈起。普通结果保持原来的
+    // min 宽度 + FittedBox 缩放。
+    final isSolutionList = solutions != null;
+
     return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: isSolutionList ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: isSolutionList
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         if (_committed != null) ...[
           Icon(Icons.check_circle, size: Md3Space.space200, color: scheme.primary),
@@ -418,7 +491,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
               style: Md3TypeScale.labelSmall.copyWith(color: scheme.outline)),
           const SizedBox(width: Md3Space.space125),
         ],
-        body,
+        if (isSolutionList) Expanded(child: body) else body,
       ],
     );
   }
@@ -432,24 +505,38 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     if (groups.isEmpty) {
       // `{}` 是「无解」，不是「空列表」—— 空列表用户会以为是算错了。
-      return Text(
-        '无解',
-        style: Md3TypeScale.titleLarge.copyWith(
-          fontFamily: 'monospace',
-          color: scheme.onSurface,
+      // 结果区现在撑满整行宽度（让每行有确定的滚动视口），这里要自己靠右。
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          '无解',
+          style: Md3TypeScale.titleLarge.copyWith(
+            fontFamily: 'monospace',
+            color: scheme.onSurface,
+          ),
         ),
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        for (var i = 0; i < groups.length; i++) _solutionRow(context, groups, i),
-      ],
+    // 撑满结果区宽度，让每一行的横向滚动视口有确定的宽度（见 _solutionRow）。
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < groups.length; i++)
+            _solutionRow(context, groups, i),
+        ],
+      ),
     );
   }
 
+  /// 一行解：横向独立滚动，**默认从左边看起**（不要 reverse）。
+  ///
+  /// 每一行自己包一个横向 SingleChildScrollView，而不是整列包一个：
+  /// 一整列共用滚动的话，滑长行会把所有行一起推走。
+  /// 手势按轴分工 —— 竖向拖动归外层列表，横向拖动归这一行。
   Widget _solutionRow(BuildContext context, List<SolutionGroup> groups, int i) {
     final scheme = Theme.of(context).colorScheme;
     final plain = Text(
@@ -458,12 +545,37 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
     final tex = solutionLineTex(groups, i);
     // 值里有认不出的形状就整行退回纯文本 —— 宁可朴素，也不要渲染出错的东西。
-    if (tex == null) return plain;
-    return Math.tex(
-      tex,
-      mathStyle: MathStyle.display,
-      textStyle: Md3TypeScale.headlineSmall.copyWith(color: scheme.onSurface),
-      onErrorFallback: (_) => plain,
+    final line = tex == null
+        ? plain
+        : Math.tex(
+            tex,
+            mathStyle: MathStyle.display,
+            textStyle: Md3TypeScale.headlineSmall.copyWith(color: scheme.onSurface),
+            onErrorFallback: (_) => plain,
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 行内容比可视宽度窄时仍靠右对齐（保持原来的观感）；
+        // 比可视宽度宽时从左边（开头）开始，横向滑动看剩下的部分。
+        final minWidth =
+            constraints.hasBoundedWidth ? constraints.maxWidth : 0.0;
+        return SingleChildScrollView(
+          key: ValueKey('solution-row-$i'),
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: minWidth),
+            child: Align(
+              alignment: Alignment.centerRight,
+              // 行尾留 2px：长行滑到底时内容不贴着框边，也暗示"这边还有/到头了"。
+              child: Padding(
+                padding: const EdgeInsets.only(right: 2),
+                child: line,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
