@@ -249,7 +249,11 @@ void main() {
       expect(d.toSymja(), '2*(x+1)');
     });
 
-    test('光标在括号内末尾按 /：整组当分子', () {
+    test('光标在括号内末尾按 /：分数建在括号内，只取左边一个节点', () {
+      // **产品行为变更**（老板真机反馈）：旧行为把整组摘出来当分子，得到
+      // `(x+1)/2`，括号跑到了分子上；现在分数直接建在括号里，得到
+      // `(x+1/2)`，括号仍括住整个式子。期望值跟着新语义一起改，不是放松
+      // 断言；`^` 的整组抬升不受影响（见「幂」分组）。
       final d = ExprDoc();
       d.makeGroup();
       d.insertChar('x');
@@ -257,7 +261,24 @@ void main() {
       d.insertChar('1');
       d.makeFraction();
       d.insertChar('2');
-      expect(d.toSymja(), '(x+1)/2');
+      expect(d.toSymja(), '(x+1/2)');
+    });
+
+    test('括号内先打 1 再按 /：分数在括号内，不把 1 抬到括号外', () {
+      // 真机反馈的原始场景：`(` → `1` → `/` 曾是 `(1)/□`，期望 `(1/□)`。
+      final d = ExprDoc();
+      d.makeGroup();
+      d.insertChar('1');
+      d.makeFraction();
+      d.insertChar('2');
+      expect(d.toSymja(), '(1/2)');
+    });
+
+    test('空括号里按 /：括号保留，分子分母都还是空槽', () {
+      final d = ExprDoc();
+      d.makeGroup();
+      d.makeFraction();
+      expect(d.toSymja(), '(Null/Null)');
     });
 
     test('括号外按 / 仍是左边一个节点当分子', () {
@@ -268,6 +289,21 @@ void main() {
       d.makeFraction();
       d.insertChar('2');
       expect(d.toSymja(), 'x+1/2');
+    });
+
+    test('括号外按 /，左边是整组时整组当分子', () {
+      // 走出括号后 takeLeft 拿到的就是 GroupNode，行为与改动前一致。
+      final d = ExprDoc();
+      d.insertChar('2');
+      d.insert(LitNode('*'));
+      d.makeGroup();
+      d.insertChar('x');
+      d.insert(LitNode('+'));
+      d.insertChar('1');
+      d.moveCursor(1); // 走出括号，停在括号之后
+      d.makeFraction();
+      d.insertChar('2');
+      expect(d.toSymja(), '2*(x+1)/2');
     });
   });
 
