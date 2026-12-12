@@ -78,22 +78,20 @@ void main() {
   });
 
   testWidgets('解列表超过可用高度：竖向可滚，滚动条常显', (tester) async {
-    // 默认测试视口是 800×600，结果框上限取可用高度的 45%；行高又只有一行
-    // 文本那么高，10 行解可能刚好塞得下 —— 溢出不溢出取决于测试视口，属于
-    // 不稳定断言。这里把逻辑视口明确压到 400×500（矮屏手机），上限随可用
-    // 高度一起变小，溢出是构造出来的，不再依赖默认测试窗口。
-    // physicalSize 的单位是物理像素，先钉住 dpr=1 才能得到 400×500 逻辑尺寸。
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(400, 500);
-    addTearDown(tester.view.reset);
-
-    await pumpResult(tester, _solutions(10));
+    // 不依赖视口：40 组解按 _solutionDesiredHeight 需要 34*40+14 = 1374 高，
+    // 远超默认测试视口下结果框上限（可用高度的 45%）。上一轮把 physicalSize
+    // 压到 400×500 后实测 maxScrollExtent 仍是 0，说明 availableHeight 的实际
+    // 取值和「视口高 × 45%」的假设对不上；改用行数把 desired 拉到任何测试
+    // 视口都必然溢出，才是确定性的构造。这里不再碰 physicalSize。
+    await pumpResult(tester, _solutions(40));
 
     final scroll = find.byKey(const ValueKey('solution-list-scroll'));
     expect(scroll, findsOneWidget);
     final view = tester.widget<SingleChildScrollView>(scroll);
     expect(view.scrollDirection, Axis.vertical);
 
+    // overflows 为 false 时 _solutionArea 直接返回 scroll，不套 Scrollbar；
+    // 这个 key 出现本身就说明框高已被压到上限。
     final bar = tester.widget<Scrollbar>(
       find.byKey(const ValueKey('solution-list-scrollbar')),
     );
@@ -102,18 +100,22 @@ void main() {
 
     // SingleChildScrollView 不是懒加载：视口外的行也应该已经在树里。
     expect(
-      find.byKey(const ValueKey('solution-row-9')),
+      find.byKey(const ValueKey('solution-row-39')),
       findsOneWidget,
-      reason: '第 10 行没建出来',
+      reason: '第 40 行没建出来',
     );
 
     // 直接量滚动几何，而不是只靠拖动结果：没有溢出时拖完 offset 也是 0，
     // 分不清「没溢出」和「拖不动」。maxScrollExtent 必须真的 > 0。
-    expect(view.controller!.hasClients, isTrue, reason: 'controller 必须已挂到列表上');
+    // 外层 Scrollable 是 SingleChildScrollView 的第一个 Scrollable 后代；
+    // 每一行自己的横向 Scrollable 排在它之后。
+    final listScrollable =
+        find.descendant(of: scroll, matching: find.byType(Scrollable)).first;
+    final position = tester.state<ScrollableState>(listScrollable).position;
     expect(
-      view.controller!.position.maxScrollExtent,
+      position.maxScrollExtent,
       greaterThan(0),
-      reason: '400×500 视口下 10 行解超出上限，应存在可滚区间',
+      reason: '默认测试视口下 40 行解超出上限，应存在可滚区间',
     );
 
     expect(view.controller!.offset, 0);

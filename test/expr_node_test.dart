@@ -448,7 +448,10 @@ void main() {
       d.makePower(); // 底是 x，光标在空指数槽
       expect(d.toSymja(), '(x^Null)');
       d.backspace(); // 指数没填 → 整个幂删掉（含底），括号保留
-      expect(d.toSymja(), '()');
+      // 空槽序列化为 Null 是既定行为（见 serializeSeq）：括号里剩下空槽时
+      // 原文就是 `(Null)`，不是 `()`。`(Null/Null)`、`Expand[Null]` 同理，
+      // 显示区和复制粘贴都靠这层「空槽可见」的表示。
+      expect(d.toSymja(), '(Null)');
     });
   });
 
