@@ -182,6 +182,21 @@ void main() {
         reason: '横向手势不该把整个列表带着竖向滚');
   });
 
+  testWidgets('TeX 认不出的值退回纯文本：单行不折行，横向滚动兜底', (tester) async {
+    // `x@111…` 是合法规则值，但 TeX 子集认不出 `@` → 走纯文本退路。
+    final longValue = 'x@${'1' * 100}';
+    await pumpResult(tester, '{{x->$longValue},{x->$longValue}}');
+
+    final row = find.byKey(const ValueKey('solution-row-0'));
+    expect(row, findsOneWidget);
+    final text = tester.widget<Text>(
+      find.descendant(of: row, matching: find.byType(Text)).first,
+    );
+    expect(text.softWrap, isFalse, reason: '软换行会把竖排解列表折乱');
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.visible);
+  });
+
   testWidgets('普通结果仍走 FittedBox，不进解列表布局', (tester) async {
     await pumpResult(tester, 'x^3/3');
 

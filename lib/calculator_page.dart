@@ -541,6 +541,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final scheme = Theme.of(context).colorScheme;
     final plain = Text(
       solutionPlainLine(groups, i),
+      // 退路必须是**一行**：软换行会把竖排解列表折乱，还会让外层横向滚动失效。
+      // 只裁到一行、允许画到框外，剩下的交给这一行的横向滚动条。
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.visible,
       style: Md3TypeScale.titleLarge.copyWith(fontFamily: 'monospace'),
     );
     final tex = solutionLineTex(groups, i);

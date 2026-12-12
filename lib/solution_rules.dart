@@ -258,7 +258,8 @@ List<(String, String)>? _parseRules(String s) {
 
 /// 把解的右值（Symja 文本）转成能喂给 `Math.tex` 的 TeX。
 ///
-/// 刻意只认一个**保守的子集**：数字、标识符、`+ - * / ^`、括号、`Name[...]`。
+/// 刻意只认一个**保守的子集**：数字、标识符、`+ - * / ^`、括号，
+/// 以及函数调用 `Name[...]` / `Name(...)`（Symja 的 `toString()` 两种都会打）。
 /// 认不出来返回 null，让调用方整行退回纯文本 —— 渲染出错的东西比朴素更难发现。
 String? symjaValueToTex(String value) => _TexWriter(value).parse();
 
@@ -405,8 +406,15 @@ class _TexWriter {
       // 带下划线的名字（`x_`）在 TeX 里会变成下标，认不出来就不转。
       if (name.contains('_')) return null;
       _ws();
-      if (i < src.length && src[i] == '[') {
-        final close = _matching('[', ']');
+      // 函数调用：Symja 的 `toString()` 对普通函数打方括号（`Root[f,1]`），
+      // 对 Sqrt 这类会打圆括号（`Sqrt((4*2^(1/3))/(27+I*Sqrt(3)))`）。
+      // 只有**紧跟标识符**的括号才是调用 —— `2*(x+1)` 里 `*` 之后是乘法分组，
+      // 走的是本方法开头的 `(` 分支，不会误判。
+      if (i < src.length && (src[i] == '[' || src[i] == '(')) {
+        final open = src[i];
+        final left = open == '[' ? r'\left[' : r'\left(';
+        final right = open == '[' ? r'\right]' : r'\right)';
+        final close = _matching(open, open == '[' ? ']' : ')');
         if (close < 0) return null;
         final args = _splitTopLevel(src.substring(i + 1, close));
         if (args == null) return null;
@@ -421,7 +429,8 @@ class _TexWriter {
         if (name == 'Sqrt' && texArgs.length == 1) {
           return '\\sqrt{${texArgs.first}}';
         }
-        return '\\mathrm{$name}\\left[${texArgs.join(', ')}\\right]';
+        // 括号按来源原样保留：方括号调用渲染方括号，圆括号调用渲染圆括号。
+        return '\\mathrm{$name}$left${texArgs.join(', ')}$right';
       }
       return _symbol(name);
     }
@@ -430,9 +439,13 @@ class _TexWriter {
   }
 
   /// 常量换成 TeX 里的写法；其余标识符原样（数学模式里自动斜体）。
+  ///
+  /// `I` / `E` 是 Symja 打出来的虚数单位与自然常数，按国标排成正体 `\mathrm{i}`/`\mathrm{e}`。
   String? _symbol(String name) => switch (name) {
         'Pi' => r'\pi',
         'Infinity' => r'\infty',
+        'I' => r'\mathrm{i}',
+        'E' => r'\mathrm{e}',
         _ => name,
       };
 

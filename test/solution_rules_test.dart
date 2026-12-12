@@ -204,6 +204,45 @@ void main() {
       expect(symjaValueToTex('Root[f,1]'), r'\mathrm{Root}\left[f, 1\right]');
     });
 
+    test('圆括号函数调用：Sqrt(x) / Cos(x) / Log(x)', () {
+      expect(symjaValueToTex('Sqrt(2)'), r'\sqrt{2}');
+      expect(symjaValueToTex('Cos(x)'), r'\mathrm{Cos}\left(x\right)');
+      expect(symjaValueToTex('Log(x)'), r'\mathrm{Log}\left(x\right)');
+      // 方括号形式照旧；括号按实际来源保留，方/圆不混。
+      expect(symjaValueToTex('Sqrt[3]'), r'\sqrt{3}');
+      expect(symjaValueToTex('Root(f,1)'), r'\mathrm{Root}\left(f, 1\right)');
+    });
+
+    test('Symja 的圆括号嵌套形状不再退回纯文本', () {
+      // Solve[x^4-x+1==0,x] 一类结果的实际形状。
+      const value = '-Sqrt((4*2^(1/3))/(27+I*Sqrt(3)))/2'
+          '-Sqrt((4*2^(1/3))/(27-I*Sqrt(3)))/2';
+      final tex = symjaValueToTex(value);
+      expect(tex, isNotNull);
+      expect(tex, contains(r'\sqrt'));
+      expect(tex, contains(r'\mathrm{i}'));
+
+      // 整行也要能转：之前这里会返回 null，退回裸文本。
+      final g = parseSolutionRules('{{x->$value},{x->$value}}')!;
+      final line = solutionLineTex(g, 0);
+      expect(line, isNotNull);
+      expect(line, startsWith('x_{1}='));
+      expect(line, contains(r'\sqrt'));
+    });
+
+    test('虚数单位与自然常数：I → \\mathrm{i}，E → \\mathrm{e}', () {
+      expect(symjaValueToTex('I'), r'\mathrm{i}');
+      expect(symjaValueToTex('-I'), r'-\mathrm{i}');
+      expect(symjaValueToTex('E'), r'\mathrm{e}');
+      expect(symjaValueToTex('E^2'), r'\mathrm{e}^{2}');
+    });
+
+    test('乘法不会被误判成函数调用', () {
+      expect(symjaValueToTex('2*(x+1)'), r'2 \cdot (x+1)');
+      expect(symjaValueToTex('2*(x+1)'), isNot(contains(r'\mathrm')));
+      expect(symjaValueToTex('x*(y+1)'), r'x \cdot (y+1)');
+    });
+
     test('认不出的值 → null（调用方整行退回纯文本）', () {
       expect(symjaValueToTex('x@y'), isNull);
       expect(symjaValueToTex('x_'), isNull); // 下划线在 TeX 里是下标
