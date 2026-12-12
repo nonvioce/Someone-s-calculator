@@ -78,7 +78,15 @@ void main() {
   });
 
   testWidgets('解列表超过可用高度：竖向可滚，滚动条常显', (tester) async {
-    // 10 行约 354 高，超过默认测试窗口可用高度的 45%（约 250），必然溢出。
+    // 默认测试视口是 800×600，结果框上限取可用高度的 45%；行高又只有一行
+    // 文本那么高，10 行解可能刚好塞得下 —— 溢出不溢出取决于测试视口，属于
+    // 不稳定断言。这里把逻辑视口明确压到 400×500（矮屏手机），上限随可用
+    // 高度一起变小，溢出是构造出来的，不再依赖默认测试窗口。
+    // physicalSize 的单位是物理像素，先钉住 dpr=1 才能得到 400×500 逻辑尺寸。
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 500);
+    addTearDown(tester.view.reset);
+
     await pumpResult(tester, _solutions(10));
 
     final scroll = find.byKey(const ValueKey('solution-list-scroll'));
@@ -99,13 +107,22 @@ void main() {
       reason: '第 10 行没建出来',
     );
 
+    // 直接量滚动几何，而不是只靠拖动结果：没有溢出时拖完 offset 也是 0，
+    // 分不清「没溢出」和「拖不动」。maxScrollExtent 必须真的 > 0。
+    expect(view.controller!.hasClients, isTrue, reason: 'controller 必须已挂到列表上');
+    expect(
+      view.controller!.position.maxScrollExtent,
+      greaterThan(0),
+      reason: '400×500 视口下 10 行解超出上限，应存在可滚区间',
+    );
+
     expect(view.controller!.offset, 0);
     await tester.drag(scroll, const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(
       view.controller!.offset,
       greaterThan(0),
-      reason: '10 行超过上限，应该能向下滚',
+      reason: '存在可滚区间时应能向下滚',
     );
   });
 
