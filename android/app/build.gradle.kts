@@ -61,18 +61,24 @@ android {
                 signingConfigs.getByName("debug")
             }
 
-            // 【真机实测的结论】不要对 Symja 开 R8 混淆。
-            // Symja 及其依赖大量用「类名字符串」做反射创建，R8 看不到引用关系就会改名，
-            // 运行时按原名找不到 -> 静态初始化直接炸。实测踩到两个：
+            // 【体积】R8 用开关控制，默认关闭。
+            //
+            // 历史事实：Symja 及其依赖大量用「类名字符串」做反射创建，R8 看不到引用
+            // 关系就会改名 / 删除，运行时按原名找不到 -> 静态初始化直接炸。真机实测
+            // 踩到两个：
             //   1. log4j2-android 的 com.celeral.android.logging.log4j.AndroidLoggerContextFactory
             //      （由 system property "log4j2.loggerContextFactory" 指定）
             //   2. apfloat 的 org.apfloat.internal.LongBuilderFactory（由 "builderFactory" 属性指定）
             //      -> F.<clinit> 抛 ExceptionInInitializerError
             // 官方的 Symja Android 参考工程 axkr/symja-example 同样不开 minify。
-            // proguard-rules.pro 里的 -keep 规则保留着，将来若要重新开混淆可以从那里起步，
-            // 但必须先在真机上回归。
-            isMinifyEnabled = false
-            isShrinkResources = false
+            //
+            // proguard-rules.pro 已补齐 apfloat / 整个 log4j logging 包的 keep。
+            // 本机没有 Flutter SDK 与真机，无法做 release 回归，所以默认不打开；
+            // 真机回归通过后再把默认值改成 true（或构建时传 -PenableR8=true）。
+            val enableR8 =
+                providers.gradleProperty("enableR8").getOrElse("false").toBoolean()
+            isMinifyEnabled = enableR8
+            isShrinkResources = enableR8
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -92,6 +98,15 @@ android {
                 "META-INF/notice.txt",
                 "META-INF/ASL2.0",
                 "META-INF/*.kotlin_module",
+                // 依赖 jar 里的元数据：对运行时无用，只在打包时占体积。
+                // 不排除 META-INF/services/** —— log4j / Symja 走 ServiceLoader。
+                "META-INF/INDEX.LIST",
+                "META-INF/maven/**",
+                "META-INF/*.version",
+                "META-INF/*.md",
+                "**/module-info.class",
+                // log4j2 的插件描述文件由 log4j2-android 自己提供；
+                // 合并多个 jar 的同名文件会冲突，保留现有排除。
                 "Log4j2Plugins.dat",
             )
             pickFirsts += setOf(

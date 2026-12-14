@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'expr_editor.dart';
 import 'expr_node.dart';
 import 'nav_rail.dart';
+import 'result_viewport.dart';
 import 'settings.dart';
 import 'solution_rules.dart';
 import 'symja.dart';
@@ -42,11 +43,11 @@ class CalculatorPage extends StatefulWidget {
 class _CalculatorPageState extends State<CalculatorPage> {
   final _doc = ExprDoc();
 
-  /// 解列表超出结果框时，竖向滚动的控制器。
+  /// 结果区竖向滚动的控制器（普通结果与解列表共用）。
   ///
   /// 必须有 controller 才能让 [Scrollbar] 的 `thumbVisibility` 常显
   /// （Flutter 不允许没有 controller 的 Scrollbar 常显）。
-  final _solutionScroll = ScrollController();
+  final _resultScroll = ScrollController();
 
   SymjaResult? _preview;
   SymjaResult? _committed;
@@ -58,7 +59,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   void dispose() {
     _debounce?.cancel();
-    _solutionScroll.dispose();
+    _resultScroll.dispose();
     super.dispose();
   }
 
@@ -363,24 +364,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
               // 点结果 = 复制结果（复制的永远是**原始文本**，不是排版后的那一列）
               onTap: shown == null ? null : () => _copy(shown.text, '结果'),
               behavior: HitTestBehavior.opaque,
-              child: solutions == null
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: _resultView(context, shown, null),
-                    )
-                  // 解是竖排的，可能比原来那一行高 —— 框跟着长，超过上限才在框里
-                  // 竖向滚（带常显滚动条），不去挤下面的键盘。
-                  // 横向滚动下沉到**每一行**（见 _solutionRow）：一行太长时只动那一行，
-                  // 不会把整列一起推走。
-                  : _solutionArea(
-                      context,
-                      // solutions 非空意味着 shown 非空；分析器推不出这层关系，
-                      // 这里显式收紧类型。
-                      shown!,
-                      solutions,
-                      overflows: solutionOverflows,
-                    ),
+              // 所有结果走同一个滚动容器（见 _resultArea）：
+              // 超宽 / 超高都靠滚动查看，不再用 FittedBox 把字号缩小硬塞。
+              child: _resultArea(
+                context,
+                shown,
+                solutions,
+                overflows: solutionOverflows,
+              ),
             ),
           ),
         ],
@@ -411,25 +402,42 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return math.max(fraction, twoRows);
   }
 
-  /// 解列表的结果区：竖向滚动兜底，估高不准也不会把内容挤坏；
-  /// 估算超出上限时再套一个常显滚动条，让用户知道还能往下看。
+  /// 结果区统一入口：普通结果与解列表共用同一套滚动容器。
   ///
-  /// 竖向在外、横向在每一行内（[_solutionRow]），手势按轴分工，互不抢。
-  Widget _solutionArea(
+  /// 竖向在外层滚动兜底（解列表估算超出上限时再套常显滚动条）；
+  /// 横向下沉到每一行（普通结果就是整行），手势按轴分工，互不抢。
+  /// 普通结果不再走 `FittedBox(scaleDown)`——长结果只滚动，不缩字号。
+  Widget _resultArea(
     BuildContext context,
-    SymjaResult shown,
-    List<SolutionGroup> solutions, {
+    SymjaResult? shown,
+    List<SolutionGroup>? solutions, {
     required bool overflows,
   }) {
+    final Widget content;
+    final Key scrollKey;
+    final Key? barKey;
+    if (solutions == null) {
+      scrollKey = const ValueKey('result-scroll');
+      barKey = null;
+      content = scrollableResultLine(
+        key: const ValueKey('plain-result-scroll'),
+        child: _resultView(context, shown, null),
+      );
+    } else {
+      scrollKey = const ValueKey('solution-list-scroll');
+      barKey = const ValueKey('solution-list-scrollbar');
+      content = _resultView(context, shown, solutions);
+    }
+
     final scroll = SingleChildScrollView(
-      key: const ValueKey('solution-list-scroll'),
-      controller: _solutionScroll,
-      child: _resultView(context, shown, solutions),
+      key: scrollKey,
+      controller: _resultScroll,
+      child: content,
     );
     if (!overflows) return scroll;
     return Scrollbar(
-      key: const ValueKey('solution-list-scrollbar'),
-      controller: _solutionScroll,
+      key: barKey,
+      controller: _resultScroll,
       thumbVisibility: true,
       child: scroll,
     );
@@ -474,8 +482,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
 
     // 解列表必须撑满整行宽度：每一行自己的横向滚动视口要有确定的宽度，
-    // 否则行内容会按无限宽度排版，"滚动"就无从谈起。普通结果保持原来的
-    // min 宽度 + FittedBox 缩放。
+    // 否则行内容会按无限宽度排版，"滚动"就无从谈起。普通结果也放进同样的
+    // 横向滚动视口（外层 scrollableResultLine），这里只按内容取 min 宽度。
     final isSolutionList = solutions != null;
 
     return Row(
@@ -559,28 +567,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
             onErrorFallback: (_) => plain,
           );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 行内容比可视宽度窄时仍靠右对齐（保持原来的观感）；
-        // 比可视宽度宽时从左边（开头）开始，横向滑动看剩下的部分。
-        final minWidth =
-            constraints.hasBoundedWidth ? constraints.maxWidth : 0.0;
-        return SingleChildScrollView(
-          key: ValueKey('solution-row-$i'),
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: minWidth),
-            child: Align(
-              alignment: Alignment.centerRight,
-              // 行尾留 2px：长行滑到底时内容不贴着框边，也暗示"这边还有/到头了"。
-              child: Padding(
-                padding: const EdgeInsets.only(right: 2),
-                child: line,
-              ),
-            ),
-          ),
-        );
-      },
+    return scrollableResultLine(
+      key: ValueKey('solution-row-$i'),
+      child: line,
     );
   }
 
@@ -592,49 +581,71 @@ class _CalculatorPageState extends State<CalculatorPage> {
           //   同族的放一起，比原来"∫ 自己一个键、shift 却是 ∏"顺。
           [
             _Key('Σ', _Act.bigOp,
+                tier: _KeyTier.function,
                 payload: 'Sum', prefill: ['n', '1', 'Infinity'],
                 shifted: _Key('∏', _Act.bigOp,
+                    tier: _KeyTier.function,
                     payload: 'Product', prefill: ['n', '1', 'Infinity'])),
-            _Key('d/dx', _Act.fnPrefixed, payload: 'D', prefill: ['', 'x'],
+            _Key('d/dx', _Act.fnPrefixed,
+                tier: _KeyTier.function, payload: 'D', prefill: ['', 'x'],
                 shifted: _Key('∫', _Act.bigOp,
+                    tier: _KeyTier.function,
                     payload: 'Integrate', prefill: ['x'])),
-            _Key('lim', _Act.bigOp, payload: 'Limit', prefill: ['x', '0']),
-            _Key('solve', _Act.fnPrefixed, payload: 'Solve',
+            _Key('lim', _Act.bigOp,
+                tier: _KeyTier.function,
+                payload: 'Limit', prefill: ['x', '0']),
+            _Key('solve', _Act.fnPrefixed,
+                tier: _KeyTier.function, payload: 'Solve',
                 prefill: ['', 'x'],
-                shifted: _Key('nsolve', _Act.fnPrefixed, payload: 'NSolve',
+                shifted: _Key('nsolve', _Act.fnPrefixed,
+                    tier: _KeyTier.function, payload: 'NSolve',
                     prefill: ['', 'x'])),
             _Key('√', _Act.sqrt,
-                shifted: _Key('|x|', _Act.fn, payload: 'Abs')),
+                tier: _KeyTier.function,
+                shifted: _Key('|x|', _Act.fn,
+                    tier: _KeyTier.function, payload: 'Abs')),
           ],
           // 2 函数。组合数直接显示，shift 是排列数
           [
-            _Key('sin', _Act.fn, payload: 'Sin',
-                shifted: _Key('asin', _Act.fn, payload: 'ArcSin')),
-            _Key('cos', _Act.fn, payload: 'Cos',
-                shifted: _Key('acos', _Act.fn, payload: 'ArcCos')),
-            _Key('tan', _Act.fn, payload: 'Tan',
-                shifted: _Key('atan', _Act.fn, payload: 'ArcTan')),
-            _Key('ln', _Act.fn, payload: 'Log',
-                shifted: _Key('lg', _Act.fn, payload: 'Log10')),
+            _Key('sin', _Act.fn,
+                tier: _KeyTier.function, payload: 'Sin',
+                shifted: _Key('asin', _Act.fn,
+                    tier: _KeyTier.function, payload: 'ArcSin')),
+            _Key('cos', _Act.fn,
+                tier: _KeyTier.function, payload: 'Cos',
+                shifted: _Key('acos', _Act.fn,
+                    tier: _KeyTier.function, payload: 'ArcCos')),
+            _Key('tan', _Act.fn,
+                tier: _KeyTier.function, payload: 'Tan',
+                shifted: _Key('atan', _Act.fn,
+                    tier: _KeyTier.function, payload: 'ArcTan')),
+            _Key('ln', _Act.fn,
+                tier: _KeyTier.function, payload: 'Log',
+                shifted: _Key('lg', _Act.fn,
+                    tier: _KeyTier.function, payload: 'Log10')),
             // 组合数直接显示，shift 才是排列数
-            _Key('C', _Act.fnPrefixed, payload: 'Binomial',
+            _Key('C', _Act.fnPrefixed,
+                tier: _KeyTier.function, payload: 'Binomial',
                 prefill: ['', ''],
                 shifted: _Key('P', _Act.fnPrefixed,
+                    tier: _KeyTier.function,
                     payload: 'FactorialPower', prefill: ['', ''])),
           ],
           // 3 变量。原来那排运算符（赋值、等号、代入、逗号、矩阵）收进它们的 shift，
           //   于是整排省掉一个 —— 键盘从 9 排压到 8 排，键也更高。
           [
             _Key('x', _Act.char, payload: 'x', mathVar: true,
-                shifted: _Key('=', _Act.char, payload: '=', tint: true)),
+                shifted: _Key('=', _Act.char,
+                    tier: _KeyTier.operator, payload: '=')),
             _Key('y', _Act.char, payload: 'y', mathVar: true,
-                shifted: _Key('==', _Act.char, payload: '==', tint: true)),
+                shifted: _Key('==', _Act.char,
+                    tier: _KeyTier.operator, payload: '==')),
             _Key('a', _Act.char, payload: 'a', mathVar: true,
-                shifted: _Key('/.→', _Act.subst, tint: true)),
+                shifted: _Key('/.→', _Act.subst, tier: _KeyTier.operator)),
             _Key('t', _Act.char, payload: 't', mathVar: true,
                 shifted: _Key(',', _Act.comma)),
             _Key('n', _Act.char, payload: 'n', mathVar: true,
-                shifted: _Key('{', _Act.brace, tint: true)),
+                shifted: _Key('{', _Act.brace)),
           ],
           // 4 数字与括号。i 收进 `(` 的 shift、π 收进 e 的 shift，`!` 从键盘
           //   上去掉（阶乘用得少，函数面板里有 Factorial）—— 省下的两个位置
@@ -645,43 +656,44 @@ class _CalculatorPageState extends State<CalculatorPage> {
             _Key('9', _Act.char, payload: '9', mergeDigit: true),
             _Key('(', _Act.group,
                 shifted:
-                    _Key('i', _Act.char, payload: 'I', tint: true, display: 'i')),
+                    _Key('i', _Act.char, payload: 'I', display: 'i')),
             // 常量。编辑框显示 e / π，送进引擎的是 E / Pi（和 ANS 同一套机制）
-            _Key('e', _Act.char, payload: 'E', tint: true, display: 'e',
+            _Key('e', _Act.char, payload: 'E', display: 'e',
                 shifted: _Key('π', _Act.char,
-                    payload: 'Pi', tint: true, display: 'π')),
+                    payload: 'Pi', display: 'π')),
           ],
           [
             _Key('4', _Act.char, payload: '4', mergeDigit: true),
             _Key('5', _Act.char, payload: '5', mergeDigit: true),
             _Key('6', _Act.char, payload: '6', mergeDigit: true),
-            _Key('×', _Act.char, payload: '*'),
-            _Key('/', _Act.frac),
+            _Key('×', _Act.char, tier: _KeyTier.operator, payload: '*'),
+            _Key('/', _Act.frac, tier: _KeyTier.operator),
           ],
           [
             _Key('1', _Act.char, payload: '1', mergeDigit: true),
             _Key('2', _Act.char, payload: '2', mergeDigit: true),
             _Key('3', _Act.char, payload: '3', mergeDigit: true),
-            _Key('+', _Act.char, payload: '+'),
-            _Key('−', _Act.char, payload: '-'),
+            _Key('+', _Act.char, tier: _KeyTier.operator, payload: '+'),
+            _Key('−', _Act.char, tier: _KeyTier.operator, payload: '-'),
           ],
           [
             _Key('0', _Act.char, payload: '0', mergeDigit: true),
             _Key('.', _Act.char, payload: '.', mergeDigit: true),
-            _Key('^', _Act.power),
+            _Key('^', _Act.power, tier: _KeyTier.operator),
             // 光标左右移。结构化输入里"退一格"不一定在屏幕左边（分母的下一
             // 位在上方的分子里），这两个键按阅读顺序走，永远有定义。
-            _Key('←', _Act.left, tint: true),
-            _Key('→', _Act.right, tint: true),
+            _Key('←', _Act.left, tier: _KeyTier.function),
+            _Key('→', _Act.right, tier: _KeyTier.function),
           ],
           [
             // ⇧ 开着的时候这个键是深色的 —— 一眼能看出"现在是 shift 层"
-            _Key('⇧', _Act.shift, tint: true, primary: _shift),
-            _Key('⌫', _Act.back, tint: true),
-            _Key('CLR', _Act.clear, tint: true),
-            _Key('ANS', _Act.char, payload: '%', tint: true, display: 'ANS'),
+            _Key('⇧', _Act.shift, tier: _KeyTier.function),
+            _Key('⌫', _Act.back, tier: _KeyTier.function),
+            _Key('CLR', _Act.clear, tier: _KeyTier.function),
+            _Key('ANS', _Act.char,
+                tier: _KeyTier.function, payload: '%', display: 'ANS'),
             // 键盘负责"敲字符"，✓ 负责"执行"。两者都叫 = 会撞车。
-            _Key('✓', _Act.commit, primary: true),
+            _Key('✓', _Act.commit, tier: _KeyTier.accent),
           ],
         ];
 
@@ -731,19 +743,27 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // "框出边界"，全键盘一个样，不再承担区分功能键/数字键的职责。
     //
     // 也不再给功能键整片涂黑：墨水屏上一片黑底残影更明显，老板要的是"边框一致"，
-    // 不是"更多黑块"。E-Ink 下只有提交键（primary）保留黑底白字，其余键一律白底黑字。
-    // ⇧ 的 primary 就是 `_shift` 本身，所以按下 shift 时它照样变黑底，状态回显不受影响。
-    final filled = k.primary;
+    // 不是"更多黑块"。E-Ink 下只有 accent 层（提交键、按下的 ⇧）保留黑底白字，
+    // 其余键一律白底黑字。
+    // 配色按语义层级取角色（见 _KeyTier），不再由散落的布尔决定；
+    // ⇧ 开着时它自己也升到 accent 层 —— 状态回显不靠额外一套颜色。
+    final tier = (k.act == _Act.shift && _shift) ? _KeyTier.accent : k.tier;
+    final accent = tier == _KeyTier.accent;
     final bg = eInk
-        ? (filled ? Colors.black : Colors.white)
-        : k.primary
-            ? scheme.primary
-            : k.tint
-                ? scheme.surfaceContainerHighest
-                : scheme.surfaceContainerLow;
+        ? (accent ? Colors.black : Colors.white)
+        : switch (tier) {
+            _KeyTier.number => scheme.surfaceContainerLow,
+            _KeyTier.operator => scheme.secondaryContainer,
+            _KeyTier.function => scheme.surfaceContainerHigh,
+            _KeyTier.accent => scheme.primary,
+          };
     final fg = eInk
-        ? (filled ? Colors.white : Colors.black)
-        : (k.primary ? scheme.onPrimary : scheme.onSurface);
+        ? (accent ? Colors.white : Colors.black)
+        : switch (tier) {
+            _KeyTier.number || _KeyTier.function => scheme.onSurface,
+            _KeyTier.operator => scheme.onSecondaryContainer,
+            _KeyTier.accent => scheme.onPrimary,
+          };
     // 描边圆角和点击水波纹的圆角必须是同一个值，否则点下去水波纹会从
     // 描边内侧"溢出来"。10 不在 M3 十档里，取最接近的 medium（12）。
     const keyRadius = Md3ShapeTokens.mediumRadius;
@@ -788,6 +808,25 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 }
 
+/// 按键的语义层级。
+///
+/// 配色只认这一层，不再用散落的 `tint` / `primary` 布尔决定深浅——
+/// 同一排里的键属于哪一层由它的语义决定，不由手填的布尔决定。
+/// 每层都取「容器角色 + 对应的 on* 角色」这一组官方保证对比度的配对。
+enum _KeyTier {
+  /// 数字、变量、括号、常量这类输入字符。
+  number,
+
+  /// `+ − × ÷ ^ =` 这类运算符。
+  operator,
+
+  /// 函数键与编辑控制键（Σ / sin / ← / ⌫ / CLR …）。
+  function,
+
+  /// 主操作（✓）与激活态的 ⇧。
+  accent,
+}
+
 enum _Act {
   char,
   shift,
@@ -827,8 +866,8 @@ class _Key {
   /// 等宽字体里 `x`（变量）和 `×`（乘号）几乎一模一样，用户实测反馈过。
   final bool mathVar;
 
-  final bool tint;
-  final bool primary;
+  /// 语义层级；配色按它取角色（见 [_KeyTier]）。
+  final _KeyTier tier;
 
   /// 按了 ⇧ 之后这个键变成什么。null = 这个键没有 shift 层。
   ///
@@ -844,8 +883,7 @@ class _Key {
     this.mergeDigit = false,
     this.display,
     this.mathVar = false,
-    this.tint = false,
-    this.primary = false,
+    this.tier = _KeyTier.number,
     this.shifted,
   });
 }

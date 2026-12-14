@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  扁平计算器图标（adaptive icon 前景层）。
+
+  造型：一块显示屏 + 3×3 键格，就是最普通的计算器轮廓，没有渐变、3D 或阴影。
+  配色：背景层是纯色 indigo（ColorScheme.fromSeed(Colors.indigo) 的种子色），
+  前景统一用 onPrimary 白；在深色启动器上仍是白底/白图形的高对比组合。
+
+  安全区：108×108 视口中，内容占 x 33–75、y 27–81，圆角后的实际像素都在
+  66dp 安全圆内；圆形 / 方形遮罩都不会裁掉键格或显示屏。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 机身：圆角矩形，白底。 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,27 H69 Q75,27 75,33 V75 Q75,81 69,81 H39 Q33,81 33,75 V33 Q33,27 39,27 Z" />
+
+    <!-- 显示屏：机身里挖出一块 indigo。 -->
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M41,33 H67 Q69,33 69,35 V41 Q69,43 67,43 H41 Q39,43 39,41 V35 Q39,33 41,33 Z" />
+
+    <!-- 3×3 键格：与显示屏同色，圆角小方块，间距均匀。 -->
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M39,49 H44 Q45.5,49 45.5,50.5 V55.5 Q45.5,57 44,57 H39 Q37.5,57 37.5,55.5 V50.5 Q37.5,49 39,49 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M50.75,49 H55.75 Q57.25,49 57.25,50.5 V55.5 Q57.25,57 55.75,57 H50.75 Q49.25,57 49.25,55.5 V50.5 Q49.25,49 50.75,49 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M62.5,49 H67.5 Q69,49 69,50.5 V55.5 Q69,57 67.5,57 H62.5 Q61,57 61,55.5 V50.5 Q61,49 62.5,49 Z" />
+
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M39,60 H44 Q45.5,60 45.5,61.5 V66.5 Q45.5,68 44,68 H39 Q37.5,68 37.5,66.5 V61.5 Q37.5,60 39,60 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M50.75,60 H55.75 Q57.25,60 57.25,61.5 V66.5 Q57.25,68 55.75,68 H50.75 Q49.25,68 49.25,66.5 V61.5 Q49.25,60 50.75,60 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M62.5,60 H67.5 Q69,60 69,61.5 V66.5 Q69,68 67.5,68 H62.5 Q61,68 61,66.5 V61.5 Q61,60 62.5,60 Z" />
+
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M39,71 H44 Q45.5,71 45.5,72.5 V77.5 Q45.5,79 44,79 H39 Q37.5,79 37.5,77.5 V72.5 Q37.5,71 39,71 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M50.75,71 H55.75 Q57.25,71 57.25,72.5 V77.5 Q57.25,79 55.75,79 H50.75 Q49.25,79 49.25,77.5 V72.5 Q49.25,71 50.75,71 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M62.5,71 H67.5 Q69,71 69,72.5 V77.5 Q69,79 67.5,79 H62.5 Q61,79 61,77.5 V72.5 Q61,71 62.5,71 Z" />
+</vector>

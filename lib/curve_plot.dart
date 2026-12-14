@@ -171,6 +171,8 @@ class _CurvePlotState extends State<CurvePlot> {
     final y0 = widget.yWindow?.$1 ?? _y0 ?? dy.min;
     final y1 = widget.yWindow?.$2 ?? _y1 ?? dy.max;
 
+    final scheme = Theme.of(context).colorScheme;
+
     return Column(
       children: [
         Expanded(
@@ -183,6 +185,10 @@ class _CurvePlotState extends State<CurvePlot> {
                 y0,
                 y1,
                 widget.equalAspect,
+                background: scheme.surfaceContainerLowest,
+                gridColor: scheme.outlineVariant,
+                axisColor: scheme.outline,
+                labelColor: scheme.onSurfaceVariant,
               ),
               child: const SizedBox.expand(),
             ),
@@ -289,12 +295,24 @@ class _CurvePainter extends CustomPainter {
     this.x1,
     this.y0,
     this.y1,
-    this.equalAspect,
-  );
+    this.equalAspect, {
+    required this.background,
+    required this.gridColor,
+    required this.axisColor,
+    required this.labelColor,
+  });
 
   final List<CurveSeries> series;
   final double x0, x1, y0, y1;
   final bool equalAspect;
+
+  /// 图表的中性色也走语义角色，不再写死十六进制：
+  /// 背景 / 网格 / 坐标轴 / 刻度文字分别取 surface 容器、outlineVariant、
+  /// outline、onSurfaceVariant。E-Ink 覆盖后自动变成白底、灰网格、黑轴线。
+  final Color background;
+  final Color gridColor;
+  final Color axisColor;
+  final Color labelColor;
 
   static const _padLeft = 46.0;
   static const _padRight = 12.0;
@@ -305,7 +323,7 @@ class _CurvePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFFFAFAFC),
+      Paint()..color = background,
     );
 
     var plot = Rect.fromLTRB(
@@ -331,7 +349,7 @@ class _CurvePainter extends CustomPainter {
 
     // 坐标轴（可能在可视区外）
     final axes = Paint()
-      ..color = const Color(0xFF9E9E9E)
+      ..color = axisColor
       ..strokeWidth = 1.2;
     if (y0 <= 0 && y1 >= 0) {
       final y = sy(0);
@@ -384,7 +402,7 @@ class _CurvePainter extends CustomPainter {
     double Function(double) sy,
   ) {
     final paint = Paint()
-      ..color = const Color(0xFFE8E8EE)
+      ..color = gridColor
       ..strokeWidth = 1;
 
     for (final x in _ticks(x0, x1, _niceStep(x1 - x0))) {
@@ -407,7 +425,7 @@ class _CurvePainter extends CustomPainter {
     double Function(double) sx,
     double Function(double) sy,
   ) {
-    const c = Color(0xFF757575);
+    final c = labelColor;
     for (final x in _ticks(x0, x1, _niceStep(x1 - x0))) {
       final px = sx(x);
       if (px < plot.left || px > plot.right) continue;
@@ -431,7 +449,7 @@ class _CurvePainter extends CustomPainter {
         canvas,
         s.label,
         Offset(plot.right - 88, y - 3),
-        const Color(0xFF616161),
+        labelColor,
         10,
       );
       y += 14;

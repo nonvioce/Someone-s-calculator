@@ -44,3 +44,15 @@
 -keep class org.matheclipse.external.** { *; }
 -keep class edu.jas.** { *; }
 -keep class org.hipparchus.** { *; }
+
+# ---- apfloat：按 system property 里的类名字符串反射创建 ----
+# 依据：build.gradle.kts 记录的真机崩溃 —— org.apfloat.internal.LongBuilderFactory
+# 由 "builderFactory" 属性指定；R8 改名后 F.<clinit> 抛
+# ExceptionInInitializerError，整个 Symja 求值失败。
+-keep class org.apfloat.** { *; }
+
+# ---- log4j：provider / lookup / context factory 全部按字符串加载 ----
+# 上面只 keep 了 StackLocator 与 log4j2-android；log4j core 还会用
+# ServiceLoader / 插件名加载 Lookup、Appender、LoggerContextFactory。
+# 与其逐类补，不如把 logging 整包保留 —— 它们本来也不大。
+-keep class org.apache.logging.log4j.** { *; }

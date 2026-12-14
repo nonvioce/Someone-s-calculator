@@ -197,14 +197,59 @@ void main() {
     expect(text.overflow, TextOverflow.visible);
   });
 
-  testWidgets('普通结果仍走 FittedBox，不进解列表布局', (tester) async {
+  testWidgets('普通结果与解列表共用滚动容器：不再用 FittedBox 缩字号', (tester) async {
     await pumpResult(tester, 'x^3/3');
 
     final box = find.byKey(const ValueKey('calc-result'));
     expect(
       find.descendant(of: box, matching: find.byType(FittedBox)),
-      findsOneWidget,
+      findsNothing,
+      reason: '长结果只滚动，不再靠缩小字号硬塞进屏幕',
     );
+
+    // 普通结果也进同一个横向滚动视口 + 外层竖向滚动容器。
+    final plain = find.byKey(const ValueKey('plain-result-scroll'));
+    expect(plain, findsOneWidget);
+    expect(
+      tester.widget<SingleChildScrollView>(plain).scrollDirection,
+      Axis.horizontal,
+    );
+
+    final outer = find.byKey(const ValueKey('result-scroll'));
+    expect(outer, findsOneWidget);
+    expect(
+      tester.widget<SingleChildScrollView>(outer).scrollDirection,
+      Axis.vertical,
+    );
+
     expect(find.byKey(const ValueKey('solution-row-0')), findsNothing);
+  });
+
+  testWidgets('普通超长结果：字号不缩，横向滚动能真的滚', (tester) async {
+    final longText = '1' * 120;
+    await pumpResult(tester, longText);
+
+    final plain = find.byKey(const ValueKey('plain-result-scroll'));
+    expect(plain, findsOneWidget);
+    final view = tester.widget<SingleChildScrollView>(plain);
+    expect(view.scrollDirection, Axis.horizontal);
+    expect(view.reverse, isFalse, reason: '初始应从左边（开头）看起');
+
+    final scrollable = find.descendant(
+      of: plain,
+      matching: find.byType(Scrollable),
+    );
+    expect(scrollable, findsOneWidget);
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.pixels, 0);
+    expect(
+      position.maxScrollExtent,
+      greaterThan(0),
+      reason: '120 位数字应真的超出可视宽度，否则测不到横向滚动',
+    );
+
+    await tester.drag(plain, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(0), reason: '长结果应能横向滑开');
   });
 }

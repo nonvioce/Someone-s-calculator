@@ -79,11 +79,21 @@ jobs:
       # 是完整的。Release 只挂 arm64 这一个包，两者并不冲突。（上一批判断「两者
       # 一起用会剔掉 libflutter.so」，其实是把非 arm64 分包的剔除误当成 arm64
       # 也受影响，那个判断是错的。）
+      # 【体积】--split-debug-info 把 DWARF 调试信息从 libapp.so 里剥离到
+      # build/symbols，APK 因此变小；符号单独上传，release 崩溃仍可还原堆栈。
+      # 不改 versionCode 偏移规则：--split-per-abi 仍在，arm64 分包仍是 2000+build。
       - name: 构建 APK（--split-per-abi，发布 arm64 分包）
         run: |
           set +e
-          flutter build apk --release --split-per-abi 2>&1 | tee build.log
+          flutter build apk --release --split-per-abi --split-debug-info=build/symbols 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 上传调试符号（排查 release 崩溃用）
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ github.ref_name }}-${{ github.sha }}
+          path: build/symbols
+          if-no-files-found: warn
 
       - name: 上传全部 APK 到 Actions Artifacts
         uses: actions/upload-artifact@v4
