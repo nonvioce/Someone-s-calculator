@@ -73,7 +73,7 @@ class EditView @JvmOverloads constructor(
         setPadding(dp(6), dp(4), dp(6), dp(4))
     }
 
-    private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     // ------------------------------------------------------------------ 外部动作
 
