@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../theme/md3_tokens.dart';
-import 'statistical_charts_core.dart';
 import 'tool_kit.dart';
 
 class StatisticalChartsPage extends StatefulWidget {
@@ -174,20 +173,31 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       // 切 E-Ink 后重新算也会画出旧配色。
       final palette = Md3ChartPalette.of(context);
       final scheme = Theme.of(context).colorScheme;
-      final type = const <String>['bar', 'line', 'pie', 'radar'][_type];
-      final r = computeStatisticalCharts(
-        type: type,
-        rows: <List<String>>[
-          for (var i = 0; i < _rowCount; i++)
-            <String>[_labelAt(i).text, _valueAt(i).text],
-        ],
-      );
+      // 把输入行读成 (标签, 数值)。这里没有数学计算，只是把输入变成坐标，
+      // 所以解析留在 Dart 侧；非数字就抛中文异常。
+      final labels = <String>[];
+      final values = <double>[];
+      for (var i = 0; i < _rowCount; i++) {
+        final label = _labelAt(i).text;
+        final raw = _valueAt(i).text;
+        if (label.isEmpty && raw.isEmpty) continue;
+        if (raw.isEmpty) throw Exception('第 ${i + 1} 行的数值不能为空');
+        final v = double.tryParse(raw);
+        if (v == null || !v.isFinite) {
+          throw Exception('第 ${i + 1} 行的「$raw」不是有效数字');
+        }
+        values.add(v);
+        labels.add(label.isEmpty ? '第${i + 1}项' : label);
+      }
+      if (values.isEmpty) {
+        throw Exception('请至少填写一行有效数据');
+      }
 
       final chart = switch (_type) {
-        1 => _lineChart(r, palette, scheme),
-        2 => _pieChart(r, palette),
-        3 => _radarChart(r, palette, scheme),
-        _ => _barChart(r, palette, scheme),
+        1 => _lineChart(values, labels, palette, scheme),
+        2 => _pieChart(values, palette),
+        3 => _radarChart(values, labels, palette, scheme),
+        _ => _barChart(values, labels, palette, scheme),
       };
 
       return <ToolOutput>[
@@ -199,6 +209,27 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
       ];
     },
   );
+  }
+
+  /// 坐标轴的"好看"上限：最大值再留 20% 余量；全零或全负时给个 1，免得轴退化。
+  static double _niceMax(List<double> values) {
+    var maxV = values.first;
+    for (final v in values) {
+      if (v > maxV) maxV = v;
+    }
+    return maxV <= 0 ? 1 : maxV * 1.2;
+  }
+
+  /// 坐标轴的"好看"下限：最小值再留 20% 余量；全零或全正时给 0。
+  ///
+  /// 没有它的话下界默认是 0（折线图里更是写死 `minY: 0`），全负数时柱子/折线
+  /// 整个落在画布外面 —— 用户看到的是一张空图，还以为数据没填进去。
+  static double _niceMin(List<double> values) {
+    var minV = values.first;
+    for (final v in values) {
+      if (v < minV) minV = v;
+    }
+    return minV >= 0 ? 0 : minV * 1.2;
   }
 
   static SideTitles _bottomTitles(
@@ -227,76 +258,75 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   );
 
   Widget _barChart(
-    StatisticalChartsResult r,
+    List<double> values,
+    List<String> labels,
     Md3ChartPalette palette,
     ColorScheme scheme,
   ) {
     return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: r.maxY,
-        minY: r.minY,
-        barTouchData: BarTouchData(
-          enabled: true,
-          touchTooltipData: const BarTouchTooltipData(),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles:
-              AxisTitles(sideTitles: _bottomTitles(r.labels, scheme)),
-          leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: true, reservedSize: 40),
-          ),
-        ),
-        gridData: const FlGridData(show: true),
-        borderData: FlBorderData(show: true),
-        barGroups: <BarChartGroupData>[
-          for (var i = 0; i < r.values.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: r.values[i],
-                  color: palette.colorAt(i),
-                  // E-Ink 下白/浅灰柱靠 1px 黑描边区分边界（普通模式是 none）。
-                  borderSide: palette.border,
-                  width: 16,
-                ),
-              ],
-            ),
-        ],
+    BarChartData(
+      alignment: BarChartAlignment.spaceAround,
+      maxY: _niceMax(values),
+      minY: _niceMin(values),
+      barTouchData: BarTouchData(
+        enabled: true,
+        touchTooltipData: const BarTouchTooltipData(),
       ),
+      titlesData: FlTitlesData(
+        show: true,
+        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels, scheme)),
+        leftTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+        ),
+      ),
+      gridData: const FlGridData(show: true),
+      borderData: FlBorderData(show: true),
+      barGroups: <BarChartGroupData>[
+        for (var i = 0; i < values.length; i++)
+          BarChartGroupData(
+            x: i,
+            barRods: [
+              BarChartRodData(
+                toY: values[i],
+                color: palette.colorAt(i),
+                // E-Ink 下白/浅灰柱靠 1px 黑描边区分边界（普通模式是 none）。
+                borderSide: palette.border,
+                width: 16,
+              ),
+            ],
+          ),
+      ],
+    ),
     );
   }
 
   Widget _lineChart(
-    StatisticalChartsResult r,
+    List<double> values,
+    List<String> labels,
     Md3ChartPalette palette,
     ColorScheme scheme,
-  ) =>
-      LineChart(
-        LineChartData(
-          lineTouchData: const LineTouchData(enabled: true),
-          gridData: const FlGridData(show: true),
-          titlesData: FlTitlesData(
-            show: true,
-            bottomTitles:
-                AxisTitles(sideTitles: _bottomTitles(r.labels, scheme)),
-            leftTitles: const AxisTitles(
-              sideTitles: SideTitles(showTitles: true, reservedSize: 40),
-            ),
-          ),
-          borderData: FlBorderData(show: true),
-          minX: 0,
-          maxX: r.values.length > 1 ? (r.values.length - 1).toDouble() : 1,
-          minY: r.minY,
-          maxY: r.maxY,
-          lineBarsData: <LineChartBarData>[
-            LineChartBarData(
-              spots: <FlSpot>[
-                for (var i = 0; i < r.values.length; i++)
-                  FlSpot(i.toDouble(), r.values[i]),
-              ],
+  ) => LineChart(
+    LineChartData(
+      lineTouchData: const LineTouchData(enabled: true),
+      gridData: const FlGridData(show: true),
+      titlesData: FlTitlesData(
+        show: true,
+        bottomTitles: AxisTitles(sideTitles: _bottomTitles(labels, scheme)),
+        leftTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+        ),
+      ),
+      borderData: FlBorderData(show: true),
+      minX: 0,
+      maxX: values.length > 1 ? (values.length - 1).toDouble() : 1,
+      minY: _niceMin(values),
+      maxY: _niceMax(values),
+      lineBarsData: <LineChartBarData>[
+        LineChartBarData(
+          spots: <FlSpot>[
+            for (var i = 0; i < values.length; i++)
+              FlSpot(i.toDouble(), values[i]),
+          ],
           isCurved: _curved,
           color: palette.colorAt(0),
           barWidth: 4,
@@ -316,23 +346,26 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
     ),
   );
 
-  Widget _pieChart(StatisticalChartsResult r, Md3ChartPalette palette) {
-    final percentages = r.percentages;
+  Widget _pieChart(List<double> values, Md3ChartPalette palette) {
+    var total = 0.0;
+    for (final v in values) {
+      total += v;
+    }
     return PieChart(
       PieChartData(
         sectionsSpace: 4,
         centerSpaceRadius: 40,
         sections: <PieChartSectionData>[
-          for (var i = 0; i < r.values.length; i++)
+          for (var i = 0; i < values.length; i++)
             PieChartSectionData(
               color: palette.colorAt(i),
-              value: r.values[i],
+              value: values[i],
               // E-Ink 下浅灰扇区靠 1px 黑描边在白底上显出边界。
               borderSide: palette.border,
               // 百分比：数据本身没问题时才算，全零就留空。
-              title: (percentages == null || percentages.isEmpty)
+              title: total == 0
                   ? ''
-                  : '${percentages[i].toStringAsFixed(1)}%',
+                  : '${(values[i] / total * 100).toStringAsFixed(1)}%',
               radius: 50,
               titleStyle: Md3TypeScale.labelMedium.copyWith(
                 fontWeight: FontWeight.bold,
@@ -346,11 +379,12 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
   }
 
   Widget _radarChart(
-    StatisticalChartsResult r,
+    List<double> values,
+    List<String> labels,
     Md3ChartPalette palette,
     ColorScheme scheme,
   ) {
-    if (!r.radarSupported) {
+    if (values.length < 3) {
       return Center(
         child: Text(
           '雷达图需要至少 3 个数据点\n请添加更多数据',
@@ -364,7 +398,7 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         dataSets: <RadarDataSet>[
           RadarDataSet(
             dataEntries: <RadarEntry>[
-              for (final v in r.values) RadarEntry(value: v),
+              for (final v in values) RadarEntry(value: v),
             ],
             fillColor: palette.colorAt(0).withValues(alpha: 0.3),
             borderColor: palette.colorAt(0),
@@ -380,8 +414,8 @@ class _StatisticalChartsPageState extends State<StatisticalChartsPage> {
         ),
         tickCount: 5,
         getTitle: (index, angle) {
-          if (index >= 0 && index < r.labels.length) {
-            return RadarChartTitle(text: r.labels[index], angle: angle);
+          if (index >= 0 && index < labels.length) {
+            return RadarChartTitle(text: labels[index], angle: angle);
           }
           return const RadarChartTitle(text: '');
         },
