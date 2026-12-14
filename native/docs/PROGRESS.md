@@ -404,3 +404,44 @@
 1. 先请老板拍板 MCP 绑定/鉴权（决定是否与 Flutter 同步改）；拍板前不改行为。
 2. 按上面「未修」清单逐项：先修 bug 类（Console defs、EditView 交互、PlotSampler 共用 evaluator、Dart core 校验），再性能（资源缓存、主线程 IO），最后 low。
 3. Release 证据缺口：assembleRelease + 体积/签名校验、workflow action SHA pin；本机继续只认 CI。
+
+## 2026-12-15 · 批次 8b：release 构建 + R8 + <10 MB 体积闸门 + 发布签名交接
+
+### release job（`.github/workflows/native-ci.yml`）
+- 触发：job 级 `if: (push || workflow_dispatch) && refs/heads/rewrite/android-native`；PR 不跑，不吃 Secrets。
+- 签名还原：与 `build-apk.yml` 同一组 Secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）。写 `native/app/key.jks` + `native/key.properties`（键名照 `build.gradle.kts`：`storeFile=app/key.jks`、`storePassword`、`keyAlias`、`keyPassword`；Gradle 的 `rootProject` 是 `native/`，`storeFile` 也走 `rootProject.file(...)`）。缺任一 Secret 直接失败，不回退 debug 签名。
+- JDK 21（不是 17）：AGP 9.3.1 的 `lintVitalAnalyzeRelease` 调 Java 21 的 `List.removeLast()`，JDK 17 下 `NoSuchMethodError`（run `49398603620`）。保留 lint 闸门而不是关 lint；`jvmTarget` 仍是 17。
+- 构建命令：`gradle --no-daemon -p native --no-build-cache --rerun-tasks -PenableR8=true :app:testDebugUnitTest :app:assembleRelease`（仓库没有 gradle wrapper，用 setup-gradle 提供的 gradle；等价于在 `native/` 下 `./gradlew assembleRelease -PenableR8=true --no-build-cache` 并同时跑 JVM 单测）。
+- 体积闸门：打印 `dex/res/assets/other/lib` 压缩后分项 + 大条目；`file-size >= 10,000,000` 时 Python `sys.exit(1)` 让 job 红。`badging` 校验 package / versionCode > 2018 / 非 debug / 非 debuggable；`apksigner verify --print-certs` 的 signer SHA-256 与 `key.jks` 比对。
+- 交接：成功后 `release-handoff` 把 `app-release.apk` + `apk-size.txt` + `badging.txt` + `README.txt` orphan force-push 到 `native-release`（不覆盖 `native-apk`；`native-apk` 仍只放 debug）。失败时 report job 推 `native-failure-<run>`。
+
+### 体积（实测，非估算）
+- 首轮 `-PenableR8=true`（`isMinifyEnabled` + `isShrinkResources` 生效）即过闸门；未再启用 R8 fullMode / 资源 locale 裁剪 / 依赖瘦身。
+- release APK：**9,318,723 字节**（9.32 MB decimal；`< 10,000,000`，余量 681,277 字节）。
+  - 分项（压缩后）：dex 6,655,268 / res 220,626 / assets 710,617 / other 1,417,559 / lib 0。
+  - 大条目：classes.dex 3,486,172；classes3.dex 3,089,005；classes2.dex 80,091；`assets/org/hipparchus/random/new-joe-kuo-6.21201` 692,362；`resources.arsc` 580,884。
+- 对照 debug APK（同批 native job）：25,713,966 字节（dex 22,439,733 / other 1,883,557 / assets 709,060 / res 301,920）。R8 + shrinkResources 相对 debug 净减 16,395,243 字节（-63.76%）。
+- 无 native `.so`（lib 0，通用单包，无 `--split-per-abi` 也可装 arm64）。
+- R8 生效证据：`mapping.txt` 81,167,680 字节（job 断言非空）。
+- `proguard-rules.pro` 零改动；218 函数审计基线不变；未新增依赖；Dart 侧零改动。
+- 未用手段（一次过闸门，按「先量后砍」停手）；后续若需再压：R8 fullMode（预计 0.3–0.6 MB）、`resourceConfigurations` 限 `zh`/`en`、`packaging.resources.excludes` 清 `doc/`、`OSGI-OPT/`、`colors.txt` 等 jar 元数据；AppCompat/Material → 纯 Activity 仅做方案不动。
+
+### 签名 / 覆盖安装
+- `apksigner verify --print-certs` 通过（v2 true；v1/v3 false 为当前配置）；签名证书 SHA-256 `50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55`，DN `CN=nonvioce, OU=Unknown, O=Unknown, L=Unknown, ST=Unknown, C=CN`。
+- 与 CI 还原的 `native/app/key.jks` SHA-256 完全一致（`match=true`）；与 `build-apk.yml` 共用同一组 Secrets，因此与 beta.10 为同一把发布 key。
+- badging：`com.nonvioce.cal`、versionCode 2019（>2018）、versionName `1.2.0-beta.11-native.1`、非 debuggable。
+- 结论：理论/口径上可覆盖安装 beta.10（同包名、同发布 key、versionCode 2019 > 2018）；本次未下载 beta.10 APK 做逐字节证书比对（NAS 无 GitHub token/无 apksigner），以同一组 Secrets + key.jks 比对为证据。
+
+### 218 函数审计
+- 未受影响：本批未改 `symja-audit/**`、`android/**`、`lib/symja_functions.dart`；最近一次 run `symja-audit-log-49226252582`，`AUDIT SUMMARY: fail=0/218`。
+
+### CI 证据
+- `6c1fdd6`：Native (Android) CI run `49402058000` success —— native job（debug）与 release job 均 success；两 job 各 135 个 JVM 单测全绿（0 failed/errors/skipped）；debug APK 25,713,966 字节；release APK 9,318,723 字节通过闸门 + 签名比对；`native-release` 交接分支已生成（commit `6c1fdd6`、run `49402058000`）。
+- 修红：run `49398603620`（`542ba27`）release 红 —— JDK 17 下 `lintVitalAnalyzeRelease` `NoSuchMethodError: java.util.List.removeLast()`；`84efb3a` 将 release job 改 JDK 21。run `49400170894`（`84efb3a`）build 成功、APK 9,318,723 字节已过闸门，但签名比对正则未匹配新版 apksigner 的 `V2 Signer: certificate SHA-256 digest` 误红；`6c1fdd6` 兼容后绿。
+- Analyze & Test：同 SHA 触发（Dart 未改，Flutter 273 基线不变）；成功不推日志分支，git-only 通道无法回传其 run 号。
+- 本机无 Android SDK/设备：未做本地 gradle，未真机安装/目视。
+
+### 下一轮接法
+1. 若要再压体积，按上面「未用手段」顺次开，每层复测并保留 218 audit + 135 JVM 证据。
+2. 真机安装 `native-release` 的 `app-release.apk` 覆盖 beta.10，确认启动/求值/退出正常。
+3. 其余 8a 未修清单（MCP 绑定/鉴权拍板、medium/low）继续。
