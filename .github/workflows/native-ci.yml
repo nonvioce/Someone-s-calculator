@@ -162,11 +162,11 @@ jobs:
             parity/build/golden.json
           if-no-files-found: ignore
 
-  # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志推到独立分支，
-  # 拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
+  # 下载 Actions 日志需要仓库权限，NAS 上没有 token；无论成败都把结果摘要/日志
+  # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: native
-    if: failure()
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -181,15 +181,43 @@ jobs:
         with:
           name: native-report-${{ github.sha }}
 
+      - name: 生成结果摘要
+        if: always()
+        run: |
+          {
+            echo "result=${{ needs.native.result }}"
+            echo "sha=${{ github.sha }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "--- apk ---"
+            test -f apk-size.txt && cat apk-size.txt || echo "no apk-size.txt"
+            echo "--- badging ---"
+            test -f badging.txt && cat badging.txt || echo "no badging.txt"
+            echo "--- golden ---"
+            if [ -f parity/build/golden.json ]; then
+              python3 -I - <<'PY'
+          import json
+          d = json.load(open('parity/build/golden.json'))
+          print('version', d['version'])
+          print('parse', len(d['parse']))
+          print('solutions', len(d['solutions']))
+          print('valueTex', len(d['valueTex']))
+          PY
+            else
+              echo "no golden.json"
+            fi
+          } > native-ci-summary.txt
+
       - name: 回传输出
         continue-on-error: true
         run: |
+          result="${{ needs.native.result }}"
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan native-log-${{ github.run_id }}
+          git checkout --orphan "native-${result}-${{ github.run_id }}"
           git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f native-ci-summary.txt 2>/dev/null || true
           git add -f native-build.log 2>/dev/null || true
           git add -f apk-size.txt badging.txt 2>/dev/null || true
           git add -f parity/build/golden.json 2>/dev/null || true
-          git commit -q -m "ci: native build log for ${{ github.sha }}" || true
-          git push -q origin HEAD:refs/heads/native-log-${{ github.run_id }}
+          git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
+          git push -q origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
