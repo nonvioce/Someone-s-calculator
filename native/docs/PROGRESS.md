@@ -150,5 +150,36 @@
   aapt2 在 assembleDebug 中校验资源引用。真机遮罩目视待老板确认（无设备，不声称已目视）。
 
 ### CI / 验证
-- 待本轮 push 后回填两个 workflow 的 run 号与结果。
+- `8c1568e` 上 `Native (Android) CI` run `49332945457`（#30）success，73 个 JVM 单测全绿；
+  `Analyze & Test` run `49332945595`（#110）success。
+- 精确/近似回归修复脉络：`6ae34f5` 近似串改 `N[Rationalize[expr]]` → `142a2b3` Symja `N` 默认只有
+  6 位、改多候选取最高精度串 → `8c1568e` 改走 `IExpr.evalf()` + `BigDecimal` 格式化，保留 1e-9 断言。
+- 批次 3 交付：8 个数值/几何工具（core + golden 36 组 + Kotlin + ToolsActivity）；图标重画为
+  adaptive/monochrome + API24 vector 回退（`IconAssetsTest` 5 条）。
+
+## 2026-12-15 · 第 6 段（批次 4：绘图三件）
+
+### 已完成（待 CI 验证）
+- `lib/tools/plot_sample_core.dart`（flutter-free）：
+  - 显函数：`planExplicitRequest` / `explicitSampleCount`（200..2000，对齐 SymjaBridge 有效上限）、
+    `plotXAt`、`buildExplicitSeries`（可选 y 窗口 Liang–Barsky 裁剪）；
+  - 参数方程：`planParametricRequest`（错误文案与 Dart Widget 逐字一致，点数 2..2000）、
+    `buildParametricSeries`、`isParametricClosed`（首尾有限 + 距离 ≤ 跨度*1e-9）；
+  - NaN / ±Inf 一律视为抬笔断点（`splitPlotSegments`），不连线也不当 0；JSON 用
+    `'NaN' / 'Infinity' / '-Infinity'` 编码。
+- golden：`generate_golden.dart` 新增顶层 `plot` 段 27 组（planExplicit 6 / explicit 6 /
+  planParametric 7 / parametric 6 + 1 组裁剪），覆盖正常显函数、正常参数方程（闭合圆）、
+  NaN 断点、±Inf 断点、极窄区间、矩形裁剪、空表达式/非法范围等非法输入。
+- Kotlin：`tools/PlotCore.kt` 逐函数对照；`tools/PlotSampler.kt` 走 Symja（显式点列表 Table，
+  失败退回逐点代入），非数值/复数/无穷 → NaN。`ToolGoldenTest` 新增 5 条绘图断言
+  （4 组 golden 重放 + Symja 采样点/断点位置/首尾点/闭合断言）。
+- UI：`ui/PlotView.kt` Canvas 自绘坐标轴/网格/刻度/曲线/图例，MD3 语义色 + E-Ink 灰阶，
+  拖动平移（双指缩放留后续）；`ToolsActivity` 末尾追加「函数图像绘制」「参数方程绘图」，
+  Symja 采样走单线程后台 executor，默认值 `x^2` / `Cos[t],Sin[t]`。
+- Dart Widget：function_plotter / parametric_plotter 改为调用 core 的校验与点列构建。
+
+### 下一轮接法 / 待办
+1. 盯 `2cf8bb0` 的 Native CI / Analyze & Test，修红后把 run 号回填本文件。
+2. 双指缩放（PlotView 已消费 ACTION_POINTER_DOWN，留待实现）；多函数同屏（原生当前单表达式）。
+3. 真机目视未做（本机无 SDK/设备），证据只认 GitHub Actions。
 
