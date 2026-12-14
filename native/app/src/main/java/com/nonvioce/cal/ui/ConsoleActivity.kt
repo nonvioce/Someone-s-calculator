@@ -108,6 +108,26 @@ class ConsoleActivity : AppCompatActivity() {
         buildUi()
         applyInsets()
         renderOutput()
+        savedInstanceState?.let { state ->
+            state.getStringArrayList(STATE_TYPED)?.let {
+                typed.clear()
+                typed.addAll(it)
+            }
+            recall = state.getInt(STATE_RECALL, -1)
+            val text = state.getString(STATE_INPUT_TEXT).orEmpty()
+            if (text.isNotEmpty()) setInputText(text)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(STATE_TYPED, ArrayList(typed))
+        outState.putInt(STATE_RECALL, recall)
+        outState.putString(STATE_INPUT_TEXT, input.text?.toString().orEmpty())
+    }
+
+    private fun persistHistory() {
+        historyExecutor.execute { historyStore.save() }
     }
 
     override fun onResume() {
