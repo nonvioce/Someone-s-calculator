@@ -54,7 +54,11 @@ class KeypadView @JvmOverloads constructor(
             val rowView = LinearLayout(context).apply { orientation = HORIZONTAL }
             addView(
                 rowView,
-                LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f,
+                ).apply {
                     if (r > 0) topMargin = dp(6)
                 },
             )
@@ -66,7 +70,11 @@ class KeypadView @JvmOverloads constructor(
                 button.setOnClickListener { handleClick(raw) }
                 rowView.addView(
                     button,
-                    LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                    LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        1f,
+                    ).apply {
                         if (c > 0) marginStart = dp(6)
                     },
                 )
@@ -106,14 +114,14 @@ class KeypadView @JvmOverloads constructor(
             com.google.android.material.R.attr.materialButtonStyle,
         ).apply {
             text = key.label
-            isAllCaps = false
+            setAllCaps(false)
             gravity = Gravity.CENTER
             minWidth = 0
             minimumWidth = 0
             minHeight = 0
             minimumHeight = 0
             setPadding(0, 0, 0, 0)
-            cornerRadius = dp(12)
+            setCornerRadius(dp(12))
             elevation = 0f
             stateListAnimator = null
             backgroundTintList = ColorStateList.valueOf(bg)
@@ -133,8 +141,8 @@ class KeypadView @JvmOverloads constructor(
                 },
             )
             if (eInk) {
-                strokeWidth = dp(1)
-                strokeColor = ColorStateList.valueOf(Color.BLACK)
+                setStrokeWidth(dp(1))
+                setStrokeColor(ColorStateList.valueOf(Color.BLACK))
             }
         }
         return button

@@ -135,7 +135,7 @@ jobs:
           m = re.search(r"versionCode='(\d+)'", text)
           assert m, 'versionCode not found'
           code = int(m.group(1))
-          # debug 变体带 .native.debug 后缀，versionCode 规则不变。
+          # debug 变体与 release 同一 applicationId，只有 versionName 带 -debug。
           print('versionCode:', code)
           assert code == 2019, f'expected 2019 (2000+build 19), got {code}'
           PY

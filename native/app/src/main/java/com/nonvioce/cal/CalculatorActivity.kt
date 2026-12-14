@@ -123,7 +123,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun setupInput() {
         // 键面就是键盘；软键盘只会挡住键面。
-        input.showSoftInputOnFocus = false
+        input.setShowSoftInputOnFocus(false)
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
