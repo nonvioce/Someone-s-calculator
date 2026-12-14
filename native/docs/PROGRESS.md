@@ -80,3 +80,33 @@
 3. 输入区的 `requestRectangleOnScreen` 依赖父容器滚动，长表达式自动跟随效果需真机确认。
 4. 结果区已加「横向 + 纵向」双层滚动容器（宽了横滚、高了纵滚、不缩字号），需真机确认
    ScrollView 嵌套的滚动分工。
+
+## 2026-12-14 · 第 4 段（批次 2：统计与分布 7 个工具）
+
+### 已完成
+- **flutter-free core 抽取**（一份实现，Widget 直接调用）：`lib/tools/`
+  `core_util.dart`、`histogram_core.dart`、`regression_core.dart`、`chi_square_core.dart`、
+  `mixed_variance_core.dart`、`statistical_charts_core.dart`、`discrete_distribution_core.dart`、
+  `binomial_distribution_core.dart`、`hypergeometric_distribution_core.dart`。
+  原 7 个 Widget 改为 import core；原有测试不改，`Analyze & Test` 保持全绿。
+- **golden**：`parity/bin/generate_golden.dart` 新增 `tools` 段，共 29 组用例
+  （histogram 4 / regression 4 / chiSquare 3 / mixedVariance 4 / statisticalCharts 4 /
+  binomial 5 / hypergeometric 5），覆盖正常值、边界（0/空/单点）、非法输入，
+  非法用例把中文错误文案一并锁定。
+- **Kotlin 实现**：`tools/ToolCores.kt`（纯 JVM，无 Android 依赖）+ `ToolGoldenTest.kt`，
+  浮点比较统一 `eps=1e-9`（绝对+相对；double 精度约 2.2e-16，跨求和顺序误差远小于此）。
+- **原生 UI**：`ToolsActivity.kt`（菜单「工具」进入，7 个工具动态表单 + 结果列表 + 错误卡）
+  + `ui/ChartView.kt`（Canvas 自绘直方图/柱状/折线/散点+回归线/饼图/堆积条/雷达）。
+  配色按 MD3 语义角色运行时解析 + 兜底；E-Ink 走灰阶 + 1dp 黑描边。
+- **CI 证据**：
+  - `Analyze & Test` run `49318885905`（HEAD `907dde4`）全绿；
+  - `Native (Android) CI` run `49318885830`（HEAD `907dde4`）全绿，58 个 JVM 单测
+    （原 50 + ToolGoldenTest 8），debug APK 24.33 MB；
+  - 提交：`0bb2981`（core/golden/Kotlin）、`0f53427`（UI + 注释修复）、`907dde4`（ToolsActivity 编译修复）。
+
+### 已知偏差 / 下一轮
+1. 这 7 个工具原实现走 Symja 输出「精确 + 近似」两行；抽成纯 Dart core 后统一输出
+   12 位有效数字的十进制约值（golden 口径）。若需恢复分数精确显示，需在 core 里加有理数层。
+2. 原生 UI 的统计图表用「标签（空格分隔）+ 数值（空格分隔）」两栏替代 Flutter 的
+   逐行增删输入；图表类型用 Spinner 切换。计算口径一致，交互形态简化。
+3. 真机目视未做（本机无 SDK/设备），图表布局/滚动需下轮真机确认。
