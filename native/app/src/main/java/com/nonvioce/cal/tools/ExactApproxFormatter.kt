@@ -9,34 +9,52 @@ import java.math.RoundingMode
  *
  * Dart 侧工具页用 `exactAndApprox` 向 Symja 要 `Rationalize[expr]` 与近似串；
  * 原生侧直连 Symja，用同样的两条语义产出 [ExactApprox]，不把精确表示折成 double。
- * Symja 的 `N[...]` 在本内核里固定只打印 6 位有效数字（实测 0.333333 / 0.707107），
- * 这里对同一精确值尝试多种数值化写法，选位数最长的一条小数串，保证近似字段有足够精度。
+ *
+ * Symja 的文本求值路径（`N[...]` / `1.0*...`）固定只把数值打印成 6 位有效数字
+ * （实测 0.333333 / 0.707107），所以近似串不走文本输出：对 `Rationalize[expr]`
+ * 的 IExpr 直接 `evalf()` 取双精度，再用 BigDecimal 截到 digits 位小数。
  */
 data class ExactApprox(val exact: String, val approx: String)
 
 object ExactApproxFormatter {
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val evaluator = ExprEvaluator(false, 100.toShort())
-        val exact = evaluator.evaluate("Rationalize[$expr]").toString().trim()
-        val candidates = listOf(
-            "1.0*Rationalize[$expr]",
-            "Rationalize[$expr]+0.0",
-            "N[Rationalize[$expr], $digits]",
-            "N[Round[Rationalize[$expr], 1/10^$digits]]",
-        ).mapNotNull { command ->
-            runCatching {
-                evaluator.evaluate(command).toString().substringBefore('`').trim()
-            }.getOrNull()
-        }.toMutableList()
-        rationalDecimal(exact, digits)?.let { candidates.add(it) }
-        val approx = candidates
-            .filter { s ->
-                val v = s.toDoubleOrNull()
-                v != null && v.isFinite()
-            }
-            .maxByOrNull { it.length }
+        val exactExpr = evaluator.evaluate("Rationalize[$expr]")
+        val exact = exactExpr.toString().trim()
+
+        val approx = runCatching {
+            formatDecimal(exactExpr.evalf(), digits)
+        }.getOrNull() ?: runCatching {
+            // 极少数 evalf 失败的表达式退回文本候选，取位数最长的一条。
+            val candidates = listOf(
+                "1.0*Rationalize[$expr]",
+                "Rationalize[$expr]+0.0",
+                "N[Rationalize[$expr], $digits]",
+                "N[Round[Rationalize[$expr], 1/10^$digits]]",
+            ).mapNotNull { command ->
+                runCatching {
+                    evaluator.evaluate(command).toString().substringBefore('`').trim()
+                }.getOrNull()
+            }.toMutableList()
+            rationalDecimal(exact, digits)?.let { candidates.add(it) }
+            candidates
+                .filter { s ->
+                    val v = s.toDoubleOrNull()
+                    v != null && v.isFinite()
+                }
+                .maxByOrNull { it.length }
+        }.getOrNull()
             ?: throw IllegalStateException("无法对 $expr 求近似值")
+
         return ExactApprox(exact, approx)
+    }
+
+    private fun formatDecimal(value: Double, digits: Int): String {
+        require(value.isFinite()) { "数值不是有限实数" }
+        val d = BigDecimal.valueOf(value)
+            .setScale(digits, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+        return if (d.scale() < 0) d.setScale(0).toPlainString() else d.toPlainString()
     }
 
     /** 精确串是有理数 a/b 时，用 BigDecimal 直接算出足够位数的十进制串。 */
