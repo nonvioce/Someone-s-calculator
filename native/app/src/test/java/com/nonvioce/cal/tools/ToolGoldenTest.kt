@@ -40,6 +40,8 @@ class ToolGoldenTest {
         val expected = listOf(
             "histogram", "regression", "chiSquare", "mixedVariance",
             "statisticalCharts", "binomial", "hypergeometric",
+            "bisection", "vectorNormal", "convolution", "circleEquation",
+            "symmetry", "cycleColoring", "groupAllocation", "cuoWeiXiangJian",
         )
         for (tool in expected) {
             assertTrue("golden 缺少工具：$tool", tools.has(tool))
@@ -116,6 +118,102 @@ class ToolGoldenTest {
             total = input.getInt("total"),
             good = input.getInt("good"),
             draw = input.getInt("draw"),
+        ).toJson()
+    }
+
+    @Test
+    fun bisectionMatchesDart() = runCases("bisection") { input ->
+        val coefficients = input.getJSONArray("coefficients").toDoubleList()
+        computeBisection(
+            a = input.getDouble("a"),
+            b = input.getDouble("b"),
+            tolerance = input.getDouble("tolerance"),
+            maxIterations = input.getInt("maxIterations"),
+            f = { x -> evalPolynomial(coefficients, x) },
+        ).toJson()
+    }
+
+    @Test
+    fun vectorNormalMatchesDart() = runCases("vectorNormal") { input ->
+        computeVectorNormal(
+            ax = input.getDouble("ax"), ay = input.getDouble("ay"), az = input.getDouble("az"),
+            bx = input.getDouble("bx"), by = input.getDouble("by"), bz = input.getDouble("bz"),
+            cx = input.getDouble("cx"), cy = input.getDouble("cy"), cz = input.getDouble("cz"),
+        ).toJson()
+    }
+
+    @Test
+    fun convolutionMatchesDart() = runCases("convolution") { input ->
+        computeConvolution(
+            xValues = input.getJSONArray("xValues").toDoubleList(),
+            xProbabilities = input.getJSONArray("xProbabilities").toDoubleList(),
+            yValues = input.getJSONArray("yValues").toDoubleList(),
+            yProbabilities = input.getJSONArray("yProbabilities").toDoubleList(),
+        ).toJson()
+    }
+
+    @Test
+    fun circleEquationMatchesDart() = runCases("circleEquation") { input ->
+        computeCircleEquation(
+            x1 = input.getDouble("x1"), y1 = input.getDouble("y1"),
+            x2 = input.getDouble("x2"), y2 = input.getDouble("y2"),
+            x3 = input.getDouble("x3"), y3 = input.getDouble("y3"),
+        ).toJson()
+    }
+
+    @Test
+    fun symmetryMatchesDart() = runCases("symmetry") { input ->
+        when (input.getInt("mode")) {
+            0 -> computePointAboutLine(
+                x = input.getDouble("x"),
+                y = input.getDouble("y"),
+                lineA = input.getDouble("lineA"),
+                lineB = input.getDouble("lineB"),
+                lineC = input.getDouble("lineC"),
+            ).toJson()
+
+            1 -> computeLineAboutPoint(
+                lineA = input.getDouble("lineA"),
+                lineB = input.getDouble("lineB"),
+                lineC = input.getDouble("lineC"),
+                x = input.getDouble("x"),
+                y = input.getDouble("y"),
+            ).toJson()
+
+            else -> computeLineAboutLine(
+                p = input.getDouble("p"),
+                q = input.getDouble("q"),
+                r = input.getDouble("r"),
+                axisA = input.getDouble("axisA"),
+                axisB = input.getDouble("axisB"),
+                axisC = input.getDouble("axisC"),
+            ).toJson()
+        }
+    }
+
+    @Test
+    fun cycleColoringMatchesDart() = runCases("cycleColoring") { input ->
+        computeCycleColoring(
+            n = input.getInt("n"),
+            k = input.getInt("k"),
+        ).toJson()
+    }
+
+    @Test
+    fun groupAllocationMatchesDart() = runCases("groupAllocation") { input ->
+        computeGroupAllocation(
+            n = input.getInt("n"),
+            k = input.getInt("k"),
+        ).toJson()
+    }
+
+    @Test
+    fun cuoWeiXiangJianMatchesDart() = runCases("cuoWeiXiangJian") { input ->
+        computeCuoWeiXiangJian(
+            a = input.getDouble("a"),
+            b = input.getDouble("b"),
+            q = input.getDouble("q"),
+            m = input.getInt("m"),
         ).toJson()
     }
 

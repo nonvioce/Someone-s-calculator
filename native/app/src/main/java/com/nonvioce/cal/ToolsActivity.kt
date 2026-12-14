@@ -27,13 +27,24 @@ import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
 import com.nonvioce.cal.ui.ChartView
 import com.nonvioce.cal.tools.ToolInputException
+import com.nonvioce.cal.tools.computeBisection
 import com.nonvioce.cal.tools.computeBinomial
 import com.nonvioce.cal.tools.computeChiSquare
+import com.nonvioce.cal.tools.computeCircleEquation
+import com.nonvioce.cal.tools.computeConvolution
+import com.nonvioce.cal.tools.computeCuoWeiXiangJian
+import com.nonvioce.cal.tools.computeCycleColoring
+import com.nonvioce.cal.tools.computeGroupAllocation
 import com.nonvioce.cal.tools.computeHistogram
 import com.nonvioce.cal.tools.computeHypergeometric
+import com.nonvioce.cal.tools.computeLineAboutLine
+import com.nonvioce.cal.tools.computeLineAboutPoint
 import com.nonvioce.cal.tools.computeMixedVariance
+import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.computeRegression
 import com.nonvioce.cal.tools.computeStatisticalCharts
+import com.nonvioce.cal.tools.computeVectorNormal
+import com.nonvioce.cal.tools.evalPolynomial
 import com.nonvioce.cal.tools.formatNumber
 import com.nonvioce.cal.tools.parseInteger
 import com.nonvioce.cal.tools.parseNumber
@@ -70,11 +81,43 @@ class ToolsActivity : AppCompatActivity() {
     private data class ToolSpec(
         val name: String,
         val fields: List<FieldSpec>,
+        val modeFields: List<List<FieldSpec>>?,
         val compute: (List<String>, Int) -> ToolUiResult,
-    )
+    ) {
+        constructor(
+            name: String,
+            fields: List<FieldSpec>,
+            compute: (List<String>, Int) -> ToolUiResult,
+        ) : this(name, fields, null, compute)
+    }
 
     private val chartTypes = listOf("bar", "line", "pie", "radar")
     private val chartTypeNames = listOf("条形图", "折线图", "饼图", "雷达图")
+    private val symmetryModes = listOf("点关于直线对称", "直线关于点对称", "直线关于直线对称")
+    private val symmetryModeFields = listOf(
+        listOf(
+            FieldSpec("点 x", "分数如 1/2，或小数"),
+            FieldSpec("点 y", "分数如 1/2，或小数"),
+            FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
+            FieldSpec("直线 B", "Ax + By + C = 0 的 B"),
+            FieldSpec("直线 C", "Ax + By + C = 0 的 C"),
+        ),
+        listOf(
+            FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
+            FieldSpec("直线 B", "Ax + By + C = 0 的 B"),
+            FieldSpec("直线 C", "Ax + By + C = 0 的 C"),
+            FieldSpec("点 x", "分数如 1/2，或小数"),
+            FieldSpec("点 y", "分数如 1/2，或小数"),
+        ),
+        listOf(
+            FieldSpec("原直线 A", "Px + Qy + R = 0 的 P"),
+            FieldSpec("原直线 B", "Px + Qy + R = 0 的 Q"),
+            FieldSpec("原直线 C", "Px + Qy + R = 0 的 R"),
+            FieldSpec("对称轴 A", "Ax + By + C = 0 的 A"),
+            FieldSpec("对称轴 B", "Ax + By + C = 0 的 B"),
+            FieldSpec("对称轴 C", "Ax + By + C = 0 的 C"),
+        ),
+    )
 
     private val tools: List<ToolSpec> = listOf(
         ToolSpec(
@@ -245,6 +288,219 @@ class ToolsActivity : AppCompatActivity() {
             )
             binomialLikeResult(r)
         },
+        ToolSpec(
+            "二分法求根",
+            listOf(
+                FieldSpec("多项式系数（常数项起，空格分隔）", "如 -2 -1 0 1 表示 x^3-x-2"),
+                FieldSpec("区间左端点 a", "如 1"),
+                FieldSpec("区间右端点 b", "如 2"),
+                FieldSpec("精度 tolerance", "如 0.0001"),
+                FieldSpec("最大迭代次数", "如 100"),
+            ),
+        ) { f, _ ->
+            val coeffs = parseNumberList(f[0], "多项式系数")
+            val a = parseNumber(f[1], "区间左端点 a")
+            val b = parseNumber(f[2], "区间右端点 b")
+            val tol = parseNumber(f[3], "精度 tolerance")
+            val maxIter = parseInteger(f[4], "最大迭代次数")
+            val r = computeBisection(a, b, tol, maxIter) { x ->
+                evalPolynomial(coeffs, x)
+            }
+            ToolUiResult(
+                listOf(
+                    "近似解" to formatNumber(r.root),
+                    "迭代次数" to r.iterations.toString(),
+                    "最终误差" to formatNumber(r.error),
+                ),
+                null,
+            )
+        },
+        ToolSpec(
+            "三点法向量计算",
+            listOf(
+                FieldSpec("点 A 的 x", "如 2/3、0.5"),
+                FieldSpec("点 A 的 y", "如 0"),
+                FieldSpec("点 A 的 z", "如 0"),
+                FieldSpec("点 B 的 x", "如 0"),
+                FieldSpec("点 B 的 y", "如 1"),
+                FieldSpec("点 B 的 z", "如 0"),
+                FieldSpec("点 C 的 x", "如 0"),
+                FieldSpec("点 C 的 y", "如 0"),
+                FieldSpec("点 C 的 z", "如 1"),
+            ),
+        ) { f, _ ->
+            val r = computeVectorNormal(
+                parseNumber(f[0], "点 A 的 x"), parseNumber(f[1], "点 A 的 y"), parseNumber(f[2], "点 A 的 z"),
+                parseNumber(f[3], "点 B 的 x"), parseNumber(f[4], "点 B 的 y"), parseNumber(f[5], "点 B 的 z"),
+                parseNumber(f[6], "点 C 的 x"), parseNumber(f[7], "点 C 的 y"), parseNumber(f[8], "点 C 的 z"),
+            )
+            ToolUiResult(
+                listOf(
+                    "法向量 AB × AC" to
+                        "(${formatNumber(r.x)}, ${formatNumber(r.y)}, ${formatNumber(r.z)})",
+                ),
+                null,
+            )
+        },
+        ToolSpec(
+            "卷积分布列",
+            listOf(
+                FieldSpec("X 取值（空格分隔）", "如 0 1"),
+                FieldSpec("X 概率（空格分隔）", "和为 1，如 1/2 1/2"),
+                FieldSpec("Y 取值（空格分隔）", "如 0 1 2"),
+                FieldSpec("Y 概率（空格分隔）", "和为 1，如 1/3 1/3 1/3"),
+            ),
+        ) { f, _ ->
+            val r = computeConvolution(
+                parseNumberList(f[0], "X 取值"),
+                parseNumberList(f[1], "X 概率"),
+                parseNumberList(f[2], "Y 取值"),
+                parseNumberList(f[3], "Y 概率"),
+            )
+            val rows = mutableListOf<Pair<String, String>>()
+            for (i in r.values.indices) {
+                rows.add("X + Y = ${formatNumber(r.values[i])}" to formatNumber(r.probabilities[i]))
+            }
+            rows.add("概率总和" to formatNumber(r.total))
+            ToolUiResult(
+                rows,
+                ChartSpec(
+                    kind = ChartKind.BAR,
+                    labels = r.values.map { formatNumber(it) },
+                    values = r.probabilities,
+                ),
+            )
+        },
+        ToolSpec(
+            "圆的方程",
+            listOf(
+                FieldSpec("点1 x", "如 1/2 或 1"),
+                FieldSpec("点1 y", "如 0"),
+                FieldSpec("点2 x", "如 0"),
+                FieldSpec("点2 y", "如 1"),
+                FieldSpec("点3 x", "如 -1"),
+                FieldSpec("点3 y", "如 0"),
+            ),
+        ) { f, _ ->
+            val r = computeCircleEquation(
+                parseNumber(f[0], "点1 x"), parseNumber(f[1], "点1 y"),
+                parseNumber(f[2], "点2 x"), parseNumber(f[3], "点2 y"),
+                parseNumber(f[4], "点3 x"), parseNumber(f[5], "点3 y"),
+            )
+            ToolUiResult(
+                listOf(
+                    "D" to formatNumber(r.d),
+                    "E" to formatNumber(r.e),
+                    "F" to formatNumber(r.f),
+                    "圆心" to "(${formatNumber(r.centerX)}, ${formatNumber(r.centerY)})",
+                    "半径" to formatNumber(r.radius),
+                ),
+                null,
+            )
+        },
+        ToolSpec(
+            "对称变换",
+            symmetryModeFields[0],
+            symmetryModeFields,
+            { f, mode ->
+                val rows: List<Pair<String, String>> = when (mode) {
+                    0 -> {
+                        val x = parseNumber(f[0], "点 x")
+                        val y = parseNumber(f[1], "点 y")
+                        val a = parseNumber(f[2], "直线 A")
+                        val b = parseNumber(f[3], "直线 B")
+                        val c = parseNumber(f[4], "直线 C")
+                        val r = computePointAboutLine(x, y, a, b, c)
+                        listOf("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
+                    }
+
+                    1 -> {
+                        val a = parseNumber(f[0], "直线 A")
+                        val b = parseNumber(f[1], "直线 B")
+                        val c = parseNumber(f[2], "直线 C")
+                        val x = parseNumber(f[3], "点 x")
+                        val y = parseNumber(f[4], "点 y")
+                        val r = computeLineAboutPoint(a, b, c, x, y)
+                        listOf(
+                            "直线 A" to formatNumber(r.a),
+                            "直线 B" to formatNumber(r.b),
+                            "直线 C" to formatNumber(r.c),
+                        )
+                    }
+
+                    else -> {
+                        val p = parseNumber(f[0], "原直线 A")
+                        val q = parseNumber(f[1], "原直线 B")
+                        val rr = parseNumber(f[2], "原直线 C")
+                        val a = parseNumber(f[3], "对称轴 A")
+                        val b = parseNumber(f[4], "对称轴 B")
+                        val c = parseNumber(f[5], "对称轴 C")
+                        val r = computeLineAboutLine(p, q, rr, a, b, c)
+                        listOf(
+                            "直线 A" to formatNumber(r.a),
+                            "直线 B" to formatNumber(r.b),
+                            "直线 C" to formatNumber(r.c),
+                        )
+                    }
+                }
+                ToolUiResult(rows, null)
+            },
+        ),
+        ToolSpec(
+            "n 边形染色",
+            listOf(
+                FieldSpec("n (边数)", "不小于 3 的整数"),
+                FieldSpec("k (颜色数)", "正整数"),
+            ),
+        ) { f, _ ->
+            val r = computeCycleColoring(
+                parseInteger(f[0], "n (边数)"),
+                parseInteger(f[1], "k (颜色数)"),
+            )
+            ToolUiResult(listOf("染色方案数" to r.count.toString()), null)
+        },
+        ToolSpec(
+            "分组分配",
+            listOf(
+                FieldSpec("n (人数)", "正整数"),
+                FieldSpec("k (组数)", "正整数"),
+            ),
+        ) { f, _ ->
+            val n = parseInteger(f[0], "n (人数)")
+            val k = parseInteger(f[1], "k (组数)")
+            val r = computeGroupAllocation(n, k)
+            ToolUiResult(
+                listOf(
+                    "斯特林数 S($n,$k)" to r.stirling.toString(),
+                    "方案数 k!·S($n,$k)" to r.ways.toString(),
+                ),
+                null,
+            )
+        },
+        ToolSpec(
+            "错位相减法",
+            listOf(
+                FieldSpec("a (系数)", "输入分数如 1/2，或小数"),
+                FieldSpec("b (常数)", "输入分数如 1/2，或小数"),
+                FieldSpec("q (公比)", "不能等于 1，如 2"),
+                FieldSpec("m (指数偏移)", "整数，如 1"),
+            ),
+        ) { f, _ ->
+            val r = computeCuoWeiXiangJian(
+                parseNumber(f[0], "a (系数)"),
+                parseNumber(f[1], "b (常数)"),
+                parseNumber(f[2], "q (公比)"),
+                parseInteger(f[3], "m (指数偏移)"),
+            )
+            ToolUiResult(
+                listOf(
+                    "A" to formatNumber(r.a),
+                    "B" to formatNumber(r.b),
+                    "q" to formatNumber(r.q),
+                ),
+                null,
+            )
+        },
     )
 
     private fun binomialLikeResult(r: com.nonvioce.cal.tools.DiscreteDistributionResult): ToolUiResult {
@@ -352,21 +608,39 @@ class ToolsActivity : AppCompatActivity() {
         toolSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentTool) {
                 currentTool = position
+                currentType = 0
+                updateModeSpinner()
                 rebuildFields()
             }
-            typeSpinner.visibility =
-                if (currentTool == 4) {
-                    android.view.View.VISIBLE
-                } else {
-                    android.view.View.GONE
-                }
         }
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
-            currentType = position
+            if (position != currentType) {
+                currentType = position
+                if (currentTool == 11) rebuildFields()
+            }
         }
 
         applyInsets()
+        updateModeSpinner()
         rebuildFields()
+    }
+
+    private fun updateModeSpinner() {
+        val labels: List<String>? = when (currentTool) {
+            4 -> chartTypeNames
+            11 -> symmetryModes
+            else -> null
+        }
+        if (labels == null) {
+            typeSpinner.visibility = android.view.View.GONE
+        } else {
+            typeSpinner.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_item,
+                labels,
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            typeSpinner.visibility = android.view.View.VISIBLE
+        }
     }
 
     private fun actionBarSize(): Int {
@@ -395,7 +669,8 @@ class ToolsActivity : AppCompatActivity() {
         chartView.setChart(null, chartColors())
 
         val spec = tools[currentTool]
-        for ((index, field) in spec.fields.withIndex()) {
+        val fieldSpecs = spec.modeFields?.getOrNull(currentType) ?: spec.fields
+        for ((index, field) in fieldSpecs.withIndex()) {
             val label = TextView(this).apply {
                 text = field.label
                 textSize = 13f
@@ -422,7 +697,6 @@ class ToolsActivity : AppCompatActivity() {
             ))
             fields.add(edit)
         }
-        if (currentTool == 4) typeSpinner.visibility = android.view.View.VISIBLE
     }
 
     private fun run() {

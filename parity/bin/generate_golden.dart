@@ -11,13 +11,21 @@ import 'dart:io';
 import '../../lib/expr_node.dart';
 import '../../lib/expr_parse.dart';
 import '../../lib/solution_rules.dart';
+import '../../lib/tools/bisection_core.dart';
 import '../../lib/tools/chi_square_core.dart';
+import '../../lib/tools/circle_equation_core.dart';
+import '../../lib/tools/convolution_core.dart';
 import '../../lib/tools/core_util.dart';
+import '../../lib/tools/cuo_wei_xiang_jian_core.dart';
+import '../../lib/tools/cycle_coloring_core.dart';
 import '../../lib/tools/discrete_distribution_core.dart';
+import '../../lib/tools/group_allocation_core.dart';
 import '../../lib/tools/histogram_core.dart';
 import '../../lib/tools/mixed_variance_core.dart';
 import '../../lib/tools/regression_core.dart';
 import '../../lib/tools/statistical_charts_core.dart';
+import '../../lib/tools/symmetry_core.dart';
+import '../../lib/tools/vector_normal_core.dart';
 
 /// 顶层解析用例：尽量覆盖现有 test/expr_parse_test.dart 的形状。
 const parseCases = <String>[
@@ -874,6 +882,402 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           'good-over-total',
           <String, Object?>{'total': 10, 'good': 11, 'draw': 3},
           () => computeHypergeometric(total: 10, good: 11, draw: 3).toJson(),
+        ),
+      ],
+      'bisection': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 0.0001,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 0.0001,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'endpoint-root',
+          <String, Object?>{
+            'coefficients': <double>[-1, 1],
+            'a': 1.0,
+            'b': 3.0,
+            'tolerance': 1e-6,
+            'maxIterations': 50,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-1, 1], x),
+            a: 1,
+            b: 3,
+            tolerance: 1e-6,
+            maxIterations: 50,
+          ).toJson(),
+        ),
+        _toolCase(
+          'wide-tolerance',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 10.0,
+            'maxIterations': 5,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 10,
+            maxIterations: 5,
+          ).toJson(),
+        ),
+        _toolCase(
+          'same-sign',
+          <String, Object?>{
+            'coefficients': <double>[1, 0, 1],
+            'a': -1.0,
+            'b': 1.0,
+            'tolerance': 1e-4,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[1, 0, 1], x),
+            a: -1,
+            b: 1,
+            tolerance: 1e-4,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'bad-interval',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 2.0,
+            'b': 1.0,
+            'tolerance': 1e-4,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 2,
+            b: 1,
+            tolerance: 1e-4,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'zero-tolerance',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 0.0,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 0,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+      ],
+      'vectorNormal': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'ax': 1.0, 'ay': 0.0, 'az': 0.0,
+            'bx': 0.0, 'by': 1.0, 'bz': 0.0,
+            'cx': 0.0, 'cy': 0.0, 'cz': 1.0,
+          },
+          () => computeVectorNormal(
+            const VectorPoint3(1, 0, 0),
+            const VectorPoint3(0, 1, 0),
+            const VectorPoint3(0, 0, 1),
+          ).toJson(),
+        ),
+        _toolCase(
+          'fractional',
+          <String, Object?>{
+            'ax': 0.0, 'ay': 0.0, 'az': 0.0,
+            'bx': 0.5, 'by': 0.0, 'bz': 0.0,
+            'cx': 0.0, 'cy': 0.25, 'cz': 0.0,
+          },
+          () => computeVectorNormal(
+            const VectorPoint3(0, 0, 0),
+            const VectorPoint3(0.5, 0, 0),
+            const VectorPoint3(0, 0.25, 0),
+          ).toJson(),
+        ),
+        _toolCase(
+          'collinear',
+          <String, Object?>{
+            'ax': 0.0, 'ay': 0.0, 'az': 0.0,
+            'bx': 1.0, 'by': 1.0, 'bz': 0.0,
+            'cx': 2.0, 'cy': 2.0, 'cz': 0.0,
+          },
+          () => computeVectorNormal(
+            const VectorPoint3(0, 0, 0),
+            const VectorPoint3(1, 1, 0),
+            const VectorPoint3(2, 2, 0),
+          ).toJson(),
+        ),
+        _toolCase(
+          'duplicate-point',
+          <String, Object?>{
+            'ax': 1.0, 'ay': 2.0, 'az': 3.0,
+            'bx': 1.0, 'by': 2.0, 'bz': 3.0,
+            'cx': 4.0, 'cy': 5.0, 'cz': 6.0,
+          },
+          () => computeVectorNormal(
+            const VectorPoint3(1, 2, 3),
+            const VectorPoint3(1, 2, 3),
+            const VectorPoint3(4, 5, 6),
+          ).toJson(),
+        ),
+      ],
+      'convolution': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'xValues': <double>[0, 1],
+            'xProbabilities': <double>[0.5, 0.5],
+            'yValues': <double>[0, 1, 2],
+            'yProbabilities': <double>[1 / 3, 1 / 3, 1 / 3],
+          },
+          () => computeConvolution(
+            xValues: const <double>[0, 1],
+            xProbabilities: const <double>[0.5, 0.5],
+            yValues: const <double>[0, 1, 2],
+            yProbabilities: const <double>[1 / 3, 1 / 3, 1 / 3],
+          ).toJson(),
+        ),
+        _toolCase(
+          'single-point',
+          <String, Object?>{
+            'xValues': <double>[2],
+            'xProbabilities': <double>[1],
+            'yValues': <double>[3],
+            'yProbabilities': <double>[1],
+          },
+          () => computeConvolution(
+            xValues: const <double>[2],
+            xProbabilities: const <double>[1],
+            yValues: const <double>[3],
+            yProbabilities: const <double>[1],
+          ).toJson(),
+        ),
+        _toolCase(
+          'bad-sum',
+          <String, Object?>{
+            'xValues': <double>[0, 1],
+            'xProbabilities': <double>[0.5, 0.4],
+            'yValues': <double>[0, 1],
+            'yProbabilities': <double>[0.5, 0.5],
+          },
+          () => computeConvolution(
+            xValues: const <double>[0, 1],
+            xProbabilities: const <double>[0.5, 0.4],
+            yValues: const <double>[0, 1],
+            yProbabilities: const <double>[0.5, 0.5],
+          ).toJson(),
+        ),
+        _toolCase(
+          'negative-probability',
+          <String, Object?>{
+            'xValues': <double>[0, 1],
+            'xProbabilities': <double>[-0.5, 1.5],
+            'yValues': <double>[0, 1],
+            'yProbabilities': <double>[0.5, 0.5],
+          },
+          () => computeConvolution(
+            xValues: const <double>[0, 1],
+            xProbabilities: const <double>[-0.5, 1.5],
+            yValues: const <double>[0, 1],
+            yProbabilities: const <double>[0.5, 0.5],
+          ).toJson(),
+        ),
+      ],
+      'circleEquation': <Map<String, Object?>>[
+        _toolCase(
+          'unit-circle',
+          <String, Object?>{
+            'x1': 1.0, 'y1': 0.0,
+            'x2': 0.0, 'y2': 1.0,
+            'x3': -1.0, 'y3': 0.0,
+          },
+          () => computeCircleEquation(
+            x1: 1, y1: 0, x2: 0, y2: 1, x3: -1, y3: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'right-triangle',
+          <String, Object?>{
+            'x1': 0.0, 'y1': 0.0,
+            'x2': 2.0, 'y2': 0.0,
+            'x3': 0.0, 'y3': 2.0,
+          },
+          () => computeCircleEquation(
+            x1: 0, y1: 0, x2: 2, y2: 0, x3: 0, y3: 2,
+          ).toJson(),
+        ),
+        _toolCase(
+          'fractional',
+          <String, Object?>{
+            'x1': 0.5, 'y1': 0.0,
+            'x2': 0.0, 'y2': 0.5,
+            'x3': -0.5, 'y3': 0.0,
+          },
+          () => computeCircleEquation(
+            x1: 0.5, y1: 0, x2: 0, y2: 0.5, x3: -0.5, y3: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'collinear',
+          <String, Object?>{
+            'x1': 0.0, 'y1': 0.0,
+            'x2': 1.0, 'y2': 1.0,
+            'x3': 2.0, 'y3': 2.0,
+          },
+          () => computeCircleEquation(
+            x1: 0, y1: 0, x2: 1, y2: 1, x3: 2, y3: 2,
+          ).toJson(),
+        ),
+      ],
+      'symmetry': <Map<String, Object?>>[
+        _toolCase(
+          'point-about-line',
+          <String, Object?>{
+            'mode': 0,
+            'x': 1.0, 'y': 0.0,
+            'lineA': 1.0, 'lineB': 0.0, 'lineC': 0.0,
+          },
+          () => computePointAboutLine(
+            x: 1, y: 0, lineA: 1, lineB: 0, lineC: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'line-about-point',
+          <String, Object?>{
+            'mode': 1,
+            'x': 2.0, 'y': 3.0,
+            'lineA': 1.0, 'lineB': 0.0, 'lineC': 0.0,
+          },
+          () => computeLineAboutPoint(
+            lineA: 1, lineB: 0, lineC: 0, x: 2, y: 3,
+          ).toJson(),
+        ),
+        _toolCase(
+          'line-about-line',
+          <String, Object?>{
+            'mode': 2,
+            'p': 1.0, 'q': -1.0, 'r': 0.0,
+            'axisA': 0.0, 'axisB': 1.0, 'axisC': 0.0,
+          },
+          () => computeLineAboutLine(
+            p: 1, q: -1, r: 0, axisA: 0, axisB: 1, axisC: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'degenerate-axis',
+          <String, Object?>{
+            'mode': 0,
+            'x': 1.0, 'y': 2.0,
+            'lineA': 0.0, 'lineB': 0.0, 'lineC': 1.0,
+          },
+          () => computePointAboutLine(
+            x: 1, y: 2, lineA: 0, lineB: 0, lineC: 1,
+          ).toJson(),
+        ),
+      ],
+      'cycleColoring': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'n': 5, 'k': 3},
+          () => computeCycleColoring(n: 5, k: 3).toJson(),
+        ),
+        _toolCase(
+          'one-color',
+          <String, Object?>{'n': 3, 'k': 1},
+          () => computeCycleColoring(n: 3, k: 1).toJson(),
+        ),
+        _toolCase(
+          'two-color-even',
+          <String, Object?>{'n': 4, 'k': 2},
+          () => computeCycleColoring(n: 4, k: 2).toJson(),
+        ),
+        _toolCase(
+          'invalid-n',
+          <String, Object?>{'n': 2, 'k': 3},
+          () => computeCycleColoring(n: 2, k: 3).toJson(),
+        ),
+        _toolCase(
+          'invalid-k',
+          <String, Object?>{'n': 5, 'k': 0},
+          () => computeCycleColoring(n: 5, k: 0).toJson(),
+        ),
+      ],
+      'groupAllocation': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'n': 5, 'k': 3},
+          () => computeGroupAllocation(n: 5, k: 3).toJson(),
+        ),
+        _toolCase(
+          'all-singleton',
+          <String, Object?>{'n': 4, 'k': 4},
+          () => computeGroupAllocation(n: 4, k: 4).toJson(),
+        ),
+        _toolCase(
+          'k-greater-than-n',
+          <String, Object?>{'n': 3, 'k': 5},
+          () => computeGroupAllocation(n: 3, k: 5).toJson(),
+        ),
+        _toolCase(
+          'invalid-n',
+          <String, Object?>{'n': 0, 'k': 2},
+          () => computeGroupAllocation(n: 0, k: 2).toJson(),
+        ),
+        _toolCase(
+          'invalid-k',
+          <String, Object?>{'n': 3, 'k': 0},
+          () => computeGroupAllocation(n: 3, k: 0).toJson(),
+        ),
+      ],
+      'cuoWeiXiangJian': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'a': 1.0, 'b': 0.0, 'q': 2.0, 'm': 0},
+          () => computeCuoWeiXiangJian(
+            a: 1, b: 0, q: 2, m: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'zero-sequence',
+          <String, Object?>{'a': 0.0, 'b': 0.0, 'q': 2.0, 'm': 0},
+          () => computeCuoWeiXiangJian(
+            a: 0, b: 0, q: 2, m: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'fraction-q',
+          <String, Object?>{'a': 1.0, 'b': 1.0, 'q': 0.5, 'm': 1},
+          () => computeCuoWeiXiangJian(
+            a: 1, b: 1, q: 0.5, m: 1,
+          ).toJson(),
+        ),
+        _toolCase(
+          'invalid-q-one',
+          <String, Object?>{'a': 1.0, 'b': 1.0, 'q': 1.0, 'm': 0},
+          () => computeCuoWeiXiangJian(
+            a: 1, b: 1, q: 1, m: 0,
+          ).toJson(),
         ),
       ],
     };

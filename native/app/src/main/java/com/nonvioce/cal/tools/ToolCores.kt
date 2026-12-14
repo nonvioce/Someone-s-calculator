@@ -518,3 +518,411 @@ fun logChoose(n: Int, k: Int): Double {
     if (k < 0 || k > n) return Double.NEGATIVE_INFINITY
     return logGamma(n + 1.0) - logGamma(k + 1.0) - logGamma(n - k + 1.0)
 }
+
+// ---------------------------------------------------------------------------
+// 批次 3：数值与几何 8 个工具
+// ---------------------------------------------------------------------------
+
+fun evalPolynomial(coefficients: List<Double>, x: Double): Double {
+    if (coefficients.isEmpty()) throw ToolInputException("请至少填一个多项式系数")
+    var acc = 0.0
+    for (i in coefficients.indices.reversed()) {
+        acc = acc * x + coefficients[i]
+    }
+    return acc
+}
+
+class BisectionRow(
+    val iteration: Int,
+    val a: Double,
+    val b: Double,
+    val c: Double,
+    val fc: Double,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("iteration", iteration)
+        put("a", a)
+        put("b", b)
+        put("c", c)
+        put("fc", fc)
+    }
+}
+
+class BisectionResult(
+    val root: Double,
+    val iterations: Int,
+    val error: Double,
+    val rows: List<BisectionRow>,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("root", root)
+        put("iterations", iterations)
+        put("error", error)
+        put("rows", JSONArray().apply { for (r in rows) put(r.toJson()) })
+    }
+}
+
+fun computeBisection(
+    a: Double,
+    b: Double,
+    tolerance: Double,
+    maxIterations: Int,
+    f: (Double) -> Double,
+): BisectionResult {
+    if (tolerance <= 0.0 || !tolerance.isFinite()) {
+        throw ToolInputException("精度 tolerance 必须大于 0")
+    }
+    if (maxIterations <= 0) {
+        throw ToolInputException("最大迭代次数必须是正整数")
+    }
+    if (!a.isFinite() || !b.isFinite() || a >= b) {
+        throw ToolInputException("区间左端点必须小于右端点")
+    }
+
+    val fa = f(a)
+    val fb = f(b)
+    if (!fa.isFinite() || !fb.isFinite()) {
+        throw ToolInputException("函数在区间端点处无定义或不是实数")
+    }
+    if (fa == 0.0) {
+        return BisectionResult(a, 0, 0.0, emptyList())
+    }
+    if (fb == 0.0) {
+        return BisectionResult(b, 0, 0.0, emptyList())
+    }
+    if (fa * fb > 0.0) {
+        throw ToolInputException("函数在区间两端点必须异号")
+    }
+
+    var lo = a
+    var hi = b
+    var flo = fa
+    var c = (lo + hi) / 2.0
+    var iterations = 0
+    val rows = mutableListOf<BisectionRow>()
+
+    while (abs(hi - lo) > tolerance && iterations < maxIterations) {
+        c = (lo + hi) / 2.0
+        val fc = f(c)
+        if (!fc.isFinite()) {
+            throw ToolInputException("函数在区间端点处无定义或不是实数")
+        }
+        iterations++
+        rows.add(BisectionRow(iterations, lo, hi, c, fc))
+        if (abs(fc) < tolerance) break
+        if (flo * fc < 0.0) {
+            hi = c
+        } else {
+            lo = c
+            flo = fc
+        }
+    }
+
+    return BisectionResult(c, iterations, abs(hi - lo), rows)
+}
+
+class VectorNormalResult(val x: Double, val y: Double, val z: Double) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("x", x)
+        put("y", y)
+        put("z", z)
+    }
+}
+
+fun computeVectorNormal(
+    ax: Double, ay: Double, az: Double,
+    bx: Double, by: Double, bz: Double,
+    cx: Double, cy: Double, cz: Double,
+): VectorNormalResult {
+    for (v in listOf(ax, ay, az, bx, by, bz, cx, cy, cz)) {
+        if (!v.isFinite()) throw ToolInputException("坐标必须是有限实数")
+    }
+    if (ax == bx && ay == by && az == bz) {
+        throw ToolInputException("A 与 B 不能是同一个点（AB 为零向量）")
+    }
+    if (ax == cx && ay == cy && az == cz) {
+        throw ToolInputException("A 与 C 不能是同一个点（AC 为零向量）")
+    }
+    val abx = bx - ax
+    val aby = by - ay
+    val abz = bz - az
+    val acx = cx - ax
+    val acy = cy - ay
+    val acz = cz - az
+    return VectorNormalResult(
+        aby * acz - abz * acy,
+        abz * acx - abx * acz,
+        abx * acy - aby * acx,
+    )
+}
+
+class ConvolutionResult(
+    val values: List<Double>,
+    val probabilities: List<Double>,
+    val total: Double,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("values", JSONArray(values))
+        put("probabilities", JSONArray(probabilities))
+        put("total", total)
+    }
+}
+
+private data class ConvPair(val index: Int, val sum: Double, val prob: Double)
+
+fun computeConvolution(
+    xValues: List<Double>,
+    xProbabilities: List<Double>,
+    yValues: List<Double>,
+    yProbabilities: List<Double>,
+): ConvolutionResult {
+    if (xValues.isEmpty() || yValues.isEmpty()) {
+        throw ToolInputException("请至少填写一行分布数据")
+    }
+    if (xValues.size != xProbabilities.size) {
+        throw ToolInputException("X 的取值与概率个数必须一致")
+    }
+    if (yValues.size != yProbabilities.size) {
+        throw ToolInputException("Y 的取值与概率个数必须一致")
+    }
+    for (v in xValues + xProbabilities + yValues + yProbabilities) {
+        if (!v.isFinite()) throw ToolInputException("取值与概率必须是有限实数")
+    }
+    for (p in xProbabilities + yProbabilities) {
+        if (p < 0.0) throw ToolInputException("概率不能为负数")
+    }
+
+    var sumX = 0.0
+    for (p in xProbabilities) sumX += p
+    if (abs(sumX - 1.0) > TOOL_EPS) throw ToolInputException("X 的概率之和必须为 1")
+    var sumY = 0.0
+    for (p in yProbabilities) sumY += p
+    if (abs(sumY - 1.0) > TOOL_EPS) throw ToolInputException("Y 的概率之和必须为 1")
+
+    val pairs = mutableListOf<ConvPair>()
+    var index = 0
+    for (i in xValues.indices) {
+        for (j in yValues.indices) {
+            pairs.add(
+                ConvPair(
+                    index++,
+                    xValues[i] + yValues[j],
+                    xProbabilities[i] * yProbabilities[j],
+                ),
+            )
+        }
+    }
+    pairs.sortWith(compareBy<ConvPair> { it.sum }.thenBy { it.index })
+
+    val values = mutableListOf<Double>()
+    val probs = mutableListOf<Double>()
+    for (p in pairs) {
+        if (values.isNotEmpty() &&
+            abs(p.sum - values.last()) <= 1e-12 * (1.0 + abs(values.last()))
+        ) {
+            probs[probs.size - 1] = probs[probs.size - 1] + p.prob
+        } else {
+            values.add(p.sum)
+            probs.add(p.prob)
+        }
+    }
+    var total = 0.0
+    for (p in probs) total += p
+    return ConvolutionResult(values, probs, total)
+}
+
+class CircleEquationResult(
+    val d: Double,
+    val e: Double,
+    val f: Double,
+    val centerX: Double,
+    val centerY: Double,
+    val radius: Double,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("d", d)
+        put("e", e)
+        put("f", f)
+        put("centerX", centerX)
+        put("centerY", centerY)
+        put("radius", radius)
+    }
+}
+
+fun computeCircleEquation(
+    x1: Double, y1: Double,
+    x2: Double, y2: Double,
+    x3: Double, y3: Double,
+): CircleEquationResult {
+    for (v in listOf(x1, y1, x2, y2, x3, y3)) {
+        if (!v.isFinite()) throw ToolInputException("坐标必须是有限实数")
+    }
+    val det = x1 * (y2 - y3) - y1 * (x2 - x3) + (x2 * y3 - x3 * y2)
+    var scale = 1.0
+    for (v in listOf(x1, y1, x2, y2, x3, y3)) {
+        val s = abs(v)
+        if (s > scale) scale = s
+    }
+    if (abs(det) <= 1e-12 * scale * scale) {
+        throw ToolInputException("三点共线（没有外接圆）")
+    }
+    val r1 = -(x1 * x1 + y1 * y1)
+    val r2 = -(x2 * x2 + y2 * y2)
+    val r3 = -(x3 * x3 + y3 * y3)
+    val detD = r1 * (y2 - y3) - y1 * (r2 - r3) + (r2 * y3 - y2 * r3)
+    val detE = x1 * (r2 - r3) - r1 * (x2 - x3) + (x2 * r3 - r2 * x3)
+    val detF = x1 * (y2 * r3 - r2 * y3) - y1 * (x2 * r3 - r2 * x3) +
+        r1 * (x2 * y3 - y2 * x3)
+    val d = detD / det
+    val e = detE / det
+    val f = detF / det
+    val radicand = d * d + e * e - 4 * f
+    if (radicand < -1e-9) throw ToolInputException("圆的半径不是实数")
+    return CircleEquationResult(
+        d = d,
+        e = e,
+        f = f,
+        centerX = -d / 2.0,
+        centerY = -e / 2.0,
+        radius = sqrt(if (radicand < 0.0) 0.0 else radicand) / 2.0,
+    )
+}
+
+class SymmetryPointResult(val x: Double, val y: Double) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("x", x)
+        put("y", y)
+    }
+}
+
+class SymmetryLineResult(val a: Double, val b: Double, val c: Double) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("a", a)
+        put("b", b)
+        put("c", c)
+    }
+}
+
+private fun requireFinite(values: List<Double>) {
+    for (v in values) if (!v.isFinite()) throw ToolInputException("输入必须是有限实数")
+}
+
+private fun requireLine(a: Double, b: Double) {
+    if (a * a + b * b <= 1e-24) {
+        throw ToolInputException("A 和 B 不能同时为 0（那不是一条直线）")
+    }
+}
+
+fun computePointAboutLine(
+    x: Double,
+    y: Double,
+    lineA: Double,
+    lineB: Double,
+    lineC: Double,
+): SymmetryPointResult {
+    requireFinite(listOf(x, y, lineA, lineB, lineC))
+    requireLine(lineA, lineB)
+    val denom = lineA * lineA + lineB * lineB
+    val t = (lineA * x + lineB * y + lineC) / denom
+    return SymmetryPointResult(x - 2 * lineA * t, y - 2 * lineB * t)
+}
+
+fun computeLineAboutPoint(
+    lineA: Double,
+    lineB: Double,
+    lineC: Double,
+    x: Double,
+    y: Double,
+): SymmetryLineResult {
+    requireFinite(listOf(lineA, lineB, lineC, x, y))
+    requireLine(lineA, lineB)
+    return SymmetryLineResult(lineA, lineB, -2 * lineA * x - 2 * lineB * y - lineC)
+}
+
+fun computeLineAboutLine(
+    p: Double,
+    q: Double,
+    r: Double,
+    axisA: Double,
+    axisB: Double,
+    axisC: Double,
+): SymmetryLineResult {
+    requireFinite(listOf(p, q, r, axisA, axisB, axisC))
+    requireLine(axisA, axisB)
+    requireLine(p, q)
+    val k = 2 * (p * axisA + q * axisB) / (axisA * axisA + axisB * axisB)
+    return SymmetryLineResult(p - axisA * k, q - axisB * k, r - axisC * k)
+}
+
+class CycleColoringResult(val count: Long) {
+    fun toJson(): JSONObject = JSONObject().apply { put("count", count) }
+}
+
+fun computeCycleColoring(n: Int, k: Int): CycleColoringResult {
+    if (n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
+    if (n > 62) throw ToolInputException("n 过大（上限 62）")
+    if (k < 1) throw ToolInputException("k 要填一个正整数")
+    val base = (k - 1).toLong()
+    var term = 1L
+    repeat(n) { term *= base }
+    val count = if (n % 2 == 0) term + base else term - base
+    return CycleColoringResult(count)
+}
+
+class GroupAllocationResult(val stirling: Long, val ways: Long) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("stirling", stirling)
+        put("ways", ways)
+    }
+}
+
+fun computeGroupAllocation(n: Int, k: Int): GroupAllocationResult {
+    if (n < 1) throw ToolInputException("n 要填一个正整数")
+    if (n > 20) throw ToolInputException("n 过大（上限 20）")
+    if (k < 1) throw ToolInputException("k 要填一个正整数")
+    if (k > 20) throw ToolInputException("k 过大（上限 20）")
+    if (k > n) return GroupAllocationResult(0L, 0L)
+    val dp = Array(n + 1) { LongArray(k + 1) }
+    dp[0][0] = 1L
+    for (i in 1..n) {
+        for (j in 1..min(k, i)) {
+            dp[i][j] = dp[i - 1][j - 1] + j * dp[i - 1][j]
+        }
+    }
+    val s = dp[n][k]
+    var factorial = 1L
+    for (i in 2..k) factorial *= i
+    return GroupAllocationResult(s, factorial * s)
+}
+
+class CuoWeiXiangJianResult(val a: Double, val b: Double, val q: Double) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("a", a)
+        put("b", b)
+        put("q", q)
+    }
+}
+
+fun computeCuoWeiXiangJian(a: Double, b: Double, q: Double, m: Int): CuoWeiXiangJianResult {
+    for (v in listOf(a, b, q)) {
+        if (!v.isFinite()) throw ToolInputException("输入必须是有限实数")
+    }
+    if (abs(q - 1) <= 1e-12) {
+        throw ToolInputException("公比 q 不能等于 1（公式要除以 q−1）")
+    }
+    var qPow = 1.0
+    val exp = m + 1
+    if (exp >= 0) {
+        repeat(exp) { qPow *= q }
+    } else {
+        if (q == 0.0) throw ToolInputException("公比 q = 0 且指数为负时无定义")
+        val inv = 1.0 / q
+        repeat(-exp) { qPow *= inv }
+    }
+    val av = a * qPow / (q - 1)
+    val bv = (b * qPow - av) / (q - 1)
+    if (!av.isFinite() || !bv.isFinite()) {
+        throw ToolInputException("公比和指数导致结果不是有限实数")
+    }
+    return CuoWeiXiangJianResult(av, bv, q)
+}
