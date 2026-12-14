@@ -14,7 +14,7 @@ import kotlin.math.max
  * 批次 2：7 个统计工具的 Dart / Kotlin 一致性。
  *
  * golden 的 `tools` 段由 `parity/bin/generate_golden.dart` 调用 Dart 的
- * `lib/tools/*_core.dart` 现场生成；本测试用 Kotlin 的 [computeXxx] 重放同一
+ * `lib/tools/xxx_core.dart` 现场生成；本测试用 Kotlin 的 [computeXxx] 重放同一
  * 输入，逐字段比对。
  *
  * 浮点比较：`abs(a-b) <= 1e-9 * max(1, |a|, |b|)`。1e-9 的依据见 [TOOL_EPS]。

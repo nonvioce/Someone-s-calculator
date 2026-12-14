@@ -10,6 +10,10 @@
         android:title="@string/menu_functions"
         app:showAsAction="always" />
     <item
+        android:id="@+id/action_tools"
+        android:title="@string/menu_tools"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/action_eink"
         android:title="@string/menu_eink_off"
         app:showAsAction="never" />

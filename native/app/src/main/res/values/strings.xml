@@ -4,6 +4,8 @@
     <string name="menu_approximate_exact">精确</string>
     <string name="menu_approximate">近似</string>
     <string name="menu_functions">函数面板</string>
+    <string name="menu_tools">工具</string>
+    <string name="tools_title">统计工具</string>
     <string name="menu_eink_on">E-Ink：开</string>
     <string name="menu_eink_off">E-Ink：关</string>
     <string name="menu_more">更多</string>

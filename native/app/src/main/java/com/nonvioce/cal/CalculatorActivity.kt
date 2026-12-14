@@ -1,6 +1,7 @@
 package com.nonvioce.cal
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -110,6 +111,11 @@ class CalculatorActivity : AppCompatActivity() {
                 input.makeFunction(name)
                 schedulePreview()
             }
+            true
+        }
+
+        R.id.action_tools -> {
+            startActivity(Intent(this, ToolsActivity::class.java))
             true
         }
 

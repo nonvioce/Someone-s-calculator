@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 /**
  * 工具页的纯计算层（批次 2）。
  *
- * 与 Dart 侧 `lib/tools/*_core.dart` 逐函数对应：同样的校验文案、同样的求和
+ * 与 Dart 侧 `lib/tools/xxx_core.dart` 逐函数对应：同样的校验文案、同样的求和
  * 顺序、同样的 log 空间组合数。golden 由 Dart 生成，本文件在 JVM 单测里重放，
  * 不依赖 Android 框架。
  *
