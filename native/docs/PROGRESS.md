@@ -10,7 +10,7 @@
     左右移动（深度优先枚举）、三级退格规则、选区/剪切/粘贴、上下限半成品检查、Symja 序列化
     （复用 `SymjaSerializer`，不复制第二份序列化逻辑）。
 - `parity/bin/generate_golden.dart`：新增 `exprDoc`（操作脚本 + 每步快照）与 `slotPath`，
-  golden 版本升到 2。用例从 `test/expr_node_test.dart` 逐条搬，共 62 个场景。
+  golden 版本升到 2。用例从 `test/expr_node_test.dart` 逐条搬，共 63 个场景。
 - `ExprDocGoldenTest.kt`：重放同一份脚本，逐步断言 symja / 光标 / 选区 / `incompleteBoundsError`
   / `sameSlotAs`。`ParityGoldenTest.goldenIsVersioned` 同步改为 version 2。
 
