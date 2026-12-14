@@ -2,6 +2,7 @@ package com.nonvioce.cal
 
 import android.util.Log
 import com.nonvioce.cal.tools.McpBackend
+import com.nonvioce.cal.tools.McpBindPolicy
 import com.nonvioce.cal.tools.McpHttpResponse
 import com.nonvioce.cal.tools.McpProtocol
 import fi.iki.elonen.NanoHTTPD
@@ -20,10 +21,10 @@ import java.util.UUID
  *  · 请求体上限 1 MiB，Content-Length 非法/越界不抛 Runtime 异常，回 -32700；
  *  · 协议处理全部委托给纯 JVM 的 [McpProtocol]，这里只做 HTTP 映射与求值注入。
  *
- * 监听所有网卡（与 Flutter 版一致，NanoHTTPD 只传 port 即通配地址）；服务只读 + 求值，
- * 无鉴权。要收窄到本机只需改成 `super("127.0.0.1", port)`。
+ * 仅监听回环地址 127.0.0.1（[McpBindPolicy.BIND_ADDRESS]），CORS 只回显本机来源；
+ * 不再对局域网暴露。服务只读 + 求值，无鉴权。
  */
-class McpServer(port: Int) : NanoHTTPD(port) {
+class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
 
     private val protocol = McpProtocol(
         backend = object : McpBackend {
@@ -54,7 +55,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
             "application/json",
             "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}",
         )
-        addCommonHeaders(r)
+        addCommonHeaders(r, session)
         r
     }
 
@@ -65,7 +66,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
         // CORS preflight
         if ("OPTIONS" == method) {
             val r = NanoHTTPD.newFixedLengthResponse(Response.Status.OK, "application/json", "{}")
-            addCommonHeaders(r)
+            addCommonHeaders(r, session)
             return r
         }
 
@@ -78,7 +79,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
                 null
             }
             val r = toResponse(protocol.handle(body))
-            addCommonHeaders(r)
+            addCommonHeaders(r, session)
             r.addHeader("Mcp-Session-Id", sessionId)
             return r
         }
@@ -87,7 +88,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
         if ("DELETE" == method && "/mcp" == uri) {
             sessionId = UUID.randomUUID().toString()
             val r = NanoHTTPD.newFixedLengthResponse(Response.Status.OK, "application/json", "{}")
-            addCommonHeaders(r)
+            addCommonHeaders(r, session)
             return r
         }
 
@@ -98,7 +99,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
                 "application/json",
                 "{\"status\":\"ok\"}",
             )
-            addCommonHeaders(r)
+            addCommonHeaders(r, session)
             return r
         }
 
@@ -109,7 +110,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
                 "application/json",
                 protocol.healthJson(),
             )
-            addCommonHeaders(r)
+            addCommonHeaders(r, session)
             return r
         }
 
@@ -120,8 +121,14 @@ class McpServer(port: Int) : NanoHTTPD(port) {
         )
     }
 
-    private fun addCommonHeaders(r: Response) {
-        r.addHeader("Access-Control-Allow-Origin", "*")
+    private fun addCommonHeaders(r: Response, session: IHTTPSession) {
+        val origin = session.headers.entries
+            .firstOrNull { it.key.equals("origin", ignoreCase = true) }
+            ?.value
+        McpBindPolicy.corsOrigin(origin)?.let {
+            r.addHeader("Access-Control-Allow-Origin", it)
+            r.addHeader("Vary", "Origin")
+        }
         r.addHeader("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS")
         r.addHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Session-Id")
         r.addHeader("Access-Control-Expose-Headers", "Mcp-Session-Id")

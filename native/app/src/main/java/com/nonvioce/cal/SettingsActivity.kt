@@ -36,6 +36,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.nonvioce.cal.parity.UpdateCore
 import com.nonvioce.cal.parity.UpdateCore.UpdateResult
 import com.nonvioce.cal.parity.UpdateCore.UpdateStatus
+import com.nonvioce.cal.tools.McpBindPolicy
 import com.nonvioce.cal.tools.McpPortPolicy
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -190,7 +191,7 @@ class SettingsActivity : AppCompatActivity() {
         portLayout = TextInputLayout(this).apply {
             setHint("MCP 服务器端口")
             setHelperText(
-                "默认 ${AppSettings.DEFAULT_MCP_PORT}。服务器正在运行时改端口会重启它。",
+                "默认 ${AppSettings.DEFAULT_MCP_PORT}，仅监听 ${McpBindPolicy.BIND_ADDRESS}（仅本机可访问）。服务器正在运行时改端口会重启它。",
             )
         }
         portEdit = TextInputEditText(portLayout.context).apply {
@@ -201,9 +202,12 @@ class SettingsActivity : AppCompatActivity() {
             setTextColor(primaryText())
             setHintTextColor(secondaryText())
         }
+        // TextInputLayout.addView 会把这里的 LayoutParams 原样塞给内部 inputFrame，
+        // 随后在 updateInputLayoutMargins() 里强转成 LinearLayout.LayoutParams；
+        // 传普通 ViewGroup.LayoutParams 会直接 ClassCastException（设置页闪退根因）。
         portLayout.addView(
             portEdit,
-            ViewGroup.LayoutParams(
+            LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
@@ -386,7 +390,8 @@ class SettingsActivity : AppCompatActivity() {
         val running = McpService.isRunning()
         val err = McpService.getLastError()
         if (running) {
-            mcpStatus.text = "运行中 · 端口 ${McpService.getPort()}"
+            mcpStatus.text =
+                "运行中 · 端口 ${McpService.getPort()} · 仅本机可访问（${McpBindPolicy.BIND_ADDRESS}）"
             mcpStatus.setTextColor(if (eInk) Color.BLACK else colorPrimary())
             mcpButton.text = "停止"
         } else {
@@ -394,7 +399,8 @@ class SettingsActivity : AppCompatActivity() {
                 mcpStatus.text = err
                 mcpStatus.setTextColor(mcpErrorColor())
             } else {
-                mcpStatus.text = "未运行 · 端口 ${AppSettings.mcpPort(this)}"
+                mcpStatus.text =
+                    "未运行 · 端口 ${AppSettings.mcpPort(this)} · 仅本机可访问（${McpBindPolicy.BIND_ADDRESS}）"
                 mcpStatus.setTextColor(secondaryText())
             }
             mcpButton.text = "启动"

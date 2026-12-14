@@ -17,9 +17,37 @@ import org.json.JSONObject
  * 这样契约测试能按规范断言错误码，客户端也能区分「方法不支持」与「参数错」。
  */
 
+/**
+ * MCP 网络边界（老板 2026-12-15 决定）：只监听回环地址 127.0.0.1，
+ * CORS 只放行本机来源，不再发 `Access-Control-Allow-Origin: *`。
+ * 纯 JVM 策略对象，端口校验与 JSON-RPC 行为保持不变。
+ */
+object McpBindPolicy {
+    const val BIND_ADDRESS = "127.0.0.1"
+
+    fun isLoopbackHost(host: String?): Boolean {
+        val h = host?.trim()?.lowercase() ?: return false
+        return h == "127.0.0.1" || h == "localhost" || h == "::1" || h == "[::1]"
+    }
+
+    /** 仅当 Origin 是本机 http(s) 来源时返回该 Origin；否则返回 null（不下发 CORS 允许头）。 */
+    fun corsOrigin(origin: String?): String? {
+        val raw = origin?.trim() ?: return null
+        if (raw.isEmpty() || raw == "null") return null
+        return try {
+            val uri = java.net.URI(raw)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") return null
+            if (uri.host == null || !isLoopbackHost(uri.host)) return null
+            raw
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
+
 /** 设置页 / 服务统一复用的端口口径，与 Dart `lib/settings.dart` 一致。 */
-object McpPortPolicy {
-    const val DEFAULT_PORT = 8734
+object McpPortPolicy {    const val DEFAULT_PORT = 8734
     const val MIN_PORT = 1024
     const val MAX_PORT = 65535
     const val RANGE_MESSAGE = "端口要在 $MIN_PORT~$MAX_PORT 之间"
