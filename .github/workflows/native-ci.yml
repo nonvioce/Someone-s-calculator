@@ -36,24 +36,36 @@ jobs:
           java-version: '17'
 
       - name: 安装 Android SDK
+        id: android_sdk
         uses: android-actions/setup-android@v3
 
       - name: 补齐平台与 build-tools
+        id: sdk_packages
         # compileSdk 36；badging 校验用 35.0.0 的 aapt2（aapt2 能读任何版本 APK）。
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+        run: |
+          set +e
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+          exit ${PIPESTATUS[0]}
 
       - name: 安装 Dart（golden 生成器）
+        id: dart_setup
         uses: dart-lang/setup-dart@v1
         with:
           # parity/pubspec.yaml 要求 ^3.13.5；stable 满足。
           sdk: stable
 
       - name: 生成 Dart golden
+        id: golden
         working-directory: parity
         run: |
-          dart pub get
-          dart run bin/generate_golden.dart
-          test -s build/golden.json
+          set +e
+          dart pub get 2>&1 | tee golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          dart run bin/generate_golden.dart 2>&1 | tee -a golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          test -s build/golden.json || exit 1
           python3 - <<'PY'
           import json
           d = json.load(open('build/golden.json'))
@@ -64,11 +76,13 @@ jobs:
           PY
 
       - name: 配置 Gradle
+        id: gradle_setup
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
 
       - name: 编译 + 单元测试
+        id: build
         env:
           PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
         run: |
@@ -78,6 +92,24 @@ jobs:
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 环境诊断（无论成败）
+        if: always()
+        run: |
+          {
+            echo "outcomes: android=${{ steps.android_sdk.outcome }} sdk=${{ steps.sdk_packages.outcome }} dart=${{ steps.dart_setup.outcome }} golden=${{ steps.golden.outcome }} gradle=${{ steps.gradle_setup.outcome }} build=${{ steps.build.outcome }}"
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "--- java ---"
+            java -version 2>&1 | head -3
+            echo "--- dart ---"
+            dart --version 2>&1
+            echo "--- gradle ---"
+            gradle --version 2>&1 | head -8
+            echo "--- platforms ---"
+            ls "$ANDROID_HOME/platforms" 2>&1 || true
+            echo "--- build-tools ---"
+            ls "$ANDROID_HOME/build-tools" 2>&1 || true
+          } > native-env.txt
 
       - name: 校验包名与 versionCode
         run: |
@@ -155,6 +187,9 @@ jobs:
           name: native-report-${{ github.sha }}
           path: |
             native-build.log
+            native-env.txt
+            sdkmanager.log
+            parity/golden.log
             native/app/build/reports/tests/testDebugUnitTest/**
             native/app/build/test-results/testDebugUnitTest/**
             apk-size.txt
@@ -188,6 +223,8 @@ jobs:
             echo "result=${{ needs.native.result }}"
             echo "sha=${{ github.sha }}"
             echo "run_id=${{ github.run_id }}"
+            echo "--- env / step outcomes ---"
+            test -f native-env.txt && cat native-env.txt || echo "no native-env.txt"
             echo "--- apk ---"
             test -f apk-size.txt && cat apk-size.txt || echo "no apk-size.txt"
             echo "--- badging ---"
@@ -216,7 +253,8 @@ jobs:
           git checkout --orphan "native-${result}-${{ github.run_id }}"
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f native-ci-summary.txt 2>/dev/null || true
-          git add -f native-build.log 2>/dev/null || true
+          git add -f native-env.txt native-build.log 2>/dev/null || true
+          git add -f sdkmanager.log parity/golden.log 2>/dev/null || true
           git add -f apk-size.txt badging.txt 2>/dev/null || true
           git add -f parity/build/golden.json 2>/dev/null || true
           git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
