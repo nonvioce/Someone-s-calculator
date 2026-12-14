@@ -24,6 +24,8 @@
 -dontwarn java.rmi.**
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn com.google.j2objc.annotations.**
+# Jackson 的 JAXB 可选集成引用 javax.xml.bind；Android 上没有这套 API。
+-dontwarn javax.xml.bind.**
 # log4j2-android 的 classes.jar 里有 android.* / dalvik.* 引用。
 # R8 构建时由 android.jar 提供；symja-audit 的纯 JVM 审计里不存在，忽略即可。
 -dontwarn android.**
@@ -59,6 +61,13 @@
 
 # ---- log4j 的 StackLocator：CalApplication 里的 AndroidLoggerFix 会去 patch 它 ----
 -keep class org.apache.logging.log4j.util.StackLocator { *; }
+
+# ---- Guava 并发实现类：PartitionsP 触发 AbstractFuture 加载时会链接到它 ----
+# 依据：细粒度收缩后 PartitionsP[5] 抛
+# NoClassDefFoundError: com/google/common/util/concurrent/AbstractFutureState。
+# AbstractFuture 被保留，但实现类被当成未引用删掉；保留 concurrent 包消除
+# keepnames 与实际链接之间的缝隙（Guava 其他包仍允许收缩）。
+-keep class com.google.common.util.concurrent.** { *; }
 
 # ---- Jackson：Symja 的 GraphicsOptions 静态初始化会用它解析内置 JSON ----
 # 依据：细粒度收缩后，F.<clinit> -> GraphicsOptions.<clinit> 抛
