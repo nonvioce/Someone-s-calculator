@@ -151,22 +151,24 @@ jobs:
       - name: 上传调试符号（排查 release 崩溃用）
         uses: actions/upload-artifact@v4
         with:
-          # 分支名可能带 /（本批次 perf/apk-size），artifact 名不允许，统一换成 -。
-          name: symbols-${{ replace(github.ref_name, '/', '-') }}-${{ github.sha }}
+          # artifact 名里不能出现 `/`；workflow_dispatch 时 github.ref_name 是分支名
+          # （可能带 /，如 perf/apk-size）。Actions 表达式没有 replace()，因此不把
+          # 分支名放进 artifact 名，改用本次运行的 commit SHA。
+          name: symbols-${{ github.sha }}
           path: build/symbols
           if-no-files-found: warn
 
       - name: 上传 R8 mapping（还原 Java/Kotlin 崩溃堆栈）
         uses: actions/upload-artifact@v4
         with:
-          name: r8-mapping-${{ replace(github.ref_name, '/', '-') }}-${{ github.sha }}
+          name: r8-mapping-${{ github.sha }}
           path: build/app/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
       - name: 上传全部 APK 到 Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: apk-${{ replace(github.ref_name, '/', '-') }}-${{ github.sha }}
+          name: apk-${{ github.sha }}
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
