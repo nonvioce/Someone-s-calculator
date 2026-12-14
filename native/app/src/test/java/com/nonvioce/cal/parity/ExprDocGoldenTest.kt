@@ -123,15 +123,23 @@ class ExprDocGoldenTest {
         return out
     }
 
-    private fun pathOf(j: JSONObject): SlotPath {
+    private fun stepsOfJson(j: JSONObject): List<SlotStep> {
         val steps = mutableListOf<SlotStep>()
         val js = j.getJSONArray("steps")
         for (i in 0 until js.length()) {
             val pair = js.getJSONArray(i)
             steps.add(SlotStep(pair.getInt(0), pair.getInt(1)))
         }
-        return SlotPath(steps, j.getInt("offset"))
+        return steps
     }
+
+    private fun pathOf(j: JSONObject): SlotPath = SlotPath(stepsOfJson(j), j.getInt("offset"))
+
+    /**
+     * 选区操作（selectNodeAt / extendSelectionTo）只用到槽路径，golden 里不写 offset。
+     * 用 0 补上，但**不**放宽 setCursor 的 offset 断言。
+     */
+    private fun selectionPathOf(j: JSONObject): SlotPath = SlotPath(stepsOfJson(j), 0)
 
     private fun litList(arr: JSONArray): MutableList<Node> {
         val out = mutableListOf<Node>()
@@ -178,8 +186,8 @@ class ExprDocGoldenTest {
             "backspace" -> doc.backspace()
             "nextArgument" -> doc.nextArgument()
             "setCursor" -> doc.cursor = pathOf(op)
-            "selectNodeAt" -> doc.selectNodeAt(pathOf(op), op.getInt("index"))
-            "extendSelectionTo" -> doc.extendSelectionTo(pathOf(op), op.getInt("index"))
+            "selectNodeAt" -> doc.selectNodeAt(selectionPathOf(op), op.getInt("index"))
+            "extendSelectionTo" -> doc.extendSelectionTo(selectionPathOf(op), op.getInt("index"))
             "deleteSelection" -> doc.deleteSelection()
             "insertNodesAtCursor" ->
                 doc.insertNodesAtCursor(litList(op.getJSONArray("texts")))
