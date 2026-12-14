@@ -52,11 +52,13 @@ jobs:
           echo "audit_exit=$rc"
           exit $rc
 
-      # Hermes 手上没有 GitHub token，下载不了 artifact —— 只传 artifact 等于看不到
-      # 失败清单。照 ci.yml 的老办法：失败时把 audit.txt 推到独立分支，拉下来就能看全。
-      # 成功时不推，免得堆一堆日志分支。
+      # Hermes 手上没有 GitHub token，下载不了 artifact —— 只传 artifact 等于看不到。
+      # 照 ci.yml 的老办法：把 audit.txt + 体积表推到独立分支，拉下来就能看全。
+      # 本批次起成功也推：APK 裁剪需要「细粒度 keep 后 218 函数全绿 + 体积表」
+      # 作为可核对的证据，只写在 Actions 日志里 NAS 拿不到。
+      # 日志分支在 ci.yml / 本文件的 branches-ignore 里，不会递归触发。
       - name: 回传审计输出
-        if: failure()
+        if: always()
         continue-on-error: true
         run: |
           git config user.name "ci-bot"
@@ -64,13 +66,18 @@ jobs:
           git checkout --orphan symja-audit-log-${{ github.run_id }}
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f symja-audit/audit.txt 2>/dev/null || true
-          git commit -q -m "audit: symja audit output for ${{ github.sha }}" || true
+          git add -f symja-audit/build/shrink/size-report.txt 2>/dev/null || true
+          # ProGuard 映射表：失败时把 obfuscated 堆栈还原成原始类名。
+          git add -f symja-audit/build/shrink/*.jar.map 2>/dev/null || true
+          git commit -q -m "audit: ${{ job.status }} result + size table for ${{ github.sha }}" || true
           git push -q origin HEAD:refs/heads/symja-audit-log-${{ github.run_id }}
 
       - name: 上传审计报告
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: symja-audit-report
-          path: symja-audit/build/reports
+          path: |
+            symja-audit/build/reports
+            symja-audit/build/shrink/size-report.txt
           if-no-files-found: warn

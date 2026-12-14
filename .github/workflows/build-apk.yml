@@ -81,24 +81,94 @@ jobs:
       # 也受影响，那个判断是错的。）
       # 【体积】--split-debug-info 把 DWARF 调试信息从 libapp.so 里剥离到
       # build/symbols，APK 因此变小；符号单独上传，release 崩溃仍可还原堆栈。
+      # --obfuscate 进一步压缩 Dart AOT 符号；它要求 --split-debug-info，两件
+      # 事在同一个命令里，崩溃仍可用 build/symbols 还原。
+      #
+      # 【R8】只有 symja-audit 的 218 函数审计在细粒度 keep 下全绿，才允许
+      # 在这里通过 ORG_GRADLE_PROJECT_enableR8=true 打开 R8。这个环境变量只
+      # 作用于本 CI step，本地 / 调试构建仍然默认关闭（build.gradle.kts 的默认
+      # false 不变）。
       # 不改 versionCode 偏移规则：--split-per-abi 仍在，arm64 分包仍是 2000+build。
       - name: 构建 APK（--split-per-abi，发布 arm64 分包）
+        env:
+          ORG_GRADLE_PROJECT_enableR8: 'true'
         run: |
           set +e
-          flutter build apk --release --split-per-abi --split-debug-info=build/symbols 2>&1 | tee build.log
+          flutter build apk --release --split-per-abi --split-debug-info=build/symbols --obfuscate 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
+
+      # 量真实 APK：只看 lib/ 和 dex 的压缩后条目，和 Hermes 手上的 beta.9
+      # 34.52 MB 直接对比。成功也把这份表推到 build-log-* 分支，NAS 上能拉。
+      - name: 记录 APK 体积（压缩后条目分解）
+        if: always()
+        run: |
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if [ -f "$apk" ]; then
+            python3 -I - "$apk" > apk-size.txt <<'PY'
+          import collections
+          import os
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          groups = collections.Counter()
+          dex = collections.Counter()
+          native = collections.Counter()
+          with zipfile.ZipFile(apk) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  if name.startswith("classes") and name.endswith(".dex"):
+                      groups["dex"] += info.compress_size
+                      dex[name] = info.compress_size
+                  elif name.startswith("lib/"):
+                      groups["lib"] += info.compress_size
+                      native[name] = info.compress_size
+                  elif name.startswith("assets/"):
+                      groups["assets"] += info.compress_size
+                  elif name.startswith("res/"):
+                      groups["res"] += info.compress_size
+                  else:
+                      groups["other"] += info.compress_size
+
+          total = os.path.getsize(apk)
+          print(f"apk={apk}")
+          print(f"file-size={total} ({total / 1024 / 1024:.2f} MB)")
+          print("compressed bytes by group:")
+          for key, value in groups.most_common():
+              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
+          print("dex entries:")
+          for key, value in sorted(dex.items()):
+              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
+          print("native entries:")
+          for key, value in sorted(native.items()):
+              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
+          PY
+            cat apk-size.txt
+          else
+            echo "APK 不存在：$apk" | tee apk-size.txt
+          fi
 
       - name: 上传调试符号（排查 release 崩溃用）
         uses: actions/upload-artifact@v4
         with:
-          name: symbols-${{ github.ref_name }}-${{ github.sha }}
+          # artifact 名里不能出现 `/`；workflow_dispatch 时 github.ref_name 是分支名
+          # （可能带 /，如 perf/apk-size）。Actions 表达式没有 replace()，因此不把
+          # 分支名放进 artifact 名，改用本次运行的 commit SHA。
+          name: symbols-${{ github.sha }}
           path: build/symbols
+          if-no-files-found: warn
+
+      - name: 上传 R8 mapping（还原 Java/Kotlin 崩溃堆栈）
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping-${{ github.sha }}
+          path: build/app/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
       - name: 上传全部 APK 到 Actions Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: apk-${{ github.ref_name }}-${{ github.sha }}
+          name: apk-${{ github.sha }}
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
@@ -152,8 +222,10 @@ jobs:
 
       # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志
       # 推到独立分支，拉下来就能看到 Gradle/dart 到底报了什么。
-      - name: 回传构建日志
-        if: failure()
+      # 本批次起成功也推：体积表（apk-size.txt）是「R8 后到底降了多少」的
+      # 直接证据，只留在 Actions 日志里 NAS 拿不到。
+      - name: 回传构建日志 + 体积表
+        if: always()
         continue-on-error: true
         run: |
           git config user.name "ci-bot"
@@ -161,5 +233,6 @@ jobs:
           git checkout --orphan build-log-${{ github.run_id }}
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f build.log 2>/dev/null || true
-          git commit -q -m "ci: build log for ${{ github.sha }}" || true
+          git add -f apk-size.txt 2>/dev/null || true
+          git commit -q -m "ci: ${{ job.status }} build log + apk size for ${{ github.sha }}" || true
           git push -q origin HEAD:refs/heads/build-log-${{ github.run_id }}

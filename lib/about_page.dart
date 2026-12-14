@@ -46,12 +46,6 @@ const _dependencies = <({
     url: 'https://pub.dev/packages/fl_chart',
   ),
   (
-    name: 'cupertino_icons',
-    version: '1.0.8',
-    license: 'MIT',
-    url: 'https://pub.dev/packages/cupertino_icons',
-  ),
-  (
     name: 'meta',
     version: '1.19.0',
     license: 'BSD-3-Clause',
