@@ -22,6 +22,7 @@ import '../../lib/tools/discrete_distribution_core.dart';
 import '../../lib/tools/group_allocation_core.dart';
 import '../../lib/tools/histogram_core.dart';
 import '../../lib/tools/mixed_variance_core.dart';
+import '../../lib/tools/plot_sample_core.dart';
 import '../../lib/tools/regression_core.dart';
 import '../../lib/tools/statistical_charts_core.dart';
 import '../../lib/tools/symmetry_core.dart';
@@ -1282,6 +1283,368 @@ Map<String, Object?> _toolCases() => <String, Object?>{
       ],
     };
 
+// ---------------------------------------------------------------------------
+// 批次 4：绘图采样（显函数 / 参数方程 / 断点抬笔 / 裁剪 / 闭合）
+// ---------------------------------------------------------------------------
+
+Map<String, Object?> _plotCase(
+  String name,
+  Map<String, Object?> input,
+  Map<String, Object?> Function() run,
+) {
+  try {
+    return <String, Object?>{
+      'name': name,
+      'input': input,
+      'ok': true,
+      'result': run(),
+    };
+  } on ToolInputException catch (e) {
+    return <String, Object?>{
+      'name': name,
+      'input': input,
+      'ok': false,
+      'error': e.message,
+    };
+  }
+}
+
+List<Object?> _encNums(List<double> xs) =>
+    <Object?>[for (final v in xs) plotNumber(v)];
+
+Map<String, Object?> _plotCases() => <String, Object?>{
+      'planExplicit': <Map<String, Object?>>[
+        _plotCase(
+          'normal',
+          <String, Object?>{
+            'expr': 'x^2', 'from': -10.0, 'to': 10.0, 'perUnit': 60.0,
+          },
+          () => planExplicitRequest(
+            expr: 'x^2', from: -10, to: 10, perUnit: 60,
+          ),
+        ),
+        _plotCase(
+          'narrow-clamped-min',
+          <String, Object?>{
+            'expr': 'Sin[x]', 'from': 0.0, 'to': 0.001, 'perUnit': 60.0,
+          },
+          () => planExplicitRequest(
+            expr: 'Sin[x]', from: 0, to: 0.001, perUnit: 60,
+          ),
+        ),
+        _plotCase(
+          'wide-clamped-max',
+          <String, Object?>{
+            'expr': 'x', 'from': -50.0, 'to': 50.0, 'perUnit': 60.0,
+          },
+          () => planExplicitRequest(
+            expr: 'x', from: -50, to: 50, perUnit: 60,
+          ),
+        ),
+        _plotCase(
+          'invalid-expr',
+          <String, Object?>{
+            'expr': '   ', 'from': 0.0, 'to': 1.0, 'perUnit': 60.0,
+          },
+          () => planExplicitRequest(
+            expr: '   ', from: 0, to: 1, perUnit: 60,
+          ),
+        ),
+        _plotCase(
+          'invalid-range',
+          <String, Object?>{
+            'expr': 'x', 'from': 1.0, 'to': 1.0, 'perUnit': 60.0,
+          },
+          () => planExplicitRequest(
+            expr: 'x', from: 1, to: 1, perUnit: 60,
+          ),
+        ),
+        _plotCase(
+          'invalid-per-unit',
+          <String, Object?>{
+            'expr': 'x', 'from': 0.0, 'to': 1.0, 'perUnit': 0.0,
+          },
+          () => planExplicitRequest(
+            expr: 'x', from: 0, to: 1, perUnit: 0,
+          ),
+        ),
+      ],
+      'explicit': <Map<String, Object?>>[
+        _plotCase(
+          'normal',
+          <String, Object?>{
+            'ys': _encNums(<double>[0.0, 1.0, 4.0, 9.0]),
+            'from': 0.0,
+            'to': 3.0,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: const <double>[0, 1, 4, 9], from: 0, to: 3,
+          )),
+        ),
+        _plotCase(
+          'nan-break',
+          <String, Object?>{
+            'ys': _encNums(<double>[1.0, 2.0, double.nan, 4.0, 5.0]),
+            'from': 0.0,
+            'to': 4.0,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: <double>[1, 2, double.nan, 4, 5], from: 0, to: 4,
+          )),
+        ),
+        _plotCase(
+          'infinity-break',
+          <String, Object?>{
+            'ys': _encNums(<double>[
+              1.0, double.infinity, double.negativeInfinity, 2.0,
+            ]),
+            'from': 0.0,
+            'to': 3.0,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: <double>[1, double.infinity, double.negativeInfinity, 2],
+            from: 0,
+            to: 3,
+          )),
+        ),
+        _plotCase(
+          'narrow',
+          <String, Object?>{
+            'ys': _encNums(<double>[0.0, 1.0, 4.0]),
+            'from': 1.0,
+            'to': 1.0001,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: const <double>[0, 1, 4], from: 1, to: 1.0001,
+          )),
+        ),
+        _plotCase(
+          'clipped-y',
+          <String, Object?>{
+            'ys': _encNums(<double>[-4.0, -1.0, 1.0, 4.0]),
+            'from': 0.0,
+            'to': 3.0,
+            'yMin': -2.0,
+            'yMax': 2.0,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: const <double>[-4, -1, 1, 4],
+            from: 0,
+            to: 3,
+            yMin: -2,
+            yMax: 2,
+          )),
+        ),
+        _plotCase(
+          'invalid-too-few',
+          <String, Object?>{
+            'ys': _encNums(<double>[1.0]),
+            'from': 0.0,
+            'to': 1.0,
+          },
+          () => plotSeriesJson(buildExplicitSeries(
+            ys: const <double>[1], from: 0, to: 1,
+          )),
+        ),
+      ],
+      'planParametric': <Map<String, Object?>>[
+        _plotCase(
+          'normal',
+          <String, Object?>{
+            'xExpr': 'Cos[t]',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': '0',
+            'tMaxRaw': '6.3',
+            'stepRaw': '0.1',
+          },
+          () => planParametricRequest(
+            xExpr: 'Cos[t]',
+            yExpr: 'Sin[t]',
+            tMinRaw: '0',
+            tMaxRaw: '6.3',
+            stepRaw: '0.1',
+          ).toJson(),
+        ),
+        _plotCase(
+          'narrow-step-clamped-min',
+          <String, Object?>{
+            'xExpr': 't',
+            'yExpr': 't',
+            'tMinRaw': '0',
+            'tMaxRaw': '0.0001',
+            'stepRaw': '0.0001',
+          },
+          () => planParametricRequest(
+            xExpr: 't',
+            yExpr: 't',
+            tMinRaw: '0',
+            tMaxRaw: '0.0001',
+            stepRaw: '0.0001',
+          ).toJson(),
+        ),
+        _plotCase(
+          'invalid-empty-expr',
+          <String, Object?>{
+            'xExpr': '',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': '0',
+            'tMaxRaw': '1',
+            'stepRaw': '0.1',
+          },
+          () => planParametricRequest(
+            xExpr: '',
+            yExpr: 'Sin[t]',
+            tMinRaw: '0',
+            tMaxRaw: '1',
+            stepRaw: '0.1',
+          ).toJson(),
+        ),
+        _plotCase(
+          'invalid-parse',
+          <String, Object?>{
+            'xExpr': 'Cos[t]',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': 'abc',
+            'tMaxRaw': '1',
+            'stepRaw': '0.1',
+          },
+          () => planParametricRequest(
+            xExpr: 'Cos[t]',
+            yExpr: 'Sin[t]',
+            tMinRaw: 'abc',
+            tMaxRaw: '1',
+            stepRaw: '0.1',
+          ).toJson(),
+        ),
+        _plotCase(
+          'invalid-range',
+          <String, Object?>{
+            'xExpr': 'Cos[t]',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': '2',
+            'tMaxRaw': '1',
+            'stepRaw': '0.1',
+          },
+          () => planParametricRequest(
+            xExpr: 'Cos[t]',
+            yExpr: 'Sin[t]',
+            tMinRaw: '2',
+            tMaxRaw: '1',
+            stepRaw: '0.1',
+          ).toJson(),
+        ),
+        _plotCase(
+          'invalid-step',
+          <String, Object?>{
+            'xExpr': 'Cos[t]',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': '0',
+            'tMaxRaw': '1',
+            'stepRaw': '0',
+          },
+          () => planParametricRequest(
+            xExpr: 'Cos[t]',
+            yExpr: 'Sin[t]',
+            tMinRaw: '0',
+            tMaxRaw: '1',
+            stepRaw: '0',
+          ).toJson(),
+        ),
+        _plotCase(
+          'invalid-nonfinite',
+          <String, Object?>{
+            'xExpr': 'Cos[t]',
+            'yExpr': 'Sin[t]',
+            'tMinRaw': '0',
+            'tMaxRaw': 'Infinity',
+            'stepRaw': '0.1',
+          },
+          () => planParametricRequest(
+            xExpr: 'Cos[t]',
+            yExpr: 'Sin[t]',
+            tMinRaw: '0',
+            tMaxRaw: 'Infinity',
+            stepRaw: '0.1',
+          ).toJson(),
+        ),
+      ],
+      'parametric': <Map<String, Object?>>[
+        _plotCase(
+          'circle-closed',
+          <String, Object?>{
+            'xs': _encNums(<double>[2.0, 0.0, -2.0, 0.0, 2.0]),
+            'ys': _encNums(<double>[0.0, 1.0, 0.0, -1.0, 0.0]),
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: const <double>[2, 0, -2, 0, 2],
+            ys: const <double>[0, 1, 0, -1, 0],
+          )),
+        ),
+        _plotCase(
+          'nan-break',
+          <String, Object?>{
+            'xs': _encNums(<double>[1.0, 0.5, double.nan, -0.5, -1.0]),
+            'ys': _encNums(<double>[0.0, 0.5, 0.0, -0.5, 0.0]),
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: <double>[1, 0.5, double.nan, -0.5, -1],
+            ys: const <double>[0, 0.5, 0, -0.5, 0],
+          )),
+        ),
+        _plotCase(
+          'infinity-break',
+          <String, Object?>{
+            'xs': _encNums(<double>[0.0, 1.0, double.infinity, 0.0]),
+            'ys': _encNums(<double>[0.0, 1.0, 2.0, double.negativeInfinity]),
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: <double>[0, 1, double.infinity, 0],
+            ys: <double>[0, 1, 2, double.negativeInfinity],
+          )),
+        ),
+        _plotCase(
+          'narrow-open',
+          <String, Object?>{
+            'xs': _encNums(<double>[0.0, 1e-12, 3e-12]),
+            'ys': _encNums(<double>[0.0, 1e-12, 0.0]),
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: const <double>[0, 1e-12, 3e-12],
+            ys: const <double>[0, 1e-12, 0],
+          )),
+        ),
+        _plotCase(
+          'clipped-rect',
+          <String, Object?>{
+            'xs': _encNums(<double>[1.0, 0.0, -1.0, 0.0, 1.0]),
+            'ys': _encNums(<double>[0.0, 1.0, 0.0, -1.0, 0.0]),
+            'xMin': -0.5,
+            'xMax': 0.5,
+            'yMin': -0.5,
+            'yMax': 0.5,
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: const <double>[1, 0, -1, 0, 1],
+            ys: const <double>[0, 1, 0, -1, 0],
+            xMin: -0.5,
+            xMax: 0.5,
+            yMin: -0.5,
+            yMax: 0.5,
+          )),
+        ),
+        _plotCase(
+          'invalid-empty',
+          <String, Object?>{
+            'xs': <Object?>[],
+            'ys': <Object?>[],
+          },
+          () => plotSeriesJson(buildParametricSeries(
+            xs: const <double>[], ys: const <double>[],
+          )),
+        ),
+      ],
+    };
+
 void main() {
   final exprDoc = _exprDocCases();
   final golden = <String, Object?>{
@@ -1296,6 +1659,7 @@ void main() {
     ],
     'exprDoc': exprDoc,
     'tools': _toolCases(),
+    'plot': _plotCases(),
     // 光标「槽身份」语义：== 比完整位置，sameSlotAs 只比槽。
     'slotPath': <Map<String, Object?>>[
       <String, Object?>{
