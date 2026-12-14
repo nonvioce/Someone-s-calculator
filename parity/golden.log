@@ -1,0 +1,14 @@
+Resolving dependencies...
+Downloading packages...
++ meta 1.19.0
+Changed 1 dependency!
+bin/generate_golden.dart:1949:19: Error: The getter 'isFile' isn't defined for the type 'File'.
+ - 'File' is from 'dart:io'.
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'isFile'.
+  if (!serverFile.isFile || !mainFile.isFile) {
+                  ^^^^^^
+bin/generate_golden.dart:1949:39: Error: The getter 'isFile' isn't defined for the type 'File'.
+ - 'File' is from 'dart:io'.
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'isFile'.
+  if (!serverFile.isFile || !mainFile.isFile) {
+                                      ^^^^^^
