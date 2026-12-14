@@ -1,0 +1,366 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  equatable 2.1.0 (3.0.0 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_svg 2.3.0 (2.6.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.0.2 (7.3.0 available)
+  provider 6.1.5+1 (6.1.6 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  vector_graphics 1.2.3 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.0 (1.3.8 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+22 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/exact_approx_regression_test.dart
+00:00 +0: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/exact_approx_regression_test.dart: Dart：1/3 同时给出精确串与近似串
+00:00 +1: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/exact_approx_regression_test.dart: Dart：sqrt(2)/2 同时给出精确串与近似串
+00:00 +2: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/gallery_test.dart: gallery
+00:01 +3: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 外壳 图标条取代抽屉：默认进计算器，展开只有五个图标、没有文字
+00:02 +4: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/keypad_tiers_test.dart: 非 E-Ink：按键按语义层级取角色，同一层颜色一致
+00:02 +5: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/keypad_tiers_test.dart: 非 E-Ink：按键按语义层级取角色，同一层颜色一致
+00:02 +6: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 ∫ 插出 Integrate 模板，并在显示区露出序列化结果
+00:02 +7: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 模板槽里能接着打字（光标落在第一个参数）
+00:03 +8: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +9: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +10: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +11: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +12: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +13: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +14: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +15: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +16: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +17: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +18: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +19: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） x^□ 指数紧贴底数（回归：空槽被撑大把光标推远）
+00:03 +20: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 水平流 声明的度量 == 真正渲染出来的尺寸
+00:03 +21: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +22: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +23: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +24: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +25: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +26: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +27: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ^ 把左边的节点收成底，光标落到指数
+00:03 +28: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/math_layout_test.dart: 上下堆叠 基线堆叠：上方最后一块的基线就是这一段的基线
+00:03 +29: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:03 +30: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:03 +31: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:03 +32: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:03 +33: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 数字键并入同一个字面量
+00:04 +34: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 实时预览走 preview 标志，不污染 %
+00:04 +35: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 按 = 提交时把 preview 置 false（正式求值要更新 %）
+00:04 +36: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +37: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +38: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +39: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +40: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +41: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 打完字光标仍在（回归：光标槽判定不能比槽内位置）
+00:04 +42: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:05 +43: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/histogram_chart_test.dart: HistogramChart 能直接 pump 构建
+00:05 +44: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 点节点右半边把光标放到它后面
+00:05 +45: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） i 收在 ( 的 shift 里：编辑框显示小写 i，送进引擎的是大写 I
+00:05 +46: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +47: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +48: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +49: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +50: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +51: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +52: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +53: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +54: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +55: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +56: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 窄字形的点击区不会只剩字形那么宽（回归：i 点不中）
+00:05 +57: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_parse_test.dart: 运算符与词法 科学计数法不能被拆成并置乘法
+00:05 +58: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +59: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +60: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +61: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +62: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +63: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +64: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:05 +65: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） /.→ 一个键给出代入骨架（原来 /. 和 -> 是两个键）
+00:06 +66: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 用新加的运算符键敲出一个可解的方程
+00:06 +67: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:06 +68: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:06 +69: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:06 +70: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:06 +71: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:06 +72: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 拼一个行列式 Det[{{1,2},{3,4}}]
+00:07 +73: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/solution_scroll_test.dart: 六个解：六行都构建出来，结果框不再被 160 封顶
+00:08 +74: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/solution_scroll_test.dart: 六个解：六行都构建出来，结果框不再被 160 封顶
+00:08 +75: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） π 收在 e 的 shift 里
+00:08 +76: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/solution_scroll_test.dart: 解列表超过可用高度：竖向可滚，滚动条常显
+00:08 +77: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:08 +78: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:09 +79: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:09 +80: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:09 +81: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:09 +82: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 按阅读顺序移动光标
+00:09 +83: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ←/→ 能走进空槽（d/dx 模板的分子）
+00:09 +84: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） D[y, x] 画成 dy/dx，而不是代码式的 D(...)
+00:10 +85: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） shift 只吃一次：按完一个键就复位
+00:10 +86: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +87: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +88: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +89: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +90: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +91: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +92: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +93: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +94: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +95: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +96: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +97: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +98: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +99: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 函数面板能按中文说明搜（不用记得住 Variance）
+00:10 +100: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 赋值：x = 1
+00:10 +101: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） ANS 键在编辑框显示 ANS，送进引擎的仍是 %
+00:10 +102: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 默认精确：求值原样送出去
+00:10 +103: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 切到近似后，符号结果不再被 N[...] 改写
+00:11 +104: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） 近似模式不碰赋值表达式（否则赋值会被变成求值）
+00:11 +105: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 计算器（结构化输入） CLR 清空
+00:11 +106: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:11 +107: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:12 +108: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:12 +109: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:12 +110: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 pl 出现 plot 建议，点击后填入 plot 并收起
+00:12 +111: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 结果区与输入框 空解显示「无解」而不是空列表
+00:12 +112: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入 Expa 出现 Expand，点击后填入函数模板
+00:12 +113: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 左上角是返回箭头，点它回计算器
+00:12 +114: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 左上角是返回箭头，点它回计算器
+00:12 +115: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: 输入为空或只有空白无建议
+00:12 +116: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 提交表达式会送到通道并渲染结果
+00:12 +117: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 提交表达式会送到通道并渲染结果
+00:13 +118: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: help 回归：命令清单仍渲染，点模板填 plot
+00:13 +119: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 help 是本地命令，不求值
+00:13 +120: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/console_autocomplete_test.dart: vars 回归：仍列出变量
+00:13 +121: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 vars 命令列出变量
+00:13 +122: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 控制台 失败时显示错误
+00:13 +123: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 左上角是返回箭头，点它回计算器
+00:13 +124: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 列出插件，并能按名字过滤
+00:13 +125: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 拼音首字母也能搜到
+00:14 +126: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 搜索框让开状态栏（现在由工具页的 AppBar 负责）
+00:14 +127: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:14 +128: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:14 +129: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/about_page_test.dart: 复制成功 → 提示「链接已复制」
+00:14 +130: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 函数图像能同时画多条曲线
+00:14 +131: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 函数图像能同时画多条曲线
+00:14 +132: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 输出点一下就复制（图表除外）
+00:15 +133: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 重置按钮清空输入和结果
+00:15 +134: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 分组分配：k!·S(n,k) 是 Symja 算的
+00:15 +135: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:15 +136: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:16 +137: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: 收起态：只有菜单按钮，没有 item 图标
+00:16 +138: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 n 边形染色：(k−1)ⁿ+(k−1)(−1)ⁿ 是 Symja 算的
+00:16 +139: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 工具页 n 边形染色：(k−1)ⁿ+(k−1)(−1)ⁿ 是 Symja 算的
+00:16 +140: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/nav_rail_test.dart: E-Ink 展开：纯白底、纯黑图标、1px 黑底边
+00:16 +141: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 菜单打开设置面板；E-Ink 打开后主题换灰阶、动画关掉
+00:16 +142: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 菜单打开设置面板；E-Ink 打开后主题换灰阶、动画关掉
+00:16 +143: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 近似值位数：滑动条能调，数值结果才套 N[...] 且带上这个位数
+00:17 +144: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +145: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +146: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +147: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +148: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +149: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +150: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +151: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +152: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +153: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +154: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +155: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +156: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +157: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +158: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +159: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +160: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +161: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +162: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +163: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +164: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +165: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +166: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +167: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 检查更新是手动的：打开设置不会自动联网
+00:17 +168: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 设置的 MCP 端口会传给原生侧
+00:17 +169: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/widget_test.dart: 设置 关于页显示作者、协议与依赖
+00:18 +170: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 数据本来就对称（cos/sin）→ 两轴跨度严格相等
+00:18 +171: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 两轴跨度不同 → 取大的那个，小的被撑开
+00:18 +172: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 圆不会被压成椭圆 —— 单位长度在两轴上占的跨度一样
+00:18 +173: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/curve_plot_test.dart: 等比例：两轴调成同跨度同中心 退化的数据（单点）也不会崩
+00:18 +174: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart: E-Ink：所有按键同一种描边（黑、1px），且描边圆角与水波纹圆角一致
+00:19 +175: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:19 +176: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:19 +177: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 连点两次只跑一遍（重入保护）
+00:19 +178: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/eink_keypad_test.dart: 非 E-Ink：按键没有边框（保持现状，别被 E-Ink 的改动带出来）
+00:19 +179: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 运行中有可见反馈，结束后消失
+00:19 +180: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 换 field 组后，在飞的旧结果被丢弃
+00:20 +181: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 换 field 组后按钮不会被旧 run 卡死，新模式能正常跑
+00:20 +182: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: 正常一次运行的结果照常显示
+00:20 +183: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_kit_run_test.dart: autoRun 打开时自动跑一次
+00:20 +184: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 是否该套近似包装 没开近似就什么都不做
+00:20 +185: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 是否该套近似包装 开了近似、表达式是纯符号运算 —— 照样走「先精确求值」这条路
+00:20 +186: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 是否该套近似包装 赋值表达式不参与近似（否则赋值会被变成求值）
+00:20 +187: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 是否该套近似包装 方程里的 == 不算赋值
+00:20 +188: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 是否该套近似包装 空表达式不参与
+00:20 +189: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 结果是否可近似 纯数值结果可以取近似
+00:20 +190: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 结果是否可近似 符号结果**绝不**改写 —— Expand 展开出来的多项式就在这一类
+00:20 +191: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 结果是否可近似 空结果与纯符号都不算数值
+00:20 +192: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 近似包装只包结果 包的是**结果文本**，不是用户表达式
+00:20 +193: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 近似包装只包结果 符号结果根本走不到包装（isNumericResultText 拦下）
+00:20 +194: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 面板选 Expand → 敲 (x+1) → 走出括号 → ^2 得到 Expand[(x+1)^2]
+00:20 +195: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 空参数槽序列化成 Null（Symja 会明确报错，不会静默算错）
+00:20 +196: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 光标还在括号里就按 ^：只作用于左边节点（产品行为变更）
+00:20 +197: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 光标不在括号末尾时按 ^：同样是组内局部幂
+00:20 +198: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 空括号组里按 ^：括号保留，得到空底幂
+00:20 +199: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 括号外按 ^ 仍是标准优先级：x+1^2
+00:20 +200: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数面板路径序列化（Expand 回归） 括号内末尾按 /：分数建在括号内，只取左边一个节点（产品行为变更）
+00:20 +201: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 小写函数头被改写成 Symja 认的写法，并给出提示
+00:20 +202: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 全大写同样纠正
+00:20 +203: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 单字母一律不动（n / i / e 撞常量与变量）
+00:20 +204: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 命令行不参与改写
+00:20 +205: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 大小写已经正确的不动、也不出提示
+00:20 +206: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 赋值的右值被改写，左值的用户定义不动
+00:20 +207: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/symja_mode_test.dart: 函数头大小写纠正 不是函数头的标识符不动（变量名不是函数名）
+00:21 +208: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:21 +209: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:21 +210: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:21 +211: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:21 +212: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:21 +213: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 默认值是 Cos[t] / Sin[t]，不是 cos(t) / sin(t)
+00:22 +214: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +215: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +216: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +217: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +218: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +219: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +220: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +221: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +222: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 四个预设送进内核的都是大写方括号写法
+00:22 +223: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/parametric_plotter_test.dart: 提示文案也用 Symja 写法
+00:23 +224: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：最后落盘的是最后一次调用的内容
+00:23 +225: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 并发保存：不留临时文件
+00:23 +226: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 串行化：后一次保存等前一次真正写完
+00:23 +227: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 单次保存照常可读
+00:23 +228: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/session_store_test.dart: 设置连改三项（会并发 _save）后存档是完整的最新值
+00:23 +229: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +230: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +231: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +232: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +233: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +234: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +235: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +236: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +237: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +238: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +239: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +240: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +241: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +242: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +243: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +244: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +245: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +246: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +247: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +248: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +249: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +250: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +251: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +252: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +253: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +254: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +255: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +256: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +257: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +258: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +259: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +260: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +261: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +262: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +263: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +264: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +265: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 2 被拦下（否则会算出负概率）
+00:24 +266: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二项分布：p = 1/3 放行
+00:24 +267: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +268: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +269: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +270: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +271: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +272: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +273: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +274: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +275: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +276: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +277: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +278: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +279: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +280: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +281: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +282: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +283: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +284: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +285: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +286: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +287: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +288: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +289: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +290: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +291: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +292: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:24 +293: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +294: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +295: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +296: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +297: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +298: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +299: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +300: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +301: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +302: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +303: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 错位相减：公比 q = 1 被拦下（公式要除以 q−1）
+00:25 +304: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/expr_node_test.dart: 函数模板 逗号切到下一个参数，没有就新建
+00:25 +305: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +306: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +307: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +308: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +309: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +310: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +311: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +312: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +313: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +314: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +315: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +316: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +317: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +318: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +319: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +320: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +321: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +322: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +323: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +324: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +325: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +326: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +327: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +328: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +329: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +330: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +331: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +332: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +333: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 对称变换：A = B = 0 被拦下（那不是一条直线）
+00:25 +334: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 直方图：百分位数填 2 被拦下（单位是比例，不是百分数）
+00:25 +335: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 混合方差：三个输入全空要报错（否则是 0/0）
+00:25 +336: /home/runner/work/Someone-s-calculator/Someone-s-calculator/test/tool_input_validation_test.dart: 二分法：左端点本身就是根时直接返回它，不进循环
+00:25 +337: All tests passed!
