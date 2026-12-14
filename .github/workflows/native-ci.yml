@@ -35,17 +35,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 安装 Android SDK
-        id: android_sdk
-        uses: android-actions/setup-android@v3
-
-      - name: 补齐平台与 build-tools
+      - name: 准备 Android SDK
         id: sdk_packages
-        # compileSdk 36；badging 校验用 35.0.0 的 aapt2（aapt2 能读任何版本 APK）。
+        # ubuntu-latest 自带 Android SDK（ANDROID_HOME=/usr/local/lib/android/sdk）。
+        # 不再依赖 android-actions/setup-android（本 run 里它直接失败），缺的包用 sdkmanager 补；
+        # 补包失败不拦，交给 AGP 的 sdkDownload / 预装镜像兜底，并在诊断里暴露版本。
         run: |
           set +e
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
-          exit ${PIPESTATUS[0]}
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+            echo "sdkmanager_exit=${PIPESTATUS[0]}"
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
 
       - name: 安装 Dart（golden 生成器）
         id: dart_setup
@@ -97,7 +105,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "outcomes: android=${{ steps.android_sdk.outcome }} sdk=${{ steps.sdk_packages.outcome }} dart=${{ steps.dart_setup.outcome }} golden=${{ steps.golden.outcome }} gradle=${{ steps.gradle_setup.outcome }} build=${{ steps.build.outcome }}"
+            echo "outcomes: sdk=${{ steps.sdk_packages.outcome }} dart=${{ steps.dart_setup.outcome }} golden=${{ steps.golden.outcome }} gradle=${{ steps.gradle_setup.outcome }} build=${{ steps.build.outcome }}"
             echo "ANDROID_HOME=$ANDROID_HOME"
             echo "--- java ---"
             java -version 2>&1 | head -3
@@ -116,7 +124,10 @@ jobs:
           apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
           echo "apk=$apk"
           test -n "$apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$apk" | tee badging.txt
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -n 1)
+          echo "aapt2=$aapt2"
+          test -x "$aapt2"
+          "$aapt2" dump badging "$apk" | tee badging.txt
           grep -q "package: name='com.nonvioce.cal" badging.txt
           python3 - <<'PY'
           import re
