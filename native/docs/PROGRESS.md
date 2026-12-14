@@ -274,8 +274,21 @@
 - `UpdateCoreTest`：golden 26 条版本比较逐条重放 + 四态 / 限流 / 网络超时 / 候选选择 / draft。
 - `AboutInfoTest`：版本串与 `BuildConfig.VERSION_NAME` 一致、设置默认值与 Dart 一致、Symja LGPL 声明。
 
-### CI / 验证（待回填）
-- 待回填两个 workflow 的 run 号与 JVM 测试总数。
+### 修红记录
+- run `49356090073`（sha `06e9d54`）：编译通过，118 个 JVM 测试中 1 失败 ——
+  golden 第 15 条 `1.0.0-beta` vs `1.0.0-rc.1` 期望 -1，Kotlin `String.compareTo`
+  返回码点差值 -16。`8393dc9` 增加 `compareStrings()` 归一化为 -1/0/1。
+- `ac47482` 同时把设置页 E-Ink 开关改为「标签 + MaterialSwitch」，
+  避免把文本 API 用在非 TextView 上。
+
+### CI / 验证（批次 6）
+- `8393dc9`：`Native (Android) CI` run `49358652723` success（`BUILD SUCCESSFUL in 4m 50s`），
+  118 个 JVM 单测全绿（原 99 + `UpdateCoreTest` 15 + `AboutInfoTest` 4，0 失败）；
+  debug APK 24.46 MB（未新增依赖，assets 0.68 MB 不变）。
+- `8393dc9`：`Analyze & Test` run `49358652763` success（Flutter 既有 273 条测试全绿，
+  golden 生成 `update` 段 26 条 compareVersions）。
+- 修红前两次失败 run：`49356090073`（`06e9d54`）与 `49358021352`（`ac47482`），
+  均为同一 golden 断言（Kotlin `String.compareTo` 返回码点差非 -1/0/1），`8393dc9` 修复后全绿。
 
 ### 下一轮接法 / 待办
 1. 原生侧还没有 MCP 服务器：`mcpPort` 目前只做持久化与校验，接 MCP 服务后直接读 `AppSettings.mcpPort`。
