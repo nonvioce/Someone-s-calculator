@@ -81,6 +81,23 @@ object PlotSampler {
 
     private fun toDoubleOrNaN(e: IExpr?): Double {
         if (e == null) return Double.NaN
-        return e.toString().toDoubleOrNull() ?: Double.NaN
+        val raw = e.toString().trim()
+        raw.toDoubleOrNull()?.let { return it }
+        // Symja 的小实数走 Mathematica 风格科学计数（如 -2.449*^-16），
+        // 不是 Java 的 E 记法；直接 toDoubleOrNull 会失败成 NaN。
+        if (raw.contains("*^")) {
+            raw.replace("*^", "E").toDoubleOrNull()?.let { return it }
+        }
+        // 兜底：普通实数 INum。复数（含 I）、无穷、Indeterminate 一律保持 NaN。
+        if (e is org.matheclipse.core.interfaces.INum &&
+            !raw.contains('I') &&
+            !raw.contains("Infinity") &&
+            !raw.contains("NaN") &&
+            !raw.contains("/")
+        ) {
+            val d = e.doubleValue()
+            if (d.isFinite()) return d
+        }
+        return Double.NaN
     }
 }
