@@ -46,7 +46,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
     fun isInitialized(): Boolean = protocol.isInitialized()
 
     override fun serve(session: IHTTPSession): Response {
-        val method = session.method.name()
+        val method = session.method.name
         val uri = session.uri
 
         // CORS preflight

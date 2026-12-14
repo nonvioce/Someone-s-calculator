@@ -1946,7 +1946,7 @@ Map<String, Object?> _mcpCases() {
   final mainFile = File(
     '../android/app/src/main/kotlin/com/nonvioce/cal/MainActivity.kt',
   );
-  if (!serverFile.isFile || !mainFile.isFile) {
+  if (!serverFile.existsSync() || !mainFile.existsSync()) {
     throw StateError(
       '找不到 Flutter 侧 MCP 定义（需在 parity/ 目录下执行）：'
       '${serverFile.path} / ${mainFile.path}',
