@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标角色色：MD3 baseline 语义角色，不取 Calculator-You 色值。 -->
+    <color name="ic_launcher_background">#EADDFF</color> <!-- primaryContainer -->
+    <color name="ic_launcher_primary">#6750A4</color> <!-- primary -->
+    <color name="ic_launcher_on_primary">#FFFFFF</color> <!-- onPrimary -->
+    <color name="ic_launcher_surface">#FEF7FF</color> <!-- surface -->
+    <color name="ic_launcher_on_surface">#1D1B20</color> <!-- onSurface -->
+</resources>

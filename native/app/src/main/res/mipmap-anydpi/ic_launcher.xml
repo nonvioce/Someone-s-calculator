@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 24–25 回退：纯 vector（不引入密度位图，体积更小且随密度无损缩放）。
+     圆角半径 21.6/108 = 20%；单键直径 35.64/108 = 33%；2×2 整体 77.76/108 = 72%；
+     四周留白 15.12/108 = 14%。右下 `=` 键用 primary + onPrimary 反转强调。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M21.6,0H86.4A21.6,21.6 0 0 1 108,21.6V86.4A21.6,21.6 0 0 1 86.4,108H21.6A21.6,21.6 0 0 1 0,86.4V21.6A21.6,21.6 0 0 1 21.6,0Z" />
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M32.94,15.12a17.82,17.82 0 1,0 0,35.64a17.82,17.82 0 1,0 0,-35.64z" />
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M75.06,15.12a17.82,17.82 0 1,0 0,35.64a17.82,17.82 0 1,0 0,-35.64z" />
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M32.94,57.24a17.82,17.82 0 1,0 0,35.64a17.82,17.82 0 1,0 0,-35.64z" />
+    <path
+        android:fillColor="@color/ic_launcher_primary"
+        android:pathData="M75.06,57.24a17.82,17.82 0 1,0 0,35.64a17.82,17.82 0 1,0 0,-35.64z" />
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M24.84,32.94h16.2M32.94,24.84v16.2" />
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M66.96,32.94h16.2" />
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M26.74,68.86l12.4,12.4M39.14,68.86l-12.4,12.4" />
+    <path
+        android:strokeColor="@color/ic_launcher_on_primary"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M66.96,72.06h16.2M66.96,78.06h16.2" />
+</vector>

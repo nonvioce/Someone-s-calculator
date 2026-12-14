@@ -110,3 +110,45 @@
 2. 原生 UI 的统计图表用「标签（空格分隔）+ 数值（空格分隔）」两栏替代 Flutter 的
    逐行增删输入；图表类型用 Spinner 切换。计算口径一致，交互形态简化。
 3. 真机目视未做（本机无 SDK/设备），图表布局/滚动需下轮真机确认。
+
+## 2026-12-14 · 第 5 段（批次 3：8 个数值与几何工具 + 精度回归 + 图标重画）
+
+### 第 0 项回归修复
+- 7 个统计 Widget（直方图/线性回归/卡方/混合方差/统计图表/二项/超几何）恢复 main 的
+  Symja `exactAndApprox` 双输出；`*_core.dart` 只保留数值与结构（不再把精确串吞成 double）。
+- Dart 回归断言：`test/exact_approx_regression_test.dart` 用 mock 通道钉住 `1/3`、`Sqrt[2]/2`
+  同时产出精确串与近似串。
+- Kotlin 对齐：`tools/ExactApproxFormatter.kt` 直连 Symja（`Rationalize` + `N[Round[...]]`），
+  `ExactApproxRegressionTest.kt` 双字段断言；纯数值仍走 `ToolCores.kt`。
+
+### 8 个新工具（core / golden / Kotlin / UI）
+- flutter-free core：`lib/tools/` 下 `bisection_core.dart`、`vector_normal_core.dart`、
+  `convolution_core.dart`、`circle_equation_core.dart`、`symmetry_core.dart`、
+  `cycle_coloring_core.dart`、`group_allocation_core.dart`、`cuo_wei_xiang_jian_core.dart`。
+- golden：`generate_golden.dart` 新增 8 个工具共 36 组用例（bisection 6 / vectorNormal 4 /
+  convolution 4 / circleEquation 4 / symmetry 4 / cycleColoring 5 / groupAllocation 5 /
+  cuoWeiXiangJian 4），覆盖正常、边界、非法输入；非法用例锁定中文错误文案。
+- Kotlin：`ToolCores.kt` 逐函数实现同名函数；`ToolGoldenTest` 增加 8 个 runCases 与
+  至少 3 组/非法用例检查。整数/有理数族：cycleColoring（Long）、groupAllocation（Long）、
+  vectorNormal/circleEquation/symmetry/cuoWeiXiangJian/convolution/bisection 走 double + eps=1e-9。
+- 原生 UI：`ToolsActivity` 追加 8 个工具表单（对称变换带模式 Spinner；卷积用 ChartView 画柱状图），
+  配色/键盘/加载沿用批次 2 模式。说明：Dart 8 个 Widget 保留 Symja 精确输出（不在本批改其
+  既有测试），core 作为数值/结构层与原生同口径对齐。
+- 已知简化：原生二分法输入多项式系数（常数项起）而非任意 Symja 函数表达式；原生工具结果区
+  暂未接 Symja 精确/近似双行（Kotlin 双字段由 ExactApproxFormatter + 测试覆盖）。
+
+### 图标（Calculator-You 风格、自写 vector）
+- `mipmap-anydpi-v26/ic_launcher.xml`：adaptive-icon（background/foreground/monochrome）。
+- `drawable/ic_launcher_foreground.xml`（108dp，键径 22、间距 4.8、整体 48.8≈安全区 74%，
+  留白 13%；四键均在 66/108 安全区 21..87 内；右下 `=` 用 primary+onPrimary 反转）。
+- `drawable/ic_launcher_monochrome.xml`（Android 13+ 主题图标，单色 alpha 轮廓）。
+- `mipmap-anydpi/ic_launcher.xml`：API 24–25 纯 vector 回退（圆角 20%、键径 33%、留白 14%），
+  理由：无需引入密度位图，体积小且任意密度清晰。
+- `drawable/ic_launcher.xml` 保留旧引用兼容；`values/colors.xml` 使用 MD3 baseline 语义角色色，
+  未搬 Calculator-You 色值/路径。整套图标 XML 约 8.9 KB（<20 KB）。
+- 校验：`IconAssetsTest` JVM 单测（文件齐全、XML 可解析、自适应层引用、安全区坐标、<20KB）；
+  aapt2 在 assembleDebug 中校验资源引用。真机遮罩目视待老板确认（无设备，不声称已目视）。
+
+### CI / 验证
+- 待本轮 push 后回填两个 workflow 的 run 号与结果。
+

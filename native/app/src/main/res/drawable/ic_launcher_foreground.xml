@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2×2 圆形按键全部落在 66/108 安全区内：键径 22、间距 4.8、整体 48.8（占安全区约 74%），
+     到安全区边缘留白约 13%。右下 `=` 键反转用 primary + onPrimary。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M40.6,29.6a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z" />
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M67.4,29.6a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z" />
+    <path
+        android:fillColor="@color/ic_launcher_surface"
+        android:pathData="M40.6,56.4a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z" />
+    <path
+        android:fillColor="@color/ic_launcher_primary"
+        android:pathData="M67.4,56.4a11,11 0 1,0 0,22a11,11 0 1,0 0,-22z" />
+
+    <!-- 加号 -->
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M35.6,40.6h10M40.6,35.6v10" />
+    <!-- 减号 -->
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M62.4,40.6h10" />
+    <!-- 乘号 -->
+    <path
+        android:strokeColor="@color/ic_launcher_on_surface"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M36.4,63.2l8.4,8.4M44.8,63.2l-8.4,8.4" />
+    <!-- 等号（反转强调键） -->
+    <path
+        android:strokeColor="@color/ic_launcher_on_primary"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M62.4,64.9h10M62.4,70.1h10" />
+</vector>
