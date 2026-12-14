@@ -25,11 +25,13 @@ const val TOOL_EPS = 1e-9
 
 class ToolInputException(message: String) : Exception(message)
 
+private val FRACTION_NUMBER = Regex("^([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)$")
+private val LIST_SPLIT = Regex("[\\s,，]+")
+
 fun parseNumber(raw: String, label: String): Double {
     val t = raw.trim()
     if (t.isEmpty()) throw ToolInputException("请填写「$label」")
-    val fraction = Regex("^([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)$")
-        .find(t)
+    val fraction = FRACTION_NUMBER.find(t)
     if (fraction != null) {
         val numerator = fraction.groupValues[1].toDouble()
         val denominator = fraction.groupValues[2].toDouble()
@@ -50,7 +52,7 @@ fun parseNumber(raw: String, label: String): Double {
 fun parseNumberList(raw: String, label: String): List<Double> {
     val t = raw.trim()
     if (t.isEmpty()) throw ToolInputException("请填写「$label」")
-    val parts = t.split(Regex("[\\s,，]+")).filter { it.isNotEmpty() }
+    val parts = t.split(LIST_SPLIT).filter { it.isNotEmpty() }
     if (parts.isEmpty()) throw ToolInputException("请填写「$label」")
     return parts.map { parseNumber(it, label) }
 }

@@ -308,13 +308,13 @@ class ChartView @JvmOverloads constructor(
                 val pct = s.values[i] / total * 100
                 labelPaint.apply {
                     color = colors.onSeriesAt(i)
-                    textSize = textSize
+                    textSize = this@ChartView.textSize
                 }
                 canvas.drawText(String.format(java.util.Locale.ROOT, "%.1f%%", pct), tx, ty + textSize / 3, labelPaint)
             }
             start += sweep
         }
-        labelPaint.apply { color = colors.label; textSize = textSize }
+        labelPaint.apply { color = colors.label; textSize = this@ChartView.textSize }
         for (i in s.values.indices) {
             val label = s.labels.getOrNull(i) ?: continue
             val y = padTop() + (i + 1) * (textSize + 4 * density)
@@ -411,7 +411,7 @@ class ChartView @JvmOverloads constructor(
         canvas.drawPath(data, fillPaint)
         linePaint.apply { color = colors.seriesAt(0); strokeWidth = 2f * density }
         canvas.drawPath(data, linePaint)
-        labelPaint.apply { color = colors.label; textSize = textSize }
+        labelPaint.apply { color = colors.label; textSize = this@ChartView.textSize }
         for (i in 0 until n) {
             val a = -Math.PI / 2 + 2 * Math.PI * i / n
             val px = cx + cos(a).toFloat() * (radius + 14 * density)
@@ -441,11 +441,12 @@ class ChartView @JvmOverloads constructor(
         }
     }
 
-    private fun gridPaint(): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = colors.grid
+    private val reusableGridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeWidth = 0.6f * density
         style = Paint.Style.STROKE
     }
+
+    private fun gridPaint(): Paint = reusableGridPaint.apply { color = colors.grid }
 
     private fun drawLabel(canvas: Canvas, text: String, cx: Float, top: Float) {
         labelPaint.textSize = textSize
@@ -457,7 +458,7 @@ class ChartView @JvmOverloads constructor(
     private fun drawCenteredText(canvas: Canvas, text: String, cx: Float, cy: Float) {
         labelPaint.apply {
             color = colors.label
-            textSize = textSize * 1.2f
+            textSize = this@ChartView.textSize * 1.2f
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(text, cx, cy, labelPaint)

@@ -7,7 +7,6 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -574,7 +573,7 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun splitTokens(raw: String): List<String> =
-        raw.trim().split(Regex("[\\s,，]+")).filter { it.isNotEmpty() }
+        raw.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
 
     // ------------------------------------------------------------------ 生命周期
 
@@ -586,11 +585,7 @@ class ToolsActivity : AppCompatActivity() {
 
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colorOf(
-                com.google.android.material.R.attr.colorSurface,
-                android.R.attr.colorBackground,
-                if (eInk) Color.WHITE else 0xFFFEF7FF.toInt(),
-            ))
+            setBackgroundColor(colorSurface())
         }
         setContentView(root)
 
@@ -663,6 +658,14 @@ class ToolsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(320),
         ).apply { topMargin = dp(12) })
 
+        val savedFields = savedInstanceState?.getStringArrayList(KEY_FIELDS)
+        currentTool = (savedInstanceState?.getInt(KEY_TOOL, 0) ?: 0)
+            .coerceIn(0, tools.lastIndex)
+        val typeCount = tools[currentTool].modeFields?.size ?: 1
+        currentType = (savedInstanceState?.getInt(KEY_TYPE, 0) ?: 0)
+            .coerceIn(0, maxOf(0, typeCount - 1))
+        toolSpinner.setSelection(currentTool)
+
         toolSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentTool) {
                 currentTool = position
@@ -680,7 +683,18 @@ class ToolsActivity : AppCompatActivity() {
 
         applyInsets()
         updateModeSpinner()
+        typeSpinner.setSelection(currentType)
         rebuildFields()
+        savedFields?.forEachIndexed { i, text ->
+            fields.getOrNull(i)?.setText(text)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_TOOL, currentTool)
+        outState.putInt(KEY_TYPE, currentType)
+        outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
 
     private fun updateModeSpinner() {
@@ -1066,5 +1080,9 @@ class ToolsActivity : AppCompatActivity() {
 
     private companion object {
         const val MAX_RESULT_ROWS = 200
+        const val KEY_TOOL = "tools_tool"
+        const val KEY_TYPE = "tools_type"
+        const val KEY_FIELDS = "tools_fields"
+        val TOKEN_SPLIT = Regex("[\\s,，]+")
     }
 }

@@ -2,6 +2,9 @@ package com.nonvioce.cal
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.PorterDuff
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -37,11 +40,6 @@ object FunctionPaletteDialog {
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).roundToInt()
 
-        val surface = colorOf(
-            activity,
-            com.google.android.material.R.attr.colorSurface,
-            if (eInk) Color.WHITE else Color.WHITE,
-        )
         val onSurface = colorOf(
             activity,
             com.google.android.material.R.attr.colorOnSurface,
@@ -179,11 +177,14 @@ object FunctionPaletteDialog {
         }
 
         rebuild("")
+        val handler = Handler(Looper.getMainLooper())
+        val pending = Runnable { rebuild(search.text?.toString().orEmpty()) }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                rebuild(s?.toString().orEmpty())
+                handler.removeCallbacks(pending)
+                handler.postDelayed(pending, 120L)
             }
         })
 
@@ -202,6 +203,11 @@ object FunctionPaletteDialog {
                     cornerRadius = dp(12).toFloat()
                 },
             )
+            val titleId = activity.resources.getIdentifier("alertTitle", "id", "android")
+            if (titleId != 0) {
+                dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)
         }
     }
 

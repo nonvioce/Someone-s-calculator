@@ -28,9 +28,11 @@ class SessionHistoryStore(
 ) {
     private val entries = mutableListOf<SessionHistoryEntry>()
 
+    @Synchronized
     fun history(): List<SessionHistoryEntry> = entries.toList()
 
     /** 读存档恢复历史。任何损坏都当作空历史，不抛异常。 */
+    @Synchronized
     fun load(): List<SessionHistoryEntry> {
         entries.clear()
         val data = store.load()
@@ -55,6 +57,7 @@ class SessionHistoryStore(
     }
 
     /** 追加一条历史（不立即落盘；由调用方在命令结束后统一 [save]）。 */
+    @Synchronized
     fun record(input: String, text: String?, ms: Long = 0) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
@@ -62,11 +65,13 @@ class SessionHistoryStore(
         trim()
     }
 
+    @Synchronized
     fun clearHistory() {
         entries.clear()
     }
 
     /** 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。 */
+    @Synchronized
     fun save(defs: List<String> = emptyList()) {
         trim()
         val history = JSONArray()
@@ -85,6 +90,7 @@ class SessionHistoryStore(
         store.save(payload)
     }
 
+    @Synchronized
     private fun trim() {
         while (entries.size > maxHistory) entries.removeAt(0)
     }

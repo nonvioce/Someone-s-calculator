@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -56,6 +57,8 @@ class AboutActivity : AppCompatActivity() {
             setTitleTextColor(primaryText())
             setBackgroundColor(pageBg())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setNavigationIconTint(primaryText())
+            navigationContentDescription = "返回"
             setNavigationOnClickListener { finish() }
         }
         root.addView(
@@ -204,6 +207,7 @@ class AboutActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.TOP
+            minimumHeight = dp(48)
             setPadding(0, dp(4), 0, dp(4))
             setOnClickListener { copyLink(url) }
         }
@@ -217,10 +221,10 @@ class AboutActivity : AppCompatActivity() {
         }
         row.addView(
             link,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { leftMargin = dp(12) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                weight = 1f
+                leftMargin = dp(12)
+            },
         )
         return row
     }
@@ -282,7 +286,7 @@ class AboutActivity : AppCompatActivity() {
         try {
             val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             manager.setPrimaryClip(ClipData.newPlainText("url", url))
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             ok = false
         }
         val msg = if (ok) {
@@ -290,7 +294,9 @@ class AboutActivity : AppCompatActivity() {
         } else {
             "${AboutInfo.COPY_LINK_FAIL_PREFIX}$url"
         }
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        if (!ok || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // ------------------------------------------------------------------ 颜色 / 尺寸
@@ -331,8 +337,13 @@ class AboutActivity : AppCompatActivity() {
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(),
             )
-            view.setPadding(0, bars.top, 0, bars.bottom)
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+        val night = (resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView)
+            .isAppearanceLightStatusBars = eInk || !night
     }
 }

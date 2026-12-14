@@ -167,7 +167,7 @@ class KeypadView @JvmOverloads constructor(
             fg = roleTextColor(role)
         }
 
-        val themedContext = ContextThemeWrapper(context, R.style.ThemeOverlay_Cal_Keypad)
+        val themedContext = ContextThemeWrapper(context, com.nonvioce.cal.R.style.ThemeOverlay_Cal_Keypad)
         val button = MaterialButton(
             themedContext,
             null,

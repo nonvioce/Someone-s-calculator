@@ -259,6 +259,11 @@ class McpProtocol(
         "numeric" -> {
             val expression = requireString(arguments, "expression")
             val precision = arguments.optInt("precision", 16)
+            if (precision !in 1..1000) {
+                throw McpInvalidParamsException(
+                    "Invalid params: precision must be between 1 and 1000",
+                )
+            }
             backend.evaluate("N[$expression, $precision]")
         }
 
@@ -295,9 +300,10 @@ class McpProtocol(
     }
 
     private fun recordHistory(expression: String, result: String) {
+        val entry = "${expression.take(500)} → ${result.take(2000)}"
         synchronized(evalHistory) {
             if (evalHistory.size >= 100) evalHistory.removeAt(0)
-            evalHistory.add("$expression → $result")
+            evalHistory.add(entry)
         }
     }
 

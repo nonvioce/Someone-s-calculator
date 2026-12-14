@@ -1,7 +1,10 @@
 package com.nonvioce.cal
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -85,6 +88,30 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateMcpStatus()
+    }
+
+    override fun onPause() {
+        // 用户点返回/切走时 EditText 不一定失焦；合法输入在这里静默落盘。
+        if (::portEdit.isInitialized) {
+            val parsed = portEdit.text?.toString()?.trim()?.toIntOrNull()
+            if (McpPortPolicy.validate(parsed) == null && parsed != null) {
+                val changed = parsed != AppSettings.mcpPort(this)
+                AppSettings.setMcpPort(this, parsed)
+                if (changed && McpService.isRunning()) {
+                    try {
+                        ContextCompat.startForegroundService(
+                            this,
+                            Intent(this, McpService::class.java)
+                                .setAction(McpService.ACTION_START)
+                                .putExtra(McpService.EXTRA_PORT, parsed),
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            portLayout.setError(null)
+        }
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -297,6 +324,11 @@ class SettingsActivity : AppCompatActivity() {
         if (error != null) {
             showMcpError(error)
             return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
         McpService.clearError()
         lastShownError = null

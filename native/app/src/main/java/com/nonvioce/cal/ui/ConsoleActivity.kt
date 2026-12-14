@@ -73,6 +73,7 @@ class ConsoleActivity : AppCompatActivity() {
     private lateinit var catalog: FunctionCatalog
     private lateinit var historyStore: SessionHistoryStore
     private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val historyExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private data class UiEntry(
         val input: String,
@@ -88,8 +89,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        eInk = getSharedPreferences("settings", Context.MODE_PRIVATE)
-            .getBoolean("eInk", false)
+        eInk = AppSettings.eInk(this)
         catalog = FunctionCatalog.fromAssets(this)
         historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
 
@@ -108,6 +108,11 @@ class ConsoleActivity : AppCompatActivity() {
         buildUi()
         applyInsets()
         renderOutput()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (AppSettings.eInk(this) != eInk) recreate()
     }
 
     // ------------------------------------------------------------------ 构建界面
@@ -279,8 +284,8 @@ class ConsoleActivity : AppCompatActivity() {
                 if (eInk) Color.BLACK else colorPrimary(),
             )
             cornerRadius = dp(12)
-            minWidth = 0
-            minHeight = dp(40)
+            minWidth = dp(48)
+            minHeight = dp(48)
             setPadding(dp(12), 0, dp(12), 0)
             setOnClickListener { submit() }
         }
@@ -295,6 +300,8 @@ class ConsoleActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setTextColor(if (eInk) Color.BLACK else colorOnSurfaceVariant())
             setPadding(dp(4), dp(1), dp(4), dp(1))
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener { onClick() }
         }
 
@@ -438,13 +445,13 @@ class ConsoleActivity : AppCompatActivity() {
                         appendEntry(UiEntry(raw, text = normalized.note))
                         historyStore.record(raw, normalized.note, 0)
                     }
-                    historyStore.save()
+                    persistHistory()
                 } else {
                     appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
                     if (normalized.note != null) {
                         appendEntry(UiEntry(raw, text = normalized.note))
                         historyStore.record(raw, normalized.note, 0)
-                        historyStore.save()
+                        persistHistory()
                     }
                 }
                 renderOutput()
@@ -462,14 +469,14 @@ class ConsoleActivity : AppCompatActivity() {
             ConsoleOp.HELP -> {
                 appendEntry(UiEntry(raw, text = plan.text, isHelp = true))
                 historyStore.record(raw, plan.text, 0)
-                historyStore.save()
+                persistHistory()
                 renderOutput()
             }
 
             ConsoleOp.CLEAR_HISTORY -> {
                 entries.clear()
                 historyStore.clearHistory()
-                historyStore.save()
+                persistHistory()
                 renderOutput()
             }
 
@@ -480,7 +487,7 @@ class ConsoleActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         appendEntry(UiEntry(raw, text = plan.text))
                         historyStore.record(raw, plan.text, 0)
-                        historyStore.save()
+                        persistHistory()
                         renderOutput()
                     }
                 }
@@ -491,18 +498,18 @@ class ConsoleActivity : AppCompatActivity() {
                 typed.clear()
                 recall = -1
                 historyStore.clearHistory()
-                historyStore.save()
+                persistHistory()
                 entries.clear()
                 appendEntry(UiEntry(raw, text = plan.text))
                 historyStore.record(raw, plan.text, 0)
-                historyStore.save()
+                persistHistory()
                 renderOutput()
             }
 
             ConsoleOp.HISTORY -> {
                 appendEntry(UiEntry(raw, text = plan.text ?: consoleHistoryListing(typed)))
                 historyStore.record(raw, plan.text, 0)
-                historyStore.save()
+                persistHistory()
                 renderOutput()
             }
 
@@ -513,17 +520,14 @@ class ConsoleActivity : AppCompatActivity() {
                         val text = consoleVarsListing(vars)
                         appendEntry(UiEntry(raw, text = text))
                         historyStore.record(raw, text, 0)
-                        historyStore.save()
+                        persistHistory()
                         renderOutput()
                     }
                 }
             }
 
             ConsoleOp.OPEN_MCP -> {
-                showInfoDialog(
-                    "MCP 服务器",
-                    "原生版控制台已保留 mcp 命令语义；MCP 服务器面板留待后续批次接入。",
-                )
+                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
             }
 
             ConsoleOp.OPEN_SETTINGS -> {
@@ -540,7 +544,7 @@ class ConsoleActivity : AppCompatActivity() {
                             val text = result.text.orEmpty()
                             appendEntry(UiEntry(raw, text = text))
                             historyStore.record(raw, text, result.elapsedMs)
-                            historyStore.save()
+                            persistHistory()
                         } else {
                             appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
                         }
@@ -603,7 +607,7 @@ class ConsoleActivity : AppCompatActivity() {
                     styleDialog(dialog)
                     appendEntry(UiEntry(raw, text = plan.text))
                     historyStore.record(raw, plan.text, 0)
-                    historyStore.save()
+                    persistHistory()
                     renderOutput()
                 }.onFailure { e ->
                     appendEntry(UiEntry(raw, error = e.message ?: "采样失败"))
@@ -644,6 +648,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun appendEntry(entry: UiEntry) {
         entries.add(entry)
+        while (entries.size > 200) entries.removeAt(0)
     }
 
     private fun renderOutput() {
@@ -853,8 +858,15 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private companion object {
+        const val STATE_TYPED = "console_typed"
+        const val STATE_RECALL = "console_recall"
+        const val STATE_INPUT_TEXT = "console_input_text"
+    }
+
     override fun onDestroy() {
         plotExecutor.shutdownNow()
+        historyExecutor.shutdownNow()
         super.onDestroy()
     }
 }

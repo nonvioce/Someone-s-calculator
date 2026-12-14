@@ -45,7 +45,20 @@ class McpServer(port: Int) : NanoHTTPD(port) {
 
     fun isInitialized(): Boolean = protocol.isInitialized()
 
-    override fun serve(session: IHTTPSession): Response {
+    override fun serve(session: IHTTPSession): Response = try {
+        serveInternal(session)
+    } catch (t: Throwable) {
+        Log.e(TAG, "MCP 请求处理异常", t)
+        val r = NanoHTTPD.newFixedLengthResponse(
+            Response.Status.INTERNAL_ERROR,
+            "application/json",
+            "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"Internal error\"}}",
+        )
+        addCommonHeaders(r)
+        r
+    }
+
+    private fun serveInternal(session: IHTTPSession): Response {
         val method = session.method.name
         val uri = session.uri
 
@@ -149,6 +162,7 @@ class McpServer(port: Int) : NanoHTTPD(port) {
             if (r == -1) break
             total += r
         }
+        if (total < len) return null
         return String(buf, 0, total, Charsets.UTF_8)
     }
 

@@ -46,12 +46,13 @@ class SessionStore(
                 )
                 val out = JSONObject(data.toString())
                 out.put("version", VERSION)
-                tmp.writeText(out.toString(), Charsets.UTF_8)
-                if (!tmp.renameTo(target)) {
-                    // 某些文件系统上目标已存在时 rename 会失败：删掉再来一次。
-                    target.delete()
-                    if (!tmp.renameTo(target)) tmp.delete()
+                val bytes = out.toString().toByteArray(Charsets.UTF_8)
+                java.io.FileOutputStream(tmp).use { fos ->
+                    fos.write(bytes)
+                    fos.fd.sync()
                 }
+                // Android/Linux 上 rename 原子替换已存在的目标；失败时保留旧存档并清理临时文件。
+                if (!tmp.renameTo(target)) tmp.delete()
             } catch (e: Exception) {
                 // 与 Dart 版一致：写失败只记日志，不把异常抛给调用方。
                 e.printStackTrace()

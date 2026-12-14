@@ -110,7 +110,7 @@ android {
             // parity golden 由 Dart 侧生成；CI 通过环境变量指过来。
             // 本地没生成时指向仓库根的 parity/build/golden.json，测试会给出明确失败信息。
             val fromEnv = System.getenv("PARITY_GOLDEN")
-            val goldenFile = if (!fromEnv.isNullOrBlank()) file(fromEnv)
+            val goldenFile = if (!fromEnv.isNullOrBlank()) rootProject.file(fromEnv)
                 else rootProject.file("../parity/build/golden.json")
             it.systemProperty("parity.golden", goldenFile.absolutePath)
             it.inputs.file(goldenFile).optional()

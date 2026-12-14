@@ -57,6 +57,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var keypadHost: FrameLayout
 
     private val handler = Handler(Looper.getMainLooper())
+    private val historyExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val previewRunnable = Runnable { evaluate(preview = true) }
     private var seq = 0
 
@@ -290,7 +291,7 @@ class CalculatorActivity : AppCompatActivity() {
                         if (r.ok) r.text.orEmpty() else null,
                         r.elapsedMs,
                     )
-                    historyStore.save()
+                    historyExecutor.execute { historyStore.save() }
                 }
             }
         }
@@ -333,6 +334,9 @@ class CalculatorActivity : AppCompatActivity() {
                     cornerRadius = dp(12).toFloat()
                 },
             )
+            val titleId = resources.getIdentifier("alertTitle", "id", "android")
+            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
         }
     }
 
@@ -411,6 +415,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        historyExecutor.shutdownNow()
         super.onDestroy()
     }
 

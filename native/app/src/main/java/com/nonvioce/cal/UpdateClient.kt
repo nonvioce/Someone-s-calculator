@@ -1,7 +1,9 @@
 package com.nonvioce.cal
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 
 /**
@@ -16,6 +18,7 @@ object UpdateClient {
 
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 10_000
+    private const val MAX_BODY_BYTES = 2 * 1024 * 1024
 
     data class Reply(val status: Int, val body: String)
 
@@ -34,8 +37,23 @@ object UpdateClient {
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-            return Reply(status, body)
+            val deadline = System.currentTimeMillis() + READ_TIMEOUT_MS
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(8 * 1024)
+            stream?.use { input ->
+                while (true) {
+                    if (System.currentTimeMillis() > deadline) {
+                        throw SocketTimeoutException("读取 GitHub 响应超时")
+                    }
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    if (out.size() + n > MAX_BODY_BYTES) {
+                        throw IOException("GitHub 响应过大（上限 $MAX_BODY_BYTES 字节）")
+                    }
+                    out.write(buf, 0, n)
+                }
+            }
+            return Reply(status, String(out.toByteArray(), Charsets.UTF_8))
         } finally {
             connection.disconnect()
         }

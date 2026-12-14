@@ -296,11 +296,23 @@ class PlotView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
                 lastTouchY = event.y
+                parent?.requestDisallowInterceptTouchEvent(true)
                 return true
             }
 
             MotionEvent.ACTION_POINTER_DOWN -> {
                 // 双指缩放留给后续批次：这里只消费事件，不做缩放。
+                return true
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                // 抬起一根手指后重置基准点，避免下一帧按旧坐标跳变。
+                val idx = event.actionIndex
+                val newIdx = if (idx == 0) 1 else 0
+                if (newIdx < event.pointerCount) {
+                    lastTouchX = event.getX(newIdx)
+                    lastTouchY = event.getY(newIdx)
+                }
                 return true
             }
 

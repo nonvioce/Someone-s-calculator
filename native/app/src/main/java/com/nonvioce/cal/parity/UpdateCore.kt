@@ -64,7 +64,19 @@ object UpdateCore {
         }
 
         return try {
-            val decoded = JSONArray(body)
+            val decoded = try {
+                JSONArray(body)
+            } catch (e: Exception) {
+                // Dart 侧 200 但顶层是 JSON 对象/标量时按 NO_RELEASE 处理；非法 JSON 仍是 FAILED。
+                if (body.trim().startsWith("{") && runCatching { JSONObject(body) }.isSuccess) {
+                    return UpdateResult(
+                        UpdateStatus.NO_RELEASE,
+                        MESSAGE_NO_RELEASE,
+                        currentVersion,
+                    )
+                }
+                throw e
+            }
             if (decoded.length() == 0) {
                 return UpdateResult(
                     UpdateStatus.NO_RELEASE,
