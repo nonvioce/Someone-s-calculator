@@ -606,12 +606,12 @@ fun computeBisection(
     var lo = a
     var hi = b
     var flo = fa
-    var c = (lo + hi) / 2.0
+    var c = lo + (hi - lo) / 2.0
     var iterations = 0
     val rows = mutableListOf<BisectionRow>()
 
     while (abs(hi - lo) > tolerance && iterations < maxIterations) {
-        c = (lo + hi) / 2.0
+        c = lo + (hi - lo) / 2.0
         if (c == lo || c == hi) break
         val fc = f(c)
         if (!fc.isFinite()) {

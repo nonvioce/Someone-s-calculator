@@ -40,6 +40,9 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
       if (n == null || n < 0) {
         throw Exception('试验次数 n 必须是非负整数，现在是「${_n.text}」');
       }
+      if (n > 100000) {
+        throw Exception('试验次数 n 过大（上限 100000）');
+      }
       final p = _p.text;
       if (p.isEmpty) throw Exception('请填写成功概率 p');
       // p 必须落在 [0, 1]：p > 1 或 p < 0 时 C(n,i)·p^i·(1-p)^(n-i) 会算出**负概率**，
@@ -65,18 +68,23 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
 
       // 每个 i 的概率：整列一次算出来，再拆成一条一条，这样每条都能单独复制。
       // 精确列走 Rationalize（p 填小数时也能给成分数），数值列给图表用。
+      // 只让 Symja 算前 kDistributionDisplayLimit 项：明细本来只展示这些，
+      // 大 n 时把全部 n+1 项交给 Symja 会把主线程/内存拖垮。
+      final totalCount = n + 1;
+      final shown = totalCount < kDistributionDisplayLimit
+          ? totalCount
+          : kDistributionDisplayLimit;
       final exact = await session.compute(
         'Rationalize[With[{n=$n,p=$p}, '
-        'Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,n}]]]',
+        'Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]]',
       );
       final numeric = await session.compute(
-        'With[{n=$n,p=$p}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,n}], '
-        '${session.approximateDigits}]]',
+        'With[{n=$n,p=$p}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), '
+        '{i,0,${shown - 1}}], ${session.approximateDigits}]]',
       );
       final probs = parseSymjaList(exact.text);
       final nums = parseSymjaList(numeric.text);
-      final shown = probs.length < 200 ? probs.length : 200;
-      for (var i = 0; i < shown; i++) {
+      for (var i = 0; i < shown && i < probs.length; i++) {
         outputs.add(
           ToolText(
             'P(X = $i)',
@@ -84,11 +92,11 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
           ),
         );
       }
-      if (probs.length > shown) {
+      if (totalCount > shown) {
         outputs.add(
           ToolText(
             '概率明细',
-            '共 ${probs.length} 项，仅显示前 $shown 项（P(X = 0) … P(X = ${shown - 1})）',
+            '共 $totalCount 项，仅显示前 $shown 项（P(X = 0) … P(X = ${shown - 1})）',
           ),
         );
       }
@@ -98,7 +106,8 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
           .whereType<double>()
           .take(shown)
           .toList(growable: false);
-      if (values.length == shown) {
+      // 截断时不给图表：用前 200 项算峰值会把最后一个截断柱误当成峰，标题却写「概率分布」。
+      if (totalCount <= shown && values.length == shown) {
         outputs.add(ToolChart('概率分布', _barChart(values, palette, scheme)));
       }
       return outputs;

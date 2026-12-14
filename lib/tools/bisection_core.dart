@@ -110,12 +110,12 @@ BisectionResult computeBisection({
   var lo = a;
   var hi = b;
   var flo = fa;
-  var c = (lo + hi) / 2;
+  var c = lo + (hi - lo) / 2;
   var iterations = 0;
   final rows = <BisectionRow>[];
 
   while ((hi - lo).abs() > tolerance && iterations < maxIterations) {
-    c = (lo + hi) / 2;
+    c = lo + (hi - lo) / 2;
     if (c == lo || c == hi) break;
     final fc = f(c);
     if (!fc.isFinite) {

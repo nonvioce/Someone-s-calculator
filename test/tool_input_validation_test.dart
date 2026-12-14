@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:cal/symja.dart';
 import 'package:cal/tools/binomial_distribution.dart';
 import 'package:cal/tools/bisection_method.dart';
+import 'package:cal/tools/hypergeometric_distribution.dart';
 import 'package:cal/tools/cuo_wei_xiang_jian.dart';
 import 'package:cal/tools/histogram.dart';
 import 'package:cal/tools/mixed_variance.dart';
@@ -81,6 +82,62 @@ void main() {
     await run(tester);
 
     expect(find.textContaining('成功概率 p 必须在'), findsNothing);
+  });
+
+  testWidgets('二项分布：n > 100000 被拦下（与 core 上限对齐）', (tester) async {
+    reply = (_) => 'True';
+    await pump(tester, const BinomialDistributionPage());
+    await fill(tester, ['100001', '1/3']);
+    await run(tester);
+
+    expect(find.textContaining('试验次数 n 过大（上限 100000）'), findsOneWidget);
+  });
+
+  testWidgets('二项分布：n = 300 时 Table 只算前 200 项', (tester) async {
+    final exprs = <String>[];
+    final list200 = '{${List.filled(200, '1/2').join(',')}}';
+    reply = (expr) {
+      exprs.add(expr);
+      if (expr.startsWith('Rationalize[With')) return list200;
+      if (expr.contains('N[Table[')) return list200;
+      return 'True';
+    };
+    await pump(tester, const BinomialDistributionPage());
+    await fill(tester, ['300', '1/3']);
+    await run(tester);
+
+    final tables = exprs.where((e) => e.contains('Table[')).toList();
+    expect(tables, isNotEmpty);
+    expect(tables.every((e) => e.contains('{i,0,199}')), isTrue);
+    expect(exprs.any((e) => e.contains('{i,0,300}')), isFalse);
+  });
+
+  testWidgets('超几何分布：N > 100000 被拦下（与 core 上限对齐）', (tester) async {
+    reply = (_) => 'True';
+    await pump(tester, const HypergeometricDistributionPage());
+    await fill(tester, ['100001', '0', '0']);
+    await run(tester);
+
+    expect(find.textContaining('总数 N 过大（上限 100000）'), findsOneWidget);
+  });
+
+  testWidgets('超几何分布：支撑区间 251 项时 Table 只算前 200 项', (tester) async {
+    final exprs = <String>[];
+    final list200 = '{${List.filled(200, '1/2').join(',')}}';
+    reply = (expr) {
+      exprs.add(expr);
+      if (expr.contains('Max[0,kk-(nn-mm)]]')) return '0';
+      if (expr.contains('Table[')) return list200;
+      return 'True';
+    };
+    await pump(tester, const HypergeometricDistributionPage());
+    await fill(tester, ['500', '250', '250']);
+    await run(tester);
+
+    final tables = exprs.where((e) => e.contains('Table[')).toList();
+    expect(tables, isNotEmpty);
+    expect(tables.every((e) => e.contains('{j, 0, 199}')), isTrue);
+    expect(exprs.any((e) => e.contains('{j, 0, 250}')), isFalse);
   });
 
   testWidgets('错位相减：公比 q = 1 被拦下（公式要除以 q−1）', (tester) async {

@@ -44,6 +44,9 @@ class _HypergeometricDistributionPageState
       if (total <= 1) {
         throw Exception('总数 N 必须大于 1（方差公式要除以 N-1）');
       }
+      if (total > 100000) {
+        throw Exception('总数 N 过大（上限 100000）');
+      }
       if (good < 0 || good > total) {
         throw Exception('满足条件数 M 必须在 0 到 N 之间（现在是 $good，N = $total）');
       }
@@ -71,18 +74,23 @@ class _HypergeometricDistributionPageState
         throw Exception('无法确定 k 的起始值：${startRes.text}');
       }
 
+      // 支撑区间 start..min(draw,good)，只让 Symja 算前 kDistributionDisplayLimit 项。
+      final supportEnd = draw < good ? draw : good;
+      final supportCount = supportEnd - start + 1;
+      final shown = supportCount < kDistributionDisplayLimit
+          ? supportCount
+          : kDistributionDisplayLimit;
       final exact = await session.compute(
         '$wrap Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/'
-        'Binomial[nn,kk], {j, Max[0,kk-(nn-mm)], Min[kk,mm]}]]]',
+        'Binomial[nn,kk], {j, $start, ${start + shown - 1}}]]]',
       );
       final numeric = await session.compute(
         '$wrap N[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], '
-        '{j, Max[0,kk-(nn-mm)], Min[kk,mm]}], ${session.approximateDigits}]]',
+        '{j, $start, ${start + shown - 1}}], ${session.approximateDigits}]]',
       );
       final probs = parseSymjaList(exact.text);
       final nums = parseSymjaList(numeric.text);
-      final shown = probs.length < 200 ? probs.length : 200;
-      for (var i = 0; i < shown; i++) {
+      for (var i = 0; i < shown && i < probs.length; i++) {
         outputs.add(
           ToolText(
             'P(X = ${start + i})',
@@ -90,11 +98,11 @@ class _HypergeometricDistributionPageState
           ),
         );
       }
-      if (probs.length > shown) {
+      if (supportCount > shown) {
         outputs.add(
           ToolText(
             '概率明细',
-            '共 ${probs.length} 项，仅显示前 $shown 项（P(X = $start) … P(X = ${start + shown - 1})）',
+            '共 $supportCount 项，仅显示前 $shown 项（P(X = $start) … P(X = ${start + shown - 1})）',
           ),
         );
       }
@@ -104,7 +112,8 @@ class _HypergeometricDistributionPageState
           .whereType<double>()
           .take(shown)
           .toList(growable: false);
-      if (values.length == shown) {
+      // 截断时不给图表：只拿左侧尾部算峰值会把第 200 项误标成峰。
+      if (supportCount <= shown && values.length == shown) {
         outputs.add(
           ToolChart('概率分布', _barChart(start, values, palette, scheme)),
         );

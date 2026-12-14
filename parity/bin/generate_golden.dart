@@ -862,6 +862,11 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           <String, Object?>{'n': -1, 'p': 0.5},
           () => computeBinomial(n: -1, p: 0.5).toJson(),
         ),
+        _toolCase(
+          'n-too-large',
+          <String, Object?>{'n': 100001, 'p': 0.5},
+          () => computeBinomial(n: 100001, p: 0.5).toJson(),
+        ),
       ],
       'hypergeometric': <Map<String, Object?>>[
         _toolCase(
@@ -1052,6 +1057,57 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             b: 2,
             tolerance: 0.0001,
             maxIterations: 100001,
+          ).toJson(),
+        ),
+        _toolCase(
+          'max-iterations-upper-bound',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 0.0001,
+            'maxIterations': 100000,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 0.0001,
+            maxIterations: 100000,
+          ).toJson(),
+        ),
+        _toolCase(
+          'interior-exact-root',
+          <String, Object?>{
+            'coefficients': <double>[-1.5, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 1e-6,
+            'maxIterations': 50,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-1.5, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 1e-6,
+            maxIterations: 50,
+          ).toJson(),
+        ),
+        _toolCase(
+          'large-same-sign-endpoints',
+          <String, Object?>{
+            'coefficients': <double>[-1.5e308, 1],
+            'a': 1e308,
+            'b': 1.7e308,
+            'tolerance': 1e-6,
+            'maxIterations': 1000,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-1.5e308, 1], x),
+            a: 1e308,
+            b: 1.7e308,
+            tolerance: 1e-6,
+            maxIterations: 1000,
           ).toJson(),
         ),
       ],
