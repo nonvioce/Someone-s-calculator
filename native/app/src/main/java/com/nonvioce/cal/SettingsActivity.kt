@@ -23,8 +23,8 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
-import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.nonvioce.cal.parity.UpdateCore
@@ -141,8 +141,10 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildPortField() {
         val til = TextInputLayout(this).apply {
-            hint = "MCP 服务器端口"
-            helperText = "默认 ${AppSettings.DEFAULT_MCP_PORT}。服务器正在运行时改端口会重启它。"
+            setHint("MCP 服务器端口")
+            setHelperText(
+                "默认 ${AppSettings.DEFAULT_MCP_PORT}。服务器正在运行时改端口会重启它。",
+            )
         }
         val edit = TextInputEditText(til.context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -163,11 +165,12 @@ class SettingsActivity : AppCompatActivity() {
         fun applyPort() {
             val parsed = edit.text?.toString()?.trim()?.toIntOrNull()
             if (parsed == null || !AppSettings.isValidPort(parsed)) {
-                til.error =
-                    "端口要在 ${AppSettings.MIN_PORT}~${AppSettings.MAX_PORT} 之间"
+                til.setError(
+                    "端口要在 ${AppSettings.MIN_PORT}~${AppSettings.MAX_PORT} 之间",
+                )
                 return
             }
-            til.error = null
+            til.setError(null)
             AppSettings.setMcpPort(this, parsed)
         }
 
@@ -257,12 +260,32 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun buildEInkSwitch() {
-        val sw = SwitchMaterial(this).apply {
-            text = "E-Ink 模式\n所有颜色换成灰阶，动画关闭"
-            textSize = 14f
-            isChecked = eInk
-            setTextColor(primaryText())
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(16), 0, dp(8))
+        }
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(
+            TextView(this).apply {
+                text = "E-Ink 模式"
+                textSize = 14f
+                setTextColor(primaryText())
+            },
+        )
+        labels.addView(
+            TextView(this).apply {
+                text = "所有颜色换成灰阶，动画关闭"
+                textSize = 12f
+                setTextColor(secondaryText())
+            },
+        )
+        row.addView(
+            labels,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
+        )
+        val sw = MaterialSwitch(this).apply {
+            isChecked = eInk
             setOnCheckedChangeListener { _, checked ->
                 if (checked != eInk) {
                     AppSettings.setEInk(this@SettingsActivity, checked)
@@ -271,8 +294,15 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
-        body.addView(
+        row.addView(
             sw,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        body.addView(
+            row,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,

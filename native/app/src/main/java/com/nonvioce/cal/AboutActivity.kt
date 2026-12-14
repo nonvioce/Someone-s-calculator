@@ -272,7 +272,7 @@ class AboutActivity : AppCompatActivity() {
             this.text = text
             textSize = sp
             setTextColor(color)
-            includeFontPadding = false
+            setIncludeFontPadding(false)
         }
 
     // ------------------------------------------------------------------ 动作

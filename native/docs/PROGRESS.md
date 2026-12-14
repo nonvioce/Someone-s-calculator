@@ -237,3 +237,48 @@
 4. 真机目视未做（本机无 Android SDK/设备），证据只认 GitHub Actions；
    release <10 MB 未在本轮触发打包（新增资产仅 27 KB）。
 
+## 2026-12-15 · 第 8 段（批次 6：设置 / 关于 / 更新检查）
+
+### 设置项逐项对照（Dart `lib/settings.dart` → 原生）
+> Dart 实际只有三项；没有「角度/弧度」设置，「精确/近似」也不是设置项
+> （它是主界面菜单的瞬时模式开关，原生保持原菜单项与 prefs 键 `approximate`）。
+
+| Dart 设置项 | 默认 / 范围 | 原生落点 |
+| --- | --- | --- |
+| `mcpPort` | 8734 / 1024..65535 | `AppSettings` + `SettingsActivity` 的 TextInputLayout，范围校验文案一致 |
+| `approxDigits` | 10 / 0..15 | 同上 + Material Slider；`SymjaEngine` 近似第二段改吃该值（原写死 15） |
+| `eInk` | false | SwitchMaterial；主界面 `onResume` 检测变化后 recreate |
+| （Dart 面板内）检查更新 | 仅手动 | SettingsActivity 按钮；无启动/定时检查 |
+
+持久化：`SharedPreferences("settings")`，键名与 Dart `settings.json` 字段一致。
+主界面即时生效：E-Ink 变化 → recreate；近似位数变化 → 更新并重新预览。
+
+### 关于页
+- 版本号 `BuildConfig.VERSION_NAME`（`build.gradle.kts` 显式打开 `buildConfig = true`），
+  显示串由 `AboutInfo.versionLine(versionName)` 唯一拼出，**无硬编码版本号**。
+- 作者 / MIT / 仓库链接点按复制（失败提示含完整地址）/ 第三方依赖（Symja LGPL-3.0 等）/
+  LGPL 说明与致谢照 Dart `about_page.dart` 与 NOTICE.md。
+
+### 更新检查
+- `lib/update_check_core.dart`：`compareVersions` 从 `lib/update_check.dart` 抽出（无 Flutter 依赖），
+  原文件改为静态委托，公开 API 与行为不变；golden `update` 段 26 条（含 Dart 测试 19 条原用例）。
+- `parity/UpdateCore.kt`：与 Dart 同语义的四态解析（noRelease / upToDate / available / failed）、
+  draft 过滤、SemVer 选最高、APK 资源优先 / release 页兜底、403/429 限流文案、异常不外抛。
+- `UpdateClient.kt`：`HttpURLConnection`，连接 8s / 读 10s，零新增依赖；只在按钮点击时后台调用。
+- 下载：`Intent.ACTION_VIEW` 交浏览器，不在 App 内自动安装；打不开时 Toast 指向 GitHub。
+
+### 入口
+- 主界面菜单新增「设置」「关于」；控制台 `settings` 命令改为打开真实 `SettingsActivity`。
+
+### 测试
+- `UpdateCoreTest`：golden 26 条版本比较逐条重放 + 四态 / 限流 / 网络超时 / 候选选择 / draft。
+- `AboutInfoTest`：版本串与 `BuildConfig.VERSION_NAME` 一致、设置默认值与 Dart 一致、Symja LGPL 声明。
+
+### CI / 验证（待回填）
+- 待回填两个 workflow 的 run 号与 JVM 测试总数。
+
+### 下一轮接法 / 待办
+1. 原生侧还没有 MCP 服务器：`mcpPort` 目前只做持久化与校验，接 MCP 服务后直接读 `AppSettings.mcpPort`。
+2. 真机目视未做（本机无 SDK/设备）；release <10 MB 需在打包 workflow 触发后复核。
+3. 更新检查的 UI 状态未做进程重建恢复（切 E-Ink recreate 会清掉本次检查结果），Dart 同样不记忆。
+
