@@ -280,7 +280,7 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(colorOf(
                 com.google.android.material.R.attr.colorSurface,
-                com.google.android.material.R.attr.colorBackground,
+                android.R.attr.colorBackground,
                 if (eInk) Color.WHITE else 0xFFFEF7FF.toInt(),
             ))
         }
@@ -305,7 +305,7 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(24))
         }
-        scroll.addView(content, ScrollView.LayoutParams(
+        scroll.addView(content, android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
 
@@ -323,7 +323,7 @@ class ToolsActivity : AppCompatActivity() {
             text = "计算"
             setTextColor(colorOf(
                 com.google.android.material.R.attr.colorOnPrimary,
-                com.google.android.material.R.attr.colorBackground,
+                android.R.attr.colorBackground,
                 Color.WHITE,
             ))
             backgroundTintList = ColorStateList.valueOf(colorOf(
@@ -506,14 +506,14 @@ class ToolsActivity : AppCompatActivity() {
     private fun colorSurface(): Int =
         if (eInk) Color.WHITE else colorOf(
             com.google.android.material.R.attr.colorSurface,
-            com.google.android.material.R.attr.colorBackground,
+            android.R.attr.colorBackground,
             0xFFFEF7FF.toInt(),
         )
 
     private fun colorOnSurface(): Int =
         if (eInk) Color.BLACK else colorOf(
             com.google.android.material.R.attr.colorOnSurface,
-            com.google.android.material.R.attr.colorForeground,
+            android.R.attr.colorForeground,
             0xFF1D1B20.toInt(),
         )
 
@@ -553,17 +553,17 @@ class ToolsActivity : AppCompatActivity() {
         )
         val onPrimary = colorOf(
             com.google.android.material.R.attr.colorOnPrimary,
-            com.google.android.material.R.attr.colorBackground,
+            android.R.attr.colorBackground,
             Color.WHITE,
         )
         val onSecondary = colorOf(
             com.google.android.material.R.attr.colorOnSecondary,
-            com.google.android.material.R.attr.colorBackground,
+            android.R.attr.colorBackground,
             Color.WHITE,
         )
         val onTertiary = colorOf(
             com.google.android.material.R.attr.colorOnTertiary,
-            com.google.android.material.R.attr.colorBackground,
+            android.R.attr.colorBackground,
             Color.WHITE,
         )
         return ChartColors(
