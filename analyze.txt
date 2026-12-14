@@ -1,0 +1,57 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  equatable 2.1.0 (3.0.0 available)
+  fl_chart 1.2.0 (1.3.2 available)
+  flutter_svg 2.3.0 (2.6.0 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.0.2 (7.3.0 available)
+  provider 6.1.5+1 (6.1.6 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  vector_graphics 1.2.3 (1.3.2 available)
+  vector_graphics_codec 1.1.13 (1.2.0 available)
+  vector_graphics_compiler 1.3.0 (1.3.8 available)
+  vm_service 15.3.0 (15.4.0 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+22 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing Someone-s-calculator...                               
+
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/tools/bisection_method.dart:93:30 • unnecessary_non_null_assertion
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/tools/bisection_method.dart:93:38 • unnecessary_non_null_assertion
+  error • 2 positional arguments expected by 'explicitSampleCount', but 0 found. Try adding the missing arguments • lib/tools/function_plotter.dart:140:41 • not_enough_positional_arguments
+  error • The named parameter 'from' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'from' • lib/tools/function_plotter.dart:140:41 • undefined_named_parameter
+  error • The named parameter 'to' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'to' • lib/tools/function_plotter.dart:140:53 • undefined_named_parameter
+   info • Unnecessary use of multiple underscores. Try using '_' • lib/tools/histogram_chart.dart:59:22 • unnecessary_underscores
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:11:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:12:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:13:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:14:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:15:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:16:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:17:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:18:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:19:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:20:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:21:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:22:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:23:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:24:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:25:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:26:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:27:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:28:8 • avoid_relative_lib_imports
+   info • Can't use a relative path to import a library in 'lib'. Try fixing the relative path or changing the import to a 'package:' import • parity/bin/generate_golden.dart:29:8 • avoid_relative_lib_imports
+warning • The declaration '_selectNodeIn' isn't referenced. Try removing the declaration of '_selectNodeIn' • parity/bin/generate_golden.dart:229:22 • unused_element
+
+26 issues found. (ran in 10.2s)
