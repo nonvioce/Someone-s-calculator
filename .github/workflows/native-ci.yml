@@ -427,14 +427,16 @@ jobs:
           import re
           apk = open('signing.txt', encoding='utf-8').read()
           ks = open('keystore-info.txt', encoding='utf-8').read()
-          m = re.search(r'Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]+)', apk)
+          # apksigner 新版本输出 `V2 Signer: certificate SHA-256 digest: ...`；
+          # 旧格式是 `Signer #1 certificate SHA-256 digest: ...`，两种都兼容。
+          m = re.search(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', apk)
           assert m, 'apk signer SHA-256 not found'
           apk_fp = m.group(1).lower()
           m = re.search(r'SHA256:\s*([0-9A-Fa-f:]+)', ks)
           assert m, 'keystore SHA-256 not found'
           ks_fp = m.group(1).replace(':', '').lower()
           assert apk_fp == ks_fp, f'signer mismatch: apk={apk_fp} keystore={ks_fp}'
-          m = re.search(r'Signer #1 certificate DN:\s*(.+)', apk)
+          m = re.search(r'certificate DN:\s*(.+)', apk)
           dn = m.group(1).strip() if m else 'unknown'
           print(f'signer_sha256={apk_fp}')
           print(f'keystore_sha256={ks_fp}')
