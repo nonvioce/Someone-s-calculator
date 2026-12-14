@@ -523,10 +523,7 @@ class ConsoleActivity : AppCompatActivity() {
             }
 
             ConsoleOp.OPEN_SETTINGS -> {
-                showInfoDialog(
-                    "设置",
-                    "精确 / 近似、E-Ink 开关请从主计算器右上角菜单切换。",
-                )
+                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
             }
 
             ConsoleOp.PLOT -> plot(raw, plan)

@@ -52,6 +52,12 @@ android {
         }
     }
 
+    // 关于页与更新检查读 BuildConfig.VERSION_NAME（Gradle versionName），
+    // 不允许在 Kotlin 里硬编码版本号；AGP 8+ 默认关闭 buildConfig，这里显式打开。
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         debug {
             // 刻意不加 applicationIdSuffix：applicationId 必须保持 com.nonvioce.cal，

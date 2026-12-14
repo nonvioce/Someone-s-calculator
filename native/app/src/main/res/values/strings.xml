@@ -12,6 +12,10 @@
     <string name="menu_eink_on">E-Ink：开</string>
     <string name="menu_eink_off">E-Ink：关</string>
     <string name="menu_more">更多</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_about">关于</string>
+    <string name="settings_title">设置</string>
+    <string name="about_title">关于</string>
     <string name="hint_input">输入表达式</string>
     <string name="empty_result"> </string>
     <string name="function_palette_title">函数面板</string>

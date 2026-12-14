@@ -14,6 +14,7 @@ import '../../lib/expr_node.dart';
 import '../../lib/expr_parse.dart';
 import '../../lib/solution_rules.dart';
 import '../../lib/symja_mode.dart';
+import '../../lib/update_check_core.dart';
 import '../lib/function_catalog.dart';
 import '../../lib/tools/bisection_core.dart';
 import '../../lib/tools/chi_square_core.dart';
@@ -1873,6 +1874,64 @@ Map<String, Object?> _consoleCases() {
   };
 }
 
+/// 批次 6：更新检查的语义版本比较。
+///
+/// 用例逐条搬自 `test/update_check_test.dart` 的「版本号比较」分组，
+/// 并补上预发布数字段的多位数/前导零/多段与大小写前缀边界；期望值由 Dart
+/// 的唯一实现 `lib/update_check_core.dart` 现场算出，Kotlin 侧逐条重放。
+Map<String, Object?> _updateCases() {
+  const pairs = <List<String>>[
+    // 原测试：v 前缀、空白、构建号忽略
+    ['v1.2.3', '1.2.3'],
+    ['  V1.2.3  ', '1.2.3'],
+    ['1.0.0+5', '1.0.0'],
+    ['v1.2.0+13', '1.2.0+12'],
+    // 原测试：主次修订按数字比较，缺失段按 0
+    ['1.10.0', '1.9.9'],
+    ['1.0', '1.0.1'],
+    ['1.0', '1.0.0'],
+    // 原测试：同一 base 的 prerelease 按段号递增
+    ['1.2.0-beta.4', '1.2.0-beta.5'],
+    ['1.2.0-beta.5', '1.2.0-beta.4'],
+    // 原测试：正式版大于同 base 的 prerelease
+    ['1.2.0-beta.5', '1.2.0'],
+    ['1.2.0', '1.2.0-beta.5'],
+    // 原测试：prerelease 前缀相同则段数少的更小
+    ['1.2.0-beta.4', '1.2.0-beta.4.1'],
+    ['1.2.0-beta.4.1', '1.2.0-beta.4'],
+    // 原测试：数字段 < 非数字段，非数字段按 ASCII
+    ['1.0.0-1', '1.0.0-alpha'],
+    ['1.0.0-alpha', '1.0.0-beta'],
+    ['1.0.0-beta', '1.0.0-rc.1'],
+    // 原测试：无法解析的段按 0，不抛异常
+    ['', '0.0.0'],
+    ['x.y.z', '0.0.0'],
+    ['1.2.0-', '1.2.0'],
+    // 补充边界：数字段按数值（10 > 5）、前导零、数字 < 非数字反向、标识含 '-'
+    ['1.2.0-beta.10', '1.2.0-beta.5'],
+    ['1.2.0-beta.05', '1.2.0-beta.5'],
+    ['1.0.0-1', '1.0.0-2'],
+    ['1.0.0-2', '1.0.0-alpha'],
+    ['1.0.0-x-y', '1.0.0-x-z'],
+    ['1.2.0-alpha', '1.2.0-alpha.1'],
+    ['1.2.0-alpha.1', '1.2.0-alpha'],
+  ];
+  return <String, Object?>{
+    'releasesUri':
+        'https://api.github.com/repos/nonvioce/Someone-s-calculator/releases',
+    'releasesPage':
+        'https://github.com/nonvioce/Someone-s-calculator/releases',
+    'compareVersions': [
+      for (final pair in pairs)
+        <String, Object?>{
+          'a': pair[0],
+          'b': pair[1],
+          'result': compareVersions(pair[0], pair[1]),
+        },
+    ],
+  };
+}
+
 void main() {
   final exprDoc = _exprDocCases();
   final golden = <String, Object?>{
@@ -1889,6 +1948,7 @@ void main() {
     'tools': _toolCases(),
     'plot': _plotCases(),
     'console': _consoleCases(),
+    'update': _updateCases(),
     'functions': buildFunctionCatalog(),
     // 光标「槽身份」语义：== 比完整位置，sameSlotAs 只比槽。
     'slotPath': <Map<String, Object?>>[

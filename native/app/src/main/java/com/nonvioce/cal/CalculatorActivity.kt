@@ -47,6 +47,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var historyStore: SessionHistoryStore
     private var approximate = false
     private var eInk = false
+    private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
 
     private lateinit var root: LinearLayout
     private lateinit var display: LinearLayout
@@ -62,9 +63,10 @@ class CalculatorActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        approximate = prefs.getBoolean(KEY_APPROXIMATE, false)
-        eInk = prefs.getBoolean(KEY_EINK, false)
+        prefs = AppSettings.prefs(this)
+        approximate = prefs.getBoolean(AppSettings.KEY_APPROXIMATE, false)
+        eInk = AppSettings.eInk(this)
+        approxDigits = AppSettings.approxDigits(this)
         historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
         // 启动恢复：与 Dart console Page 共用 session.json。
         historyStore.load()
@@ -91,6 +93,26 @@ class CalculatorActivity : AppCompatActivity() {
         if (!input.isEmpty) evaluate(preview = true)
     }
 
+    /**
+     * 从设置页返回时重新读取持久化设置：
+     * · E-Ink 变化 → recreate 让整套配色立即生效；
+     * · 近似位数变化 → 更新并重新预览当前表达式（立即生效）。
+     */
+    override fun onResume() {
+        super.onResume()
+        val latestEInk = AppSettings.eInk(this)
+        if (latestEInk != eInk) {
+            eInk = latestEInk
+            recreate()
+            return
+        }
+        val latestDigits = AppSettings.approxDigits(this)
+        if (latestDigits != approxDigits) {
+            approxDigits = latestDigits
+            if (!input.isEmpty) evaluate(preview = true)
+        }
+    }
+
     // ------------------------------------------------------------------ 菜单
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -109,7 +131,7 @@ class CalculatorActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         R.id.action_approximate -> {
             approximate = !approximate
-            prefs.edit().putBoolean(KEY_APPROXIMATE, approximate).apply()
+            prefs.edit().putBoolean(AppSettings.KEY_APPROXIMATE, approximate).apply()
             invalidateOptionsMenu()
             evaluate(preview = false)
             true
@@ -143,8 +165,18 @@ class CalculatorActivity : AppCompatActivity() {
 
         R.id.action_eink -> {
             eInk = !eInk
-            prefs.edit().putBoolean(KEY_EINK, eInk).apply()
+            AppSettings.setEInk(this, eInk)
             recreate()
+            true
+        }
+
+        R.id.action_settings -> {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            true
+        }
+
+        R.id.action_about -> {
+            startActivity(Intent(this, AboutActivity::class.java))
             true
         }
 
@@ -235,7 +267,7 @@ class CalculatorActivity : AppCompatActivity() {
         handler.removeCallbacks(previewRunnable)
         val request = ++seq
         result.alpha = 0.55f
-        SymjaEngine.evaluateAsync(expr, approximate, preview) { r ->
+        SymjaEngine.evaluateAsync(expr, approximate, preview, approxDigits) { r ->
             runOnUiThread {
                 if (request != seq || isFinishing) return@runOnUiThread
                 result.alpha = 1f
@@ -370,9 +402,4 @@ class CalculatorActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val PREFS = "settings"
-        const val KEY_APPROXIMATE = "approximate"
-        const val KEY_EINK = "eInk"
-    }
 }

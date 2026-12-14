@@ -27,7 +27,9 @@ object SymjaEngine {
 
     private const val TAG = "SymjaEngine"
     private const val TIMEOUT_MS = 15_000L
-    private const val APPROX_DIGITS = 15
+
+    /** 近似位数默认值与 Dart `AppSettings.defaultApproxDigits` 一致（10）。 */
+    private const val APPROX_DIGITS = AppSettings.DEFAULT_APPROX_DIGITS
 
     init {
         Config.FILESYSTEM_ENABLED = true
@@ -60,11 +62,12 @@ object SymjaEngine {
         expr: String,
         approximate: Boolean,
         preview: Boolean,
+        approxDigits: Int = APPROX_DIGITS,
         callback: (Result) -> Unit,
     ) {
         worker.execute {
             val result = try {
-                evaluateBlocking(expr, approximate, preview)
+                evaluateBlocking(expr, approximate, preview, approxDigits)
             } catch (t: Throwable) {
                 failure(t)
             }
@@ -72,7 +75,12 @@ object SymjaEngine {
         }
     }
 
-    private fun evaluateBlocking(expr: String, approximate: Boolean, preview: Boolean): Result {
+    private fun evaluateBlocking(
+        expr: String,
+        approximate: Boolean,
+        preview: Boolean,
+        approxDigits: Int = APPROX_DIGITS,
+    ): Result {
         val prepared = lastOutput?.let {
             percent.replace(expr, Matcher.quoteReplacement("($it)"))
         } ?: expr
@@ -91,7 +99,7 @@ object SymjaEngine {
         ) {
             val second = try {
                 evalOnce(
-                    SymjaMode.approximateResultExpr(exact.text.orEmpty(), APPROX_DIGITS),
+                    SymjaMode.approximateResultExpr(exact.text.orEmpty(), approxDigits),
                 )
             } catch (t: Throwable) {
                 Log.w(TAG, "近似第二段失败，保留精确结果", t)
