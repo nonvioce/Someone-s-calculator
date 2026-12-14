@@ -21,7 +21,7 @@ class ExactApproxRegressionTest {
         assertEquals("1/3", r.exact)
         val n = r.approx.toDoubleOrNull()
         assertTrue("近似串应为小数：${r.approx}", n != null)
-        assertTrue(abs(n!! - 1.0 / 3.0) < 1e-9)
+        assertTrue("近似串偏差过大：${r.approx}", abs(n!! - 1.0 / 3.0) < 1e-9)
         assertNotEquals(r.exact, r.approx)
     }
 
@@ -33,7 +33,7 @@ class ExactApproxRegressionTest {
         assertTrue("精确串不能是纯小数：${r.exact}", !Regex("^-?\\d+(\\.\\d+)?$").matches(r.exact))
         val n = r.approx.toDoubleOrNull()
         assertTrue("近似串应为小数：${r.approx}", n != null)
-        assertTrue(abs(n!! - 0.7071067811865476) < 1e-9)
+        assertTrue("近似串偏差过大：${r.approx}", abs(n!! - 0.7071067811865476) < 1e-9)
         assertNotEquals(r.exact, r.approx)
     }
 }
