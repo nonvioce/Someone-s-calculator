@@ -1,0 +1,18 @@
+result=failure
+sha=a587dbff8b5a5c9e354ccc0edaa3ee104fae1b43
+run_id=49265702679
+--- env / step outcomes ---
+outcomes: android=failure sdk=skipped dart=skipped golden=skipped gradle=skipped build=skipped
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+/home/runner/work/_temp/b13065f0-e12a-4436-80da-8cff1e7e292c.sh: line 7: dart: command not found
+--- apk ---
+APK 不存在
+--- badging ---
+no badging.txt
+--- golden ---
+no golden.json
