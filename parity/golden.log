@@ -1,0 +1,13 @@
+Resolving dependencies...
+Downloading packages...
++ meta 1.19.0
+Changed 1 dependency!
+Unhandled exception:
+type 'Null' is not a subtype of type 'int' in type cast
+#0      _pathOf (file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/parity/bin/generate_golden.dart:237:19)
+#1      _apply (file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/parity/bin/generate_golden.dart:300:20)
+#2      _docCase (file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/parity/bin/generate_golden.dart:320:5)
+#3      _exprDocCases (file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/parity/bin/generate_golden.dart:473:5)
+#4      main (file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/parity/bin/generate_golden.dart:545:19)
+#5      _delayEntrypointInvocation.<anonymous closure> (dart:isolate-patch/isolate_patch.dart:313:19)
+#6      _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)
