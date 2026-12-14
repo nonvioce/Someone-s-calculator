@@ -1,0 +1,43 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:45:49: 'fun provideDelegate(thisRef: Any?, property: KProperty<*>): ExistingDomainObjectDelegate<Configuration>' is deprecated. Use 'val element = create(name)' instead. See the Gradle 9.6 upgrading guide.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:45:49: 'fun <T : Any> NamedDomainObjectContainer<T>.creating(configuration: T.() -> Unit): NamedDomainObjectContainerCreatingDelegateProvider<T>' is deprecated. Use 'val element = create(name) { }' instead. See the Gradle 9.6 upgrading guide.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:45:49: 'fun <T> ExistingDomainObjectDelegate<out T>.getValue(receiver: Any?, property: KProperty<*>): T' is deprecated. Use the named() API instead. See the Gradle 9.6 upgrading guide.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:50:50: 'fun provideDelegate(thisRef: Any?, property: KProperty<*>): ExistingDomainObjectDelegate<Configuration>' is deprecated. Use 'val element = create(name)' instead. See the Gradle 9.6 upgrading guide.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:50:50: 'fun <T : Any> NamedDomainObjectContainer<T>.creating(configuration: T.() -> Unit): NamedDomainObjectContainerCreatingDelegateProvider<T>' is deprecated. Use 'val element = create(name) { }' instead. See the Gradle 9.6 upgrading guide.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build.gradle.kts:50:50: 'fun <T> ExistingDomainObjectDelegate<out T>.getValue(receiver: Any?, property: KProperty<*>): T' is deprecated. Use the named() API instead. See the Gradle 9.6 upgrading guide.
+> Task :compileJava NO-SOURCE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :compileTestJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/test/java/FunctionAuditTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :prepareShrinkInputs FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797225251542.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':prepareShrinkInputs' (registered in build file 'build.gradle.kts').
+> Could not resolve all files for configuration ':appRuntime'.
+   > Could not find log4j2-android-1.0.0.aar (com.celeral:log4j2-android:1.0.0).
+     Searched in the following locations:
+         https://repo.maven.apache.org/maven2/com/celeral/log4j2-android/1.0.0/log4j2-android-1.0.0.aar
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 45s
+2 actionable tasks: 2 executed
