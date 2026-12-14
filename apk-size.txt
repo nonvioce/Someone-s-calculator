@@ -1,0 +1,16 @@
+apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+file-size=27017990 (25.77 MB)
+compressed bytes by group:
+  lib: 18302544 (17.45 MB)
+  dex: 6384034 (6.09 MB)
+  assets: 1185688 (1.13 MB)
+  other: 844119 (0.81 MB)
+  res: 18942 (0.02 MB)
+dex entries:
+  classes.dex: 3608725 (3.44 MB)
+  classes2.dex: 79899 (0.08 MB)
+  classes3.dex: 2695410 (2.57 MB)
+native entries:
+  lib/arm64-v8a/libapp.so: 6423432 (6.13 MB)
+  lib/arm64-v8a/libdartjni.so: 131248 (0.13 MB)
+  lib/arm64-v8a/libflutter.so: 11747864 (11.20 MB)
