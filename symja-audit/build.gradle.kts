@@ -190,7 +190,8 @@ fun registerProguardTask(
                 appendLine("# keep 规则：${keepRulesFile.absolutePath}")
                 // 与 R8 的默认 optimize 关闭对齐：本批次只证明「收缩/混淆」后功能正确。
                 appendLine("-dontoptimize")
-                appendLine("-dontpreverify")
+                // 不要加 -dontpreverify：Java 17（class 61）的 JVM 要求 StackMapTable，
+                // 关掉预验证会让产物在 <clinit>/构造器分支处抛 VerifyError。
                 appendLine("-dontnote")
                 appendLine("-ignorewarnings")
                 // ServiceLoader 文件里的类名要跟着混淆后的名字一起改。
