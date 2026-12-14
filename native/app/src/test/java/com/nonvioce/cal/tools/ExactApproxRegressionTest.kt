@@ -36,4 +36,31 @@ class ExactApproxRegressionTest {
         assertTrue("近似串偏差过大：${r.approx}", abs(n!! - 0.7071067811865476) < 1e-9)
         assertNotEquals(r.exact, r.approx)
     }
+
+    @Test
+    fun rowsForOneThirdGivesExactAndApproxLines() {
+        val rows = ExactApproxFormatter.rowsFor("均值", "1/3", 6)
+        assertEquals(2, rows.size)
+        assertEquals("均值", rows[0].first)
+        assertEquals("1/3", rows[0].second)
+        assertEquals("均值（近似）", rows[1].first)
+        assertEquals("0.333333", rows[1].second)
+    }
+
+    @Test
+    fun rowsForSqrtTwoOverTwoGivesExactAndApproxLines() {
+        val rows = ExactApproxFormatter.rowsFor("半径", "Sqrt[2]/2", 6)
+        assertEquals(2, rows.size)
+        assertEquals("半径", rows[0].first)
+        assertTrue(rows[0].second.contains("Sqrt"))
+        assertEquals("半径（近似）", rows[1].first)
+        assertEquals("0.707107", rows[1].second)
+    }
+
+    @Test
+    fun rowsForIntegerResultOnlyOneLine() {
+        val rows = ExactApproxFormatter.rowsFor("方案数", "5", 10)
+        assertEquals(1, rows.size)
+        assertEquals("方案数" to "5", rows[0])
+    }
 }

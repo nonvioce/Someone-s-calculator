@@ -17,6 +17,33 @@ import java.math.RoundingMode
 data class ExactApprox(val exact: String, val approx: String)
 
 object ExactApproxFormatter {
+    /**
+     * 两个显示串是不是同一个数（与 Dart `_sameValue` 同口径）。
+     * 都解析得出数字时按 1e-9 相对容差比较；否则退回字符串相等。
+     */
+    fun sameValue(a: String, b: String): Boolean {
+        val x0 = a.trim()
+        val y0 = b.trim()
+        if (x0 == y0) return true
+        val x = x0.toDoubleOrNull() ?: return false
+        val y = y0.toDoubleOrNull() ?: return false
+        if (!x.isFinite() || !y.isFinite()) return false
+        return kotlin.math.abs(x - y) <= 1e-9 * (1 + kotlin.math.abs(x))
+    }
+
+    /**
+     * 工具结果的行：精确一行；与近似数值不同时再补一行 `标签（近似）`。
+     * 对应 Dart `exactAndApprox` 的 ToolText 标签文案与「相等只留一行」的规则。
+     */
+    fun rowsFor(label: String, expr: String, digits: Int = 15): List<Pair<String, String>> {
+        val r = evaluate(expr, digits)
+        return if (sameValue(r.exact, r.approx)) {
+            listOf(label to r.exact)
+        } else {
+            listOf(label to r.exact, "$label（近似）" to r.approx)
+        }
+    }
+
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val evaluator = ExprEvaluator(false, 100.toShort())
         val exactExpr = evaluator.evaluate("Rationalize[$expr]")

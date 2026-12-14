@@ -51,6 +51,7 @@ import com.nonvioce.cal.tools.computeMixedVariance
 import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.computeRegression
 import com.nonvioce.cal.tools.computeStatisticalCharts
+import com.nonvioce.cal.tools.ExactApproxFormatter
 import com.nonvioce.cal.tools.computeVectorNormal
 import com.nonvioce.cal.tools.evalPolynomial
 import com.nonvioce.cal.tools.formatNumber
@@ -70,6 +71,7 @@ import java.util.concurrent.Executors
 class ToolsActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
     private lateinit var root: LinearLayout
     private lateinit var toolSpinner: Spinner
     private lateinit var typeSpinner: Spinner
@@ -153,12 +155,32 @@ class ToolsActivity : AppCompatActivity() {
             val freq = parseNumberList(f[2], "各组频率")
             val pct = if (f[3].isBlank()) null else parseNumber(f[3], "百分位数")
             val r = computeHistogram(a, d, freq, pct)
-            val rows = mutableListOf(
-                "均值" to formatNumber(r.mean),
-                "方差" to formatNumber(r.variance),
-                "中位数" to formatNumber(r.median),
-            )
-            r.percentile?.let { rows.add("${f[3].trim()} 百分位数" to formatNumber(it)) }
+            val aRaw = f[0].trim()
+            val dRaw = f[1].trim()
+            val fRaw = splitTokens(f[2]).joinToString(",")
+            fun quantileExpr(pRaw: String): String =
+                "With[{a=$aRaw,d=$dRaw,f={$fRaw},p=$pRaw}, " +
+                    "Module[{cum=Accumulate[f],k}, " +
+                    "k=First[FirstPosition[cum, q_ /; q>p]]; " +
+                    "a+(k-1)*d+(p-If[k==1,0,cum[[k-1]]])/f[[k]]*d]]"
+            val meanExpr =
+                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
+                    "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]"
+            val varianceExpr =
+                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
+                    "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, " +
+                    "Total[(mid-Total[mid*f])^2*f]]]"
+            val rows = mutableListOf<Pair<String, String>>()
+            rows += exactRowsOr("均值", meanExpr, formatNumber(r.mean))
+            rows += exactRowsOr("方差", varianceExpr, formatNumber(r.variance))
+            rows += exactRowsOr("中位数", quantileExpr("1/2"), formatNumber(r.median))
+            r.percentile?.let {
+                rows += exactRowsOr(
+                    "${f[3].trim()} 百分位数",
+                    quantileExpr(f[3].trim()),
+                    formatNumber(it),
+                )
+            }
             ToolUiResult(
                 rows,
                 ChartSpec(
@@ -214,8 +236,13 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[2], "c"),
                 parseNumber(f[3], "d"),
             )
+            val bind =
+                "a=${f[0].trim()},b=${f[1].trim()},c=${f[2].trim()},d=${f[3].trim()}"
+            val k2Expr =
+                "With[{$bind}, Module[{nn=a+b+c+d}, " +
+                    "nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]"
             ToolUiResult(
-                listOf("K²" to formatNumber(r.k2)),
+                exactRowsOr("K²", k2Expr, formatNumber(r.k2)),
                 ChartSpec(
                     kind = ChartKind.STACKED,
                     proportions = r.proportions,
@@ -238,13 +265,15 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumberList(f[1], "各层均值 mᵢ"),
                 parseNumberList(f[2], "各层方差 vᵢ"),
             )
-            ToolUiResult(
-                listOf(
-                    "总均值 μ" to formatNumber(r.mean),
-                    "混合方差" to formatNumber(r.variance),
-                ),
-                null,
-            )
+            val n = "{" + splitTokens(f[0]).joinToString(",") + "}"
+            val m = "{" + splitTokens(f[1]).joinToString(",") + "}"
+            val v = "{" + splitTokens(f[2]).joinToString(",") + "}"
+            val muExpr = "Total[$n*$m]/Total[$n]"
+            val mixedExpr = "Total[$n*($v+($m-($muExpr))^2)]/Total[$n]"
+            val rows = mutableListOf<Pair<String, String>>()
+            rows += exactRowsOr("总均值 μ", muExpr, formatNumber(r.mean))
+            rows += exactRowsOr("混合方差", mixedExpr, formatNumber(r.variance))
+            ToolUiResult(rows, null)
         },
         ToolSpec(
             "统计图表绘制",
@@ -290,7 +319,13 @@ class ToolsActivity : AppCompatActivity() {
                 parseInteger(f[0], "n (试验次数)"),
                 parseNumber(f[1], "p (成功概率)"),
             )
-            binomialLikeResult(r)
+            val nRaw = f[0].trim()
+            val pRaw = f[1].trim()
+            binomialLikeResult(
+                r,
+                "With[{n=$nRaw,p=$pRaw}, n*p]",
+                "With[{n=$nRaw,p=$pRaw}, n*p*(1-p)]",
+            )
         },
         ToolSpec(
             "超几何分布",
@@ -305,7 +340,13 @@ class ToolsActivity : AppCompatActivity() {
                 parseInteger(f[1], "满足条件数 M"),
                 parseInteger(f[2], "抽取数 n"),
             )
-            binomialLikeResult(r)
+            val wrap =
+                "With[{nn=${f[0].trim()},mm=${f[1].trim()},kk=${f[2].trim()}},"
+            binomialLikeResult(
+                r,
+                "$wrap kk*mm/nn]",
+                "$wrap kk*mm*(nn-mm)*(nn-kk)/(nn^2*(nn-1))]",
+            )
         },
         ToolSpec(
             "二分法求根",
@@ -490,8 +531,8 @@ class ToolsActivity : AppCompatActivity() {
             val r = computeGroupAllocation(n, k)
             ToolUiResult(
                 listOf(
-                    "斯特林数 S($n,$k)" to r.stirling.toString(),
                     "方案数 k!·S($n,$k)" to r.ways.toString(),
+                    "斯特林数 S($n,$k)" to r.stirling.toString(),
                 ),
                 null,
             )
@@ -511,14 +552,18 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[2], "q (公比)"),
                 parseInteger(f[3], "m (指数偏移)"),
             )
-            ToolUiResult(
-                listOf(
-                    "A" to formatNumber(r.a),
-                    "B" to formatNumber(r.b),
-                    "q" to formatNumber(r.q),
-                ),
-                null,
-            )
+            val aRaw = f[0].trim()
+            val bRaw = f[1].trim()
+            val qRaw = f[2].trim()
+            val mRaw = f[3].trim()
+            val aExpr = "With[{va=$aRaw,vq=$qRaw,vm=$mRaw}, va*vq^(vm+1)/(vq-1)]"
+            val bExpr = "With[{va=$aRaw,vb=$bRaw,vq=$qRaw,vm=$mRaw}, " +
+                "(vb*vq^(vm+1)-(va*vq^(vm+1)/(vq-1)))/(vq-1)]"
+            val rows = mutableListOf<Pair<String, String>>()
+            rows += exactRowsOr("A", aExpr, formatNumber(r.a))
+            rows += exactRowsOr("B", bExpr, formatNumber(r.b))
+            rows += "q" to formatNumber(r.q)
+            ToolUiResult(rows, null)
         },
         ToolSpec(
             "函数图像绘制",
@@ -547,11 +592,14 @@ class ToolsActivity : AppCompatActivity() {
         },
     )
 
-    private fun binomialLikeResult(r: com.nonvioce.cal.tools.DiscreteDistributionResult): ToolUiResult {
-        val rows = mutableListOf(
-            "期望 EX" to formatNumber(r.mean),
-            "方差 DX" to formatNumber(r.variance),
-        )
+    private fun binomialLikeResult(
+        r: com.nonvioce.cal.tools.DiscreteDistributionResult,
+        meanExpr: String,
+        varianceExpr: String,
+    ): ToolUiResult {
+        val rows = mutableListOf<Pair<String, String>>()
+        rows += exactRowsOr("期望 EX", meanExpr, formatNumber(r.mean))
+        rows += exactRowsOr("方差 DX", varianceExpr, formatNumber(r.variance))
         val shown = minOf(r.probabilities.size, MAX_RESULT_ROWS)
         for (i in 0 until shown) {
             rows.add("P(X = ${r.start + i})" to formatNumber(r.probabilities[i]))
@@ -575,12 +623,25 @@ class ToolsActivity : AppCompatActivity() {
     private fun splitTokens(raw: String): List<String> =
         raw.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
 
+    /** 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`）。 */
+    private fun exactRows(label: String, expr: String): List<Pair<String, String>> =
+        ExactApproxFormatter.rowsFor(label, expr, approxDigits)
+
+    /** Symja 精确路径异常时退回原有数值行，保证工具仍可用。 */
+    private fun exactRowsOr(
+        label: String,
+        expr: String,
+        fallback: String,
+    ): List<Pair<String, String>> =
+        runCatching { exactRows(label, expr) }.getOrElse { listOf(label to fallback) }
+
     // ------------------------------------------------------------------ 生命周期
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         eInk = getSharedPreferences("settings", Context.MODE_PRIVATE)
             .getBoolean("eInk", false)
+        approxDigits = AppSettings.approxDigits(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         root = LinearLayout(this).apply {
@@ -821,11 +882,12 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun renderResult(result: ToolUiResult) {
         for ((label, value) in result.rows) {
+            val isApprox = label.endsWith("（近似）")
             val row = TextView(this).apply {
                 text = "$label = $value"
-                textSize = 15f
+                textSize = if (isApprox) 13f else 15f
                 typeface = Typeface.MONOSPACE
-                setTextColor(colorOnSurface())
+                setTextColor(if (isApprox) colorOnSurfaceVariant() else colorOnSurface())
                 setPadding(0, dp(4), 0, dp(4))
             }
             resultsHost.addView(row)

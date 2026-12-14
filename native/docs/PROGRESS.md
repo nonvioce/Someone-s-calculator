@@ -445,3 +445,38 @@
 1. 若要再压体积，按上面「未用手段」顺次开，每层复测并保留 218 audit + 135 JVM 证据。
 2. 真机安装 `native-release` 的 `app-release.apk` 覆盖 beta.10，确认启动/求值/退出正常。
 3. 其余 8a 未修清单（MCP 绑定/鉴权拍板、medium/low）继续。
+
+## 2026-12-15 · 批次 9a：设置闪退 + MCP 仅本机 + 工具精确/近似
+
+### P0 设置页闪退根因
+- 根因：`SettingsActivity.buildPortField()` 给 `TextInputLayout.addView` 传了裸 `ViewGroup.LayoutParams`。
+  Material 1.12.0 `TextInputLayout.addView` 把该 params 原样交给内部 `inputFrame`，随后
+  `updateInputLayoutMargins()` 强转成 `LinearLayout.LayoutParams`（继承自 LinearLayout 的嵌套类型），
+  运行即 `ClassCastException: ViewGroup$LayoutParams cannot be cast to LinearLayout$LayoutParams`。
+- 证据：Material 1.12.0 sources（updateInputLayoutMargins / addView）+ release APK dex 中
+  `onCreate` 确有 `new ViewGroup$LayoutParams; addView(View, LayoutParams)` 调用。
+- 修法：改传 `LinearLayout.LayoutParams`；新增 `SettingsActivityLayoutTest` 源码契约断言。
+- 全页自检：仅 SettingsActivity 使用 `TextInputLayout`；About/Tools/Console 的 MaterialToolbar /
+  MaterialButton / ScrollView / LinearLayout 无同类强转。
+
+### MCP 仅本机
+- `McpServer` 改 `NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port)`，`BIND_ADDRESS = 127.0.0.1`。
+- CORS 只回显本机 http(s) Origin（localhost / 127.0.0.1 / ::1），不再下发 `Access-Control-Allow-Origin: *`；
+  非本机来源不带该头。端口校验与 JSON-RPC 行为不变。
+- 设置页状态区与 helper 文案标注「仅本机可访问（127.0.0.1）」；`mcpPort` 逻辑不变。
+- 新增 `McpBindPolicyTest` 3 条（回环绑定、CORS 白名单/拒绝外网、源码不含通配头）。
+
+### 工具精确 + 近似
+- `ExactApproxFormatter` 新增 `sameValue`（对齐 Dart `_sameValue`，1e-9 容差）与
+  `rowsFor(label, expr, digits)`：精确一行，数值不同再出 `label（近似）` 一行。
+- `ToolsActivity` 结果区接通：标签含「（近似）」的行用 `colorOnSurfaceVariant()` + 13sp；
+  位数读 `AppSettings.approxDigits`。Symja 精确路径异常回退原数值行（exactRowsOr）。
+- 已接通（对照 Dart 标签）：直方图统计（均值/方差/中位数/百分位数）、卡方检验（K²）、
+  混合方差（总均值 μ/混合方差）、二项分布（期望 EX/方差 DX）、超几何分布（期望 EX/方差 DX）、
+  错位相减法（A/B 精确+近似）；分组分配标签顺序对齐 Dart（方案数 -> 斯特林数）；
+  整数结果（n 边形染色/分组分配）精确==近似只出一行；二分法/线性回归/绘图保持 Dart 口径。
+- 新增断言：`ExactApproxRegressionTest` 增 1/3、Sqrt[2]/2、整数结果单行共 3 条。
+- 说明：分布表逐项概率、圆的方程/对称变换/卷积分布的精确化本轮未全量迁移，留 9b。
+
+### 未完成 / 下一批
+- 9b：键位与显示区按参考仓库重做；工具逐项概率与几何 withApprox 全量对齐；CI 结果回填。
