@@ -1,0 +1,65 @@
+package com.nonvioce.cal.parity
+
+/**
+ * `lib/symja_mode.dart` 里与「精确 / 近似」相关的纯逻辑。
+ *
+ * 关键口径（与 Dart 版逐条对齐，见 test/symja_approx_fallback_test.dart）：
+ *  · 带赋值的表达式不参与近似（`a = 1/3`、`f[x_] := x^2` 不能被包一层）；
+ *  · 只有**纯数值结果**才允许取近似，符号结果原样返回；
+ *  · 包的是**结果**而不是用户表达式；
+ *  · 用 `Round[..., 1/10^digits]`，因为 Symja 的 N 忽略第二个参数。
+ */
+object SymjaMode {
+
+    /** 带赋值的表达式不参与近似。`(?<![=!]):?=(?!=)` 同时排掉 `==` 和 `!=`。 */
+    private val ASSIGNMENT = Regex("(?<![=!]):?=(?!=)")
+
+    /** 结果文本只允许数字、小数点、算术符号 —— 出现任何字母就是符号结果。 */
+    private val NUMERIC_CHARS = Regex("^[0-9+\\-*/^.\\s]+$")
+    private val HAS_DIGIT = Regex("[0-9]")
+
+    /** 这条**用户表达式**该不该走「取近似」这条路。 */
+    fun shouldApplyApproximation(expr: String, approximate: Boolean): Boolean {
+        if (!approximate) return false
+        if (expr.trim().isEmpty()) return false
+        if (ASSIGNMENT.containsMatchIn(expr)) return false
+        return true
+    }
+
+    /** 求值结果是不是**纯数值** —— 只有纯数值才允许被取近似。 */
+    fun isNumericResultText(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        if (!NUMERIC_CHARS.matches(t)) return false
+        return HAS_DIGIT.containsMatchIn(t)
+    }
+
+    /** 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。 */
+    fun approximateResultExpr(resultText: String, digits: Int): String =
+        "N[Round[$resultText, 1/10^$digits]]"
+
+    /**
+     * 两段式求值：先精确，只有「该近似且结果是纯数值」时才发起第二段。
+     *
+     * 第二段失败（任何 Throwable）必须**保留第一段的精确结果** ——
+     * 这是 `test/symja_approx_fallback_test.dart` 钉死的行为：近似只是锦上添花，
+     * 不能把已经算对的结果弄丢，也不能把这条记成错误。
+     */
+    fun <T> twoStage(
+        expr: String,
+        approximate: Boolean,
+        digits: Int,
+        evalExact: (String) -> T,
+        evalApprox: (String) -> T,
+        textOf: (T) -> String,
+    ): T {
+        val first = evalExact(expr)
+        if (!shouldApplyApproximation(expr, approximate)) return first
+        if (!isNumericResultText(textOf(first))) return first
+        return try {
+            evalApprox(approximateResultExpr(textOf(first), digits))
+        } catch (t: Throwable) {
+            first
+        }
+    }
+}

@@ -76,25 +76,46 @@ object SymjaEngine {
             percent.replace(expr, Matcher.quoteReplacement("($it)"))
         } ?: expr
 
-        val command = if (approximate) "N[$prepared, $APPROX_DIGITS]" else prepared
-
         val t0 = System.nanoTime()
+        val exact = evalOnce(prepared)
+
+        // 两段式（与 Dart 版 SymjaSession._evalWithMode 对齐）：
+        //   · 精确结果先拿到；
+        //   · 只有「开了近似 + 无赋值 + 结果是纯数值」才发起第二段；
+        //   · 第二段失败/非 ok 时保留精确结果 —— 近似不能把算对的结果弄丢。
+        var result = exact
+        if (exact.ok &&
+            SymjaMode.shouldApplyApproximation(prepared, approximate) &&
+            SymjaMode.isNumericResultText(exact.text.orEmpty())
+        ) {
+            val second = try {
+                evalOnce(
+                    SymjaMode.approximateResultExpr(exact.text.orEmpty(), APPROX_DIGITS),
+                )
+            } catch (t: Throwable) {
+                Log.w(TAG, "近似第二段失败，保留精确结果", t)
+                null
+            }
+            if (second != null && second.ok) result = second
+        }
+
+        if (!preview && result.text != null) lastOutput = result.text
+        val elapsed = (System.nanoTime() - t0) / 1_000_000
+        return result.copy(elapsedMs = elapsed)
+    }
+
+    /** 跑一次表达式，只算 Result（不更新 `%`、不计时）。 */
+    private fun evalOnce(command: String): Result {
         val value: IExpr? = evaluator.evaluateWithTimeout(
             command, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
         )
-        val elapsed = (System.nanoTime() - t0) / 1_000_000
-
         if (value == null) {
             return Result(
                 ok = false,
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
-                elapsedMs = elapsed,
             )
         }
-
-        val text = value.toString()
-        if (!preview) lastOutput = text
-        return Result(ok = true, text = text, tex = toTex(value), elapsedMs = elapsed)
+        return Result(ok = true, text = value.toString(), tex = toTex(value))
     }
 
     /** 用 TeXFormFactory 直接转换，零副作用（不要用 evaluate(TeXForm[..])，会覆盖 `%`）。 */
