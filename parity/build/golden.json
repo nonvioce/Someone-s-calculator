@@ -1,0 +1,7488 @@
+{
+  "version": 2,
+  "generatedBy": "dart run bin/generate_golden.dart",
+  "source": "lib/expr_node.dart + lib/expr_parse.dart + lib/solution_rules.dart",
+  "parse": [
+    {
+      "input": "2",
+      "ok": true,
+      "symja": "2",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2+3",
+      "ok": true,
+      "symja": "2+3",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2x+1",
+      "ok": true,
+      "symja": "2x+1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2*x+1",
+      "ok": true,
+      "symja": "2*x+1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2.5",
+      "ok": true,
+      "symja": "2.5",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1e-3",
+      "ok": true,
+      "symja": "1e-3",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2.5e+2",
+      "ok": true,
+      "symja": "2.5e+2",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Sin[x]",
+      "ok": true,
+      "symja": "Sin[x]",
+      "kinds": [
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Log[2x+1]",
+      "ok": true,
+      "symja": "Log[2x+1]",
+      "kinds": [
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Integrate[x^2, x]",
+      "ok": true,
+      "symja": "Integrate[x^2, x]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Seq"
+      ]
+    },
+    {
+      "input": "Sin[]",
+      "ok": true,
+      "symja": "Sin[]",
+      "kinds": [
+        "Seq",
+        "Func"
+      ]
+    },
+    {
+      "input": "{{1,2},{3,4}}",
+      "ok": true,
+      "symja": "{{1, 2}, {3, 4}}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "{{1, 2}, {3, 4}}",
+      "ok": true,
+      "symja": "{{1, 2}, {3, 4}}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "x^2",
+      "ok": true,
+      "symja": "x^2",
+      "kinds": [
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1/3",
+      "ok": true,
+      "symja": "1/3",
+      "kinds": [
+        "Seq",
+        "Frac",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1/(x+1)",
+      "ok": true,
+      "symja": "1/(x+1)",
+      "kinds": [
+        "Seq",
+        "Frac",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "(x+1)",
+      "ok": true,
+      "symja": "(x+1)",
+      "kinds": [
+        "Seq",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2(x+1)",
+      "ok": true,
+      "symja": "2(x+1)",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "{n, 1, Infinity}",
+      "ok": true,
+      "symja": "{n, 1, Infinity}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Sum[f, {n, 1, Infinity}]",
+      "ok": true,
+      "symja": "Sum[f, {n, 1, Infinity}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Integrate[Null, x]",
+      "ok": true,
+      "symja": "Integrate[Null, x]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Seq"
+      ]
+    },
+    {
+      "input": "Integrate[x^2, {x, 0, 1}]",
+      "ok": true,
+      "symja": "Integrate[x^2, {x, 0, 1}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Product[f, {n, 1, m}]",
+      "ok": true,
+      "symja": "Product[f, {n, 1, m}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Limit[Sin[x]/x, x -> 0]",
+      "ok": true,
+      "symja": "Limit[Sin[x]/x, x -> 0]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Frac",
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq"
+      ]
+    },
+    {
+      "input": "x_",
+      "ok": true,
+      "symja": "x_",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "$ans",
+      "ok": true,
+      "symja": "$ans",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "a->b",
+      "ok": true,
+      "symja": "a->b",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "x==1",
+      "ok": true,
+      "symja": "x==1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "f:=x",
+      "ok": true,
+      "symja": "f:=x",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "-x^2",
+      "ok": true,
+      "symja": "-x^2",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2^3^2",
+      "ok": true,
+      "symja": "2^(3^2)",
+      "kinds": [
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2+",
+      "ok": false,
+      "position": 2,
+      "message": "表达式不完整"
+    },
+    {
+      "input": "2@3",
+      "ok": false,
+      "position": 1,
+      "message": "多余的内容「@3」"
+    },
+    {
+      "input": "(1+2",
+      "ok": false,
+      "position": 4,
+      "message": "表达式不完整，缺少「)」"
+    },
+    {
+      "input": "Sin[1,2",
+      "ok": false,
+      "position": 7,
+      "message": "表达式不完整，缺少「]」"
+    }
+  ],
+  "solutions": [
+    {
+      "input": "{{x->-1},{x->1}}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x_1 = -1",
+        "x_2 = 1"
+      ],
+      "tex": [
+        "x_{1}=-1",
+        "x_{2}=1"
+      ]
+    },
+    {
+      "input": "{x->-1}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "x->-1",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "x->1/2",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1/2"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = 1/2"
+      ],
+      "tex": [
+        "x=\\frac{1}{2}"
+      ]
+    },
+    {
+      "input": "{x->Sqrt[2]}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "Sqrt[2]"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = Sqrt[2]"
+      ],
+      "tex": [
+        "x=\\sqrt{2}"
+      ]
+    },
+    {
+      "input": "{x->Root[f,1]}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "Root[f,1]"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = Root[f,1]"
+      ],
+      "tex": [
+        "x=\\mathrm{Root}\\left[f, 1\\right]"
+      ]
+    },
+    {
+      "input": "{ x -> -1 }",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "{x->1,y->2}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ],
+            [
+              "y",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = 1, y = 2"
+      ],
+      "tex": [
+        "x=1,\\;y=2"
+      ]
+    },
+    {
+      "input": "{{x->1,y->2},{x->3,y->4}}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ],
+            [
+              "y",
+              "2"
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "assigns": [
+            [
+              "x",
+              "3"
+            ],
+            [
+              "y",
+              "4"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x_1 = 1, y_1 = 2",
+        "x_2 = 3, y_2 = 4"
+      ],
+      "tex": [
+        "x_{1}=1,\\;y_{1}=2",
+        "x_{2}=3,\\;y_{2}=4"
+      ]
+    },
+    {
+      "input": "{}",
+      "parsed": [],
+      "plain": [],
+      "tex": []
+    },
+    {
+      "input": "{{x->1},y->2}",
+      "parsed": null
+    },
+    {
+      "input": "{2x->1}",
+      "parsed": null
+    },
+    {
+      "input": "{f[x]->1}",
+      "parsed": null
+    },
+    {
+      "input": "{{x->1}",
+      "parsed": null
+    },
+    {
+      "input": "{x->1}}",
+      "parsed": null
+    },
+    {
+      "input": "1/2",
+      "parsed": null
+    },
+    {
+      "input": "{{1,2},{3,4}}",
+      "parsed": null
+    }
+  ],
+  "valueTex": [
+    {
+      "input": "1/2",
+      "tex": "\\frac{1}{2}"
+    },
+    {
+      "input": "-1/2",
+      "tex": "-\\frac{1}{2}"
+    },
+    {
+      "input": "2*3+4",
+      "tex": "2 \\cdot 3+4"
+    },
+    {
+      "input": "Sqrt[2]",
+      "tex": "\\sqrt{2}"
+    },
+    {
+      "input": "Pi",
+      "tex": "\\pi"
+    },
+    {
+      "input": "E",
+      "tex": "\\mathrm{e}"
+    },
+    {
+      "input": "I",
+      "tex": "\\mathrm{i}"
+    },
+    {
+      "input": "Infinity",
+      "tex": "\\infty"
+    },
+    {
+      "input": "Sin[Pi/2]",
+      "tex": "\\mathrm{Sin}\\left[\\frac{\\pi}{2}\\right]"
+    },
+    {
+      "input": "2*(x+1)",
+      "tex": "2 \\cdot (x+1)"
+    },
+    {
+      "input": "(x+1)^2",
+      "tex": "(x+1)^{2}"
+    },
+    {
+      "input": "{1,2}",
+      "tex": null
+    },
+    {
+      "input": "x_1",
+      "tex": null
+    },
+    {
+      "input": "Root[f,1]",
+      "tex": "\\mathrm{Root}\\left[f, 1\\right]"
+    }
+  ],
+  "exprDoc": [
+    {
+      "name": "相邻节点直接拼接",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "数字键并入左边数字",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "4"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "4",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "42",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "小数点也并入",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "3"
+        },
+        {
+          "op": "insertChar",
+          "arg": "."
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "insertChar",
+          "arg": "4"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "3",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "3.",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "3.1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "3.14",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "相邻字面量补乘号 xn",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "n"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x*n",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "相邻字面量补乘号 PiE",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "Pi"
+        },
+        {
+          "op": "insertLit",
+          "text": "E"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Pi",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Pi*E",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "字母后接数字补乘号",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x*2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "数字后接字母保留 2x",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "运算符两侧不补乘号",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "函数后接字母不补",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sin",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "setCursor",
+          "steps": [],
+          "offset": 1
+        },
+        {
+          "op": "insertLit",
+          "text": "y"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]y",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "数字后字母不并入",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "空槽序列化成 Null",
+      "ops": [],
+      "snapshots": []
+    },
+    {
+      "name": "不定积分不算没填完",
+      "ops": [
+        {
+          "op": "makeBigOp",
+          "kind": "Integrate",
+          "variable": "x",
+          "lower": "",
+          "upper": ""
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "上下限都填",
+      "ops": [
+        {
+          "op": "makeBigOp",
+          "kind": "Sum",
+          "variable": "n",
+          "lower": "1",
+          "upper": "10"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sum[Null, {n, 1, 10}]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "只填下限",
+      "ops": [
+        {
+          "op": "makeBigOp",
+          "kind": "Sum",
+          "variable": "n",
+          "lower": "1",
+          "upper": ""
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sum[Null, {n, 1, Null}]",
+          "bounds": "Sum 的上限还没填",
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "只填上限",
+      "ops": [
+        {
+          "op": "makeBigOp",
+          "kind": "Product",
+          "variable": "k",
+          "lower": "",
+          "upper": "5"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Product[Null, {k, Null, 5}]",
+          "bounds": "Product 的下限还没填",
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "Limit 只要趋近值",
+      "ops": [
+        {
+          "op": "makeBigOp",
+          "kind": "Limit",
+          "variable": "x",
+          "lower": "0",
+          "upper": ""
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Limit[Null, x -> 0]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "函数参数里的半成品",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sin",
+          "prefill": []
+        },
+        {
+          "op": "makeBigOp",
+          "kind": "Sum",
+          "variable": "n",
+          "lower": "1",
+          "upper": ""
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[Sum[Null, {n, 1, Null}]]",
+          "bounds": "Sum 的上限还没填",
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "x 再按 ^",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x^Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "无底幂",
+      "ops": [
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Null^Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Null^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "复合底加括号",
+      "ops": [
+        {
+          "op": "insertPow",
+          "base": [
+            "x",
+            "+",
+            "1"
+          ],
+          "exp": [
+            "2"
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(x+1)^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "单字面量底不加括号",
+      "ops": [
+        {
+          "op": "insertPow",
+          "base": [
+            "x"
+          ],
+          "exp": [
+            "2"
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号内末尾按 ^",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1^Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1^2)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号内非末尾按 ^",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "setCursor",
+          "steps": [
+            [
+              0,
+              0
+            ]
+          ],
+          "offset": 1
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x^Null+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x^2+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "空括号组不抬升",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(Null^Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(Null^2)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号外按 ^",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1^Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "走出括号再按 ^",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "moveCursor",
+          "dir": 1
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)^Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)^2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "1 / 3",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "3"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/3",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "分母 x+1 加括号",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertChar",
+          "arg": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/x",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1/(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号分组",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertChar",
+          "arg": "*"
+        },
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertChar",
+          "arg": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号内末尾按 /",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1/Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1/2)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号内先打 1 再按 /",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(1/Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(1/2)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "空括号里按 /",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "makeFraction"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(Null/Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号外按 /",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1/Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "x+1/2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号外整组当分子",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "*"
+        },
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "moveCursor",
+          "dir": 1
+        },
+        {
+          "op": "makeFraction"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+1)/Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2*(x+1)/2",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "prefill 空槽，光标在第一个槽",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "填出 Integrate[x^2, x]",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x^Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x^2, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "无参模板 Sin",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sin",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "逗号切下一个参数",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "f",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "nextArgument"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "f[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "f[1]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "f[1, Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "f[1, 2]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "根号空模板",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sqrt",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sqrt[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sqrt[2]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "删掉左边字面量",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "1"
+        },
+        {
+          "op": "insertLit",
+          "text": "2"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "12",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "最左边退格无效",
+      "ops": [
+        {
+          "op": "insertLit",
+          "text": "1"
+        },
+        {
+          "op": "setCursor",
+          "steps": [],
+          "offset": 0
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "数字逐位删",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertChar",
+          "arg": "3"
+        },
+        {
+          "op": "backspace"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "12",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "123",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "12",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "空槽里退格回父槽并删模板",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "左边未填完模板先进去",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "setCursor",
+          "steps": [],
+          "offset": 1
+        },
+        {
+          "op": "backspace"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "参数填完时不误删模板",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sin",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "setCursor",
+          "steps": [
+            [
+              0,
+              0
+            ]
+          ],
+          "offset": 1
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "左边填完的模板整个删",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "setCursor",
+          "steps": [],
+          "offset": 1
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Integrate[x, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "括号内幂退格删幂留括号",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+1^Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x+)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "指数没填幂整个删",
+      "ops": [
+        {
+          "op": "makeGroup"
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        },
+        {
+          "op": "makePower"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(x^Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "(Null)",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "分式插入后光标在分母槽",
+      "ops": [
+        {
+          "op": "makeFraction"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Null/Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                1
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "函数插入后光标在参数槽",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Sin",
+          "prefill": []
+        },
+        {
+          "op": "insertChar",
+          "arg": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Sin[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Sin[x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "打一个字后仍在根槽",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "x"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "选中一个节点",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 0
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 0,
+            "end": 1,
+            "steps": []
+          },
+          "selectionText": "2"
+        }
+      ]
+    },
+    {
+      "name": "扩展选区向右",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 1
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [],
+          "index": 3
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 2,
+            "steps": []
+          },
+          "selectionText": "x"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 4,
+            "steps": []
+          },
+          "selectionText": "x+1"
+        }
+      ]
+    },
+    {
+      "name": "扩展选区向左",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 3
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [],
+          "index": 0
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 3,
+            "end": 4,
+            "steps": []
+          },
+          "selectionText": "1"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 0,
+            "end": 4,
+            "steps": []
+          },
+          "selectionText": "2x+1"
+        }
+      ]
+    },
+    {
+      "name": "剪切整段",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 0
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [],
+          "index": 3
+        },
+        {
+          "op": "deleteSelection"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 0,
+            "end": 1,
+            "steps": []
+          },
+          "selectionText": "2"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 0,
+            "end": 4,
+            "steps": []
+          },
+          "selectionText": "2x+1"
+        },
+        {
+          "symja": "Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "只删中间一段",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "setCursor",
+          "steps": [],
+          "offset": 0
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 1
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [],
+          "index": 2
+        },
+        {
+          "op": "deleteSelection"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 2,
+            "steps": []
+          },
+          "selectionText": "x"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 3,
+            "steps": []
+          },
+          "selectionText": "x+"
+        },
+        {
+          "symja": "21",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "有选区时退格等于剪切",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 1
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [],
+          "index": 2
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 2,
+            "steps": []
+          },
+          "selectionText": "x"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": {
+            "start": 1,
+            "end": 3,
+            "steps": []
+          },
+          "selectionText": "x+"
+        },
+        {
+          "symja": "21",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "无选区退格老行为",
+      "ops": [
+        {
+          "op": "insertChar",
+          "arg": "2"
+        },
+        {
+          "op": "insertLit",
+          "text": "x"
+        },
+        {
+          "op": "insertLit",
+          "text": "+"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "backspace"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "2",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 1
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 2
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+1",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 4
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "2x+",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 3
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "粘贴进函数参数",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Log",
+          "prefill": []
+        },
+        {
+          "op": "insertNodesAtCursor",
+          "texts": [
+            "2",
+            "x",
+            "+",
+            "1"
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Log[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Log[2x+1]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 4
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "跨槽扩展被忽略",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Log",
+          "prefill": []
+        },
+        {
+          "op": "selectNodeAt",
+          "steps": [],
+          "index": 0
+        },
+        {
+          "op": "extendSelectionTo",
+          "steps": [
+            [
+              0,
+              0
+            ]
+          ],
+          "index": 0
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Log[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Log[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": {
+            "start": 0,
+            "end": 1,
+            "steps": []
+          },
+          "selectionText": "Log[Null]"
+        },
+        {
+          "symja": "Log[Null]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": {
+            "start": 0,
+            "end": 1,
+            "steps": []
+          },
+          "selectionText": "Log[Null]"
+        }
+      ]
+    },
+    {
+      "name": "花括号键造括号",
+      "ops": [
+        {
+          "op": "makeBrace"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "{Null}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "{1}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "花括号里打逗号",
+      "ops": [
+        {
+          "op": "makeBrace"
+        },
+        {
+          "op": "insertChar",
+          "arg": "1"
+        },
+        {
+          "op": "insertLit",
+          "text": ","
+        },
+        {
+          "op": "insertChar",
+          "arg": "2"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "{Null}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "{1}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 1
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "{1,}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 2
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "{1,2}",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 3
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    },
+    {
+      "name": "清空回根槽",
+      "ops": [
+        {
+          "op": "makeFunction",
+          "name": "Integrate",
+          "prefill": [
+            "",
+            "x"
+          ]
+        },
+        {
+          "op": "clear"
+        }
+      ],
+      "snapshots": [
+        {
+          "symja": "Integrate[Null, x]",
+          "bounds": null,
+          "cursor": {
+            "steps": [
+              [
+                0,
+                0
+              ]
+            ],
+            "offset": 0
+          },
+          "rootFocused": false,
+          "selection": null,
+          "selectionText": "Null"
+        },
+        {
+          "symja": "Null",
+          "bounds": null,
+          "cursor": {
+            "steps": [],
+            "offset": 0
+          },
+          "rootFocused": true,
+          "selection": null,
+          "selectionText": "Null"
+        }
+      ]
+    }
+  ],
+  "tools": {
+    "histogram": [
+      {
+        "name": "normal",
+        "input": {
+          "a": 0.0,
+          "d": 1.0,
+          "frequencies": [
+            0.2,
+            0.5,
+            0.3
+          ],
+          "percentile": 0.75
+        },
+        "ok": true,
+        "result": {
+          "mean": 1.6,
+          "variance": 0.49,
+          "median": 1.6,
+          "percentile": 2.166666666666667,
+          "edges": [
+            0.0,
+            1.0,
+            2.0,
+            3.0
+          ],
+          "heights": [
+            0.2,
+            0.5,
+            0.3
+          ]
+        }
+      },
+      {
+        "name": "single-bin",
+        "input": {
+          "a": -1.0,
+          "d": 0.5,
+          "frequencies": [
+            1.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "mean": -0.75,
+          "variance": 0.0,
+          "median": -0.75,
+          "edges": [
+            -1.0,
+            -0.5
+          ],
+          "heights": [
+            2.0
+          ]
+        }
+      },
+      {
+        "name": "bad-sum",
+        "input": {
+          "a": 0.0,
+          "d": 1.0,
+          "frequencies": [
+            0.5,
+            0.4
+          ]
+        },
+        "ok": false,
+        "error": "各组频率之和必须为 1，当前为 0.9"
+      },
+      {
+        "name": "zero-width",
+        "input": {
+          "a": 0.0,
+          "d": 0.0,
+          "frequencies": [
+            1.0
+          ]
+        },
+        "ok": false,
+        "error": "组距 d 不能为 0"
+      }
+    ],
+    "regression": [
+      {
+        "name": "normal",
+        "input": {
+          "x": [
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "y": [
+            2.0,
+            4.0,
+            5.0,
+            8.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "xMean": 2.5,
+          "yMean": 4.75,
+          "sxx": 5.0,
+          "syy": 18.75,
+          "sxy": 9.5,
+          "r": 0.9811557810392123,
+          "slope": 1.9,
+          "intercept": 0.0,
+          "sse": 0.6999999999999993,
+          "r2": 0.9626666666666667,
+          "points": [
+            {
+              "x": 1.0,
+              "y": 2.0
+            },
+            {
+              "x": 2.0,
+              "y": 4.0
+            },
+            {
+              "x": 3.0,
+              "y": 5.0
+            },
+            {
+              "x": 4.0,
+              "y": 8.0
+            }
+          ],
+          "line": {
+            "x0": 1.0,
+            "y0": 1.9,
+            "x1": 4.0,
+            "y1": 7.6
+          }
+        }
+      },
+      {
+        "name": "two-points",
+        "input": {
+          "x": [
+            0.0,
+            2.0
+          ],
+          "y": [
+            1.0,
+            3.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "xMean": 1.0,
+          "yMean": 2.0,
+          "sxx": 2.0,
+          "syy": 2.0,
+          "sxy": 2.0,
+          "r": 1.0,
+          "slope": 1.0,
+          "intercept": 1.0,
+          "sse": 0.0,
+          "r2": 1.0,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 1.0
+            },
+            {
+              "x": 2.0,
+              "y": 3.0
+            }
+          ],
+          "line": {
+            "x0": 0.0,
+            "y0": 1.0,
+            "x1": 2.0,
+            "y1": 3.0
+          }
+        }
+      },
+      {
+        "name": "x-all-same",
+        "input": {
+          "x": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "y": [
+            1.0,
+            2.0,
+            3.0
+          ]
+        },
+        "ok": false,
+        "error": "x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）"
+      },
+      {
+        "name": "length-mismatch",
+        "input": {
+          "x": [
+            1.0,
+            2.0
+          ],
+          "y": [
+            1.0
+          ]
+        },
+        "ok": false,
+        "error": "x 和 y 的个数必须一致（现在是 2 和 1）"
+      }
+    ],
+    "chiSquare": [
+      {
+        "name": "normal",
+        "input": {
+          "a": 10.0,
+          "b": 20.0,
+          "c": 30.0,
+          "d": 40.0
+        },
+        "ok": true,
+        "result": {
+          "k2": 0.7936507936507936,
+          "proportions": [
+            0.3333333333333333,
+            0.6666666666666666,
+            0.42857142857142855,
+            0.5714285714285714
+          ]
+        }
+      },
+      {
+        "name": "zero-cells",
+        "input": {
+          "a": 0.0,
+          "b": 5.0,
+          "c": 5.0,
+          "d": 0.0
+        },
+        "ok": true,
+        "result": {
+          "k2": 10.0,
+          "proportions": [
+            0.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "name": "empty-row",
+        "input": {
+          "a": 0.0,
+          "b": 0.0,
+          "c": 5.0,
+          "d": 5.0
+        },
+        "ok": false,
+        "error": "第一行的计数不能全为 0（a+b = 0）"
+      }
+    ],
+    "mixedVariance": [
+      {
+        "name": "normal",
+        "input": {
+          "sizes": [
+            10.0,
+            20.0
+          ],
+          "means": [
+            2.0,
+            4.0
+          ],
+          "variances": [
+            1.0,
+            4.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "mean": 3.3333333333333335,
+          "variance": 3.888888888888889
+        }
+      },
+      {
+        "name": "single-group",
+        "input": {
+          "sizes": [
+            5.0
+          ],
+          "means": [
+            3.0
+          ],
+          "variances": [
+            2.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "mean": 3.0,
+          "variance": 2.0
+        }
+      },
+      {
+        "name": "empty",
+        "input": {
+          "sizes": [],
+          "means": [],
+          "variances": []
+        },
+        "ok": false,
+        "error": "请至少填写一组数据（各层样本量、均值、方差都要填）"
+      },
+      {
+        "name": "length-mismatch",
+        "input": {
+          "sizes": [
+            1.0,
+            2.0
+          ],
+          "means": [
+            3.0
+          ],
+          "variances": [
+            4.0,
+            5.0
+          ]
+        },
+        "ok": false,
+        "error": "三组数据的个数必须一致（现在是 2、1、2）"
+      }
+    ],
+    "statisticalCharts": [
+      {
+        "name": "bar",
+        "input": {
+          "type": "bar",
+          "rows": [
+            [
+              "A",
+              "10"
+            ],
+            [
+              "B",
+              "20"
+            ],
+            [
+              "C",
+              "30"
+            ]
+          ]
+        },
+        "ok": true,
+        "result": {
+          "type": "bar",
+          "labels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "values": [
+            10.0,
+            20.0,
+            30.0
+          ],
+          "minY": 0.0,
+          "maxY": 36.0,
+          "radarSupported": true
+        }
+      },
+      {
+        "name": "pie-zero-total",
+        "input": {
+          "type": "pie",
+          "rows": [
+            [
+              "A",
+              "0"
+            ],
+            [
+              "B",
+              "0"
+            ]
+          ]
+        },
+        "ok": true,
+        "result": {
+          "type": "pie",
+          "labels": [
+            "A",
+            "B"
+          ],
+          "values": [
+            0.0,
+            0.0
+          ],
+          "minY": 0.0,
+          "maxY": 1.0,
+          "percentages": [],
+          "radarSupported": false
+        }
+      },
+      {
+        "name": "radar-two-points",
+        "input": {
+          "type": "radar",
+          "rows": [
+            [
+              "A",
+              "1"
+            ],
+            [
+              "B",
+              "2"
+            ]
+          ]
+        },
+        "ok": true,
+        "result": {
+          "type": "radar",
+          "labels": [
+            "A",
+            "B"
+          ],
+          "values": [
+            1.0,
+            2.0
+          ],
+          "minY": 0.0,
+          "maxY": 2.4,
+          "radarSupported": false
+        }
+      },
+      {
+        "name": "non-numeric",
+        "input": {
+          "type": "bar",
+          "rows": [
+            [
+              "A",
+              "x"
+            ]
+          ]
+        },
+        "ok": false,
+        "error": "第 1 行的「x」不是有效数字"
+      }
+    ],
+    "binomial": [
+      {
+        "name": "normal",
+        "input": {
+          "n": 4,
+          "p": 0.3333333333333333
+        },
+        "ok": true,
+        "result": {
+          "mean": 1.3333333333333333,
+          "variance": 0.888888888888889,
+          "start": 0,
+          "probabilities": [
+            0.19753086419753113,
+            0.39506172839506115,
+            0.2962962962962952,
+            0.09876543209876529,
+            0.012345679012345685
+          ]
+        }
+      },
+      {
+        "name": "n-zero",
+        "input": {
+          "n": 0,
+          "p": 0.5
+        },
+        "ok": true,
+        "result": {
+          "mean": 0.0,
+          "variance": 0.0,
+          "start": 0,
+          "probabilities": [
+            1.0000000000000009
+          ]
+        }
+      },
+      {
+        "name": "p-zero",
+        "input": {
+          "n": 5,
+          "p": 0.0
+        },
+        "ok": true,
+        "result": {
+          "mean": 0.0,
+          "variance": 0.0,
+          "start": 0,
+          "probabilities": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "name": "p-out-of-range",
+        "input": {
+          "n": 4,
+          "p": 1.5
+        },
+        "ok": false,
+        "error": "成功概率 p 必须在 0 到 1 之间，现在是「1.5」"
+      },
+      {
+        "name": "negative-n",
+        "input": {
+          "n": -1,
+          "p": 0.5
+        },
+        "ok": false,
+        "error": "试验次数 n 必须是非负整数，现在是「-1」"
+      }
+    ],
+    "hypergeometric": [
+      {
+        "name": "normal",
+        "input": {
+          "total": 10,
+          "good": 4,
+          "draw": 3
+        },
+        "ok": true,
+        "result": {
+          "mean": 1.2,
+          "variance": 0.56,
+          "start": 0,
+          "probabilities": [
+            0.1666666666666674,
+            0.5000000000000009,
+            0.2999999999999991,
+            0.03333333333333335
+          ]
+        }
+      },
+      {
+        "name": "draw-zero",
+        "input": {
+          "total": 10,
+          "good": 4,
+          "draw": 0
+        },
+        "ok": true,
+        "result": {
+          "mean": 0.0,
+          "variance": 0.0,
+          "start": 0,
+          "probabilities": [
+            1.0000000000000018
+          ]
+        }
+      },
+      {
+        "name": "no-good-items",
+        "input": {
+          "total": 10,
+          "good": 0,
+          "draw": 3
+        },
+        "ok": true,
+        "result": {
+          "mean": 0.0,
+          "variance": 0.0,
+          "start": 0,
+          "probabilities": [
+            1.0000000000000009
+          ]
+        }
+      },
+      {
+        "name": "bad-total",
+        "input": {
+          "total": 1,
+          "good": 0,
+          "draw": 0
+        },
+        "ok": false,
+        "error": "总数 N 必须大于 1（方差公式要除以 N-1）"
+      },
+      {
+        "name": "good-over-total",
+        "input": {
+          "total": 10,
+          "good": 11,
+          "draw": 3
+        },
+        "ok": false,
+        "error": "满足条件数 M 必须在 0 到 N 之间（现在是 11，N = 10）"
+      }
+    ],
+    "bisection": [
+      {
+        "name": "normal",
+        "input": {
+          "coefficients": [
+            -2.0,
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "a": 1.0,
+          "b": 2.0,
+          "tolerance": 0.0001,
+          "maxIterations": 100
+        },
+        "ok": true,
+        "result": {
+          "root": 1.52142333984375,
+          "iterations": 14,
+          "error": 0.00006103515625,
+          "rows": [
+            {
+              "iteration": 1,
+              "a": 1.0,
+              "b": 2.0,
+              "c": 1.5,
+              "fc": -0.125
+            },
+            {
+              "iteration": 2,
+              "a": 1.5,
+              "b": 2.0,
+              "c": 1.75,
+              "fc": 1.609375
+            },
+            {
+              "iteration": 3,
+              "a": 1.5,
+              "b": 1.75,
+              "c": 1.625,
+              "fc": 0.666015625
+            },
+            {
+              "iteration": 4,
+              "a": 1.5,
+              "b": 1.625,
+              "c": 1.5625,
+              "fc": 0.252197265625
+            },
+            {
+              "iteration": 5,
+              "a": 1.5,
+              "b": 1.5625,
+              "c": 1.53125,
+              "fc": 0.059112548828125
+            },
+            {
+              "iteration": 6,
+              "a": 1.5,
+              "b": 1.53125,
+              "c": 1.515625,
+              "fc": -0.034053802490234375
+            },
+            {
+              "iteration": 7,
+              "a": 1.515625,
+              "b": 1.53125,
+              "c": 1.5234375,
+              "fc": 0.012250423431396484
+            },
+            {
+              "iteration": 8,
+              "a": 1.515625,
+              "b": 1.5234375,
+              "c": 1.51953125,
+              "fc": -0.010971248149871826
+            },
+            {
+              "iteration": 9,
+              "a": 1.51953125,
+              "b": 1.5234375,
+              "c": 1.521484375,
+              "fc": 0.0006221756339073181
+            },
+            {
+              "iteration": 10,
+              "a": 1.51953125,
+              "b": 1.521484375,
+              "c": 1.5205078125,
+              "fc": -0.005178886465728283
+            },
+            {
+              "iteration": 11,
+              "a": 1.5205078125,
+              "b": 1.521484375,
+              "c": 1.52099609375,
+              "fc": -0.002279443317092955
+            },
+            {
+              "iteration": 12,
+              "a": 1.52099609375,
+              "b": 1.521484375,
+              "c": 1.521240234375,
+              "fc": -0.0008289058605441824
+            },
+            {
+              "iteration": 13,
+              "a": 1.521240234375,
+              "b": 1.521484375,
+              "c": 1.5213623046875,
+              "fc": -0.0001034331235132413
+            },
+            {
+              "iteration": 14,
+              "a": 1.5213623046875,
+              "b": 1.521484375,
+              "c": 1.52142333984375,
+              "fc": 0.0002593542519662151
+            }
+          ]
+        }
+      },
+      {
+        "name": "endpoint-root",
+        "input": {
+          "coefficients": [
+            -1.0,
+            1.0
+          ],
+          "a": 1.0,
+          "b": 3.0,
+          "tolerance": 0.000001,
+          "maxIterations": 50
+        },
+        "ok": true,
+        "result": {
+          "root": 1.0,
+          "iterations": 0,
+          "error": 0.0,
+          "rows": []
+        }
+      },
+      {
+        "name": "wide-tolerance",
+        "input": {
+          "coefficients": [
+            -2.0,
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "a": 1.0,
+          "b": 2.0,
+          "tolerance": 10.0,
+          "maxIterations": 5
+        },
+        "ok": true,
+        "result": {
+          "root": 1.5,
+          "iterations": 0,
+          "error": 1.0,
+          "rows": []
+        }
+      },
+      {
+        "name": "same-sign",
+        "input": {
+          "coefficients": [
+            1.0,
+            0.0,
+            1.0
+          ],
+          "a": -1.0,
+          "b": 1.0,
+          "tolerance": 0.0001,
+          "maxIterations": 100
+        },
+        "ok": false,
+        "error": "函数在区间两端点必须异号"
+      },
+      {
+        "name": "bad-interval",
+        "input": {
+          "coefficients": [
+            -2.0,
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "a": 2.0,
+          "b": 1.0,
+          "tolerance": 0.0001,
+          "maxIterations": 100
+        },
+        "ok": false,
+        "error": "区间左端点必须小于右端点"
+      },
+      {
+        "name": "zero-tolerance",
+        "input": {
+          "coefficients": [
+            -2.0,
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "a": 1.0,
+          "b": 2.0,
+          "tolerance": 0.0,
+          "maxIterations": 100
+        },
+        "ok": false,
+        "error": "精度 tolerance 必须大于 0"
+      }
+    ],
+    "vectorNormal": [
+      {
+        "name": "normal",
+        "input": {
+          "ax": 1.0,
+          "ay": 0.0,
+          "az": 0.0,
+          "bx": 0.0,
+          "by": 1.0,
+          "bz": 0.0,
+          "cx": 0.0,
+          "cy": 0.0,
+          "cz": 1.0
+        },
+        "ok": true,
+        "result": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      {
+        "name": "fractional",
+        "input": {
+          "ax": 0.0,
+          "ay": 0.0,
+          "az": 0.0,
+          "bx": 0.5,
+          "by": 0.0,
+          "bz": 0.0,
+          "cx": 0.0,
+          "cy": 0.25,
+          "cz": 0.0
+        },
+        "ok": true,
+        "result": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.125
+        }
+      },
+      {
+        "name": "collinear",
+        "input": {
+          "ax": 0.0,
+          "ay": 0.0,
+          "az": 0.0,
+          "bx": 1.0,
+          "by": 1.0,
+          "bz": 0.0,
+          "cx": 2.0,
+          "cy": 2.0,
+          "cz": 0.0
+        },
+        "ok": true,
+        "result": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "name": "duplicate-point",
+        "input": {
+          "ax": 1.0,
+          "ay": 2.0,
+          "az": 3.0,
+          "bx": 1.0,
+          "by": 2.0,
+          "bz": 3.0,
+          "cx": 4.0,
+          "cy": 5.0,
+          "cz": 6.0
+        },
+        "ok": false,
+        "error": "A 与 B 不能是同一个点（AB 为零向量）"
+      }
+    ],
+    "convolution": [
+      {
+        "name": "normal",
+        "input": {
+          "xValues": [
+            0.0,
+            1.0
+          ],
+          "xProbabilities": [
+            0.5,
+            0.5
+          ],
+          "yValues": [
+            0.0,
+            1.0,
+            2.0
+          ],
+          "yProbabilities": [
+            0.3333333333333333,
+            0.3333333333333333,
+            0.3333333333333333
+          ]
+        },
+        "ok": true,
+        "result": {
+          "values": [
+            0.0,
+            1.0,
+            2.0,
+            3.0
+          ],
+          "probabilities": [
+            0.16666666666666666,
+            0.3333333333333333,
+            0.3333333333333333,
+            0.16666666666666666
+          ],
+          "total": 0.9999999999999999
+        }
+      },
+      {
+        "name": "single-point",
+        "input": {
+          "xValues": [
+            2.0
+          ],
+          "xProbabilities": [
+            1.0
+          ],
+          "yValues": [
+            3.0
+          ],
+          "yProbabilities": [
+            1.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "values": [
+            5.0
+          ],
+          "probabilities": [
+            1.0
+          ],
+          "total": 1.0
+        }
+      },
+      {
+        "name": "bad-sum",
+        "input": {
+          "xValues": [
+            0.0,
+            1.0
+          ],
+          "xProbabilities": [
+            0.5,
+            0.4
+          ],
+          "yValues": [
+            0.0,
+            1.0
+          ],
+          "yProbabilities": [
+            0.5,
+            0.5
+          ]
+        },
+        "ok": false,
+        "error": "X 的概率之和必须为 1"
+      },
+      {
+        "name": "negative-probability",
+        "input": {
+          "xValues": [
+            0.0,
+            1.0
+          ],
+          "xProbabilities": [
+            -0.5,
+            1.5
+          ],
+          "yValues": [
+            0.0,
+            1.0
+          ],
+          "yProbabilities": [
+            0.5,
+            0.5
+          ]
+        },
+        "ok": false,
+        "error": "概率不能为负数"
+      }
+    ],
+    "circleEquation": [
+      {
+        "name": "unit-circle",
+        "input": {
+          "x1": 1.0,
+          "y1": 0.0,
+          "x2": 0.0,
+          "y2": 1.0,
+          "x3": -1.0,
+          "y3": 0.0
+        },
+        "ok": true,
+        "result": {
+          "d": 0.0,
+          "e": 0.0,
+          "f": -1.0,
+          "centerX": -0.0,
+          "centerY": -0.0,
+          "radius": 1.0
+        }
+      },
+      {
+        "name": "right-triangle",
+        "input": {
+          "x1": 0.0,
+          "y1": 0.0,
+          "x2": 2.0,
+          "y2": 0.0,
+          "x3": 0.0,
+          "y3": 2.0
+        },
+        "ok": true,
+        "result": {
+          "d": -2.0,
+          "e": -2.0,
+          "f": 0.0,
+          "centerX": 1.0,
+          "centerY": 1.0,
+          "radius": 1.4142135623730951
+        }
+      },
+      {
+        "name": "fractional",
+        "input": {
+          "x1": 0.5,
+          "y1": 0.0,
+          "x2": 0.0,
+          "y2": 0.5,
+          "x3": -0.5,
+          "y3": 0.0
+        },
+        "ok": true,
+        "result": {
+          "d": 0.0,
+          "e": 0.0,
+          "f": -0.25,
+          "centerX": -0.0,
+          "centerY": -0.0,
+          "radius": 0.5
+        }
+      },
+      {
+        "name": "collinear",
+        "input": {
+          "x1": 0.0,
+          "y1": 0.0,
+          "x2": 1.0,
+          "y2": 1.0,
+          "x3": 2.0,
+          "y3": 2.0
+        },
+        "ok": false,
+        "error": "三点共线（没有外接圆）"
+      }
+    ],
+    "symmetry": [
+      {
+        "name": "point-about-line",
+        "input": {
+          "mode": 0,
+          "x": 1.0,
+          "y": 0.0,
+          "lineA": 1.0,
+          "lineB": 0.0,
+          "lineC": 0.0
+        },
+        "ok": true,
+        "result": {
+          "x": -1.0,
+          "y": 0.0
+        }
+      },
+      {
+        "name": "line-about-point",
+        "input": {
+          "mode": 1,
+          "x": 2.0,
+          "y": 3.0,
+          "lineA": 1.0,
+          "lineB": 0.0,
+          "lineC": 0.0
+        },
+        "ok": true,
+        "result": {
+          "a": 1.0,
+          "b": 0.0,
+          "c": -4.0
+        }
+      },
+      {
+        "name": "line-about-line",
+        "input": {
+          "mode": 2,
+          "p": 1.0,
+          "q": -1.0,
+          "r": 0.0,
+          "axisA": 0.0,
+          "axisB": 1.0,
+          "axisC": 0.0
+        },
+        "ok": true,
+        "result": {
+          "a": 1.0,
+          "b": 1.0,
+          "c": 0.0
+        }
+      },
+      {
+        "name": "degenerate-axis",
+        "input": {
+          "mode": 0,
+          "x": 1.0,
+          "y": 2.0,
+          "lineA": 0.0,
+          "lineB": 0.0,
+          "lineC": 1.0
+        },
+        "ok": false,
+        "error": "A 和 B 不能同时为 0（那不是一条直线）"
+      }
+    ],
+    "cycleColoring": [
+      {
+        "name": "normal",
+        "input": {
+          "n": 5,
+          "k": 3
+        },
+        "ok": true,
+        "result": {
+          "count": 30
+        }
+      },
+      {
+        "name": "one-color",
+        "input": {
+          "n": 3,
+          "k": 1
+        },
+        "ok": true,
+        "result": {
+          "count": 0
+        }
+      },
+      {
+        "name": "two-color-even",
+        "input": {
+          "n": 4,
+          "k": 2
+        },
+        "ok": true,
+        "result": {
+          "count": 2
+        }
+      },
+      {
+        "name": "invalid-n",
+        "input": {
+          "n": 2,
+          "k": 3
+        },
+        "ok": false,
+        "error": "n 要填一个不小于 3 的整数"
+      },
+      {
+        "name": "invalid-k",
+        "input": {
+          "n": 5,
+          "k": 0
+        },
+        "ok": false,
+        "error": "k 要填一个正整数"
+      }
+    ],
+    "groupAllocation": [
+      {
+        "name": "normal",
+        "input": {
+          "n": 5,
+          "k": 3
+        },
+        "ok": true,
+        "result": {
+          "stirling": 25,
+          "ways": 150
+        }
+      },
+      {
+        "name": "all-singleton",
+        "input": {
+          "n": 4,
+          "k": 4
+        },
+        "ok": true,
+        "result": {
+          "stirling": 1,
+          "ways": 24
+        }
+      },
+      {
+        "name": "k-greater-than-n",
+        "input": {
+          "n": 3,
+          "k": 5
+        },
+        "ok": true,
+        "result": {
+          "stirling": 0,
+          "ways": 0
+        }
+      },
+      {
+        "name": "invalid-n",
+        "input": {
+          "n": 0,
+          "k": 2
+        },
+        "ok": false,
+        "error": "n 要填一个正整数"
+      },
+      {
+        "name": "invalid-k",
+        "input": {
+          "n": 3,
+          "k": 0
+        },
+        "ok": false,
+        "error": "k 要填一个正整数"
+      }
+    ],
+    "cuoWeiXiangJian": [
+      {
+        "name": "normal",
+        "input": {
+          "a": 1.0,
+          "b": 0.0,
+          "q": 2.0,
+          "m": 0
+        },
+        "ok": true,
+        "result": {
+          "a": 2.0,
+          "b": -2.0,
+          "q": 2.0
+        }
+      },
+      {
+        "name": "zero-sequence",
+        "input": {
+          "a": 0.0,
+          "b": 0.0,
+          "q": 2.0,
+          "m": 0
+        },
+        "ok": true,
+        "result": {
+          "a": 0.0,
+          "b": 0.0,
+          "q": 2.0
+        }
+      },
+      {
+        "name": "fraction-q",
+        "input": {
+          "a": 1.0,
+          "b": 1.0,
+          "q": 0.5,
+          "m": 1
+        },
+        "ok": true,
+        "result": {
+          "a": -0.5,
+          "b": -1.5,
+          "q": 0.5
+        }
+      },
+      {
+        "name": "invalid-q-one",
+        "input": {
+          "a": 1.0,
+          "b": 1.0,
+          "q": 1.0,
+          "m": 0
+        },
+        "ok": false,
+        "error": "公比 q 不能等于 1（公式要除以 q−1）"
+      }
+    ]
+  },
+  "plot": {
+    "planExplicit": [
+      {
+        "name": "normal",
+        "input": {
+          "expr": "x^2",
+          "from": -10.0,
+          "to": 10.0,
+          "perUnit": 60.0
+        },
+        "ok": true,
+        "result": {
+          "count": 1200
+        }
+      },
+      {
+        "name": "narrow-clamped-min",
+        "input": {
+          "expr": "Sin[x]",
+          "from": 0.0,
+          "to": 0.001,
+          "perUnit": 60.0
+        },
+        "ok": true,
+        "result": {
+          "count": 200
+        }
+      },
+      {
+        "name": "wide-clamped-max",
+        "input": {
+          "expr": "x",
+          "from": -50.0,
+          "to": 50.0,
+          "perUnit": 60.0
+        },
+        "ok": true,
+        "result": {
+          "count": 2000
+        }
+      },
+      {
+        "name": "invalid-expr",
+        "input": {
+          "expr": "   ",
+          "from": 0.0,
+          "to": 1.0,
+          "perUnit": 60.0
+        },
+        "ok": false,
+        "error": "请填写函数表达式"
+      },
+      {
+        "name": "invalid-range",
+        "input": {
+          "expr": "x",
+          "from": 1.0,
+          "to": 1.0,
+          "perUnit": 60.0
+        },
+        "ok": false,
+        "error": "横轴最小值必须小于最大值"
+      },
+      {
+        "name": "invalid-per-unit",
+        "input": {
+          "expr": "x",
+          "from": 0.0,
+          "to": 1.0,
+          "perUnit": 0.0
+        },
+        "ok": false,
+        "error": "每单位采样点数必须是有限正数"
+      }
+    ],
+    "explicit": [
+      {
+        "name": "normal",
+        "input": {
+          "ys": [
+            0.0,
+            1.0,
+            4.0,
+            9.0
+          ],
+          "from": 0.0,
+          "to": 3.0
+        },
+        "ok": true,
+        "result": {
+          "count": 4,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "x": 1.0,
+              "y": 1.0
+            },
+            {
+              "x": 2.0,
+              "y": 4.0
+            },
+            {
+              "x": 3.0,
+              "y": 9.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 0.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              },
+              {
+                "x": 2.0,
+                "y": 4.0
+              },
+              {
+                "x": 3.0,
+                "y": 9.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 3.0,
+            "y": 9.0
+          }
+        }
+      },
+      {
+        "name": "nan-break",
+        "input": {
+          "ys": [
+            1.0,
+            2.0,
+            "NaN",
+            4.0,
+            5.0
+          ],
+          "from": 0.0,
+          "to": 4.0
+        },
+        "ok": true,
+        "result": {
+          "count": 5,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 1.0
+            },
+            {
+              "x": 1.0,
+              "y": 2.0
+            },
+            {
+              "x": 2.0,
+              "y": "NaN"
+            },
+            {
+              "x": 3.0,
+              "y": 4.0
+            },
+            {
+              "x": 4.0,
+              "y": 5.0
+            }
+          ],
+          "breaks": [
+            2
+          ],
+          "segmentCount": 2,
+          "segments": [
+            [
+              {
+                "x": 0.0,
+                "y": 1.0
+              },
+              {
+                "x": 1.0,
+                "y": 2.0
+              }
+            ],
+            [
+              {
+                "x": 3.0,
+                "y": 4.0
+              },
+              {
+                "x": 4.0,
+                "y": 5.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": 1.0
+          },
+          "last": {
+            "x": 4.0,
+            "y": 5.0
+          }
+        }
+      },
+      {
+        "name": "infinity-break",
+        "input": {
+          "ys": [
+            1.0,
+            "Infinity",
+            "-Infinity",
+            2.0
+          ],
+          "from": 0.0,
+          "to": 3.0
+        },
+        "ok": true,
+        "result": {
+          "count": 4,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 1.0
+            },
+            {
+              "x": 1.0,
+              "y": "Infinity"
+            },
+            {
+              "x": 2.0,
+              "y": "-Infinity"
+            },
+            {
+              "x": 3.0,
+              "y": 2.0
+            }
+          ],
+          "breaks": [
+            1,
+            2
+          ],
+          "segmentCount": 2,
+          "segments": [
+            [
+              {
+                "x": 0.0,
+                "y": 1.0
+              }
+            ],
+            [
+              {
+                "x": 3.0,
+                "y": 2.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": 1.0
+          },
+          "last": {
+            "x": 3.0,
+            "y": 2.0
+          }
+        }
+      },
+      {
+        "name": "narrow",
+        "input": {
+          "ys": [
+            0.0,
+            1.0,
+            4.0
+          ],
+          "from": 1.0,
+          "to": 1.0001
+        },
+        "ok": true,
+        "result": {
+          "count": 3,
+          "points": [
+            {
+              "x": 1.0,
+              "y": 0.0
+            },
+            {
+              "x": 1.0000499999999999,
+              "y": 1.0
+            },
+            {
+              "x": 1.0001,
+              "y": 4.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 1.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0000499999999999,
+                "y": 1.0
+              },
+              {
+                "x": 1.0001,
+                "y": 4.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 1.0001,
+            "y": 4.0
+          }
+        }
+      },
+      {
+        "name": "clipped-y",
+        "input": {
+          "ys": [
+            -4.0,
+            -1.0,
+            1.0,
+            4.0
+          ],
+          "from": 0.0,
+          "to": 3.0,
+          "yMin": -2.0,
+          "yMax": 2.0
+        },
+        "ok": true,
+        "result": {
+          "count": 4,
+          "points": [
+            {
+              "x": 0.0,
+              "y": -4.0
+            },
+            {
+              "x": 1.0,
+              "y": -1.0
+            },
+            {
+              "x": 2.0,
+              "y": 1.0
+            },
+            {
+              "x": 3.0,
+              "y": 4.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 0.6666666666666666,
+                "y": -2.0
+              },
+              {
+                "x": 1.0,
+                "y": -1.0
+              },
+              {
+                "x": 2.0,
+                "y": 1.0
+              },
+              {
+                "x": 2.3333333333333335,
+                "y": 2.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": -4.0
+          },
+          "last": {
+            "x": 3.0,
+            "y": 4.0
+          }
+        }
+      },
+      {
+        "name": "invalid-too-few",
+        "input": {
+          "ys": [
+            1.0
+          ],
+          "from": 0.0,
+          "to": 1.0
+        },
+        "ok": false,
+        "error": "采样点数至少为 2"
+      }
+    ],
+    "planParametric": [
+      {
+        "name": "normal",
+        "input": {
+          "xExpr": "Cos[t]",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "0",
+          "tMaxRaw": "6.3",
+          "stepRaw": "0.1"
+        },
+        "ok": true,
+        "result": {
+          "tMin": 0.0,
+          "tMax": 6.3,
+          "step": 0.1,
+          "count": 64
+        }
+      },
+      {
+        "name": "narrow-step-clamped-min",
+        "input": {
+          "xExpr": "t",
+          "yExpr": "t",
+          "tMinRaw": "0",
+          "tMaxRaw": "0.0001",
+          "stepRaw": "0.0001"
+        },
+        "ok": true,
+        "result": {
+          "tMin": 0.0,
+          "tMax": 0.0001,
+          "step": 0.0001,
+          "count": 2
+        }
+      },
+      {
+        "name": "invalid-empty-expr",
+        "input": {
+          "xExpr": "",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "0",
+          "tMaxRaw": "1",
+          "stepRaw": "0.1"
+        },
+        "ok": false,
+        "error": "请填写 x(t) 和 y(t) 表达式"
+      },
+      {
+        "name": "invalid-parse",
+        "input": {
+          "xExpr": "Cos[t]",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "abc",
+          "tMaxRaw": "1",
+          "stepRaw": "0.1"
+        },
+        "ok": false,
+        "error": "请输入有效的 t 范围与步长"
+      },
+      {
+        "name": "invalid-range",
+        "input": {
+          "xExpr": "Cos[t]",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "2",
+          "tMaxRaw": "1",
+          "stepRaw": "0.1"
+        },
+        "ok": false,
+        "error": "t 最小值必须小于 t 最大值"
+      },
+      {
+        "name": "invalid-step",
+        "input": {
+          "xExpr": "Cos[t]",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "0",
+          "tMaxRaw": "1",
+          "stepRaw": "0"
+        },
+        "ok": false,
+        "error": "步长必须大于 0"
+      },
+      {
+        "name": "invalid-nonfinite",
+        "input": {
+          "xExpr": "Cos[t]",
+          "yExpr": "Sin[t]",
+          "tMinRaw": "0",
+          "tMaxRaw": "Infinity",
+          "stepRaw": "0.1"
+        },
+        "ok": false,
+        "error": "t 范围与步长必须是有限数"
+      }
+    ],
+    "parametric": [
+      {
+        "name": "circle-closed",
+        "input": {
+          "xs": [
+            2.0,
+            0.0,
+            -2.0,
+            0.0,
+            2.0
+          ],
+          "ys": [
+            0.0,
+            1.0,
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "count": 5,
+          "points": [
+            {
+              "x": 2.0,
+              "y": 0.0
+            },
+            {
+              "x": 0.0,
+              "y": 1.0
+            },
+            {
+              "x": -2.0,
+              "y": 0.0
+            },
+            {
+              "x": 0.0,
+              "y": -1.0
+            },
+            {
+              "x": 2.0,
+              "y": 0.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 2.0,
+                "y": 0.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0
+              },
+              {
+                "x": -2.0,
+                "y": 0.0
+              },
+              {
+                "x": 0.0,
+                "y": -1.0
+              },
+              {
+                "x": 2.0,
+                "y": 0.0
+              }
+            ]
+          ],
+          "closed": true,
+          "first": {
+            "x": 2.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 2.0,
+            "y": 0.0
+          }
+        }
+      },
+      {
+        "name": "nan-break",
+        "input": {
+          "xs": [
+            1.0,
+            0.5,
+            "NaN",
+            -0.5,
+            -1.0
+          ],
+          "ys": [
+            0.0,
+            0.5,
+            0.0,
+            -0.5,
+            0.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "count": 5,
+          "points": [
+            {
+              "x": 1.0,
+              "y": 0.0
+            },
+            {
+              "x": 0.5,
+              "y": 0.5
+            },
+            {
+              "x": "NaN",
+              "y": 0.0
+            },
+            {
+              "x": -0.5,
+              "y": -0.5
+            },
+            {
+              "x": -1.0,
+              "y": 0.0
+            }
+          ],
+          "breaks": [
+            2
+          ],
+          "segmentCount": 2,
+          "segments": [
+            [
+              {
+                "x": 1.0,
+                "y": 0.0
+              },
+              {
+                "x": 0.5,
+                "y": 0.5
+              }
+            ],
+            [
+              {
+                "x": -0.5,
+                "y": -0.5
+              },
+              {
+                "x": -1.0,
+                "y": 0.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": -1.0,
+            "y": 0.0
+          }
+        }
+      },
+      {
+        "name": "infinity-break",
+        "input": {
+          "xs": [
+            0.0,
+            1.0,
+            "Infinity",
+            0.0
+          ],
+          "ys": [
+            0.0,
+            1.0,
+            2.0,
+            "-Infinity"
+          ]
+        },
+        "ok": true,
+        "result": {
+          "count": 4,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "x": 1.0,
+              "y": 1.0
+            },
+            {
+              "x": "Infinity",
+              "y": 2.0
+            },
+            {
+              "x": 0.0,
+              "y": "-Infinity"
+            }
+          ],
+          "breaks": [
+            2,
+            3
+          ],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 0.0,
+                "y": 0.0
+              },
+              {
+                "x": 1.0,
+                "y": 1.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 0.0,
+            "y": "-Infinity"
+          }
+        }
+      },
+      {
+        "name": "narrow-open",
+        "input": {
+          "xs": [
+            0.0,
+            1e-12,
+            3e-12
+          ],
+          "ys": [
+            0.0,
+            1e-12,
+            0.0
+          ]
+        },
+        "ok": true,
+        "result": {
+          "count": 3,
+          "points": [
+            {
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "x": 1e-12,
+              "y": 1e-12
+            },
+            {
+              "x": 3e-12,
+              "y": 0.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 1,
+          "segments": [
+            [
+              {
+                "x": 0.0,
+                "y": 0.0
+              },
+              {
+                "x": 1e-12,
+                "y": 1e-12
+              },
+              {
+                "x": 3e-12,
+                "y": 0.0
+              }
+            ]
+          ],
+          "closed": false,
+          "first": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 3e-12,
+            "y": 0.0
+          }
+        }
+      },
+      {
+        "name": "clipped-rect",
+        "input": {
+          "xs": [
+            1.0,
+            0.0,
+            -1.0,
+            0.0,
+            1.0
+          ],
+          "ys": [
+            0.0,
+            1.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "xMin": -0.5,
+          "xMax": 0.5,
+          "yMin": -0.5,
+          "yMax": 0.5
+        },
+        "ok": true,
+        "result": {
+          "count": 5,
+          "points": [
+            {
+              "x": 1.0,
+              "y": 0.0
+            },
+            {
+              "x": 0.0,
+              "y": 1.0
+            },
+            {
+              "x": -1.0,
+              "y": 0.0
+            },
+            {
+              "x": 0.0,
+              "y": -1.0
+            },
+            {
+              "x": 1.0,
+              "y": 0.0
+            }
+          ],
+          "breaks": [],
+          "segmentCount": 4,
+          "segments": [
+            [
+              {
+                "x": 0.5,
+                "y": 0.5
+              },
+              {
+                "x": 0.5,
+                "y": 0.5
+              }
+            ],
+            [
+              {
+                "x": -0.5,
+                "y": 0.5
+              },
+              {
+                "x": -0.5,
+                "y": 0.5
+              }
+            ],
+            [
+              {
+                "x": -0.5,
+                "y": -0.5
+              },
+              {
+                "x": -0.5,
+                "y": -0.5
+              }
+            ],
+            [
+              {
+                "x": 0.5,
+                "y": -0.5
+              },
+              {
+                "x": 0.5,
+                "y": -0.5
+              }
+            ]
+          ],
+          "closed": true,
+          "first": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "last": {
+            "x": 1.0,
+            "y": 0.0
+          }
+        }
+      },
+      {
+        "name": "invalid-empty",
+        "input": {
+          "xs": [],
+          "ys": []
+        },
+        "ok": false,
+        "error": "采样结果为空"
+      }
+    ]
+  },
+  "slotPath": [
+    {
+      "a": {
+        "steps": [],
+        "offset": 0
+      },
+      "b": {
+        "steps": [],
+        "offset": 3
+      },
+      "sameSlot": true,
+      "equal": false
+    },
+    {
+      "a": {
+        "steps": [
+          [
+            0,
+            0
+          ]
+        ],
+        "offset": 1
+      },
+      "b": {
+        "steps": [
+          [
+            0,
+            1
+          ]
+        ],
+        "offset": 1
+      },
+      "sameSlot": false,
+      "equal": false
+    }
+  ]
+}
