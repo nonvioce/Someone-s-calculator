@@ -334,10 +334,24 @@
 
 ### 依赖
 - 仅新增 `org.nanohttpd:nanohttpd:2.3.1`（Flutter 侧已有同坐标）；jar 51,211 字节
-  （约 50 KB），预计对 APK 增量远小于 10 MB，具体以 CI 体积表为准。
+  （约 50 KB）。CI debug APK 实测：24.46 MB → 24.51 MB，总增量 58,672 字节
+  （dex +53,991、res +516、other +3,707，assets 不变），远低于 10 MB 硬指标。
+
+### 修红记录
+- `d22014e`：golden 生成器误用 Kotlin 的 `File.isFile`（Dart 为 `existsSync()`），
+  Native CI run `49366693415` 在 golden 步骤失败（`Analyze & Test` run `49366693399` 同样红）。
+- `373bc21` 修正后 golden 生成成功、Kotlin/Java 全部编译通过；Native CI run
+  `49367119110` 132 个单测中 3 个失败 —— `McpProtocolTest.call()` 辅助函数对预期
+  错误响应也硬断言 HTTP 200（错误码为 500）。`b06c9aa` 移除该断言后全绿。
 
 ### CI / 验证
-- 待推送后补：Native CI run / Analyze & Test run 号、测试总数、APK 体积增量。
+- `b06c9aa`：`Native (Android) CI` run `49367953470` success（gradle 编译 + 单测 +
+  assembleDebug；132 个 JVM 单测全绿：原 118 + `McpProtocolTest` 14，0 失败）；
+  debug APK 24.51 MB（25703054 字节，较上批 +58,672 字节）。
+- `b06c9aa`：`Analyze & Test` run `49367953586` success（Flutter 273 条测试全绿；
+  golden 新增 `mcp` 段：11 个工具，来源 Flutter McpServer.java + MainActivity.kt）。
+- 证据来源：handoff 分支 `native-apk`（commit `b06c9aa`、run `49367953470`）与
+  失败报告分支 `native-failure-*`；本机无 Android SDK/设备，未做真机安装/目视确认。
 
 ### 下一轮接法 / 待办
 1. 真机端到端 MCP 调用待验证（本机无 Android SDK/设备，仅 CI 编译 + JVM 契约测试）。
