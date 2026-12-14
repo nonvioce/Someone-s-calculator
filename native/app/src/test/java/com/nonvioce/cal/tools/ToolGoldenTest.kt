@@ -327,7 +327,7 @@ class ToolGoldenTest {
         val poleSeries = buildExplicitSeries(pole, -1.0, 1.0)
         assertEquals(listOf(2), poleSeries.breaks)
         assertEquals(2, poleSeries.segments.size)
-        assertEquals(1.0, poleSeries.segments[0].first().x, TOOL_EPS)
+        assertEquals(-1.0, poleSeries.segments[0].first().x, TOOL_EPS)
         assertEquals(-1.0, poleSeries.segments[0].first().y, TOOL_EPS)
         assertEquals(-0.5, poleSeries.segments[0].last().x, TOOL_EPS)
         assertEquals(0.5, poleSeries.segments[1].first().x, TOOL_EPS)
