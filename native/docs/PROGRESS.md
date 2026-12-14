@@ -190,3 +190,33 @@
 2. 真机目视未做（本机无 SDK/设备），证据只认 GitHub Actions。
 3. 后续可把 PlotView 的自动定界 `autoPlotWindow` 也补 golden（当前仅 Dart/Kotlin 手动同口径）。
 
+## 2026-12-15 · 第 7 段（批次 5：控制台页 + 函数面板全量 + 历史存档接线）
+
+### 已完成（待 CI 回填 run 号）
+- flutter-free core：新增 `lib/console_core.dart`，把 `console_page.dart` 的补全候选
+  （`ConsoleSuggestion` / `consoleQueryToken` / `consoleSuggestionsFor` / `applyConsoleSuggestion`）、
+  帮助结构（`kConsoleHelpSections` / `consoleHelpTemplate`）、命令解析
+  （`planConsoleCommand`、`parseNArgs` 复用 `console_commands.dart`、`consoleHistoryListing` /
+  `consoleVarsListing`）全部抽出；Widget 只渲染并调用 SymjaSession。
+- golden：`parity/bin/generate_golden.dart` 新增 `console` 段（命令表、补全 12 条、
+  点击回填 4 条、N 参数 12 条逐条搬自 `console_n_args_test.dart`、命令解析 22 条、
+  帮助结构 4 节、函数头大小写 8 条）与 `functions` 段（从 `lib/symja_functions.dart` 现场生成）。
+  说明：仓库中不存在 `test/console_commands*.dart`，命令清单与解析语义已由 `console` 段覆盖。
+- 函数面板全量：`parity/lib/function_catalog.dart` 定义 18 个分组并校验 218 个函数无漏无重；
+  `parity/bin/generate_functions.dart` 输出 `parity/build/functions.json` 与
+  `native/app/src/main/assets/functions.json`（27 KB）。Kotlin `tools/FunctionCatalog.kt` 读 assets；
+  `FunctionPaletteDialog` 改为分组 + 搜索（函数名大小写不敏感/中文说明）+ 点击插入当前槽位
+  （函数 `makeFunction`，常量 `insertLiteral`）。
+- 控制台 Kotlin：`tools/ConsoleCore.kt` 对照 Dart 全语义；`ui/ConsoleActivity.kt` 输入行、
+  可滚动输出区、历史回翻（↑/↓ 与硬件方向键）、自动补全下拉、help 结构化渲染、plot 弹窗，
+  MD3 语义色 + E-Ink 灰阶；主界面菜单新增「控制台」「历史记录」入口，Manifest 注册。
+- 历史存档接线：新增 `parity/SessionHistoryStore.kt`（`session.json`，上限 200 淘汰最旧，
+  只落盘成功条目 `{input,text,ms}` + `defs`，启动恢复）；`CalculatorActivity` 每次提交求值
+  落盘并在启动恢复（菜单可看历史），`ConsoleActivity` 控制台历史落盘/恢复/clear/reset 接线。
+- 测试：新增 `ConsoleCoreTest`（重放 console golden 全部段 + Dart 测试断言）、
+  `FunctionCatalogTest`（数量/名称集合/说明/分组与 Dart golden 全等 + 搜索）、
+  `SessionHistoryStoreTest`（写入读回、跨实例恢复、损坏/版本兜底、200 条淘汰、仅成功落盘）。
+
+### 待验证
+- 推送后盯 Native CI run 与 Analyze & Test run，回填实际 run 号/测试总数；若有红按日志修。
+

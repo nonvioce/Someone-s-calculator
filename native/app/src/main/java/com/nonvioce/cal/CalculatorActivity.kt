@@ -12,6 +12,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -20,13 +21,18 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nonvioce.cal.keypad.CalcKey
 import com.nonvioce.cal.keypad.CalcKeypad
 import com.nonvioce.cal.keypad.KeyAction
 import com.nonvioce.cal.keypad.KeypadView
+import com.nonvioce.cal.parity.SessionHistoryStore
+import com.nonvioce.cal.parity.SessionStore
+import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.EditView
 import com.nonvioce.cal.ui.MathPalette
 import com.nonvioce.cal.ui.TexView
+import java.io.File
 
 /**
  * 主计算页（批次 1）。
@@ -39,6 +45,7 @@ import com.nonvioce.cal.ui.TexView
 class CalculatorActivity : AppCompatActivity() {
 
     private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var historyStore: SessionHistoryStore
     private var approximate = false
     private var eInk = false
 
@@ -59,6 +66,9 @@ class CalculatorActivity : AppCompatActivity() {
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         approximate = prefs.getBoolean(KEY_APPROXIMATE, false)
         eInk = prefs.getBoolean(KEY_EINK, false)
+        historyStore = SessionHistoryStore(SessionStore(File(filesDir), "session.json"))
+        // 启动恢复：与 Dart console Page 共用 session.json。
+        historyStore.load()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_calculator)
@@ -107,8 +117,11 @@ class CalculatorActivity : AppCompatActivity() {
         }
 
         R.id.action_functions -> {
-            FunctionPaletteDialog.show(this, eInk) { name ->
-                input.makeFunction(name)
+            FunctionPaletteDialog.show(this, eInk) { name, kind ->
+                when (kind) {
+                    FunctionPaletteDialog.PickKind.FUNCTION -> input.makeFunction(name)
+                    FunctionPaletteDialog.PickKind.CONSTANT -> input.insertLiteral(name)
+                }
                 schedulePreview()
             }
             true
@@ -116,6 +129,16 @@ class CalculatorActivity : AppCompatActivity() {
 
         R.id.action_tools -> {
             startActivity(Intent(this, ToolsActivity::class.java))
+            true
+        }
+
+        R.id.action_console -> {
+            startActivity(Intent(this, ConsoleActivity::class.java))
+            true
+        }
+
+        R.id.action_history -> {
+            showHistoryDialog()
             true
         }
 
@@ -222,9 +245,59 @@ class CalculatorActivity : AppCompatActivity() {
                 } else {
                     result.setResult(null, r.error ?: "未知错误", true)
                 }
+                if (!preview) {
+                    historyStore.record(
+                        expr,
+                        if (r.ok) r.text.orEmpty() else null,
+                        r.elapsedMs,
+                    )
+                    historyStore.save()
+                }
             }
         }
     }
+
+    private fun showHistoryDialog() {
+        val entries = historyStore.history()
+        val text = if (entries.isEmpty()) {
+            "（无历史）"
+        } else {
+            entries.takeLast(50).mapIndexed { i, e ->
+                val body = e.text?.let { "= $it" } ?: "（失败）"
+                "[${entries.size - entries.takeLast(50).size + i + 1}] ${e.input}  $body"
+            }.joinToString("\n")
+        }
+        val tv = TextView(this).apply {
+            text = text
+            textSize = 13f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setTextColor(if (eInk) Color.BLACK else MaterialColors.getColor(
+                window.decorView,
+                com.google.android.material.R.attr.colorOnSurface,
+                Color.BLACK,
+            ))
+        }
+        val scroll = ScrollView(this).apply { addView(tv) }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("历史记录")
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.show()
+        if (eInk) {
+            dialog.window?.setBackgroundDrawable(
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.BLACK)
+                    cornerRadius = dp(12).toFloat()
+                },
+            )
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     // ------------------------------------------------------------------ 系统栏 / E-Ink
 

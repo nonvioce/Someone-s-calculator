@@ -14,6 +14,14 @@
         android:title="@string/menu_tools"
         app:showAsAction="always" />
     <item
+        android:id="@+id/action_console"
+        android:title="@string/menu_console"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_history"
+        android:title="@string/menu_history"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_eink"
         android:title="@string/menu_eink_off"
         app:showAsAction="never" />

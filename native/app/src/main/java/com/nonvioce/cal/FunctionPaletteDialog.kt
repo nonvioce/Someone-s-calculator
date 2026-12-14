@@ -2,87 +2,61 @@ package com.nonvioce.cal
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.View
+import android.util.TypedValue
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nonvioce.cal.tools.FunctionCatalog
+import com.nonvioce.cal.tools.FunctionEntry
+import com.nonvioce.cal.tools.FunctionGroup
 import kotlin.math.roundToInt
 
 /**
- * 函数面板（批次 0：常用函数子集 + 检索）。
- *
- * main 的完整面板会检索 Symja 的 200+ 函数（`kSymjaFunctions`）；原生化时那份表在
- * `lib/symja_functions.dart`，批次 5 再全量移植。这里先保证「能选、能插」的交互闭环。
+ * 函数面板（批次 5 全量）：
+ *  · 内容来自 `assets/functions.json`（Dart 源码生成，218 函数 + 8 常量，18+1 组）；
+ *  · 搜索支持函数名（大小写不敏感）与中文说明；
+ *  · 按组展示；点击函数插入当前槽位（`makeFunction`），点击常量插入字面量。
  */
 object FunctionPaletteDialog {
 
-    private val FUNCTIONS: List<Pair<String, String>> = listOf(
-        "Abs" to "绝对值",
-        "ArcCos" to "反余弦",
-        "ArcSin" to "反正弦",
-        "ArcTan" to "反正切",
-        "Binomial" to "组合数 C(n,k)",
-        "Ceiling" to "向上取整",
-        "Cos" to "余弦",
-        "Cosh" to "双曲余弦",
-        "Cot" to "余切",
-        "D" to "导数",
-        "Det" to "行列式",
-        "Exp" to "指数函数 e^x",
-        "Factorial" to "阶乘",
-        "Factor" to "因式分解",
-        "FactorInteger" to "整数分解",
-        "Floor" to "向下取整",
-        "GCD" to "最大公约数",
-        "Integrate" to "积分",
-        "LCM" to "最小公倍数",
-        "Limit" to "极限",
-        "Log" to "自然对数",
-        "Log10" to "常用对数",
-        "MatrixPower" to "矩阵幂",
-        "Max" to "最大值",
-        "Min" to "最小值",
-        "Mod" to "取模",
-        "N" to "数值近似",
-        "NSolve" to "数值求解",
-        "Power" to "幂",
-        "PowerMod" to "模幂",
-        "PrimeQ" to "是否素数",
-        "Product" to "连乘",
-        "RandomInteger" to "随机整数",
-        "Root" to "根",
-        "Round" to "四舍五入",
-        "Sign" to "符号函数",
-        "Simplify" to "化简",
-        "Sin" to "正弦",
-        "Sinh" to "双曲正弦",
-        "Solve" to "解方程",
-        "Sqrt" to "平方根",
-        "Sum" to "求和",
-        "Tan" to "正切",
-        "Tanh" to "双曲正切",
-        "Together" to "通分",
-        "Transpose" to "转置",
-        "TrigExpand" to "三角展开",
-        "TrigReduce" to "三角化简",
-        "Truncate" to "截断",
-        "Variables" to "变量列表",
-    )
+    enum class PickKind { FUNCTION, CONSTANT }
 
-    /**
-     * [eInk] 为 true 时套用与主界面一致的 E-Ink 规则：白底黑字 + 1dp 黑描边，
-     * 强调元素黑底白字。规则照 main 的既定做法，不在这里发明新配色。
-     */
-    fun show(activity: Activity, eInk: Boolean = false, onPick: (String) -> Unit) {
+    fun show(
+        activity: Activity,
+        eInk: Boolean = false,
+        catalog: FunctionCatalog = FunctionCatalog.fromAssets(activity),
+        onPick: (String, PickKind) -> Unit,
+    ) {
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).roundToInt()
+
+        val surface = colorOf(
+            activity,
+            com.google.android.material.R.attr.colorSurface,
+            if (eInk) Color.WHITE else Color.WHITE,
+        )
+        val onSurface = colorOf(
+            activity,
+            com.google.android.material.R.attr.colorOnSurface,
+            Color.BLACK,
+        )
+        val primary = colorOf(
+            activity,
+            com.google.android.material.R.attr.colorPrimary,
+            0xFF6750A4.toInt(),
+        )
+        val variant = colorOf(
+            activity,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            0xFF49454F.toInt(),
+        )
 
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -92,7 +66,9 @@ object FunctionPaletteDialog {
         val search = EditText(activity).apply {
             hint = activity.getString(R.string.function_palette_hint)
             setSingleLine(true)
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextColor(if (eInk) Color.BLACK else onSurface)
+            setHintTextColor(if (eInk) Color.GRAY else variant)
         }
         container.addView(
             search,
@@ -102,28 +78,33 @@ object FunctionPaletteDialog {
             ),
         )
 
-        val adapter = object : ArrayAdapter<String>(
-            activity,
-            android.R.layout.simple_list_item_1,
-            FUNCTIONS.map { "${it.first}  —  ${it.second}" },
-        ) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val view = super.getView(position, convertView, parent)
-                if (eInk) (view as TextView).setTextColor(Color.BLACK)
-                return view
-            }
+        val countLabel = TextView(activity).apply {
+            text = "共 ${catalog.functions.size} 个函数 · ${catalog.groups.size} 组 · 常量 ${catalog.constants.size} 个"
+            textSize = 12f
+            setTextColor(if (eInk) Color.DKGRAY else variant)
+            setPadding(0, dp(4), 0, dp(4))
         }
-        val list = ListView(activity).apply {
-            this.adapter = adapter
-            if (eInk) {
-                setBackgroundColor(Color.WHITE)
-                divider = android.graphics.drawable.ColorDrawable(Color.BLACK)
-                dividerHeight = dp(1)
-            }
+        container.addView(countLabel)
+
+        val scroll = ScrollView(activity).apply {
+            if (eInk) setBackgroundColor(Color.WHITE)
         }
+        val listHost = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        scroll.addView(
+            listHost,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
         container.addView(
-            list,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)),
+            scroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(360),
+            ),
         )
 
         val dialog = MaterialAlertDialogBuilder(activity)
@@ -132,34 +113,82 @@ object FunctionPaletteDialog {
             .setNegativeButton(android.R.string.cancel, null)
             .create()
 
-        var filtered = FUNCTIONS
+        fun row(title: String, subtitle: String, titleColor: Int): TextView {
+            return TextView(activity).apply {
+                text = if (subtitle.isEmpty()) title else "$title  —  $subtitle"
+                textSize = 15f
+                typeface = Typeface.MONOSPACE
+                setTextColor(if (eInk) Color.BLACK else titleColor)
+                setTextIsSelectable(false)
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                setOnClickListener {
+                    if (title.isNotEmpty()) {
+                        onPick(title, PickKind.FUNCTION)
+                        dialog.dismiss()
+                    }
+                }
+            }
+        }
+
+        fun rebuild(query: String) {
+            listHost.removeAllViews()
+            val q = query.trim()
+
+            // 常量行做成可点的 —— 它们从键盘上挪走了，得有个地方能按。
+            val constants = catalog.constants.filter {
+                q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.help.contains(q)
+            }
+            if (constants.isNotEmpty()) {
+                listHost.addView(TextView(activity).apply {
+                    text = catalog.constantGroup.title
+                    textSize = 13f
+                    setTextColor(if (eInk) Color.BLACK else primary)
+                    setPadding(0, dp(8), 0, dp(2))
+                })
+                for (c in constants) {
+                    val tv = row(c.name, c.help, primary)
+                    tv.setOnClickListener {
+                        onPick(c.name, PickKind.CONSTANT)
+                        dialog.dismiss()
+                    }
+                    listHost.addView(tv)
+                }
+            }
+
+            val grouped = catalog.groupedSearch(q)
+            if (grouped.isEmpty() && constants.isEmpty()) {
+                listHost.addView(TextView(activity).apply {
+                    text = activity.getString(R.string.function_palette_empty)
+                    textSize = 15f
+                    setTextColor(if (eInk) Color.BLACK else variant)
+                    setPadding(0, dp(16), 0, dp(16))
+                })
+                return
+            }
+            for ((group, entries) in grouped) {
+                listHost.addView(TextView(activity).apply {
+                    text = "${group.title}（${entries.size}）"
+                    textSize = 13f
+                    setTextColor(if (eInk) Color.BLACK else primary)
+                    setPadding(0, dp(12), 0, dp(2))
+                })
+                for (entry in entries) {
+                    listHost.addView(row(entry.name, entry.help, primary))
+                }
+            }
+        }
+
+        rebuild("")
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                val q = s?.toString()?.trim().orEmpty()
-                filtered = FUNCTIONS.filter {
-                    q.isEmpty() ||
-                        it.first.contains(q, ignoreCase = true) ||
-                        it.second.contains(q)
-                }
-                adapter.clear()
-                adapter.addAll(filtered.map { "${it.first}  —  ${it.second}" })
-                adapter.notifyDataSetChanged()
+                rebuild(s?.toString().orEmpty())
             }
         })
 
-        list.setOnItemClickListener { _, _, position, _ ->
-            filtered.getOrNull(position)?.let {
-                onPick(it.first)
-                dialog.dismiss()
-            }
-        }
-
         if (eInk) {
             container.setBackgroundColor(Color.WHITE)
-            search.setTextColor(Color.BLACK)
-            search.setHintTextColor(Color.GRAY)
         }
 
         dialog.show()
@@ -173,6 +202,18 @@ object FunctionPaletteDialog {
                     cornerRadius = dp(12).toFloat()
                 },
             )
+        }
+    }
+
+    private fun colorOf(activity: Activity, attr: Int, fallback: Int): Int {
+        return try {
+            com.google.android.material.color.MaterialColors.getColor(
+                activity.window.decorView,
+                attr,
+                fallback,
+            )
+        } catch (e: Exception) {
+            fallback
         }
     }
 }

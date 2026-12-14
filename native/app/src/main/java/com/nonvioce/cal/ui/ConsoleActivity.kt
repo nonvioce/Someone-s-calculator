@@ -1,0 +1,860 @@
+package com.nonvioce.cal.ui
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nonvioce.cal.SymjaEngine
+import com.nonvioce.cal.parity.SessionHistoryStore
+import com.nonvioce.cal.parity.SessionStore
+import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
+import com.nonvioce.cal.tools.ConsoleCommandPlan
+import com.nonvioce.cal.tools.ConsoleHelpCommand
+import com.nonvioce.cal.tools.ConsoleHelpNote
+import com.nonvioce.cal.tools.ConsoleOp
+import com.nonvioce.cal.tools.ConsoleSuggestion
+import com.nonvioce.cal.tools.FunctionCatalog
+import com.nonvioce.cal.tools.PlotSampler
+import com.nonvioce.cal.tools.applyConsoleSuggestion
+import com.nonvioce.cal.tools.buildExplicitSeries
+import com.nonvioce.cal.tools.consoleHelpTemplate
+import com.nonvioce.cal.tools.consoleHistoryListing
+import com.nonvioce.cal.tools.consoleSuggestionsFor
+import com.nonvioce.cal.tools.consoleVarsListing
+import com.nonvioce.cal.tools.normalizeFunctionCase
+import com.nonvioce.cal.tools.planConsoleCommand
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * 控制台页（批次 5）。
+ *
+ * 解析与执行语义来自 flutter-free 的 [ConsoleCore]（与 Dart `lib/console_core.dart`
+ * 同口径）；这里只负责渲染与副作用：
+ *  · 可滚动输出区（历史条目；help 渲染结构化帮助；错误用 error 色）；
+ *  · 输入行 + 历史回翻（↑/↓ 按钮与硬件方向键）；
+ *  · 自动补全下拉（最多 6 条，命令优先、函数忽略大小写 + 中文说明）；
+ *  · 历史通过 [SessionHistoryStore] 落盘到 `session.json`，启动恢复，上限 200 条淘汰最旧；
+ *  · MD3 语义色；E-Ink 下白底黑字 + 1dp 黑描边。
+ */
+class ConsoleActivity : AppCompatActivity() {
+
+    private var eInk = false
+    private lateinit var root: LinearLayout
+    private lateinit var outputScroll: ScrollView
+    private lateinit var outputHost: LinearLayout
+    private lateinit var suggestionsHost: LinearLayout
+    private lateinit var input: EditText
+    private lateinit var promptLabel: TextView
+    private lateinit var catalog: FunctionCatalog
+    private lateinit var historyStore: SessionHistoryStore
+    private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    private data class UiEntry(
+        val input: String,
+        val text: String? = null,
+        val error: String? = null,
+        val isHelp: Boolean = false,
+    )
+
+    private val entries = mutableListOf<UiEntry>()
+    private val typed = mutableListOf<String>()
+    private var recall = -1
+    private var suggestions: List<ConsoleSuggestion> = emptyList()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        eInk = getSharedPreferences("settings", Context.MODE_PRIVATE)
+            .getBoolean("eInk", false)
+        catalog = FunctionCatalog.fromAssets(this)
+        historyStore = SessionHistoryStore(SessionStore(File(filesDir), "session.json"))
+
+        // 启动恢复：把存档里的成功条目读回输出区（Dart console_page._bootstrap 口径）。
+        for (e in historyStore.load()) {
+            entries.add(
+                UiEntry(
+                    input = e.input,
+                    text = e.text,
+                    isHelp = isHelpEntry(e.input, e.text),
+                ),
+            )
+        }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        buildUi()
+        applyInsets()
+        renderOutput()
+    }
+
+    // ------------------------------------------------------------------ 构建界面
+
+    private fun buildUi() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+        }
+        setContentView(root)
+
+        val toolbar = MaterialToolbar(this).apply {
+            title = "控制台"
+            setTitleTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setNavigationOnClickListener { finish() }
+        }
+        root.addView(
+            toolbar,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                actionBarSize(),
+            ),
+        )
+
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(
+            body,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+            ).apply { weight = 1f },
+        )
+
+        outputScroll = ScrollView(this).apply {
+            isFillViewport = true
+        }
+        outputHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(8))
+        }
+        outputScroll.addView(
+            outputHost,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        body.addView(
+            outputScroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+            ).apply { weight = 1f },
+        )
+
+        // 自动补全下拉：贴在输入行上方；为空时 GONE，不挤占输出区。
+        suggestionsHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurfaceVariant())
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+        }
+        body.addView(
+            suggestionsHost,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        val inputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+        }
+        body.addView(
+            inputRow,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        val recallCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val up = tinyButton("↑", "上一条") { recallPrev() }
+        val down = tinyButton("↓", "下一条") { recallNext() }
+        recallCol.addView(up)
+        recallCol.addView(down)
+        inputRow.addView(recallCol)
+
+        promptLabel = TextView(this).apply {
+            text = "[1]:"
+            textSize = 14f
+            typeface = Typeface.MONOSPACE
+            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setPadding(dp(6), 0, dp(6), 0)
+        }
+        inputRow.addView(promptLabel)
+
+        input = EditText(this).apply {
+            hint = "输入表达式或 help"
+            setSingleLine(true)
+            textSize = 16f
+            typeface = Typeface.MONOSPACE
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setHintTextColor(if (eInk) Color.GRAY else colorOnSurfaceVariant())
+            backgroundTintList = ColorStateList.valueOf(
+                if (eInk) Color.BLACK else colorPrimary(),
+            )
+            setOnEditorActionListener { _, actionId, event ->
+                val done = actionId == EditorInfo.IME_ACTION_DONE ||
+                    actionId == EditorInfo.IME_ACTION_GO ||
+                    actionId == EditorInfo.IME_NULL
+                if (done || (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
+                    submit()
+                    true
+                } else {
+                    false
+                }
+            }
+            setOnKeyListener { _, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_UP -> {
+                            recallPrev()
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN -> {
+                            recallNext()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    refreshSuggestions()
+                }
+            })
+        }
+        inputRow.addView(
+            input,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
+        )
+
+        val send = MaterialButton(this).apply {
+            text = "求值"
+            isAllCaps = false
+            setTextColor(
+                if (eInk) Color.WHITE else colorOf(
+                    com.google.android.material.R.attr.colorOnPrimary,
+                    Color.WHITE,
+                ),
+            )
+            backgroundTintList = ColorStateList.valueOf(
+                if (eInk) Color.BLACK else colorPrimary(),
+            )
+            cornerRadius = dp(12)
+            minWidth = 0
+            minHeight = dp(40)
+            setPadding(dp(12), 0, dp(12), 0)
+            setOnClickListener { submit() }
+        }
+        inputRow.addView(send)
+    }
+
+    private fun tinyButton(label: String, description: String, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            contentDescription = description
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(if (eInk) Color.BLACK else colorOnSurfaceVariant())
+            setPadding(dp(4), dp(1), dp(4), dp(1))
+            setOnClickListener { onClick() }
+        }
+
+    private fun applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+    }
+
+    // ------------------------------------------------------------------ 补全
+
+    private fun refreshSuggestions() {
+        val text = input.text.toString()
+        val cursor = input.selectionStart.let { if (it < 0) text.length else it }
+        val next = consoleSuggestionsFor(text, cursor, catalog)
+        suggestions = next
+        renderSuggestions()
+    }
+
+    private fun renderSuggestions() {
+        suggestionsHost.removeAllViews()
+        if (suggestions.isEmpty()) {
+            suggestionsHost.visibility = View.GONE
+            return
+        }
+        suggestionsHost.visibility = View.VISIBLE
+        for (s in suggestions.take(6)) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val name = TextView(this).apply {
+                text = s.name
+                textSize = 14f
+                typeface = Typeface.MONOSPACE
+                maxLines = 1
+                setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                width = dp(140)
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val desc = TextView(this).apply {
+                text = s.desc
+                textSize = 12f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+            }
+            row.addView(name)
+            row.addView(
+                desc,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    weight = 1f
+                    leftMargin = dp(8)
+                },
+            )
+            row.setOnClickListener { pickSuggestion(s) }
+            suggestionsHost.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+    }
+
+    private fun pickSuggestion(s: ConsoleSuggestion) {
+        val text = input.text.toString()
+        val cursor = input.selectionStart.let { if (it < 0) text.length else it }
+        val result = applyConsoleSuggestion(text, cursor, s)
+        input.setText(result.text)
+        input.setSelection(result.cursor.coerceIn(0, result.text.length))
+        input.requestFocus()
+        refreshSuggestions()
+    }
+
+    // ------------------------------------------------------------------ 历史回翻
+
+    private fun setInputText(text: String) {
+        input.setText(text)
+        input.setSelection(text.length)
+        input.requestFocus()
+    }
+
+    private fun recallPrev() {
+        if (typed.isEmpty()) return
+        recall = if (recall < 0) typed.size - 1 else (recall - 1).coerceAtLeast(0)
+        setInputText(typed[recall])
+    }
+
+    private fun recallNext() {
+        if (recall < 0) return
+        recall++
+        if (recall >= typed.size) {
+            recall = -1
+            setInputText("")
+        } else {
+            setInputText(typed[recall])
+        }
+    }
+
+    // ------------------------------------------------------------------ 提交与执行
+
+    private fun submit() {
+        val raw = input.text.toString().trim()
+        if (raw.isEmpty()) return
+        typed.add(raw)
+        recall = -1
+        input.setText("")
+
+        val plan = planConsoleCommand(raw, typed = typed)
+        if (plan == null) {
+            evaluateExpression(raw)
+            return
+        }
+        runPlan(raw, plan)
+    }
+
+    private fun evaluateExpression(raw: String) {
+        val normalized = normalizeFunctionCase(raw, catalog)
+        SymjaEngine.evaluateAsync(
+            normalized.expr,
+            approximate = false,
+            preview = false,
+        ) { result ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (result.ok) {
+                    val text = result.text.orEmpty()
+                    appendEntry(UiEntry(raw, text = text))
+                    historyStore.record(raw, text, result.elapsedMs)
+                    if (normalized.note != null) {
+                        appendEntry(UiEntry(raw, text = normalized.note))
+                        historyStore.record(raw, normalized.note, 0)
+                    }
+                    historyStore.save()
+                } else {
+                    appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
+                    if (normalized.note != null) {
+                        appendEntry(UiEntry(raw, text = normalized.note))
+                        historyStore.record(raw, normalized.note, 0)
+                        historyStore.save()
+                    }
+                }
+                renderOutput()
+            }
+        }
+    }
+
+    private fun runPlan(raw: String, plan: ConsoleCommandPlan) {
+        if (plan.error != null) {
+            appendEntry(UiEntry(raw, error = plan.error))
+            renderOutput()
+            return
+        }
+        when (plan.op) {
+            ConsoleOp.HELP -> {
+                appendEntry(UiEntry(raw, text = plan.text, isHelp = true))
+                historyStore.record(raw, plan.text, 0)
+                historyStore.save()
+                renderOutput()
+            }
+
+            ConsoleOp.CLEAR_HISTORY -> {
+                entries.clear()
+                historyStore.clearHistory()
+                historyStore.save()
+                renderOutput()
+            }
+
+            ConsoleOp.CLEAR_VARIABLE -> {
+                val name = plan.varName.orEmpty()
+                SymjaEngine.clearVariableAsync(name) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        appendEntry(UiEntry(raw, text = plan.text))
+                        historyStore.record(raw, plan.text, 0)
+                        historyStore.save()
+                        renderOutput()
+                    }
+                }
+            }
+
+            ConsoleOp.RESET -> {
+                SymjaEngine.clearAllAsync { }
+                typed.clear()
+                recall = -1
+                historyStore.clearHistory()
+                historyStore.save()
+                entries.clear()
+                appendEntry(UiEntry(raw, text = plan.text))
+                historyStore.record(raw, plan.text, 0)
+                historyStore.save()
+                renderOutput()
+            }
+
+            ConsoleOp.HISTORY -> {
+                appendEntry(UiEntry(raw, text = plan.text ?: consoleHistoryListing(typed)))
+                historyStore.record(raw, plan.text, 0)
+                historyStore.save()
+                renderOutput()
+            }
+
+            ConsoleOp.VARS -> {
+                SymjaEngine.variablesAsync { vars ->
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val text = consoleVarsListing(vars)
+                        appendEntry(UiEntry(raw, text = text))
+                        historyStore.record(raw, text, 0)
+                        historyStore.save()
+                        renderOutput()
+                    }
+                }
+            }
+
+            ConsoleOp.OPEN_MCP -> {
+                showInfoDialog(
+                    "MCP 服务器",
+                    "原生版控制台已保留 mcp 命令语义；MCP 服务器面板留待后续批次接入。",
+                )
+            }
+
+            ConsoleOp.OPEN_SETTINGS -> {
+                showInfoDialog(
+                    "设置",
+                    "精确 / 近似、E-Ink 开关请从主计算器右上角菜单切换。",
+                )
+            }
+
+            ConsoleOp.PLOT -> plot(raw, plan)
+            ConsoleOp.N -> {
+                val expr = plan.evalExpr.orEmpty()
+                SymjaEngine.evaluateAsync(expr, approximate = false, preview = false) { result ->
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (result.ok) {
+                            val text = result.text.orEmpty()
+                            appendEntry(UiEntry(raw, text = text))
+                            historyStore.record(raw, text, result.elapsedMs)
+                            historyStore.save()
+                        } else {
+                            appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
+                        }
+                        renderOutput()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun plot(raw: String, plan: ConsoleCommandPlan) {
+        val expr = plan.expr.orEmpty()
+        plotExecutor.execute {
+            val outcome = runCatching {
+                val ys = PlotSampler.sampleExplicit(expr, "x", -6.3, 6.3, 240)
+                val built = buildExplicitSeries(ys, -6.3, 6.3)
+                if (built.points.none { it.isFinite }) {
+                    throw IllegalStateException("表达式无法解析或没有可绘制的有限点")
+                }
+                built
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                outcome.onSuccess { built ->
+                    val win = autoPlotWindow(built.segments, equalAspect = false)
+                    val view = PlotView(this)
+                    view.setPlot(
+                        PlotSpec(
+                            curves = listOf(
+                                PlotCurveData(
+                                    label = expr,
+                                    colorIndex = 0,
+                                    segments = built.segments,
+                                ),
+                            ),
+                            xMin = -6.3,
+                            xMax = 6.3,
+                            yMin = win.y0,
+                            yMax = win.y1,
+                        ),
+                        plotColors(),
+                    )
+                    val container = LinearLayout(this).apply {
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                        setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+                        addView(
+                            view,
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                dp(320),
+                            ),
+                        )
+                    }
+                    val dialog = MaterialAlertDialogBuilder(this)
+                        .setTitle("$expr  （${built.count} 点）")
+                        .setView(container)
+                        .setPositiveButton("关闭", null)
+                        .create()
+                    dialog.show()
+                    styleDialog(dialog)
+                    appendEntry(UiEntry(raw, text = plan.text))
+                    historyStore.record(raw, plan.text, 0)
+                    historyStore.save()
+                    renderOutput()
+                }.onFailure { e ->
+                    appendEntry(UiEntry(raw, error = e.message ?: "采样失败"))
+                    renderOutput()
+                }
+            }
+        }
+    }
+
+    private fun showInfoDialog(title: String, message: String) {
+        val tv = TextView(this).apply {
+            text = message
+            textSize = 15f
+            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(tv)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.show()
+        styleDialog(dialog)
+    }
+
+    private fun styleDialog(dialog: androidx.appcompat.app.AlertDialog) {
+        if (!eInk) return
+        dialog.window?.setBackgroundDrawable(
+            GradientDrawable().apply {
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.BLACK)
+                cornerRadius = dp(12).toFloat()
+            },
+        )
+    }
+
+    // ------------------------------------------------------------------ 渲染输出区
+
+    private fun appendEntry(entry: UiEntry) {
+        entries.add(entry)
+    }
+
+    private fun renderOutput() {
+        outputHost.removeAllViews()
+        if (entries.isEmpty()) {
+            outputHost.addView(
+                TextView(this).apply {
+                    text = "输入表达式开始，或输入 help"
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                    setPadding(0, dp(48), 0, 0)
+                },
+            )
+        } else {
+            for (i in entries.indices) {
+                val entry = entries[i]
+                outputHost.addView(entryHeader(i + 1, entry.input))
+                when {
+                    entry.isHelp -> renderHelp()
+                    entry.error != null -> outputHost.addView(errorRow(entry.error.orEmpty()))
+                    else -> outputHost.addView(resultRow(entry.text.orEmpty()))
+                }
+            }
+        }
+        promptLabel.text = "[${entries.size + 1}]:"
+        outputScroll.post {
+            outputScroll.fullScroll(View.FOCUS_DOWN)
+        }
+    }
+
+    private fun entryHeader(index: Int, input: String): TextView =
+        TextView(this).apply {
+            text = "[$index]: $input"
+            textSize = 14f
+            typeface = Typeface.MONOSPACE
+            setTextColor(if (eInk) Color.BLACK else colorPrimary())
+            setTextIsSelectable(true)
+            setPadding(0, dp(4), 0, dp(4))
+        }
+
+    private fun resultRow(text: String): TextView =
+        TextView(this).apply {
+            text = text
+            textSize = 16f
+            typeface = Typeface.MONOSPACE
+            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setTextIsSelectable(true)
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setPadding(0, dp(2), 0, dp(12))
+        }
+
+    private fun errorRow(message: String): TextView =
+        TextView(this).apply {
+            text = "⛔ $message"
+            textSize = 14f
+            typeface = Typeface.MONOSPACE
+            setTextColor(
+                if (eInk) Color.BLACK else colorOf(
+                    com.google.android.material.R.attr.colorError,
+                    0xFFB3261E.toInt(),
+                ),
+            )
+            setTextIsSelectable(true)
+            setPadding(0, dp(2), 0, dp(12))
+        }
+
+    private fun renderHelp() {
+        for (section in CONSOLE_HELP_SECTIONS) {
+            outputHost.addView(
+                TextView(this).apply {
+                    text = section.title
+                    textSize = 13f
+                    setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                    setPadding(0, dp(10), 0, dp(4))
+                },
+            )
+            for (item in section.items) {
+                when (item) {
+                    is ConsoleHelpCommand -> {
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            setPadding(0, dp(2), 0, dp(2))
+                        }
+                        val syntax = TextView(this).apply {
+                            text = item.syntax
+                            textSize = 12f
+                            typeface = Typeface.MONOSPACE
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                            width = dp(148)
+                        }
+                        val desc = TextView(this).apply {
+                            text = item.desc
+                            textSize = 13f
+                            setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                        }
+                        row.addView(syntax)
+                        row.addView(
+                            desc,
+                            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
+                                .apply { weight = 1f },
+                        )
+                        if (!item.hint) {
+                            row.setOnClickListener {
+                                setInputText(consoleHelpTemplate(item.syntax))
+                            }
+                        }
+                        outputHost.addView(row)
+                    }
+
+                    is ConsoleHelpNote -> {
+                        outputHost.addView(
+                            TextView(this).apply {
+                                text = "· ${item.text}"
+                                textSize = 13f
+                                setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                                setPadding(dp(8), dp(2), 0, dp(2))
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        // 帮助尾部留一点空白，与下一条历史分开。
+        outputHost.addView(View(this), LinearLayout.LayoutParams(1, dp(8)))
+    }
+
+    private fun isHelpEntry(input: String, text: String?): Boolean =
+        (input == "help" || input == "?") && text == "帮助"
+
+    // ------------------------------------------------------------------ 配色（MD3 语义角色 + E-Ink）
+
+    private fun colorOf(attr: Int, fallback: Int): Int = runCatching {
+        MaterialColors.getColor(window.decorView, attr, fallback)
+    }.getOrDefault(fallback)
+
+    private fun colorSurface(): Int =
+        if (eInk) Color.WHITE else colorOf(
+            com.google.android.material.R.attr.colorSurface,
+            0xFFFEF7FF.toInt(),
+        )
+
+    private fun colorSurfaceVariant(): Int =
+        if (eInk) Color.WHITE else colorOf(
+            com.google.android.material.R.attr.colorSurfaceVariant,
+            0xFFE7E0EC.toInt(),
+        )
+
+    private fun colorOnSurface(): Int =
+        if (eInk) Color.BLACK else colorOf(
+            com.google.android.material.R.attr.colorOnSurface,
+            0xFF1D1B20.toInt(),
+        )
+
+    private fun colorOnSurfaceVariant(): Int =
+        if (eInk) 0xFF333333.toInt() else colorOf(
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            0xFF49454F.toInt(),
+        )
+
+    private fun colorPrimary(): Int =
+        if (eInk) Color.BLACK else colorOf(
+            com.google.android.material.R.attr.colorPrimary,
+            0xFF6750A4.toInt(),
+        )
+
+    private fun plotColors(): ChartColors {
+        if (eInk) {
+            return ChartColors(
+                series = listOf(Color.BLACK, 0xFF555555.toInt(), 0xFF999999.toInt()),
+                grid = 0xFFBDBDBD.toInt(),
+                label = Color.BLACK,
+                stroke = Color.BLACK,
+                background = Color.WHITE,
+                textOnSeries = listOf(Color.WHITE, Color.WHITE, Color.BLACK),
+                eInk = true,
+            )
+        }
+        val primary = colorPrimary()
+        return ChartColors(
+            series = listOf(primary, colorOf(
+                com.google.android.material.R.attr.colorTertiary,
+                0xFF7D5260.toInt(),
+            )),
+            grid = colorOf(
+                com.google.android.material.R.attr.colorOutlineVariant,
+                0xFFCAC4D0.toInt(),
+            ),
+            label = colorOnSurfaceVariant(),
+            stroke = primary,
+            background = colorSurface(),
+            textOnSeries = listOf(
+                colorOf(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE),
+                colorOf(com.google.android.material.R.attr.colorOnTertiary, Color.WHITE),
+            ),
+            eInk = false,
+        )
+    }
+
+    private fun actionBarSize(): Int {
+        val tv = TypedValue()
+        theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)
+        return TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        plotExecutor.shutdownNow()
+        super.onDestroy()
+    }
+}

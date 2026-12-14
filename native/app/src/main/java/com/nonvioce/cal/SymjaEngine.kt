@@ -147,4 +147,64 @@ object SymjaEngine {
         }?.let { sb.append("\n   at ").append(it) }
         return Result(ok = false, error = sb.toString())
     }
+
+    // ------------------------------------------------------------------ 控制台支持（批次 5）
+
+    /** 删除单个变量（`Clear[name]`）。同样在 worker 线程串行执行。 */
+    fun clearVariableAsync(name: String, callback: (Result) -> Unit) {
+        worker.execute {
+            val result = try {
+                val r = evaluateBlocking("Clear[$name]", approximate = false, preview = true)
+                if (r.ok) Result(ok = true, text = null, tex = null, elapsedMs = r.elapsedMs) else r
+            } catch (t: Throwable) {
+                failure(t)
+            }
+            callback(result)
+        }
+    }
+
+    /** 清空全部用户变量 + 重置 `%`（控制台 reset）。 */
+    fun clearAllAsync(callback: (Result) -> Unit) {
+        worker.execute {
+            val result = try {
+                evaluateBlocking("ClearAll[\"Global`*\"]", approximate = false, preview = true)
+            } catch (t: Throwable) {
+                failure(t)
+            }
+            lastOutput = null
+            callback(if (result.ok) Result(ok = true) else result)
+        }
+    }
+
+    /**
+     * 列出当前全局变量与值（控制台 vars）。
+     *
+     * 走 `Names["Global`*"]` 再逐个求值；若内核在真机上不支持 Names（与 Dart
+     * SymjaBridge 记录的 IOFunctions 限制同族），失败时回退为空列表，绝不崩溃。
+     */
+    fun variablesAsync(callback: (List<Pair<String, String>>) -> Unit) {
+        worker.execute {
+            val out = mutableListOf<Pair<String, String>>()
+            try {
+                val names = evaluator.evaluate("Names[\"Global`*\"]")
+                if (names is org.matheclipse.core.interfaces.IAST) {
+                    for (i in 0 until names.size()) {
+                        val raw = names.get(i).toString().trim().trim('"')
+                        if (raw.isEmpty()) continue
+                        val value = try {
+                            evaluator.evaluate(raw).toString()
+                        } catch (t: Throwable) {
+                            continue
+                        }
+                        // 未赋值的符号求值后仍是它自己，不列入变量表。
+                        if (value != raw) out.add(raw to value)
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "读取变量列表失败，按空处理", t)
+            }
+            out.sortBy { it.first }
+            callback(out)
+        }
+    }
 }
