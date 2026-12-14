@@ -260,16 +260,20 @@ object UpdateCore {
 
     /** 顶层是否为合法 JSON 值（且不是数组 —— 数组解析失败时调用方已排除）。 */
     private fun isValidNonArrayJson(body: String): Boolean {
-        return try {
-            val tokener = org.json.JSONTokener(body)
-            val value = tokener.nextValue()
-            if (value == null || value is JSONArray) return false
-            // 末尾不能有额外内容（"null x" 不是合法 JSON）。
-            tokener.nextClean() == '\u0000'
-        } catch (e: Exception) {
-            false
+        val trimmed = body.trim()
+        if (trimmed.isEmpty()) return false
+        if (trimmed == "null" || trimmed == "true" || trimmed == "false") return true
+        if (jsonNumber.matches(trimmed)) return true
+        if (trimmed.startsWith("\"")) {
+            return runCatching { JSONObject("{\"v\":$trimmed}") }.isSuccess
         }
+        if (trimmed.startsWith("{")) {
+            return runCatching { JSONObject(trimmed) }.isSuccess
+        }
+        return false
     }
+
+    private val jsonNumber = Regex("-?(0|[1-9]\\d*)(\\.\\d+)?([eE][+-]?\\d+)?")
 
     private fun brief(e: Throwable): String {
         val s = e.toString().replace(Regex("\\s+"), " ")
