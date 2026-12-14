@@ -205,7 +205,7 @@ object UpdateCore {
         if (aNumeric && bNumeric) return compareNumeric(a, b)
         if (aNumeric) return -1
         if (bNumeric) return 1
-        return a.compareTo(b)
+        return compareStrings(a, b)
     }
 
     /** 仅含数字的段按数值比，允许超过 Int 范围（按十进制串比）。 */
@@ -213,7 +213,18 @@ object UpdateCore {
         val x = stripLeadingZeros(a)
         val y = stripLeadingZeros(b)
         if (x.length != y.length) return x.length.compareTo(y.length)
-        return x.compareTo(y)
+        return compareStrings(x, y)
+    }
+
+    /**
+     * 字符串按字典序比较并归一化成 -1 / 0 / 1。
+     * Kotlin 的 `String.compareTo` 返回码点差值（如 -16），不能直接当三值比较结果；
+     * Dart `String.compareTo` 与 golden 口径都是 -1 / 0 / 1。
+     */
+    private fun compareStrings(a: String, b: String): Int = when {
+        a < b -> -1
+        a > b -> 1
+        else -> 0
     }
 
     private fun stripLeadingZeros(s: String): String {

@@ -44,7 +44,7 @@ import java.util.concurrent.Executors
  *
  * 持久化走 [AppSettings]（SharedPreferences "settings"）；配色 MD3 语义色，
  * E-Ink 下白底黑字。控件全部是 Material 组件（TextInputLayout / Slider /
- * SwitchMaterial / MaterialButton）。
+ * MaterialSwitch / MaterialButton）。
  */
 class SettingsActivity : AppCompatActivity() {
 
