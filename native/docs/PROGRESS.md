@@ -56,7 +56,9 @@
   （这两个 op 只用槽路径）。测试新增 `selectionPathOf` 补 0，`setCursor` 的 offset 断言保持严格。
   **Native CI run 49295781127 全绿（26 tests）。**
 
-### 已完成（待本轮 CI 验证编译）
+### 已完成（Native CI run 49297944335：编译 + 50 个 JVM 单测全绿，APK 已产出）
+> 首次提交渲染层时 CI 抓到两处编译错误：`mapOf` 里 `"le", "leq" to "≤"` 被拆成两个实参、
+> `dp()` 形参写成 Float 但调用传的是 Int；已修（提交 1d0b568）。
 - `parity/MathLayout.kt`：MathMetrics / 原子间距表 / flowOf（基线对齐）/ stack / axisStackedOf /
   radical / 可伸缩定界符 / fraction（横线落数学轴）；`ExprLayout` 把 ExprDoc 排成带
   SlotTag / NodeTag / CaretTag 的盒子，`flatten` 摊平成命中区，`applyHit` 是纯函数。
