@@ -12,7 +12,7 @@ import java.io.File
 /**
  * 与 Dart 版本的**可执行一致性证据**。
  *
- * golden JSON 由 `parity/bin/generate_golden.dart` 从 `lib/*.dart`（唯一实现源）生成，
+ * golden JSON 由 `parity/bin/generate_golden.dart` 从 lib 目录的 Dart 源码（唯一实现源）生成，
  * 本测试只读同一份文件，逐条断言 Kotlin 实现的结果一致。CI 的顺序是：
  *   1) dart run bin/generate_golden.dart
  *   2) gradle :app:testDebugUnitTest（通过 -Dparity.golden 指向该文件）

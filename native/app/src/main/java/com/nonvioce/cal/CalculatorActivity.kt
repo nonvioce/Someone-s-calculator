@@ -75,6 +75,10 @@ class CalculatorActivity : AppCompatActivity() {
         applyEInk()
         setupInput()
         setupKeypad()
+
+        // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
+        // 否则结果区会空着。
+        if (input.text.isNotEmpty()) evaluate(preview = true)
     }
 
     // ------------------------------------------------------------------ 菜单

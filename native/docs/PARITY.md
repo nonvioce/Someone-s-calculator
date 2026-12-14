@@ -54,8 +54,8 @@ CI 顺序（`.github/workflows/native-ci.yml`）：
 
 | 能力 | Dart 源 | Kotlin 对照 | golden 用例 | 状态 |
 |---|---|---|---|---|
-| 解析 + 往返序列化 | `expr_parse.dart` / `expr_node.dart` | `parity/SymjaParser.kt` / `ExprAst.kt` | 34 条（含 4 条错误位置） | ✅ 已进 golden |
-| 解规则识别 | `solution_rules.dart` | `parity/SolutionRules.kt` | 18 条（含 5 条拒绝用例） | ✅ 已进 golden |
+| 解析 + 往返序列化 | `expr_parse.dart` / `expr_node.dart` | `parity/SymjaParser.kt` / `ExprAst.kt` | 35 条（含 4 条错误位置） | ✅ 已进 golden |
+| 解规则识别 | `solution_rules.dart` | `parity/SolutionRules.kt` | 17 条（含拒绝用例） | ✅ 已进 golden |
 | 解的行文本 / TeX | `solution_rules.dart` | 同左 | 每组的 `plain` / `tex` | ✅ 已进 golden |
 | 右值 → TeX | `solution_rules.dart#symjaValueToTex` | 同左 | 14 条 | ✅ 已进 golden |
 | 表达式 → TeX（2D 排版） | `math_layout.dart` / `expr_editor.dart` | 批次 1 自绘 Canvas | — | ⏳ 批次 1 |

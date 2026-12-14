@@ -63,7 +63,7 @@ class KeypadView @JvmOverloads constructor(
                 },
             )
             row.forEachIndexed { c, raw ->
-                val shown = if (shiftOn && raw.shifted != null) raw.shifted!! else raw
+                val shown = if (shiftOn && raw.shifted != null) raw.shifted else raw
                 val activeShift = raw.action == KeyAction.SHIFT && shiftOn
                 val role = if (activeShift) KeyRole.ACCENT else shown.role
                 val button = makeButton(shown, role)
@@ -88,7 +88,7 @@ class KeypadView @JvmOverloads constructor(
             build()
             return
         }
-        val effective = if (shiftOn && raw.shifted != null) raw.shifted!! else raw
+        val effective = if (shiftOn && raw.shifted != null) raw.shifted else raw
         if (shiftOn) {
             shiftOn = false
             build()
