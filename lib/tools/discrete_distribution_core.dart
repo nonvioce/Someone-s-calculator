@@ -87,6 +87,9 @@ DiscreteDistributionResult computeHypergeometric({
   if (total <= 1) {
     throw const ToolInputException('总数 N 必须大于 1（方差公式要除以 N-1）');
   }
+  if (total > 100000) {
+    throw const ToolInputException('总数 N 过大（上限 100000）');
+  }
   if (good < 0 || good > total) {
     throw ToolInputException(
       '满足条件数 M 必须在 0 到 N 之间（现在是 $good，N = $total）',
@@ -111,12 +114,12 @@ DiscreteDistributionResult computeHypergeometric({
   ];
 
   return DiscreteDistributionResult(
-    mean: draw * good / total,
-    variance: draw *
+    mean: draw.toDouble() * good / total,
+    variance: draw.toDouble() *
         good *
         (total - good) *
         (total - draw) /
-        (total * total * (total - 1)),
+        (total.toDouble() * total * (total - 1)),
     start: start,
     probabilities: probabilities,
   );

@@ -97,7 +97,7 @@ jobs:
           PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
         run: |
           set +e
-          gradle --no-daemon -p native \
+          gradle --no-daemon -p native --no-build-cache --rerun-tasks \
             :app:testDebugUnitTest \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
@@ -216,8 +216,9 @@ jobs:
   # 失败时仍由下面的 report job 推 native-failure-<run>，本 job 不运行。
   handoff:
     needs: native
-    if: needs.native.result == 'success'
+    if: needs.native.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       actions: read
@@ -284,8 +285,9 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: native
-    if: always()
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       actions: read
@@ -343,4 +345,4 @@ jobs:
           git add -f apk-size.txt badging.txt 2>/dev/null || true
           git add -f parity/build/golden.json 2>/dev/null || true
           git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
-          git push -q origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
+          git push -qf origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"

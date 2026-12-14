@@ -133,7 +133,9 @@ int explicitSampleCount(
   if (minCount < 2 || maxCount < minCount) {
     throw const ToolInputException('采样点数上下限不合法');
   }
-  final raw = ((to - from) * perUnit).round();
+  final q = (to - from) * perUnit;
+  if (!q.isFinite) return maxCount;
+  final raw = q.round();
   if (raw < minCount) return minCount;
   if (raw > maxCount) return maxCount;
   return raw;
@@ -353,8 +355,8 @@ ParametricSpec planParametricRequest({
   if (step <= 0) {
     throw const ToolInputException('步长必须大于 0');
   }
-  final raw = ((tMax - tMin) / step).round() + 1;
-  final n = raw < 2 ? 2 : (raw > 2000 ? 2000 : raw);
+  final q = (tMax - tMin) / step;
+  final n = q >= 1999.0 ? 2000 : (q.round() + 1 < 2 ? 2 : (q.round() + 1 > 2000 ? 2000 : q.round() + 1));
   return ParametricSpec(tMin: tMin, tMax: tMax, step: step, count: n);
 }
 

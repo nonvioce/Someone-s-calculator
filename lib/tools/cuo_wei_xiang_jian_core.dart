@@ -33,6 +33,12 @@ CuoWeiXiangJianResult computeCuoWeiXiangJian({
   if ((q - 1).abs() <= 1e-12) {
     throw const ToolInputException('公比 q 不能等于 1（公式要除以 q−1）');
   }
+  if (a == 0 && b == 0) {
+    return CuoWeiXiangJianResult(a: 0, b: 0, q: q);
+  }
+  if (m < -1025 || m > 1023) {
+    throw const ToolInputException('指数偏移 m 过大（|m+1| 不能超过 1024）');
+  }
 
   var qPow = 1.0;
   final exp = m + 1;

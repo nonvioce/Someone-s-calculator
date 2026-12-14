@@ -2,6 +2,7 @@ package com.nonvioce.cal.tools
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.math.BigInteger
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -468,6 +469,9 @@ fun computeHypergeometric(
     if (total <= 1) {
         throw ToolInputException("总数 N 必须大于 1（方差公式要除以 N-1）")
     }
+    if (total > 100000) {
+        throw ToolInputException("总数 N 过大（上限 100000）")
+    }
     if (good < 0 || good > total) {
         throw ToolInputException("满足条件数 M 必须在 0 到 N 之间（现在是 $good，N = $total）")
     }
@@ -575,6 +579,9 @@ fun computeBisection(
     if (maxIterations <= 0) {
         throw ToolInputException("最大迭代次数必须是正整数")
     }
+    if (maxIterations > 100000) {
+        throw ToolInputException("最大迭代次数过大（上限 100000）")
+    }
     if (!a.isFinite() || !b.isFinite() || a >= b) {
         throw ToolInputException("区间左端点必须小于右端点")
     }
@@ -590,7 +597,7 @@ fun computeBisection(
     if (fb == 0.0) {
         return BisectionResult(b, 0, 0.0, emptyList())
     }
-    if (fa * fb > 0.0) {
+    if ((fa > 0.0 && fb > 0.0) || (fa < 0.0 && fb < 0.0)) {
         throw ToolInputException("函数在区间两端点必须异号")
     }
 
@@ -603,14 +610,19 @@ fun computeBisection(
 
     while (abs(hi - lo) > tolerance && iterations < maxIterations) {
         c = (lo + hi) / 2.0
+        if (c == lo || c == hi) break
         val fc = f(c)
         if (!fc.isFinite()) {
             throw ToolInputException("函数在区间端点处无定义或不是实数")
         }
         iterations++
         rows.add(BisectionRow(iterations, lo, hi, c, fc))
-        if (abs(fc) < tolerance) break
-        if (flo * fc < 0.0) {
+        if (fc == 0.0) {
+            lo = c
+            hi = c
+            break
+        }
+        if ((flo < 0.0) != (fc < 0.0)) {
             hi = c
         } else {
             lo = c
@@ -860,14 +872,22 @@ class CycleColoringResult(val count: Long) {
 
 fun computeCycleColoring(n: Int, k: Int): CycleColoringResult {
     if (n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
-    if (n > 62) throw ToolInputException("n 过大（上限 62）")
     if (k < 1) throw ToolInputException("k 要填一个正整数")
-    val base = (k - 1).toLong()
-    var term = 1L
-    repeat(n) { term *= base }
-    val count = if (n % 2 == 0) term + base else term - base
-    return CycleColoringResult(count)
+    if (k <= 2) {
+        val count = if (k == 1) 0L else if (n % 2 == 0) 2L else 0L
+        return CycleColoringResult(count)
+    }
+    if (n > 62) throw ToolInputException("n 过大（上限 62）")
+    val base = BigInteger.valueOf((k - 1).toLong())
+    val term = base.pow(n)
+    val count = if (n % 2 == 0) term.add(base) else term.subtract(base)
+    if (count > BIG_LONG_MAX) {
+        throw ToolInputException("结果超出 64 位整数范围，请减小 n 或 k")
+    }
+    return CycleColoringResult(count.longValueExact())
 }
+
+private val BIG_LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE)
 
 class GroupAllocationResult(val stirling: Long, val ways: Long) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -892,6 +912,9 @@ fun computeGroupAllocation(n: Int, k: Int): GroupAllocationResult {
     val s = dp[n][k]
     var factorial = 1L
     for (i in 2..k) factorial *= i
+    if (s != 0L && factorial > Long.MAX_VALUE / s) {
+        throw ToolInputException("方案数超出 64 位整数范围")
+    }
     return GroupAllocationResult(s, factorial * s)
 }
 
@@ -910,14 +933,20 @@ fun computeCuoWeiXiangJian(a: Double, b: Double, q: Double, m: Int): CuoWeiXiang
     if (abs(q - 1) <= 1e-12) {
         throw ToolInputException("公比 q 不能等于 1（公式要除以 q−1）")
     }
+    if (a == 0.0 && b == 0.0) {
+        return CuoWeiXiangJianResult(0.0, 0.0, q)
+    }
+    if (m < -1025 || m > 1023) {
+        throw ToolInputException("指数偏移 m 过大（|m+1| 不能超过 1024）")
+    }
     var qPow = 1.0
-    val exp = m + 1
+    val exp = m.toLong() + 1L
     if (exp >= 0) {
-        repeat(exp) { qPow *= q }
+        repeat(exp.toInt()) { qPow *= q }
     } else {
         if (q == 0.0) throw ToolInputException("公比 q = 0 且指数为负时无定义")
         val inv = 1.0 / q
-        repeat(-exp) { qPow *= inv }
+        repeat((-exp).toInt()) { qPow *= inv }
     }
     val av = a * qPow / (q - 1)
     val bv = (b * qPow - av) / (q - 1)

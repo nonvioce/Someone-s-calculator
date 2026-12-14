@@ -75,6 +75,9 @@ BisectionResult computeBisection({
   if (maxIterations <= 0) {
     throw const ToolInputException('最大迭代次数必须是正整数');
   }
+  if (maxIterations > 100000) {
+    throw const ToolInputException('最大迭代次数过大（上限 100000）');
+  }
   if (!a.isFinite || !b.isFinite || a >= b) {
     throw const ToolInputException('区间左端点必须小于右端点');
   }
@@ -100,7 +103,7 @@ BisectionResult computeBisection({
       rows: const <BisectionRow>[],
     );
   }
-  if (fa * fb > 0) {
+  if ((fa > 0 && fb > 0) || (fa < 0 && fb < 0)) {
     throw const ToolInputException('函数在区间两端点必须异号');
   }
 
@@ -113,6 +116,7 @@ BisectionResult computeBisection({
 
   while ((hi - lo).abs() > tolerance && iterations < maxIterations) {
     c = (lo + hi) / 2;
+    if (c == lo || c == hi) break;
     final fc = f(c);
     if (!fc.isFinite) {
       throw const ToolInputException('函数在区间端点处无定义或不是实数');
@@ -127,8 +131,12 @@ BisectionResult computeBisection({
         fc: fc,
       ),
     );
-    if (fc.abs() < tolerance) break;
-    if (flo * fc < 0) {
+    if (fc == 0) {
+      lo = c;
+      hi = c;
+      break;
+    }
+    if ((flo < 0) != (fc < 0)) {
       hi = c;
     } else {
       lo = c;

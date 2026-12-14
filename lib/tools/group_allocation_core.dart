@@ -39,5 +39,8 @@ GroupAllocationResult computeGroupAllocation({
   for (var i = 2; i <= k; i++) {
     factorial *= i;
   }
+  if (s != 0 && factorial > 9223372036854775807 ~/ s) {
+    throw const ToolInputException('方案数超出 64 位整数范围');
+  }
   return GroupAllocationResult(stirling: s, ways: factorial * s);
 }

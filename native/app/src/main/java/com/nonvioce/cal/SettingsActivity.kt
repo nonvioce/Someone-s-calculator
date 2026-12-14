@@ -212,7 +212,23 @@ class SettingsActivity : AppCompatActivity() {
             return false
         }
         portLayout.setError(null)
-        if (parsed != null) AppSettings.setMcpPort(this, parsed)
+        if (parsed != null) {
+            val changed = parsed != AppSettings.mcpPort(this)
+            AppSettings.setMcpPort(this, parsed)
+            if (changed && McpService.isRunning()) {
+                try {
+                    ContextCompat.startForegroundService(
+                        this,
+                        Intent(this, McpService::class.java)
+                            .setAction(McpService.ACTION_START)
+                            .putExtra(McpService.EXTRA_PORT, parsed),
+                    )
+                } catch (_: Exception) {
+                    // 服务重启失败由 McpService 状态区兜底展示。
+                }
+            }
+            updateMcpStatus()
+        }
         return true
     }
 
@@ -610,7 +626,7 @@ class SettingsActivity : AppCompatActivity() {
             val result = try {
                 val reply = UpdateClient.fetchReleases()
                 UpdateCore.parseResponse(reply.status, reply.body, current)
-            } catch (t: Throwable) {
+            } catch (t: Exception) {
                 UpdateCore.networkFailure(current, t)
             }
             runOnUiThread {
@@ -669,11 +685,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun openInBrowser(url: String) {
+        val uri = Uri.parse(url)
+        if (uri.scheme != "http" && uri.scheme != "https") {
+            Toast.makeText(this, AboutInfo.OPEN_URL_FAIL, Toast.LENGTH_LONG).show()
+            return
+        }
         val ok = try {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
             true
         } catch (_: Exception) {
             false

@@ -303,7 +303,8 @@ fun planParametricRequest(
     }
     if (tMin >= tMax) throw ToolInputException("t 最小值必须小于 t 最大值")
     if (step <= 0.0) throw ToolInputException("步长必须大于 0")
-    val raw = ((tMax - tMin) / step).roundToLong() + 1
+    val ratio = (tMax - tMin) / step
+    val raw = if (ratio >= 1999.0) 2000L else ratio.roundToLong() + 1
     val n = when {
         raw < 2L -> 2
         raw > 2000L -> 2000

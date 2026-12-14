@@ -33,6 +33,7 @@ object SymjaEngine {
 
     private const val TAG = "SymjaEngine"
     private const val TIMEOUT_MS = 15_000L
+    private const val TEX_MAX_TEXT = 2000
 
     /** 近似位数默认值与 Dart `AppSettings.defaultApproxDigits` 一致（10）。 */
     private const val APPROX_DIGITS = AppSettings.DEFAULT_APPROX_DIGITS
@@ -77,7 +78,16 @@ object SymjaEngine {
             } catch (t: Throwable) {
                 failure(t)
             }
-            callback(result)
+            invokeCallback(callback, result)
+        }
+    }
+
+    /** 回调运行在 worker 线程；回调自身抛出不能击杀进程。 */
+    private inline fun <T> invokeCallback(callback: (T) -> Unit, value: T) {
+        try {
+            callback(value)
+        } catch (t: Throwable) {
+            Log.e(TAG, "回调失败", t)
         }
     }
 
@@ -130,7 +140,12 @@ object SymjaEngine {
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
             )
         }
-        return Result(ok = true, text = value.toString(), tex = toTex(value))
+        val text = value.toString()
+        return Result(
+            ok = true,
+            text = text,
+            tex = if (text.length <= TEX_MAX_TEXT) toTex(value) else null,
+        )
     }
 
     /** 用 TeXFormFactory 直接转换，零副作用（不要用 evaluate(TeXForm[..])，会覆盖 `%`）。 */
@@ -173,7 +188,7 @@ object SymjaEngine {
             } catch (t: Throwable) {
                 failure(t)
             }
-            callback(result)
+            invokeCallback(callback, result)
         }
     }
 
@@ -181,44 +196,35 @@ object SymjaEngine {
     fun clearAllAsync(callback: (Result) -> Unit) {
         worker.execute {
             val result = try {
-                evaluateBlocking("ClearAll[\"Global`*\"]", approximate = false, preview = true)
+                // 真机上 ClearAll["Global`*"] 会报参数不是 symbol，沿用 Flutter 做法直接清符号表。
+                globalSymbols().forEach { (_, sym) -> sym.clearValue() }
+                Result(ok = true)
             } catch (t: Throwable) {
                 failure(t)
             }
-            lastOutput = null
-            callback(if (result.ok) Result(ok = true) else result)
+            if (result.ok) lastOutput = null
+            invokeCallback(callback, result)
         }
     }
 
     /**
      * 列出当前全局变量与值（控制台 vars）。
-     *
-     * 走 `Names["Global`*"]` 再逐个求值；若内核在真机上不支持 Names（与 Dart
-     * SymjaBridge 记录的 IOFunctions 限制同族），失败时回退为空列表，绝不崩溃。
+     * 枚举符号表（同 Flutter SymjaBridge.variables）；不用 Names["Global`*"]，
+     * 该 builtin 在真机上原样返回未求值。失败时回退为空列表，绝不崩溃。
      */
     fun variablesAsync(callback: (List<Pair<String, String>>) -> Unit) {
         worker.execute {
-            val out = mutableListOf<Pair<String, String>>()
-            try {
-                val names = evaluator.evaluate("Names[\"Global`*\"]")
-                if (names is org.matheclipse.core.interfaces.IAST) {
-                    for (i in 0 until names.size()) {
-                        val raw = names.get(i).toString().trim().trim('"')
-                        if (raw.isEmpty()) continue
-                        val value = try {
-                            evaluator.evaluate(raw).toString()
-                        } catch (t: Throwable) {
-                            continue
-                        }
-                        // 未赋值的符号求值后仍是它自己，不列入变量表。
-                        if (value != raw) out.add(raw to value)
-                    }
-                }
+            val out = try {
+                // 与 variablesSync / Flutter SymjaBridge.variables 同源：枚举符号表。
+                // Names["Global`*"] 在真机上原样返回未求值，不能用。
+                globalSymbols()
+                    .map { (name, sym) -> name to sym.assignedValue().toString() }
+                    .sortedBy { it.first }
             } catch (t: Throwable) {
                 Log.w(TAG, "读取变量列表失败，按空处理", t)
+                emptyList()
             }
-            out.sortBy { it.first }
-            callback(out)
+            invokeCallback(callback, out)
         }
     }
 

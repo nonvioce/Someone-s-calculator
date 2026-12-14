@@ -79,17 +79,17 @@ object UpdateCore {
                     currentVersion,
                 )
 
-            val tag = release.optString("tag_name", "")
-            val page = release.optString("html_url", "")
-            val notes = release.optString("body", "").trim().ifEmpty { null }
+            val tag = release.optStringValue("tag_name") ?: ""
+            val page = release.optStringValue("html_url") ?: ""
+            val notes = release.optStringValue("body")?.trim()?.ifEmpty { null }
 
             var apk: String? = null
             val assets = release.optJSONArray("assets") ?: JSONArray()
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "").lowercase()
+                val name = (asset.optStringValue("name") ?: "").lowercase()
                 if (name.endsWith(".apk")) {
-                    val url = asset.optString("browser_download_url", "")
+                    val url = asset.optStringValue("browser_download_url") ?: ""
                     if (url.isNotEmpty()) apk = url
                     // 与 Dart 一致：只认第一个 .apk 资源，即使它没有下载地址。
                     break
@@ -139,7 +139,7 @@ object UpdateCore {
         for (i in 0 until releases.length()) {
             val release = releases.optJSONObject(i) ?: continue
             if (release.optBoolean("draft", false)) continue
-            val tag = release.optString("tag_name", "")
+            val tag = release.optStringValue("tag_name") ?: ""
             if (best == null || compareVersions(tag, bestTag) > 0) {
                 best = release
                 bestTag = tag
@@ -158,8 +158,8 @@ object UpdateCore {
 
         val n = maxOf(va.core.size, vb.core.size)
         for (i in 0 until n) {
-            val x = va.core.getOrElse(i) { 0 }
-            val y = vb.core.getOrElse(i) { 0 }
+            val x = va.core.getOrElse(i) { 0L }
+            val y = vb.core.getOrElse(i) { 0L }
             if (x != y) return x.compareTo(y)
         }
 
@@ -177,7 +177,7 @@ object UpdateCore {
         return pa.size.compareTo(pb.size)
     }
 
-    private data class ParsedVersion(val core: List<Int>, val pre: List<String>?)
+    private data class ParsedVersion(val core: List<Long>, val pre: List<String>?)
 
     private fun parseVersion(raw: String): ParsedVersion {
         var s = raw.trim()
@@ -193,7 +193,7 @@ object UpdateCore {
             if (tail.isNotEmpty()) pre = tail.split('.').map { it.trim() }
             s = s.substring(0, dash)
         }
-        val core = s.split('.').map { it.trim().toIntOrNull() ?: 0 }
+        val core = s.split('.').map { it.trim().toLongOrNull() ?: 0L }
         return ParsedVersion(core, pre)
     }
 
@@ -231,6 +231,17 @@ object UpdateCore {
         var i = 0
         while (i < s.length - 1 && s[i] == '0') i++
         return s.substring(i)
+    }
+
+    /**
+     * 读取字符串字段，把「键不存在」和「键存在但值为 JSON null」都映射为 null。
+     * Android libcore 的 `optString(key, fallback)` 对 JSON null 会返回字面量 "null"，
+     * Dart 侧 `r['body'] as String?` 返回 null；这里显式判 isNull 保持两端一致。
+     */
+    private fun JSONObject.optStringValue(key: String): String? {
+        if (!has(key) || isNull(key)) return null
+        val value = opt(key)
+        return if (value is String) value else null
     }
 
     private fun brief(e: Throwable): String {

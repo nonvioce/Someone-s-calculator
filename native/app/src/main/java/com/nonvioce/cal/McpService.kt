@@ -54,6 +54,8 @@ class McpService : Service() {
         val port = intent.getIntExtra(EXTRA_PORT, AppSettings.DEFAULT_MCP_PORT)
         val validation = McpPortPolicy.validate(port)
         if (validation != null) {
+            // 已经有服务在跑时，先停掉旧实例再报错，避免旧监听端口泄漏。
+            stopServer()
             failStart(port, validation)
             return START_NOT_STICKY
         }
@@ -80,6 +82,22 @@ class McpService : Service() {
         stopServer()
         stopSelf()
         super.onTaskRemoved(rootIntent)
+    }
+
+    /** Android 15+ 对 dataSync 前台服务有 6 小时运行上限，到点系统回调 onTimeout。 */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        handleFgsTimeout()
+    }
+
+    override fun onTimeout(startId: Int) {
+        handleFgsTimeout()
+    }
+
+    private fun handleFgsTimeout() {
+        lastError = "MCP 服务已达到系统前台运行时长上限（6 小时），已自动停止"
+        Log.w(TAG, lastError!!)
+        stopServer()
+        stopSelf()
     }
 
     // ── Server lifecycle ──────────────────────────────────────────

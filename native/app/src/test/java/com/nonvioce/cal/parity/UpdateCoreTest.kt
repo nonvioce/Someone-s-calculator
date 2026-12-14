@@ -208,4 +208,23 @@ class UpdateCoreTest {
         assertEquals(UpdateCore.UpdateStatus.UP_TO_DATE, r.status)
         assertFalse(r.hasDownload)
     }
+
+    @Test
+    fun jsonNullFieldsAreNotStringNull() {
+        val body = """
+            [{"tag_name":"v1.2.0","html_url":null,"body":null,
+              "assets":[{"name":"app.apk","browser_download_url":null}]}]
+        """.trimIndent()
+        val r = UpdateCore.parseResponse(200, body, "1.0.0")
+        assertEquals(UpdateCore.UpdateStatus.AVAILABLE, r.status)
+        assertEquals("v1.2.0", r.latestVersion)
+        assertEquals(null, r.notes)
+        assertEquals(UpdateCore.RELEASES_PAGE, r.pageUrl)
+        assertTrue("null 下载地址不能变成字符串 null", r.downloadUrl != "null")
+    }
+
+    @Test
+    fun coreSegmentsUse64BitRange() {
+        assertTrue(UpdateCore.compareVersions("1.0.3000000000", "1.0.1") > 0)
+    }
 }

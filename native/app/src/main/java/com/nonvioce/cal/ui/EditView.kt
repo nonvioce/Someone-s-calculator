@@ -7,6 +7,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import com.nonvioce.cal.parity.ExprDoc
+import com.nonvioce.cal.parity.ExprDocCodec
 import com.nonvioce.cal.parity.ExprLayout
 import com.nonvioce.cal.parity.HitKind
 import com.nonvioce.cal.parity.Lit
@@ -86,6 +87,15 @@ class EditView @JvmOverloads constructor(
         }
 
     val incompleteBoundsError: String? get() = doc.incompleteBoundsError
+
+    fun saveState(): String = ExprDocCodec.encode(doc)
+
+    fun restoreState(raw: String) {
+        ExprDocCodec.decodeInto(doc, raw)
+        restartBlink()
+        invalidateLayout()
+        onChanged?.invoke()
+    }
 
     fun insertChar(ch: String) {
         if (ch.length == 1) doc.insertChar(ch) else doc.insert(Lit(ch))
@@ -232,6 +242,7 @@ class EditView @JvmOverloads constructor(
                     val dy = event.y - downY
                     if (dx * dx + dy * dy < touchSlop * touchSlop) return true
                     dragging = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
                     doc.selectNodeAt(anchor.parent, anchor.index)
                 }
                 val hit = result.hitAt(x, y)
@@ -243,13 +254,14 @@ class EditView @JvmOverloads constructor(
                     val to = maxOf(anchor.index, tag.index) + 1
                     doc.selection = SlotRange(anchor.parent, from, to)
                     onChanged?.invoke()
-                    invalidate()
+                    invalidateLayout()
                 }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragAnchor = null
                 dragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
         }

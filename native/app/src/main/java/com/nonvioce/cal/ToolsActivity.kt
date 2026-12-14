@@ -83,6 +83,7 @@ class ToolsActivity : AppCompatActivity() {
 
     private var currentTool = 0
     private var currentType = 0
+    private var requestSeq = 0
 
     private data class FieldSpec(val label: String, val hint: String)
 
@@ -552,15 +553,22 @@ class ToolsActivity : AppCompatActivity() {
             "期望 EX" to formatNumber(r.mean),
             "方差 DX" to formatNumber(r.variance),
         )
-        for (i in r.probabilities.indices) {
+        val shown = minOf(r.probabilities.size, MAX_RESULT_ROWS)
+        for (i in 0 until shown) {
             rows.add("P(X = ${r.start + i})" to formatNumber(r.probabilities[i]))
+        }
+        if (r.probabilities.size > shown) {
+            rows.add(
+                "概率明细" to "共 ${r.probabilities.size} 项，仅显示前 $shown 项" +
+                    "（P(X = ${r.start}) … P(X = ${r.start + shown - 1})）",
+            )
         }
         return ToolUiResult(
             rows,
             ChartSpec(
                 kind = ChartKind.BAR,
-                labels = r.probabilities.indices.map { "${r.start + it}" },
-                values = r.probabilities,
+                labels = List(shown) { "${r.start + it}" },
+                values = r.probabilities.take(shown),
             ),
         )
     }
@@ -755,6 +763,7 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun run() {
+        val request = ++requestSeq
         resultsHost.removeAllViews()
         chartView.visibility = android.view.View.GONE
         chartView.setChart(null, chartColors())
@@ -764,16 +773,28 @@ class ToolsActivity : AppCompatActivity() {
         }
         val values = fields.map { it.text.toString() }
         if (currentTool >= tools.size - 2) {
-            runPlot(values)
+            runPlot(values, request)
             return
         }
-        try {
-            val result = tools[currentTool].compute(values, currentType)
-            renderResult(result)
-        } catch (e: ToolInputException) {
-            showError(e.message ?: "输入不合法")
-        } catch (e: Exception) {
-            showError(e.message ?: "计算出错")
+        val spec = tools[currentTool]
+        val type = currentType
+        val loading = TextView(this).apply {
+            text = "计算中…"
+            textSize = 14f
+            setTextColor(colorOnSurfaceVariant())
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        resultsHost.addView(loading)
+        plotExecutor.execute {
+            val outcome = runCatching { spec.compute(values, type) }
+            runOnUiThread {
+                if (request != requestSeq || isFinishing || isDestroyed) return@runOnUiThread
+                resultsHost.removeAllViews()
+                outcome.onSuccess { renderResult(it) }.onFailure { e ->
+                    if (e is ToolInputException) showError(e.message ?: "输入不合法")
+                    else showError(e.message ?: "计算出错")
+                }
+            }
         }
     }
 
@@ -798,7 +819,7 @@ class ToolsActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 批次 4：绘图工具（Symja 采样走后台线程）
 
-    private fun runPlot(values: List<String>) {
+    private fun runPlot(values: List<String>, request: Int) {
         val loading = TextView(this).apply {
             text = "计算中…"
             textSize = 14f
@@ -812,7 +833,7 @@ class ToolsActivity : AppCompatActivity() {
                 if (isExplicit) computeExplicitPlot(values) else computeParametricPlot(values)
             }
             runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
+                if (request == requestSeq && !isFinishing && !isDestroyed) {
                     resultsHost.removeAllViews()
                     outcome.onSuccess { renderResult(it) }.onFailure { e ->
                         if (e is ToolInputException) showError(e.message ?: "输入不合法")
@@ -1042,4 +1063,8 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val MAX_RESULT_ROWS = 200
+    }
 }

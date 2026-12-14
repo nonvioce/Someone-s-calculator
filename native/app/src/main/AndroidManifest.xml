@@ -51,7 +51,9 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
-        <!-- MCP 服务器前台服务：Android 14+ 必须声明 dataSync 类型。 -->
+        <!-- MCP 服务器前台服务：Android 14+ 必须声明 dataSync 类型（与 Flutter 侧一致）。
+             Android 15+ 对 dataSync 有 6 小时/24 小时运行上限，超时由 McpService.onTimeout
+             主动停服并写 lastError。 -->
         <service
             android:name=".McpService"
             android:exported="false"

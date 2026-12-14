@@ -87,9 +87,15 @@ class CalculatorActivity : AppCompatActivity() {
         setupInput()
         setupKeypad()
 
+        savedInstanceState?.getString(STATE_INPUT)?.let { input.restoreState(it) }
         // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
         // 否则结果区会空着。
         if (!input.isEmpty) evaluate(preview = true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_INPUT, input.saveState())
     }
 
     /**
@@ -132,7 +138,7 @@ class CalculatorActivity : AppCompatActivity() {
             approximate = !approximate
             prefs.edit().putBoolean(AppSettings.KEY_APPROXIMATE, approximate).apply()
             invalidateOptionsMenu()
-            evaluate(preview = false)
+            evaluate(preview = true)
             true
         }
 
@@ -250,6 +256,8 @@ class CalculatorActivity : AppCompatActivity() {
         val expr = input.symjaText.trim()
         sourceLine.text = expr.ifEmpty { " " }
         if (expr.isEmpty() || expr == "Null") {
+            seq++
+            result.alpha = 1f
             result.clearResult()
             return
         }
@@ -259,6 +267,7 @@ class CalculatorActivity : AppCompatActivity() {
         if (boundsError != null) {
             handler.removeCallbacks(previewRunnable)
             seq++
+            result.alpha = 1f
             result.setResult(null, boundsError, true)
             return
         }
@@ -268,7 +277,7 @@ class CalculatorActivity : AppCompatActivity() {
         result.alpha = 0.55f
         SymjaEngine.evaluateAsync(expr, approximate, preview, approxDigits) { r ->
             runOnUiThread {
-                if (request != seq || isFinishing) return@runOnUiThread
+                if (request != seq || isFinishing || isDestroyed) return@runOnUiThread
                 result.alpha = 1f
                 if (r.ok) {
                     result.setResult(r.tex, r.text.orEmpty(), false)
@@ -342,7 +351,7 @@ class CalculatorActivity : AppCompatActivity() {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         WindowInsetsControllerCompat(window, window.decorView)
-            .isAppearanceLightStatusBars = !night
+            .isAppearanceLightStatusBars = !night || eInk
     }
 
     private fun applyEInk() {
@@ -394,6 +403,10 @@ class CalculatorActivity : AppCompatActivity() {
             com.google.android.material.R.attr.colorError,
             0xFFB00020.toInt(),
         )
+    }
+
+    private companion object {
+        const val STATE_INPUT = "calculator_input_state"
     }
 
     override fun onDestroy() {

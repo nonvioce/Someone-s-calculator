@@ -27,6 +27,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SessionStore
@@ -419,10 +420,13 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun evaluateExpression(raw: String) {
         val normalized = normalizeFunctionCase(raw, catalog)
+        val approx = AppSettings.prefs(this).getBoolean(AppSettings.KEY_APPROXIMATE, false)
+        val digits = AppSettings.approxDigits(this)
         SymjaEngine.evaluateAsync(
             normalized.expr,
-            approximate = false,
+            approximate = approx,
             preview = false,
+            approxDigits = digits,
         ) { result ->
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread

@@ -81,7 +81,8 @@ class _HypergeometricDistributionPageState
       );
       final probs = parseSymjaList(exact.text);
       final nums = parseSymjaList(numeric.text);
-      for (var i = 0; i < probs.length; i++) {
+      final shown = probs.length < 200 ? probs.length : 200;
+      for (var i = 0; i < shown; i++) {
         outputs.add(
           ToolText(
             'P(X = ${start + i})',
@@ -89,12 +90,21 @@ class _HypergeometricDistributionPageState
           ),
         );
       }
+      if (probs.length > shown) {
+        outputs.add(
+          ToolText(
+            '概率明细',
+            '共 ${probs.length} 项，仅显示前 $shown 项（P(X = $start) … P(X = ${start + shown - 1})）',
+          ),
+        );
+      }
 
       final values = nums
           .map(asNumber)
           .whereType<double>()
+          .take(shown)
           .toList(growable: false);
-      if (values.length == probs.length) {
+      if (values.length == shown) {
         outputs.add(
           ToolChart('概率分布', _barChart(start, values, palette, scheme)),
         );

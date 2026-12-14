@@ -2,6 +2,7 @@ package com.nonvioce.cal.keypad
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.view.ContextThemeWrapper
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Handler
@@ -10,6 +11,7 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.widget.LinearLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -76,7 +78,7 @@ class KeypadView @JvmOverloads constructor(
                 val role = if (activeShift) KeyRole.ACCENT else shown.role
                 val button = makeButton(shown, role)
                 if (raw.action == KeyAction.BACKSPACE) {
-                    button.setOnTouchListener { _, event -> handleBackspaceTouch(event, raw) }
+                    button.setOnTouchListener { v, event -> handleBackspaceTouch(event, raw, v) }
                     button.setOnClickListener(null)
                 } else {
                     button.setOnClickListener { handleClick(raw) }
@@ -116,11 +118,13 @@ class KeypadView @JvmOverloads constructor(
      * ⌫ 长按连删：按下立刻删一次；持续按住 400ms 后每 55ms 重复。
      * 与 HiPER 一致 —— 按住不放可以一路删到清空，不必狂点。
      */
-    private fun handleBackspaceTouch(event: MotionEvent, raw: CalcKey): Boolean {
+    private fun handleBackspaceTouch(event: MotionEvent, raw: CalcKey, anchor: View): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                // 先挂连删任务再 dispatch：⇧ 激活时 dispatch 会 build() 拆掉按钮，
+                // build() 里的 stopRepeat() 才能把任务取消，避免按钮失联后无限连删。
+                startRepeat(raw, anchor)
                 dispatch(raw)
-                startRepeat(raw)
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopRepeat()
@@ -128,12 +132,18 @@ class KeypadView @JvmOverloads constructor(
         return true
     }
 
-    private fun startRepeat(raw: CalcKey) {
+    private fun startRepeat(raw: CalcKey, anchor: View) {
         stopRepeat()
         val runnable = object : Runnable {
             override fun run() {
+                if (!anchor.isAttachedToWindow) {
+                    stopRepeat()
+                    return
+                }
                 dispatch(raw)
-                repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
+                if (repeatRunnable === this) {
+                    repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
+                }
             }
         }
         repeatRunnable = runnable
@@ -157,8 +167,9 @@ class KeypadView @JvmOverloads constructor(
             fg = roleTextColor(role)
         }
 
+        val themedContext = ContextThemeWrapper(context, R.style.ThemeOverlay_Cal_Keypad)
         val button = MaterialButton(
-            context,
+            themedContext,
             null,
             com.google.android.material.R.attr.materialButtonStyle,
         ).apply {
@@ -176,6 +187,7 @@ class KeypadView @JvmOverloads constructor(
             backgroundTintList = ColorStateList.valueOf(bg)
             setTextColor(fg)
             contentDescription = key.label
+            if (key.action == KeyAction.SHIFT) isSelected = shiftOn
             typeface = when {
                 key.mathVar -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
                 key.label.length > 2 -> Typeface.SANS_SERIF
@@ -185,7 +197,7 @@ class KeypadView @JvmOverloads constructor(
                 TypedValue.COMPLEX_UNIT_SP,
                 when {
                     key.mathVar -> 22f
-                    key.label.length > 2 -> 12f
+                    key.label.length > 2 -> 14f
                     else -> 16f
                 },
             )

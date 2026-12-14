@@ -889,6 +889,16 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           <String, Object?>{'total': 10, 'good': 11, 'draw': 3},
           () => computeHypergeometric(total: 10, good: 11, draw: 3).toJson(),
         ),
+        _toolCase(
+          'total-too-large',
+          <String, Object?>{'total': 100001, 'good': 0, 'draw': 0},
+          () => computeHypergeometric(total: 100001, good: 0, draw: 0).toJson(),
+        ),
+        _toolCase(
+          'max-total',
+          <String, Object?>{'total': 100000, 'good': 50000, 'draw': 1},
+          () => computeHypergeometric(total: 100000, good: 50000, draw: 1).toJson(),
+        ),
       ],
       'bisection': <Map<String, Object?>>[
         _toolCase(
@@ -991,6 +1001,57 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             b: 2,
             tolerance: 0,
             maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'small-scale-coefficients',
+          <String, Object?>{
+            'coefficients': <double>[-2e-6, 0.0, 1e-6],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 0.0001,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2e-6, 0, 1e-6], x),
+            a: 1,
+            b: 2,
+            tolerance: 0.0001,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'tiny-opposite-sign',
+          <String, Object?>{
+            'coefficients': <double>[-0.3e-200, 1e-200],
+            'a': 0.0,
+            'b': 1.0,
+            'tolerance': 1e-12,
+            'maxIterations': 100,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-0.3e-200, 1e-200], x),
+            a: 0,
+            b: 1,
+            tolerance: 1e-12,
+            maxIterations: 100,
+          ).toJson(),
+        ),
+        _toolCase(
+          'max-iterations-too-large',
+          <String, Object?>{
+            'coefficients': <double>[-2, -1, 0, 1],
+            'a': 1.0,
+            'b': 2.0,
+            'tolerance': 0.0001,
+            'maxIterations': 100001,
+          },
+          () => computeBisection(
+            f: (x) => evalPolynomial(const <double>[-2, -1, 0, 1], x),
+            a: 1,
+            b: 2,
+            tolerance: 0.0001,
+            maxIterations: 100001,
           ).toJson(),
         ),
       ],
@@ -1228,6 +1289,16 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           <String, Object?>{'n': 5, 'k': 0},
           () => computeCycleColoring(n: 5, k: 0).toJson(),
         ),
+        _toolCase(
+          'overflow-k',
+          <String, Object?>{'n': 40, 'k': 4},
+          () => computeCycleColoring(n: 40, k: 4).toJson(),
+        ),
+        _toolCase(
+          'two-colors-large-n',
+          <String, Object?>{'n': 63, 'k': 2},
+          () => computeCycleColoring(n: 63, k: 2).toJson(),
+        ),
       ],
       'groupAllocation': <Map<String, Object?>>[
         _toolCase(
@@ -1254,6 +1325,11 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           'invalid-k',
           <String, Object?>{'n': 3, 'k': 0},
           () => computeGroupAllocation(n: 3, k: 0).toJson(),
+        ),
+        _toolCase(
+          'ways-overflow',
+          <String, Object?>{'n': 20, 'k': 10},
+          () => computeGroupAllocation(n: 20, k: 10).toJson(),
         ),
       ],
       'cuoWeiXiangJian': <Map<String, Object?>>[
@@ -1283,6 +1359,20 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           <String, Object?>{'a': 1.0, 'b': 1.0, 'q': 1.0, 'm': 0},
           () => computeCuoWeiXiangJian(
             a: 1, b: 1, q: 1, m: 0,
+          ).toJson(),
+        ),
+        _toolCase(
+          'exponent-too-large',
+          <String, Object?>{'a': 1.0, 'b': 0.0, 'q': 2.0, 'm': 1024},
+          () => computeCuoWeiXiangJian(
+            a: 1, b: 0, q: 2, m: 1024,
+          ).toJson(),
+        ),
+        _toolCase(
+          'zero-sequence-large-exponent',
+          <String, Object?>{'a': 0.0, 'b': 0.0, 'q': 2.0, 'm': 1024},
+          () => computeCuoWeiXiangJian(
+            a: 0, b: 0, q: 2, m: 1024,
           ).toJson(),
         ),
       ],
