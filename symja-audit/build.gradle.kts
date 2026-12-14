@@ -213,6 +213,8 @@ fun registerProguardTask(
                 }
 
                 appendLine("-outjars ${outFile.absolutePath}")
+                // 映射表：审计失败时能把 obfuscated 堆栈还原成原始类名。
+                appendLine("-printmapping ${outFile.absolutePath}.map")
                 appendLine("-include ${keepRulesFile.absolutePath}")
             },
         )

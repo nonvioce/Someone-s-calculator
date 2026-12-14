@@ -60,6 +60,13 @@
 # ---- log4j 的 StackLocator：CalApplication 里的 AndroidLoggerFix 会去 patch 它 ----
 -keep class org.apache.logging.log4j.util.StackLocator { *; }
 
+# ---- Jackson：Symja 的 GraphicsOptions 静态初始化会用它解析内置 JSON ----
+# 依据：细粒度收缩后，F.<clinit> -> GraphicsOptions.<clinit> 抛
+# ExceptionInInitializerError，根因在 Jackson 的 <clinit>（NPE）。
+# Jackson 通过 ServiceLoader / 反射加载 Module、AnnotationIntrospector，
+# 允许混淆会在类初始化阶段失败；整包 keep 是 218 函数审计的硬前提。
+-keep class com.fasterxml.jackson.** { *; }
+
 # ---- 不再整包 keep、交给 R8 可达性分析的包 ----
 # edu.jas.**      Symja 的 Factor / PolynomialGCD / FactorInteger 等直接引用具体类；
 # org.hipparchus.** Symja 的 Eigenvalues / SVD / Bessel / Erf 等直接引用具体类；
