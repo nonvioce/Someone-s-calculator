@@ -94,6 +94,7 @@ class ExprDoc {
         val s = selection
         if (s == null || !s.path.sameSlotAs(path)) return
         selection = SlotRange(
+            path,
             if (index < s.start) index else s.start,
             if (index + 1 > s.end) index + 1 else s.end,
         )
@@ -386,7 +387,7 @@ class ExprDoc {
                         node.lower.children.isEmpty() != node.upper.children.isEmpty()
                     ) {
                         val missing = if (node.lower.children.isEmpty()) "下限" else "上限"
-                        return "${node.kind} 的$missing还没填"
+                        return "${node.kind} 的${missing}还没填"
                     }
                     for (slot in slotsOf(node)) {
                         val e = walk(slot)

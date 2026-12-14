@@ -1,6 +1,7 @@
 package com.nonvioce.cal
 
 import android.util.Log
+import com.nonvioce.cal.parity.SymjaMode
 import org.matheclipse.core.basic.Config
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
