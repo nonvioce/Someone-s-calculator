@@ -106,7 +106,7 @@ class CalculatorActivity : AppCompatActivity() {
         }
 
         R.id.action_functions -> {
-            FunctionPaletteDialog.show(this) { name ->
+            FunctionPaletteDialog.show(this, eInk) { name ->
                 insertFunction(name)
                 schedulePreview()
             }

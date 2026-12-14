@@ -1,13 +1,17 @@
 package com.nonvioce.cal
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlin.math.roundToInt
 
@@ -72,7 +76,11 @@ object FunctionPaletteDialog {
         "Variables" to "变量列表",
     )
 
-    fun show(activity: Activity, onPick: (String) -> Unit) {
+    /**
+     * [eInk] 为 true 时套用与主界面一致的 E-Ink 规则：白底黑字 + 1dp 黑描边，
+     * 强调元素黑底白字。规则照 main 的既定做法，不在这里发明新配色。
+     */
+    fun show(activity: Activity, eInk: Boolean = false, onPick: (String) -> Unit) {
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).roundToInt()
 
@@ -94,12 +102,25 @@ object FunctionPaletteDialog {
             ),
         )
 
-        val adapter = ArrayAdapter(
+        val adapter = object : ArrayAdapter<String>(
             activity,
             android.R.layout.simple_list_item_1,
             FUNCTIONS.map { "${it.first}  —  ${it.second}" },
-        )
-        val list = ListView(activity).apply { this.adapter = adapter }
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+                if (eInk) (view as TextView).setTextColor(Color.BLACK)
+                return view
+            }
+        }
+        val list = ListView(activity).apply {
+            this.adapter = adapter
+            if (eInk) {
+                setBackgroundColor(Color.WHITE)
+                divider = android.graphics.drawable.ColorDrawable(Color.BLACK)
+                dividerHeight = dp(1)
+            }
+        }
         container.addView(
             list,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(360)),
@@ -134,6 +155,24 @@ object FunctionPaletteDialog {
                 dialog.dismiss()
             }
         }
+
+        if (eInk) {
+            container.setBackgroundColor(Color.WHITE)
+            search.setTextColor(Color.BLACK)
+            search.setHintTextColor(Color.GRAY)
+        }
+
         dialog.show()
+
+        if (eInk) {
+            // 白底 + 1dp 黑描边：与主界面 keypad / 工具栏同一套灰阶规则。
+            dialog.window?.setBackgroundDrawable(
+                GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.BLACK)
+                    cornerRadius = dp(12).toFloat()
+                },
+            )
+        }
     }
 }

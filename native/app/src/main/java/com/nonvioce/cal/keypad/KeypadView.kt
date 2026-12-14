@@ -4,9 +4,12 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.widget.LinearLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -36,6 +39,10 @@ class KeypadView @JvmOverloads constructor(
     private var onKey: (CalcKey) -> Unit = {}
     private var shiftOn = false
 
+    /** ⌫ 长按连删：按下立刻删一次，持续按住后按固定间隔重复。 */
+    private val repeatHandler = Handler(Looper.getMainLooper())
+    private var repeatRunnable: Runnable? = null
+
     init {
         orientation = VERTICAL
     }
@@ -49,6 +56,7 @@ class KeypadView @JvmOverloads constructor(
     }
 
     private fun build() {
+        stopRepeat()
         removeAllViews()
         keys.forEachIndexed { r, row ->
             val rowView = LinearLayout(context).apply { orientation = HORIZONTAL }
@@ -67,7 +75,12 @@ class KeypadView @JvmOverloads constructor(
                 val activeShift = raw.action == KeyAction.SHIFT && shiftOn
                 val role = if (activeShift) KeyRole.ACCENT else shown.role
                 val button = makeButton(shown, role)
-                button.setOnClickListener { handleClick(raw) }
+                if (raw.action == KeyAction.BACKSPACE) {
+                    button.setOnTouchListener { _, event -> handleBackspaceTouch(event, raw) }
+                    button.setOnClickListener(null)
+                } else {
+                    button.setOnClickListener { handleClick(raw) }
+                }
                 rowView.addView(
                     button,
                     LinearLayout.LayoutParams(
@@ -82,7 +95,10 @@ class KeypadView @JvmOverloads constructor(
         }
     }
 
-    private fun handleClick(raw: CalcKey) {
+    private fun handleClick(raw: CalcKey) = dispatch(raw)
+
+    /** 套用 ⇧ 层后派发；⇧ 只生效一次。 */
+    private fun dispatch(raw: CalcKey) {
         if (raw.action == KeyAction.SHIFT) {
             shiftOn = !shiftOn
             build()
@@ -94,6 +110,39 @@ class KeypadView @JvmOverloads constructor(
             build()
         }
         onKey(effective)
+    }
+
+    /**
+     * ⌫ 长按连删：按下立刻删一次；持续按住 400ms 后每 55ms 重复。
+     * 与 HiPER 一致 —— 按住不放可以一路删到清空，不必狂点。
+     */
+    private fun handleBackspaceTouch(event: MotionEvent, raw: CalcKey): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dispatch(raw)
+                startRepeat(raw)
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopRepeat()
+        }
+        return true
+    }
+
+    private fun startRepeat(raw: CalcKey) {
+        stopRepeat()
+        val runnable = object : Runnable {
+            override fun run() {
+                dispatch(raw)
+                repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
+            }
+        }
+        repeatRunnable = runnable
+        repeatHandler.postDelayed(runnable, LONG_PRESS_DELAY_MS)
+    }
+
+    private fun stopRepeat() {
+        repeatRunnable?.let { repeatHandler.removeCallbacks(it) }
+        repeatRunnable = null
     }
 
     private fun makeButton(key: CalcKey, role: KeyRole): MaterialButton {
@@ -177,7 +226,15 @@ class KeypadView @JvmOverloads constructor(
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).roundToInt()
 
+    override fun onDetachedFromWindow() {
+        stopRepeat()
+        super.onDetachedFromWindow()
+    }
+
     private companion object {
+        const val LONG_PRESS_DELAY_MS = 400L
+        const val REPEAT_INTERVAL_MS = 55L
+
         // 这些 attr 在 MDC 1.x 的 M3 主题里稳定存在。
         val R_FALLBACK_SURFACE_VARIANT =
             com.google.android.material.R.attr.colorSurfaceVariant
