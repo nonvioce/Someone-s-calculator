@@ -11,6 +11,7 @@ on:
     # 后的 arm64 包体积；合并前必须删掉这个 branches 触发器，恢复「仅 tag / 手动」。
     branches:
       - 'perf/apk-size'
+      # re-trigger（2026-12-14 05:59 UTC）：确认分支触发器在持续集成里生效。
 
 permissions:
   contents: write
