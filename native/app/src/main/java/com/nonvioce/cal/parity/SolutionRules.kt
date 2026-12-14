@@ -8,9 +8,9 @@ package com.nonvioce.cal.parity
  */
 data class SolutionGroup(val index: Int, val assigns: List<Pair<String, String>>)
 
-// Kotlin 字符串里的 `$` 是模板起始符；这里用 `\\$` 明确交给正则当字面量。
-private val varName = Regex("^[A-Za-z\\$][A-Za-z0-9_\\$]*\\$")
-private val plainName = Regex("^[A-Za-z][A-Za-z0-9]*\\$")
+// 字符类里的美元符号用 `\$` 转义；末尾那个 `$` 是正则的**行尾锚点**，不能转义。
+private val varName = Regex("^[A-Za-z\$][A-Za-z0-9_\$]*$")
+private val plainName = Regex("^[A-Za-z][A-Za-z0-9]*$")
 
 fun parseSolutionRules(text: String): List<SolutionGroup>? {
     val t = text.trim()
