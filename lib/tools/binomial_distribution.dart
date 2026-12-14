@@ -3,6 +3,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/md3_tokens.dart';
+import 'binomial_distribution_core.dart';
+import 'core_util.dart';
 import 'tool_kit.dart';
 
 /// 二项分布 B(n, p)。
@@ -11,8 +13,7 @@ import 'tool_kit.dart';
 ///   方差 DX = n·p·(1-p)
 ///   P(X = i) = C(n,i)·p^i·(1-p)^(n-i)，i = 0…n
 ///
-/// 算式全部交给 Symja：p 允许写 `1/3` 这样的分数，精确概率就原样给分数。
-/// 只有画图要 double，才另跑一份数值版表达式（绘图是唯一允许在 Dart 侧碰数的地方）。
+/// 校验、期望/方差与整列概率全部在 [computeBinomial]（flutter-free）里。
 class BinomialDistributionPage extends StatefulWidget {
   const BinomialDistributionPage({super.key});
 
@@ -28,78 +29,38 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
   @override
   Widget build(BuildContext context) {
     return ToolScaffold(
-    title: '二项分布',
-    fields: [_n, _p],
-    compute: (session) async {
-      // 计算时再取色：build 里捕获的 scheme 在切主题后不会跟着更新。
-      final palette = Md3ChartPalette.of(context);
-      final scheme = Theme.of(context).colorScheme;
-      // n 只用来数个数、定循环范围，取整数是记账不是算数；
-      // p 原样交给 Symja 解析（1/3 这种分数不能被 Dart 折成小数）。
-      final n = int.tryParse(_n.text);
-      if (n == null || n < 0) {
-        throw Exception('试验次数 n 必须是非负整数，现在是「${_n.text}」');
-      }
-      final p = _p.text;
-      if (p.isEmpty) throw Exception('请填写成功概率 p');
-      // p 必须落在 [0, 1]：p > 1 或 p < 0 时 C(n,i)·p^i·(1-p)^(n-i) 会算出**负概率**，
-      // 界面照常列出来、柱子画到轴下面 —— 静默算错。p 允许写分数（1/3），Dart 解析不了，
-      // 所以交给 Symja 判；判不出来（p 是符号）同样按不合法处理。
-      // 比较用函数写法（GreaterEqual / LessEqual / And）而不是 `>=` / `<=`：
-      // 这三个都在函数审计表里逐条验过，运算符写法没有。
-      final inRange = await session.compute(
-        'With[{p=$p}, And[GreaterEqual[p,0], LessEqual[p,1]]]',
-      );
-      if (inRange.text != 'True') {
-        throw Exception('成功概率 p 必须在 0 到 1 之间，现在是「$p」');
-      }
+      title: '二项分布',
+      fields: [_n, _p],
+      compute: (session) async {
+        final palette = Md3ChartPalette.of(context);
+        final scheme = Theme.of(context).colorScheme;
+        final r = computeBinomial(
+          n: parseInteger(_n.text, 'n (试验次数)'),
+          p: parseNumber(_p.text, 'p (成功概率)'),
+        );
 
-      final outputs = <ToolOutput>[
-        ...await exactAndApprox(session, '期望 EX', 'With[{n=$n,p=$p}, n*p]'),
-        ...await exactAndApprox(
-          session,
-          '方差 DX',
-          'With[{n=$n,p=$p}, n*p*(1-p)]',
-        ),
-      ];
+        final outputs = <ToolOutput>[
+          ToolText('期望 EX', formatNumber(r.mean)),
+          ToolText('方差 DX', formatNumber(r.variance)),
+          for (var i = 0; i < r.probabilities.length; i++)
+            ToolText('P(X = ${r.start + i})', formatNumber(r.probabilities[i])),
+        ];
 
-      // 每个 i 的概率：整列一次算出来，再拆成一条一条，这样每条都能单独复制。
-      // 精确列走 Rationalize（p 填小数时也能给成分数），数值列给图表用。
-      final exact = await session.compute(
-        'Rationalize[With[{n=$n,p=$p}, '
-        'Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,n}]]]',
-      );
-      final numeric = await session.compute(
-        'With[{n=$n,p=$p}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,n}], '
-        '${session.approximateDigits}]]',
-      );
-      final probs = parseSymjaList(exact.text);
-      final nums = parseSymjaList(numeric.text);
-      for (var i = 0; i < probs.length; i++) {
         outputs.add(
-          ToolText(
-            'P(X = $i)',
-            withApprox('${probs[i]}', i < nums.length ? '${nums[i]}' : ''),
+          ToolChart(
+            '概率分布',
+            _barChart(r.start, r.probabilities, palette, scheme),
           ),
         );
-      }
-
-      final values = nums
-          .map(asNumber)
-          .whereType<double>()
-          .toList(growable: false);
-      if (values.length == probs.length) {
-        outputs.add(ToolChart('概率分布', _barChart(values, palette, scheme)));
-      }
-      return outputs;
-    },
-  );
+        return outputs;
+      },
+    );
   }
 
   /// 柱状图：最高的那一段（可能并排几个）用第 2 档强调，
-  /// 左侧第 1 档、右侧第 3 档 —— 规则不变，颜色统一走图表调色板
-  /// （E-Ink 下是黑 / 深灰 / 中灰，仍能分清三种分支）。
+  /// 左侧第 1 档、右侧第 3 档。
   Widget _barChart(
+    int start,
     List<double> probs,
     Md3ChartPalette palette,
     ColorScheme scheme,
@@ -137,7 +98,7 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
                 getTitlesWidget: (value, meta) => Padding(
                   padding: const EdgeInsets.only(top: Md3Space.space100),
                   child: Text(
-                    '${value.toInt()}',
+                    '${start + value.toInt()}',
                     style: Md3TypeScale.labelSmall.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

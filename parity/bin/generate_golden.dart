@@ -11,6 +11,13 @@ import 'dart:io';
 import '../../lib/expr_node.dart';
 import '../../lib/expr_parse.dart';
 import '../../lib/solution_rules.dart';
+import '../../lib/tools/chi_square_core.dart';
+import '../../lib/tools/core_util.dart';
+import '../../lib/tools/discrete_distribution_core.dart';
+import '../../lib/tools/histogram_core.dart';
+import '../../lib/tools/mixed_variance_core.dart';
+import '../../lib/tools/regression_core.dart';
+import '../../lib/tools/statistical_charts_core.dart';
 
 /// 顶层解析用例：尽量覆盖现有 test/expr_parse_test.dart 的形状。
 const parseCases = <String>[
@@ -542,6 +549,335 @@ List<Map<String, Object?>> _exprDocCases() {
   ];
 }
 
+// ---------------------------------------------------------------------------
+// 工具纯计算用例：输入 → 输出结构 / 数值。
+//
+// 每个工具至少三组：正常值、边界（0 / 空 / 单点）、非法输入。非法用例把
+// Dart 侧的中文错误原文写进 golden，Kotlin 断言同一句话 —— 校验文案也是契约。
+// ---------------------------------------------------------------------------
+
+Map<String, Object?> _toolCase(
+  String name,
+  Map<String, Object?> input,
+  Map<String, Object?> Function() run,
+) {
+  try {
+    return <String, Object?>{
+      'name': name,
+      'input': input,
+      'ok': true,
+      'result': run(),
+    };
+  } on ToolInputException catch (e) {
+    return <String, Object?>{
+      'name': name,
+      'input': input,
+      'ok': false,
+      'error': e.message,
+    };
+  }
+}
+
+Map<String, Object?> _toolCases() => <String, Object?>{
+      'histogram': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'a': 0.0,
+            'd': 1.0,
+            'frequencies': <double>[0.2, 0.5, 0.3],
+            'percentile': 0.75,
+          },
+          () => computeHistogram(
+            a: 0,
+            d: 1,
+            frequencies: const <double>[0.2, 0.5, 0.3],
+            percentile: 0.75,
+          ).toJson(),
+        ),
+        _toolCase(
+          'single-bin',
+          <String, Object?>{
+            'a': -1.0,
+            'd': 0.5,
+            'frequencies': <double>[1.0],
+          },
+          () => computeHistogram(
+            a: -1,
+            d: 0.5,
+            frequencies: const <double>[1],
+          ).toJson(),
+        ),
+        _toolCase(
+          'bad-sum',
+          <String, Object?>{
+            'a': 0.0,
+            'd': 1.0,
+            'frequencies': <double>[0.5, 0.4],
+          },
+          () => computeHistogram(
+            a: 0,
+            d: 1,
+            frequencies: const <double>[0.5, 0.4],
+          ).toJson(),
+        ),
+        _toolCase(
+          'zero-width',
+          <String, Object?>{
+            'a': 0.0,
+            'd': 0.0,
+            'frequencies': <double>[1.0],
+          },
+          () => computeHistogram(
+            a: 0,
+            d: 0,
+            frequencies: const <double>[1],
+          ).toJson(),
+        ),
+      ],
+      'regression': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'x': <double>[1, 2, 3, 4],
+            'y': <double>[2, 4, 5, 8],
+          },
+          () => computeRegression(
+            x: const <double>[1, 2, 3, 4],
+            y: const <double>[2, 4, 5, 8],
+          ).toJson(),
+        ),
+        _toolCase(
+          'two-points',
+          <String, Object?>{
+            'x': <double>[0, 2],
+            'y': <double>[1, 3],
+          },
+          () => computeRegression(
+            x: const <double>[0, 2],
+            y: const <double>[1, 3],
+          ).toJson(),
+        ),
+        _toolCase(
+          'x-all-same',
+          <String, Object?>{
+            'x': <double>[1, 1, 1],
+            'y': <double>[1, 2, 3],
+          },
+          () => computeRegression(
+            x: const <double>[1, 1, 1],
+            y: const <double>[1, 2, 3],
+          ).toJson(),
+        ),
+        _toolCase(
+          'length-mismatch',
+          <String, Object?>{
+            'x': <double>[1, 2],
+            'y': <double>[1],
+          },
+          () => computeRegression(
+            x: const <double>[1, 2],
+            y: const <double>[1],
+          ).toJson(),
+        ),
+      ],
+      'chiSquare': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'a': 10.0, 'b': 20.0, 'c': 30.0, 'd': 40.0},
+          () => computeChiSquare(a: 10, b: 20, c: 30, d: 40).toJson(),
+        ),
+        _toolCase(
+          'zero-cells',
+          <String, Object?>{'a': 0.0, 'b': 5.0, 'c': 5.0, 'd': 0.0},
+          () => computeChiSquare(a: 0, b: 5, c: 5, d: 0).toJson(),
+        ),
+        _toolCase(
+          'empty-row',
+          <String, Object?>{'a': 0.0, 'b': 0.0, 'c': 5.0, 'd': 5.0},
+          () => computeChiSquare(a: 0, b: 0, c: 5, d: 5).toJson(),
+        ),
+      ],
+      'mixedVariance': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{
+            'sizes': <double>[10, 20],
+            'means': <double>[2, 4],
+            'variances': <double>[1, 4],
+          },
+          () => computeMixedVariance(
+            sizes: const <double>[10, 20],
+            means: const <double>[2, 4],
+            variances: const <double>[1, 4],
+          ).toJson(),
+        ),
+        _toolCase(
+          'single-group',
+          <String, Object?>{
+            'sizes': <double>[5],
+            'means': <double>[3],
+            'variances': <double>[2],
+          },
+          () => computeMixedVariance(
+            sizes: const <double>[5],
+            means: const <double>[3],
+            variances: const <double>[2],
+          ).toJson(),
+        ),
+        _toolCase(
+          'empty',
+          <String, Object?>{
+            'sizes': <double>[],
+            'means': <double>[],
+            'variances': <double>[],
+          },
+          () => computeMixedVariance(
+            sizes: const <double>[],
+            means: const <double>[],
+            variances: const <double>[],
+          ).toJson(),
+        ),
+        _toolCase(
+          'length-mismatch',
+          <String, Object?>{
+            'sizes': <double>[1, 2],
+            'means': <double>[3],
+            'variances': <double>[4, 5],
+          },
+          () => computeMixedVariance(
+            sizes: const <double>[1, 2],
+            means: const <double>[3],
+            variances: const <double>[4, 5],
+          ).toJson(),
+        ),
+      ],
+      'statisticalCharts': <Map<String, Object?>>[
+        _toolCase(
+          'bar',
+          <String, Object?>{
+            'type': 'bar',
+            'rows': <List<String>>[
+              <String>['A', '10'],
+              <String>['B', '20'],
+              <String>['C', '30'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'bar',
+            rows: const <List<String>>[
+              <String>['A', '10'],
+              <String>['B', '20'],
+              <String>['C', '30'],
+            ],
+          ).toJson(),
+        ),
+        _toolCase(
+          'pie-zero-total',
+          <String, Object?>{
+            'type': 'pie',
+            'rows': <List<String>>[
+              <String>['A', '0'],
+              <String>['B', '0'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'pie',
+            rows: const <List<String>>[
+              <String>['A', '0'],
+              <String>['B', '0'],
+            ],
+          ).toJson(),
+        ),
+        _toolCase(
+          'radar-two-points',
+          <String, Object?>{
+            'type': 'radar',
+            'rows': <List<String>>[
+              <String>['A', '1'],
+              <String>['B', '2'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'radar',
+            rows: const <List<String>>[
+              <String>['A', '1'],
+              <String>['B', '2'],
+            ],
+          ).toJson(),
+        ),
+        _toolCase(
+          'non-numeric',
+          <String, Object?>{
+            'type': 'bar',
+            'rows': <List<String>>[
+              <String>['A', 'x'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'bar',
+            rows: const <List<String>>[
+              <String>['A', 'x'],
+            ],
+          ).toJson(),
+        ),
+      ],
+      'binomial': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'n': 4, 'p': 1 / 3},
+          () => computeBinomial(n: 4, p: 1 / 3).toJson(),
+        ),
+        _toolCase(
+          'n-zero',
+          <String, Object?>{'n': 0, 'p': 0.5},
+          () => computeBinomial(n: 0, p: 0.5).toJson(),
+        ),
+        _toolCase(
+          'p-zero',
+          <String, Object?>{'n': 5, 'p': 0.0},
+          () => computeBinomial(n: 5, p: 0).toJson(),
+        ),
+        _toolCase(
+          'p-out-of-range',
+          <String, Object?>{'n': 4, 'p': 1.5},
+          () => computeBinomial(n: 4, p: 1.5).toJson(),
+        ),
+        _toolCase(
+          'negative-n',
+          <String, Object?>{'n': -1, 'p': 0.5},
+          () => computeBinomial(n: -1, p: 0.5).toJson(),
+        ),
+      ],
+      'hypergeometric': <Map<String, Object?>>[
+        _toolCase(
+          'normal',
+          <String, Object?>{'total': 10, 'good': 4, 'draw': 3},
+          () => computeHypergeometric(total: 10, good: 4, draw: 3).toJson(),
+        ),
+        _toolCase(
+          'draw-zero',
+          <String, Object?>{'total': 10, 'good': 4, 'draw': 0},
+          () => computeHypergeometric(total: 10, good: 4, draw: 0).toJson(),
+        ),
+        _toolCase(
+          'no-good-items',
+          <String, Object?>{'total': 10, 'good': 0, 'draw': 3},
+          () => computeHypergeometric(total: 10, good: 0, draw: 3).toJson(),
+        ),
+        _toolCase(
+          'bad-total',
+          <String, Object?>{'total': 1, 'good': 0, 'draw': 0},
+          () => computeHypergeometric(total: 1, good: 0, draw: 0).toJson(),
+        ),
+        _toolCase(
+          'good-over-total',
+          <String, Object?>{'total': 10, 'good': 11, 'draw': 3},
+          () => computeHypergeometric(total: 10, good: 11, draw: 3).toJson(),
+        ),
+      ],
+    };
+
 void main() {
   final exprDoc = _exprDocCases();
   final golden = <String, Object?>{
@@ -555,6 +891,7 @@ void main() {
         <String, Object?>{'input': v, 'tex': symjaValueToTex(v)},
     ],
     'exprDoc': exprDoc,
+    'tools': _toolCases(),
     // 光标「槽身份」语义：== 比完整位置，sameSlotAs 只比槽。
     'slotPath': <Map<String, Object?>>[
       <String, Object?>{

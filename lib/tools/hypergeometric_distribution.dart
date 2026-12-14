@@ -3,6 +3,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/md3_tokens.dart';
+import 'core_util.dart';
+import 'hypergeometric_distribution_core.dart';
 import 'tool_kit.dart';
 
 /// 超几何分布。
@@ -10,8 +12,6 @@ import 'tool_kit.dart';
 ///   期望 EX = n·M/N
 ///   方差 DX = n·M·(N-M)·(N-n) / (N²·(N-1))
 ///   P(X = k) = C(M,k)·C(N-M,n-k) / C(N,n)，k = max(0, n-(N-M)) … min(n, M)
-///
-/// Symja 里 `N` 是内置名（数值近似），所以表达式里的变量一律换成 nn/mm/kk。
 class HypergeometricDistributionPage extends StatefulWidget {
   const HypergeometricDistributionPage({super.key});
 
@@ -29,84 +29,33 @@ class _HypergeometricDistributionPageState
   @override
   Widget build(BuildContext context) {
     return ToolScaffold(
-    title: '超几何分布',
-    fields: [_total, _good, _draw],
-    compute: (session) async {
-      // 计算时再取色：build 里捕获的 scheme 在切主题后不会跟着更新。
-      final palette = Md3ChartPalette.of(context);
-      final scheme = Theme.of(context).colorScheme;
-      final total = int.tryParse(_total.text);
-      final good = int.tryParse(_good.text);
-      final draw = int.tryParse(_draw.text);
-      if (total == null || good == null || draw == null) {
-        throw Exception('总数 N、满足条件数 M、抽取数 n 都必须是整数');
-      }
-      if (total <= 1) {
-        throw Exception('总数 N 必须大于 1（方差公式要除以 N-1）');
-      }
-      if (good < 0 || good > total) {
-        throw Exception('满足条件数 M 必须在 0 到 N 之间（现在是 $good，N = $total）');
-      }
-      if (draw < 0 || draw > total) {
-        throw Exception('抽取数 n 必须在 0 到 N 之间（现在是 $draw，N = $total）');
-      }
+      title: '超几何分布',
+      fields: [_total, _good, _draw],
+      compute: (session) async {
+        final palette = Md3ChartPalette.of(context);
+        final scheme = Theme.of(context).colorScheme;
+        final r = computeHypergeometric(
+          total: parseInteger(_total.text, '总数 N'),
+          good: parseInteger(_good.text, '满足条件数 M'),
+          draw: parseInteger(_draw.text, '抽取数 n'),
+        );
 
-      // nn=N，mm=M，kk=n（避开内置名 N）。
-      final wrap = 'With[{nn=$total,mm=$good,kk=$draw},';
-
-      final outputs = <ToolOutput>[
-        ...await exactAndApprox(session, '期望 EX', '$wrap kk*mm/nn]'),
-        ...await exactAndApprox(
-          session,
-          '方差 DX',
-          '$wrap kk*mm*(nn-mm)*(nn-kk)/(nn^2*(nn-1))]',
-        ),
-      ];
-
-      // 表格里的 k 从 max(0, n-(N-M)) 起，是个偏移量。让 Symja 单独算一次，
-      // 拿到起点后才能把第 j 项标成真实的 k。
-      final startRes = await session.compute('$wrap Max[0,kk-(nn-mm)]]');
-      final start = int.tryParse(startRes.text.trim());
-      if (start == null) {
-        throw Exception('无法确定 k 的起始值：${startRes.text}');
-      }
-
-      final exact = await session.compute(
-        '$wrap Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/'
-        'Binomial[nn,kk], {j, Max[0,kk-(nn-mm)], Min[kk,mm]}]]]',
-      );
-      final numeric = await session.compute(
-        '$wrap N[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], '
-        '{j, Max[0,kk-(nn-mm)], Min[kk,mm]}], ${session.approximateDigits}]]',
-      );
-      final probs = parseSymjaList(exact.text);
-      final nums = parseSymjaList(numeric.text);
-      for (var i = 0; i < probs.length; i++) {
-        outputs.add(
-          ToolText(
-            'P(X = ${start + i})',
-            withApprox('${probs[i]}', i < nums.length ? '${nums[i]}' : ''),
+        return <ToolOutput>[
+          ToolText('期望 EX', formatNumber(r.mean)),
+          ToolText('方差 DX', formatNumber(r.variance)),
+          for (var i = 0; i < r.probabilities.length; i++)
+            ToolText('P(X = ${r.start + i})', formatNumber(r.probabilities[i])),
+          ToolChart(
+            '概率分布',
+            _barChart(r.start, r.probabilities, palette, scheme),
           ),
-        );
-      }
-
-      final values = nums
-          .map(asNumber)
-          .whereType<double>()
-          .toList(growable: false);
-      if (values.length == probs.length) {
-        outputs.add(
-          ToolChart('概率分布', _barChart(start, values, palette, scheme)),
-        );
-      }
-      return outputs;
-    },
-  );
+        ];
+      },
+    );
   }
 
   /// 柱状图：最高的那一段（可能并排几个）用第 2 档强调，
-  /// 左侧第 1 档、右侧第 3 档 —— 规则不变，颜色统一走图表调色板
-  /// （E-Ink 下是黑 / 深灰 / 中灰，仍能分清三种分支）。
+  /// 左侧第 1 档、右侧第 3 档。
   Widget _barChart(
     int start,
     List<double> probs,
@@ -146,7 +95,7 @@ class _HypergeometricDistributionPageState
                 getTitlesWidget: (value, meta) => Padding(
                   padding: const EdgeInsets.only(top: Md3Space.space100),
                   child: Text(
-                    '${value.toInt()}',
+                    '${start + value.toInt()}',
                     style: Md3TypeScale.labelSmall.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -174,7 +123,7 @@ class _HypergeometricDistributionPageState
           barGroups: [
             for (var i = 0; i < probs.length; i++)
               BarChartGroupData(
-                x: start + i,
+                x: i,
                 barRods: [
                   BarChartRodData(
                     toY: probs[i],
