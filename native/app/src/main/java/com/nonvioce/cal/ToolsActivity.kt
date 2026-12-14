@@ -26,7 +26,16 @@ import com.nonvioce.cal.ui.ChartColors
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
 import com.nonvioce.cal.ui.ChartView
+import com.nonvioce.cal.ui.PlotCurveData
+import com.nonvioce.cal.ui.PlotSpec
+import com.nonvioce.cal.ui.PlotView
+import com.nonvioce.cal.ui.autoPlotWindow
+import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
+import com.nonvioce.cal.tools.buildExplicitSeries
+import com.nonvioce.cal.tools.buildParametricSeries
+import com.nonvioce.cal.tools.planExplicitCount
+import com.nonvioce.cal.tools.planParametricRequest
 import com.nonvioce.cal.tools.computeBisection
 import com.nonvioce.cal.tools.computeBinomial
 import com.nonvioce.cal.tools.computeChiSquare
@@ -49,6 +58,8 @@ import com.nonvioce.cal.tools.formatNumber
 import com.nonvioce.cal.tools.parseInteger
 import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.parseNumberList
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * 批次 2：7 个统计/分布工具的原生页面。
@@ -66,7 +77,9 @@ class ToolsActivity : AppCompatActivity() {
     private lateinit var fieldsHost: LinearLayout
     private lateinit var resultsHost: LinearLayout
     private lateinit var chartView: ChartView
+    private lateinit var plotView: PlotView
     private val fields = mutableListOf<EditText>()
+    private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private var currentTool = 0
     private var currentType = 0
@@ -76,6 +89,7 @@ class ToolsActivity : AppCompatActivity() {
     private data class ToolUiResult(
         val rows: List<Pair<String, String>>,
         val chart: ChartSpec?,
+        val plot: PlotSpec? = null,
     )
 
     private data class ToolSpec(
@@ -117,6 +131,11 @@ class ToolsActivity : AppCompatActivity() {
             FieldSpec("对称轴 B", "Ax + By + C = 0 的 B"),
             FieldSpec("对称轴 C", "Ax + By + C = 0 的 C"),
         ),
+    )
+
+    private val plotDefaults = mapOf(
+        "函数图像绘制" to listOf("x^2", "-10", "10", "-10", "10", "60"),
+        "参数方程绘图" to listOf("Cos[t]", "Sin[t]", "0", "6.3", "0.1"),
     )
 
     private val tools: List<ToolSpec> = listOf(
@@ -501,6 +520,31 @@ class ToolsActivity : AppCompatActivity() {
                 null,
             )
         },
+        ToolSpec(
+            "函数图像绘制",
+            listOf(
+                FieldSpec("函数表达式 y = f(x)", "Symja 写法，如 x^2、Sin[x]"),
+                FieldSpec("x 最小值", "如 -10"),
+                FieldSpec("x 最大值", "如 10"),
+                FieldSpec("y 最小值", "显示窗口，如 -10"),
+                FieldSpec("y 最大值", "显示窗口，如 10"),
+                FieldSpec("每单位采样点数（可选）", "默认 60"),
+            ),
+        ) { _, _ ->
+            throw ToolInputException("函数图像绘制使用异步采样")
+        },
+        ToolSpec(
+            "参数方程绘图",
+            listOf(
+                FieldSpec("x = f(t)", "Symja 写法，如 Cos[t]"),
+                FieldSpec("y = g(t)", "Symja 写法，如 Sin[t]"),
+                FieldSpec("t 最小值", "如 0"),
+                FieldSpec("t 最大值", "如 6.3"),
+                FieldSpec("步长", "如 0.1"),
+            ),
+        ) { _, _ ->
+            throw ToolInputException("参数方程绘图使用异步采样")
+        },
     )
 
     private fun binomialLikeResult(r: com.nonvioce.cal.tools.DiscreteDistributionResult): ToolUiResult {
@@ -605,6 +649,12 @@ class ToolsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, dp(280),
         ).apply { topMargin = dp(12) })
 
+        plotView = PlotView(this)
+        plotView.visibility = android.view.View.GONE
+        content.addView(plotView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(320),
+        ).apply { topMargin = dp(12) })
+
         toolSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentTool) {
                 currentTool = position
@@ -667,6 +717,10 @@ class ToolsActivity : AppCompatActivity() {
         resultsHost.removeAllViews()
         chartView.visibility = android.view.View.GONE
         chartView.setChart(null, chartColors())
+        if (::plotView.isInitialized) {
+            plotView.visibility = android.view.View.GONE
+            plotView.setPlot(null, chartColors())
+        }
 
         val spec = tools[currentTool]
         val fieldSpecs = spec.modeFields?.getOrNull(currentType) ?: spec.fields
@@ -692,6 +746,7 @@ class ToolsActivity : AppCompatActivity() {
                 setSingleLine(true)
                 tag = "field_$index"
             }
+            edit.setText(plotDefaults[spec.name]?.getOrNull(index) ?: "")
             fieldsHost.addView(edit, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
@@ -701,27 +756,149 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun run() {
         resultsHost.removeAllViews()
+        chartView.visibility = android.view.View.GONE
+        chartView.setChart(null, chartColors())
+        if (::plotView.isInitialized) {
+            plotView.visibility = android.view.View.GONE
+            plotView.setPlot(null, chartColors())
+        }
         val values = fields.map { it.text.toString() }
+        if (currentTool >= tools.size - 2) {
+            runPlot(values)
+            return
+        }
         try {
             val result = tools[currentTool].compute(values, currentType)
-            for ((label, value) in result.rows) {
-                val row = TextView(this).apply {
-                    text = "$label = $value"
-                    textSize = 15f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(colorOnSurface())
-                    setPadding(0, dp(4), 0, dp(4))
-                }
-                resultsHost.addView(row)
-            }
-            chartView.visibility =
-                if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
-            chartView.setChart(result.chart, chartColors())
+            renderResult(result)
         } catch (e: ToolInputException) {
             showError(e.message ?: "输入不合法")
         } catch (e: Exception) {
             showError(e.message ?: "计算出错")
         }
+    }
+
+    private fun renderResult(result: ToolUiResult) {
+        for ((label, value) in result.rows) {
+            val row = TextView(this).apply {
+                text = "$label = $value"
+                textSize = 15f
+                typeface = Typeface.MONOSPACE
+                setTextColor(colorOnSurface())
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            resultsHost.addView(row)
+        }
+        chartView.visibility =
+            if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
+        chartView.setChart(result.chart, chartColors())
+        plotView.visibility =
+            if (result.plot == null) android.view.View.GONE else android.view.View.VISIBLE
+        plotView.setPlot(result.plot, chartColors())
+    }
+
+    // ------------------------------------------------------------------ 批次 4：绘图工具（Symja 采样走后台线程）
+
+    private fun runPlot(values: List<String>) {
+        val loading = TextView(this).apply {
+            text = "计算中…"
+            textSize = 14f
+            setTextColor(colorOnSurfaceVariant())
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        resultsHost.addView(loading)
+        val isExplicit = currentTool == tools.size - 2
+        plotExecutor.execute {
+            val outcome = runCatching {
+                if (isExplicit) computeExplicitPlot(values) else computeParametricPlot(values)
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    resultsHost.removeAllViews()
+                    outcome.onSuccess { renderResult(it) }.onFailure { e ->
+                        if (e is ToolInputException) showError(e.message ?: "输入不合法")
+                        else showError(e.message ?: "计算出错")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun computeExplicitPlot(f: List<String>): ToolUiResult {
+        val expr = f[0].trim()
+        val xMin = parseNumber(f[1], "x 最小值")
+        val xMax = parseNumber(f[2], "x 最大值")
+        val yMin = parseNumber(f[3], "y 最小值")
+        val yMax = parseNumber(f[4], "y 最大值")
+        val perUnit = if (f.size > 5 && f[5].isNotBlank()) {
+            parseNumber(f[5], "每单位采样点数")
+        } else {
+            60.0
+        }
+        val count = planExplicitCount(expr, xMin, xMax, perUnit)
+        val ys = PlotSampler.sampleExplicit(expr, "x", xMin, xMax, count)
+        val built = buildExplicitSeries(ys, xMin, xMax, yMin, yMax)
+        if (built.points.none { it.isFinite }) {
+            throw ToolInputException("表达式无法解析或没有可绘制的有限点")
+        }
+        return ToolUiResult(
+            rows = listOf(
+                "函数" to expr,
+                "采样点数" to built.count.toString(),
+                "断点数" to built.breaks.size.toString(),
+                "曲线段数" to built.segments.size.toString(),
+                "x 范围" to "[${formatNumber(xMin)}, ${formatNumber(xMax)}]",
+                "y 范围" to "[${formatNumber(yMin)}, ${formatNumber(yMax)}]",
+            ),
+            chart = null,
+            plot = PlotSpec(
+                curves = listOf(
+                    PlotCurveData(label = expr, colorIndex = 0, segments = built.segments),
+                ),
+                xMin = xMin,
+                xMax = xMax,
+                yMin = yMin,
+                yMax = yMax,
+            ),
+        )
+    }
+
+    private fun computeParametricPlot(f: List<String>): ToolUiResult {
+        val xExpr = f[0].trim()
+        val yExpr = f[1].trim()
+        val spec = planParametricRequest(xExpr, yExpr, f[2], f[3], f[4])
+        val xs = PlotSampler.sampleExplicit(xExpr, "t", spec.tMin, spec.tMax, spec.count)
+        val ys = PlotSampler.sampleExplicit(yExpr, "t", spec.tMin, spec.tMax, spec.count)
+        val built = buildParametricSeries(xs, ys)
+        if (built.points.none { it.isFinite }) {
+            throw ToolInputException("表达式无法解析或没有可绘制的有限点")
+        }
+        val win = autoPlotWindow(built.segments, equalAspect = true)
+        return ToolUiResult(
+            rows = listOf(
+                "x(t)" to xExpr,
+                "y(t)" to yExpr,
+                "t 范围" to "[${f[2].trim()}, ${f[3].trim()}]",
+                "步长" to f[4].trim(),
+                "采样点数" to built.count.toString(),
+                "断点数" to built.breaks.size.toString(),
+                "闭合" to if (built.closed) "是" else "否",
+            ),
+            chart = null,
+            plot = PlotSpec(
+                curves = listOf(
+                    PlotCurveData(
+                        label = "x=$xExpr, y=$yExpr",
+                        colorIndex = 0,
+                        segments = built.segments,
+                    ),
+                ),
+                xMin = win.x0,
+                xMax = win.x1,
+                yMin = win.y0,
+                yMax = win.y1,
+                equalAspect = true,
+            ),
+        )
     }
 
     private fun showError(message: String) {
@@ -745,6 +922,10 @@ class ToolsActivity : AppCompatActivity() {
         ).apply { topMargin = dp(8) })
         chartView.visibility = android.view.View.GONE
         chartView.setChart(null, chartColors())
+        if (::plotView.isInitialized) {
+            plotView.visibility = android.view.View.GONE
+            plotView.setPlot(null, chartColors())
+        }
     }
 
     private fun makeSpinner(items: List<String>): Spinner = Spinner(this).apply {
@@ -853,6 +1034,11 @@ class ToolsActivity : AppCompatActivity() {
             textOnSeries = listOf(onPrimary, onTertiary, onSecondary),
             eInk = false,
         )
+    }
+
+    override fun onDestroy() {
+        plotExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

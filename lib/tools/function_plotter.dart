@@ -137,7 +137,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
       final series = <CurveSeries>[];
       final failed = <String>[];
       final from = _xRange.start, to = _xRange.end;
-      final count = explicitSampleCount(from: from, to: to, perUnit: _perUnit);
+      final count = explicitSampleCount(from, to, perUnit: _perUnit);
 
       // 逐条采样：一条失败只记下它自己，别的照画。
       for (var i = 0; i < _exprs.length; i++) {

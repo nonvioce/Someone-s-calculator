@@ -1,0 +1,86 @@
+package com.nonvioce.cal.tools
+
+import org.matheclipse.core.basic.Config
+import org.matheclipse.core.eval.ExprEvaluator
+import org.matheclipse.core.interfaces.IExpr
+import java.math.BigDecimal
+
+/**
+ * 绘图采样：走 Symja 求值，采样点序列与 [PlotCore.plotXAt] 完全一致。
+ *
+ *  · 优先用 `Table[N[expr], {变量, {x0, x1, ...}}]` 一次算完（显式点列表，点数
+ *    不会因为步长的浮点累计漂移）；
+ *  · 若内核不接受列表迭代器，退回逐点代入求值，保证点数与 golden 口径一致；
+ *  · 非数值结果（ComplexInfinity / Indeterminate / 复数等）一律转 NaN，
+ *    由 [splitPlotSegments] 抬笔断开，绝不画成 0。
+ *
+ * ExprEvaluator 非线程安全：调用方必须串行（ToolsActivity 用单线程 executor，
+ * 这里再加 @Synchronized 兜底）。
+ */
+object PlotSampler {
+
+    init {
+        Config.FILESYSTEM_ENABLED = true
+    }
+
+    private val evaluator: ExprEvaluator by lazy { ExprEvaluator(false, 100.toShort()) }
+
+    @Synchronized
+    fun sampleExplicit(
+        expr: String,
+        variable: String,
+        from: Double,
+        to: Double,
+        count: Int,
+    ): List<Double> {
+        val n = count.coerceIn(2, 2000)
+        val xs = List(n) { i -> plotXAt(i, n, from, to) }
+        return sampleAt(expr.trim(), variable, xs)
+    }
+
+    @Synchronized
+    fun sampleAt(expr: String, variable: String, xs: List<Double>): List<Double> {
+        if (xs.isEmpty()) return emptyList()
+        val viaTable = tryTable(expr, variable, xs)
+        if (viaTable != null) return viaTable
+        return evaluatePointwise(expr, variable, xs)
+    }
+
+    private fun tryTable(expr: String, variable: String, xs: List<Double>): List<Double>? = try {
+        val list = xs.joinToString(",") { fmtLiteral(it) }
+        val result = evaluator.evaluate("Table[N[$expr], {$variable, {$list}}]")
+        if (result is org.matheclipse.core.interfaces.IAST && result.size() == xs.size) {
+            List(xs.size) { i -> toDoubleOrNaN(result.get(i)) }
+        } else {
+            null
+        }
+    } catch (t: Throwable) {
+        null
+    }
+
+    private fun evaluatePointwise(
+        expr: String,
+        variable: String,
+        xs: List<Double>,
+    ): List<Double> {
+        val pattern = Regex(
+            "(?<![A-Za-z0-9_])" + Regex.escape(variable) + "(?![A-Za-z0-9_])",
+        )
+        return xs.map { x ->
+            val src = pattern.replace(expr, "(${fmtLiteral(x)})")
+            try {
+                toDoubleOrNaN(evaluator.evaluate("N[$src]"))
+            } catch (t: Throwable) {
+                Double.NaN
+            }
+        }
+    }
+
+    private fun fmtLiteral(x: Double): String =
+        BigDecimal.valueOf(x).toPlainString()
+
+    private fun toDoubleOrNaN(e: IExpr?): Double {
+        if (e == null) return Double.NaN
+        return e.toString().toDoubleOrNull() ?: Double.NaN
+    }
+}
