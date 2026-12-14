@@ -1,0 +1,9 @@
+result=failure
+sha=8c110d5660b8291499adf8bf6bcdde229d5192b1
+run_id=49265234917
+--- apk ---
+APK 不存在
+--- badging ---
+no badging.txt
+--- golden ---
+no golden.json
