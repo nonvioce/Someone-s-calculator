@@ -1,0 +1,356 @@
+package com.nonvioce.cal.parity
+
+/**
+ * `lib/solution_rules.dart` 的 Kotlin 对照实现。
+ *
+ * 只按形状识别解列表，认不出来返回 null —— 宁可少认，不可认错。
+ * TeX 生成也在这里（纯字符串），渲染由后续批次的自绘 Canvas 负责。
+ */
+data class SolutionGroup(val index: Int, val assigns: List<Pair<String, String>>)
+
+private val varName = Regex("^[A-Za-z$][A-Za-z0-9_$]*$")
+private val plainName = Regex("^[A-Za-z][A-Za-z0-9]*$")
+
+fun parseSolutionRules(text: String): List<SolutionGroup>? {
+    val t = text.trim()
+    if (t.isEmpty()) return null
+    if (t.contains('"')) return null
+
+    if (!t.contains("->")) {
+        val inner = outerBraces(t)
+        if (inner != null && inner.isEmpty()) return emptyList()
+        return null
+    }
+
+    val inner = outerBraces(t)
+    val body = inner ?: t
+    if (inner == null && !balanced(t)) return null
+
+    val items = splitTopLevel(body)
+    if (items.isNullOrEmpty()) return null
+
+    val rows = mutableListOf<List<Pair<String, String>>>()
+    val bare = mutableListOf<Pair<String, String>>()
+    var sawGroup = false
+    for (item in items) {
+        if (item.isEmpty()) return null
+        val wrapped = outerBraces(item)
+        if (wrapped != null) {
+            val rules = parseRules(wrapped) ?: return null
+            rows.add(rules)
+            sawGroup = true
+        } else {
+            val rule = parseRule(item) ?: return null
+            bare.add(rule)
+        }
+    }
+    if (sawGroup && bare.isNotEmpty()) return null
+    if (bare.isNotEmpty()) rows.add(bare)
+
+    return rows.mapIndexed { index, assigns -> SolutionGroup(index + 1, assigns) }
+}
+
+fun solutionVariableCounts(groups: List<SolutionGroup>): Map<String, Int> {
+    val counts = LinkedHashMap<String, Int>()
+    for (g in groups) {
+        val seen = mutableSetOf<String>()
+        for ((name, _) in g.assigns) {
+            if (seen.add(name)) counts[name] = (counts[name] ?: 0) + 1
+        }
+    }
+    return counts
+}
+
+fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: String): Int? {
+    if ((solutionVariableCounts(groups)[variable] ?: 0) <= 1) return null
+    var n = 0
+    var i = 0
+    while (i <= groupIndex && i < groups.size) {
+        if (groups[i].assigns.any { it.first == variable }) n++
+        i++
+    }
+    return n
+}
+
+fun solutionLineTex(groups: List<SolutionGroup>, groupIndex: Int): String? {
+    if (groupIndex < 0 || groupIndex >= groups.size) return null
+    val parts = mutableListOf<String>()
+    for ((name, valueText) in groups[groupIndex].assigns) {
+        if (!plainName.matches(name)) return null
+        val value = symjaValueToTex(valueText) ?: return null
+        val sub = solutionSubscript(groups, groupIndex, name)
+        parts.add(if (sub == null) "$name=$value" else "${name}_{$sub}=$value")
+    }
+    return parts.joinToString(",\\;")
+}
+
+fun solutionPlainLine(groups: List<SolutionGroup>, groupIndex: Int): String {
+    if (groupIndex < 0 || groupIndex >= groups.size) return ""
+    val parts = mutableListOf<String>()
+    for ((name, value) in groups[groupIndex].assigns) {
+        val sub = solutionSubscript(groups, groupIndex, name)
+        parts.add(if (sub == null) "$name = $value" else "${name}_$sub = $value")
+    }
+    return parts.joinToString(", ")
+}
+
+// ------------------------------------------------------------------ 解析
+
+private fun outerBraces(s: String): String? {
+    if (!s.startsWith("{")) return null
+    var depth = 0
+    for (i in s.indices) {
+        when (s[i]) {
+            '{', '[', '(' -> depth++
+            '}', ']', ')' -> {
+                depth--
+                if (depth < 0) return null
+                if (depth == 0 && i != s.length - 1) return null
+            }
+        }
+    }
+    if (depth != 0) return null
+    return s.substring(1, s.length - 1).trim()
+}
+
+private fun balanced(s: String): Boolean {
+    var depth = 0
+    for (c in s) {
+        when (c) {
+            '{', '[', '(' -> depth++
+            '}', ']', ')' -> {
+                depth--
+                if (depth < 0) return false
+            }
+        }
+    }
+    return depth == 0
+}
+
+private fun splitTopLevel(s: String): List<String>? {
+    val out = mutableListOf<String>()
+    var depth = 0
+    var start = 0
+    for (i in s.indices) {
+        val c = s[i]
+        if (c == '{' || c == '[' || c == '(') {
+            depth++
+        } else if (c == '}' || c == ']' || c == ')') {
+            depth--
+            if (depth < 0) return null
+        } else if (c == ',' && depth == 0) {
+            out.add(s.substring(start, i).trim())
+            start = i + 1
+        }
+    }
+    if (depth != 0) return null
+    out.add(s.substring(start).trim())
+    return out
+}
+
+private fun indexOfTopLevelArrow(s: String): Int {
+    var depth = 0
+    var i = 0
+    while (i + 1 < s.length) {
+        val c = s[i]
+        if (c == '{' || c == '[' || c == '(') {
+            depth++
+        } else if (c == '}' || c == ']' || c == ')') {
+            depth--
+        } else if (depth == 0 && c == '-' && s[i + 1] == '>') {
+            return i
+        }
+        i++
+    }
+    return -1
+}
+
+private fun parseRules(s: String): List<Pair<String, String>>? {
+    val items = splitTopLevel(s)
+    if (items.isNullOrEmpty()) return null
+    val out = mutableListOf<Pair<String, String>>()
+    for (item in items) {
+        out.add(parseRule(item) ?: return null)
+    }
+    return out
+}
+
+private fun parseRule(s: String): Pair<String, String>? {
+    val t = s.trim()
+    if (t.isEmpty()) return null
+    val at = indexOfTopLevelArrow(t)
+    if (at < 0) return null
+    val name = t.substring(0, at).trim()
+    val value = t.substring(at + 2).trim()
+    if (!varName.matches(name)) return null
+    if (value.isEmpty()) return null
+    if (indexOfTopLevelArrow(value) >= 0) return null
+    if (!balanced(value)) return null
+    return name to value
+}
+
+// ------------------------------------------------------------------ 值 → TeX
+
+fun symjaValueToTex(value: String): String? = TexWriter(value).parse()
+
+private class TexWriter(private val src: String) {
+
+    private var i = 0
+
+    private fun ws() {
+        while (i < src.length && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n' || src[i] == '\r')) i++
+    }
+
+    fun parse(): String? {
+        val out = expr() ?: return null
+        ws()
+        if (i < src.length) return null
+        return out
+    }
+
+    private fun expr(): String? {
+        var left = term() ?: return null
+        while (true) {
+            ws()
+            if (i >= src.length) break
+            val c = src[i]
+            if (c != '+' && c != '-') break
+            i++
+            val right = term() ?: return null
+            left = "$left$c$right"
+        }
+        return left
+    }
+
+    private fun term(): String? {
+        val parts = mutableListOf<String>()
+        val ops = mutableListOf<Char>()
+        parts.add(factor() ?: return null)
+        while (true) {
+            ws()
+            if (i >= src.length) break
+            val c = src[i]
+            if (c != '*' && c != '/') break
+            i++
+            parts.add(factor() ?: return null)
+            ops.add(c)
+        }
+        if (!ops.contains('/')) {
+            return if (parts.size == 1) parts[0] else parts.joinToString(" \\cdot ")
+        }
+        var sign = ""
+        var acc = parts[0]
+        if (acc.startsWith("-")) {
+            sign = "-"
+            acc = acc.substring(1)
+        }
+        for (k in ops.indices) {
+            acc = if (ops[k] == '/') {
+                "\\frac{$acc}{${parts[k + 1]}}"
+            } else {
+                "$acc \\cdot ${parts[k + 1]}"
+            }
+        }
+        return "$sign$acc"
+    }
+
+    private fun factor(): String? {
+        ws()
+        if (i < src.length && src[i] == '-') {
+            i++
+            val f = factor() ?: return null
+            return "-$f"
+        }
+        if (i < src.length && src[i] == '+') {
+            i++
+            return factor()
+        }
+        var base = atom() ?: return null
+        ws()
+        if (i < src.length && src[i] == '^') {
+            i++
+            val e = factor() ?: return null
+            base = "$base^{$e}"
+        }
+        return base
+    }
+
+    private fun atom(): String? {
+        ws()
+        if (i >= src.length) return null
+        val c = src[i]
+
+        if (c == '(' || c == '{') {
+            val close = matching(c, if (c == '(') ')' else '}')
+            if (close < 0) return null
+            val inner = TexWriter(src.substring(i + 1, close)).parse() ?: return null
+            i = close + 1
+            return if (c == '(') "($inner)" else "\\{$inner\\}"
+        }
+
+        if (isDigit(c)) {
+            val start = i
+            while (i < src.length && (isDigit(src[i]) || src[i] == '.')) i++
+            return src.substring(start, i)
+        }
+
+        if (isLetter(c)) {
+            val start = i
+            while (i < src.length &&
+                (isLetter(src[i]) || isDigit(src[i]) || src[i] == '_')
+            ) i++
+            val name = src.substring(start, i)
+            if (name.contains('_')) return null
+            ws()
+            if (i < src.length && (src[i] == '[' || src[i] == '(')) {
+                val open = src[i]
+                val left = if (open == '[') "\\left[" else "\\left("
+                val right = if (open == '[') "\\right]" else "\\right)"
+                val close = matching(open, if (open == '[') ']' else ')')
+                if (close < 0) return null
+                val args = splitTopLevel(src.substring(i + 1, close)) ?: return null
+                if (args.size == 1 && args[0].isEmpty()) return null
+                i = close + 1
+                val texArgs = mutableListOf<String>()
+                for (a in args) {
+                    texArgs.add(TexWriter(a).parse() ?: return null)
+                }
+                if (name == "Sqrt" && texArgs.size == 1) {
+                    return "\\sqrt{${texArgs[0]}}"
+                }
+                return "\\mathrm{$name}$left${texArgs.joinToString(", ")}$right"
+            }
+            return symbol(name)
+        }
+
+        return null
+    }
+
+    private fun symbol(name: String): String = when (name) {
+        "Pi" -> "\\pi"
+        "Infinity" -> "\\infty"
+        "I" -> "\\mathrm{i}"
+        "E" -> "\\mathrm{e}"
+        else -> name
+    }
+
+    private fun matching(open: Char, close: Char): Int {
+        var depth = 0
+        var k = i
+        while (k < src.length) {
+            val c = src[k]
+            if (c == open) {
+                depth++
+            } else if (c == close) {
+                depth--
+                if (depth == 0) return k
+            }
+            k++
+        }
+        return -1
+    }
+
+    private fun isDigit(c: Char) = c in '0'..'9'
+
+    private fun isLetter(c: Char) = c in 'A'..'Z' || c in 'a'..'z'
+}

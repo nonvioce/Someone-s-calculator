@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      MD3 落地方式（View 体系）：
+      · 角色色板来自 Material Components 的 baseline M3 主题；
+      · API 31+ 由 DynamicColors 换成系统壁纸取色（见 CalApplication）；
+      · 不在资源里写自编品牌色 —— 键色按语义角色在运行时解析。
+      来源：知识库 01-Foundations/color-system.md、android-ui-rules.md D1/D2。
+    -->
+    <style name="Theme.Cal" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="materialButtonStyle">@style/Widget.Cal.Key</item>
+    </style>
+
+    <!-- 键帽：零内边距、零最小尺寸、12dp 圆角（MD3 shape/medium），由代码按角色刷底色。 -->
+    <style name="Widget.Cal.Key" parent="Widget.Material3.Button">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="insetTop">0dp</item>
+        <item name="insetBottom">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">某人的计算器2</string>
+    <string name="menu_approximate_exact">精确</string>
+    <string name="menu_approximate">近似</string>
+    <string name="menu_functions">函数面板</string>
+    <string name="menu_eink_on">E-Ink：开</string>
+    <string name="menu_eink_off">E-Ink：关</string>
+    <string name="menu_more">更多</string>
+    <string name="hint_input">输入表达式</string>
+    <string name="empty_result"> </string>
+    <string name="function_palette_title">函数面板</string>
+    <string name="function_palette_hint">函数名或中文说明</string>
+    <string name="function_palette_empty">没有匹配的函数</string>
+</resources>

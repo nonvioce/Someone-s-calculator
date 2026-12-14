@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主计算页版式（批次 0）：
+  · 上：显示区（表达式输入 / 引擎原文 / 结果），固定版式高度 132dp 起；
+  · 下：键面（8 行 × 5 列，权重等高，见 KeypadView）。
+  配色全部走 MD3 语义角色，不写字面色值。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical"
+    tools:context=".CalculatorActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorSurface"
+        android:elevation="0dp"
+        app:title="@string/app_name"
+        app:titleTextColor="?attr/colorOnSurface"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+    <LinearLayout
+        android:id="@+id/display"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceVariant"
+        android:minHeight="132dp"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="10dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="10dp">
+
+        <!-- 表达式输入：横向滚动，超高不缩字号；软键盘由键面代替。 -->
+        <HorizontalScrollView
+            android:id="@+id/inputScroll"
+            android:layout_width="match_parent"
+            android:layout_height="104dp"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <EditText
+                android:id="@+id/input"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@null"
+                android:fontFamily="monospace"
+                android:gravity="end|bottom"
+                android:hint="@string/hint_input"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions|textMultiLine"
+                android:padding="0dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOutline"
+                android:textSize="22sp"
+                tools:ignore="LabelFor" />
+        </HorizontalScrollView>
+
+        <!-- 真正送进引擎的那串文本（空槽会写成 Null）。 -->
+        <TextView
+            android:id="@+id/sourceLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:gravity="end"
+            android:maxLines="2"
+            android:textColor="?attr/colorOutline"
+            android:textSize="11sp"
+            tools:text="2x+1" />
+
+        <!-- 结果：统一横向滚动，长结果不缩字号。 -->
+        <HorizontalScrollView
+            android:id="@+id/resultScroll"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="6dp"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="horizontal">
+
+            <TextView
+                android:id="@+id/result"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:fontFamily="monospace"
+                android:gravity="end|center_vertical"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="22sp"
+                tools:text="2x+1" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- 键面由 KeypadView 按 8×5 权重生成；外框 6dp 对应 Md3Space.space75。 -->
+    <FrameLayout
+        android:id="@+id/keypadHost"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="6dp" />
+</LinearLayout>

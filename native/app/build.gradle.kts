@@ -1,0 +1,144 @@
+import java.io.FileInputStream
+import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// 签名凭据放在 native/key.properties（已被 native/.gitignore 忽略）。
+// CI 用仓库 Secrets 还原；本地没有凭据时 release 退回 debug 签名，保证仍可构建。
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    namespace = "com.nonvioce.cal"
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+        // Symja 使用 java.time（API 26 才有）；minSdk 24 必须开 desugaring。
+        isCoreLibraryDesugaringEnabled = true
+    }
+
+    defaultConfig {
+        applicationId = "com.nonvioce.cal"
+        minSdk = 24
+        targetSdk = 36
+
+        // 版本身份规则（硬约束）：versionCode = 2000 + build。
+        // main 的 beta.10 是 2018，原生分支第一个可覆盖安装的包必须 ≥2019。
+        val buildNumber = (project.findProperty("buildNumber") as String?)?.toInt() ?: 19
+        versionCode = 2000 + buildNumber
+        versionName = (project.findProperty("versionName") as String?) ?: "1.2.0-beta.11-native.1"
+
+        // Symja 约 42k 方法，必须 multiDex。
+        multiDexEnabled = true
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 刻意不加 applicationIdSuffix：applicationId 必须保持 com.nonvioce.cal，
+            // 否则 artifact 连覆盖安装都谈不上（签名问题另说）。
+            versionNameSuffix = "-debug"
+        }
+        release {
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+            // 与 main 一致：R8 默认关闭，等 symja-audit 的 218 函数审计全绿后再打开。
+            val enableR8 = providers.gradleProperty("enableR8").getOrElse("false").toBoolean()
+            isMinifyEnabled = enableR8
+            isShrinkResources = enableR8
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/license.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/notice.txt",
+                "META-INF/ASL2.0",
+                "META-INF/*.kotlin_module",
+                "META-INF/INDEX.LIST",
+                "META-INF/maven/**",
+                "META-INF/*.version",
+                "META-INF/*.md",
+                "**/module-info.class",
+                // log4j2 的插件描述文件由 log4j2-android 提供，合并多个 jar 会冲突。
+                "Log4j2Plugins.dat",
+            )
+            pickFirsts += setOf("**/*.xsd")
+        }
+    }
+
+    testOptions {
+        unitTests.all {
+            // parity golden 由 Dart 侧生成；CI 通过环境变量指过来。
+            // 本地没生成时指向仓库根的 parity/build/golden.json，测试会给出明确失败信息。
+            val fromEnv = System.getenv("PARITY_GOLDEN")
+            val fallback = rootProject.file("../parity/build/golden.json").absolutePath
+            it.systemProperty("parity.golden", fromEnv ?: fallback)
+            it.testLogging {
+                events("passed", "skipped", "failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+
+    // MD3 View 体系：Material Components + AppCompat（core 由它们传递引入）。
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+
+    // 求值内核：原生直连，不再走 MethodChannel。
+    implementation("org.matheclipse:matheclipse-core:3.2.0")
+    runtimeOnly("com.celeral:log4j2-android:1.0.0")
+    implementation("com.google.guava:guava:33.5.0-android")
+
+    testImplementation("junit:junit:4.13.2")
+    // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
+    testImplementation("org.json:json:20240303")
+}
+
+configurations.all {
+    resolutionStrategy {
+        force("com.google.guava:guava:33.5.0-android")
+    }
+}

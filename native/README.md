@@ -1,0 +1,44 @@
+# native/ —— Flutter → 纯 Android 原生重写
+
+分支：`rewrite/android-native`。本目录是独立的 Gradle 工程，**不影响**仓库根的 Flutter 工程。
+
+## 快速开始
+
+前置：JDK 17、Android SDK（platform 36 + build-tools 35）、Gradle 9.5、Dart ≥3.13.5。
+
+```bash
+# 1) 生成 Dart golden（唯一实现源在 ../../lib）
+cd parity
+dart pub get
+dart run bin/generate_golden.dart
+
+# 2) 编译 + 单测 + debug APK
+cd ..
+gradle -p native :app:testDebugUnitTest :app:assembleDebug
+# 产物：native/app/build/outputs/apk/debug/app-debug.apk
+```
+
+本 NAS 上没有 JDK / Android SDK，**不能本地构建**；以上命令在 GitHub Actions 的
+`Native (Android) CI` 里执行，唯一验收证据是 CI run 与单测报告。
+
+## 目录
+
+- `app/` —— 应用模块（`applicationId=com.nonvioce.cal`，`versionCode=2000+build`）
+- `app/src/main/java/com/nonvioce/cal/`
+  - `CalculatorActivity.kt` —— 主计算页
+  - `SymjaEngine.kt` —— Symja 直连（单线程串行）
+  - `keypad/` —— 键位定义与键面渲染
+  - `parity/` —— Dart 逻辑的 Kotlin 对照实现
+- `docs/` —— 架构、一致性、批次计划、风险
+- `parity/`（仓库根）—— 纯 Dart golden 生成器
+
+## 版本身份
+
+- `applicationId`：`com.nonvioce.cal`（释放变体）
+- `versionCode`：`2000 + build`；本批 build=19 → **2019**（main beta.10 是 2018）
+- 签名：`native/key.properties`（CI 从 Secrets 还原；本地缺失时 release 退回 debug 签名）
+
+## 许可证
+
+未复制 Calculator-You（GPL-3.0）、qalculate-android（GPL-2.0）或 HiPER 反编译产物的
+代码/XML/drawable/字符串资源。仅阅读其结构与交互，按 MD3 规范自行实现。
