@@ -38,6 +38,23 @@ gradle -p native :app:testDebugUnitTest :app:assembleDebug
 - `versionCode`：`2000 + build`；本批 build=19 → **2019**（main beta.10 是 2018）
 - 签名：`native/key.properties`（CI 从 Secrets 还原；本地缺失时 release 退回 debug 签名）
 
+## CI 交接包（没有 GitHub token 也能取）
+
+`Native (Android) CI` 成功后，会把可安装的 debug APK、`badging.txt`、`apk-size.txt` 和
+`README.txt`（commit / 构建时间 / 大小）force-push 到固定分支 `native-apk`：
+
+```bash
+git fetch origin native-apk
+git show origin/native-apk:README.txt
+git show origin/native-apk:apk-size.txt
+# 取包（orphan 分支，只有这四样）
+git worktree add /opt/data/cache/scratch/native-apk origin/native-apk
+adb install -r /opt/data/cache/scratch/native-apk/app-debug.apk
+```
+
+该分支是**私有交接通道**，不是 Release、没有 tag，不参与 App 内更新检查——避免把
+原生包推送给 beta 用户。失败时仍走 `native-failure-<run>` 日志分支。
+
 ## 许可证
 
 未复制 Calculator-You（GPL-3.0）、qalculate-android（GPL-2.0）或 HiPER 反编译产物的

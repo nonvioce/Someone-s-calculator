@@ -91,4 +91,6 @@ CI 顺序（`.github/workflows/native-ci.yml`）：
 - Dart golden：CI artifact `dart-golden-<sha>/golden.json`
 - Kotlin 断言：CI 的 `testDebugUnitTest` 报告（artifact `native-report-<sha>`）
 - APK：artifact `native-debug-apk-<sha>`
-- 最近一次 run：见批次报告（提交后回填）
+- 最近一次 run：`49269565148`（`792e4fd`），`testDebugUnitTest` 9 个用例全部 PASSED：
+  `ParityGoldenTest` 4 个（parse 35 / solutions 17 / valueTex 14 逐条断言）+ `CalcKeypadTest` 5 个；
+  golden 由同一 run 的 Dart 侧现场生成，Kotlin 侧没有 `@Ignore`/`assume` 跳过。

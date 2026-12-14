@@ -208,6 +208,76 @@ jobs:
             parity/build/golden.json
           if-no-files-found: ignore
 
+  # 成功时把可安装的 debug APK + badging + 体积表交接给没有 GitHub token 的 NAS：
+  # 固定分支 native-apk，orphan 提交，每次成功覆盖。绝不打 tag、不发 Release——
+  # App 的「检查更新」取 releases 里 SemVer 最高的一个，推 2.x 包会推送给所有 beta 用户。
+  # 失败时仍由下面的 report job 推 native-failure-<run>，本 job 不运行。
+  handoff:
+    needs: native
+    if: needs.native.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    # 两次成功的 run 若并发，旧的 force-push 可能覆盖新的；串行化交接。
+    concurrency:
+      group: native-apk-handoff
+      cancel-in-progress: false
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回 debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: native-debug-apk-${{ github.sha }}
+          path: downloaded-apk
+
+      - name: 取回 badging 与体积表
+        uses: actions/download-artifact@v4
+        with:
+          name: native-report-${{ github.sha }}
+          path: report
+
+      - name: 组装交接内容
+        run: |
+          set -euo pipefail
+          apk=$(find downloaded-apk -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" app-debug.apk
+          cp report/badging.txt badging.txt
+          cp report/apk-size.txt apk-size.txt
+          size_line=$(grep '^file-size=' apk-size.txt | head -n 1 || true)
+          version_line=$(head -n 1 badging.txt)
+          {
+            echo "native-apk — 私有可安装包（debug）"
+            echo
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.run_id }}"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "size: ${size_line:-file-size=unknown}"
+            echo "badging: ${version_line}"
+            echo
+            echo "说明："
+            echo "  · debug 变体（versionName 带 -debug），applicationId 与正式版一致。"
+            echo "  · 仅用于体积/安装验证；不是 GitHub Release，没有 tag，不参与 App 内更新检查。"
+            echo "  · 安装：adb install -r app-debug.apk"
+            echo "  · 本分支每次 CI 成功后被 force-push 覆盖，只保留最新一包。"
+          } > README.txt
+          cat README.txt
+          cat apk-size.txt
+
+      - name: 推送到 native-apk（orphan，覆盖）
+        run: |
+          set -euo pipefail
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan native-apk
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f app-debug.apk badging.txt apk-size.txt README.txt
+          git commit -q -m "handoff: debug apk for ${{ github.sha }}"
+          git push -f origin HEAD:refs/heads/native-apk
+
   # 下载 Actions 日志需要仓库权限，NAS 上没有 token；无论成败都把结果摘要/日志
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
