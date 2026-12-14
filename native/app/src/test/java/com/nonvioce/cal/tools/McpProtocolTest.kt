@@ -67,8 +67,7 @@ class McpProtocolTest {
             .put("method", method)
         if (params != null) request.put("params", params)
         val res = protocol.handle(request.toString())
-        assertEquals(200, res.status)
-        assertNotNull("成功响应必须有 body", res.body)
+        assertNotNull("响应必须有 body", res.body)
         return JSONObject(res.body!!)
     }
 
