@@ -217,6 +217,23 @@
   `FunctionCatalogTest`（数量/名称集合/说明/分组与 Dart golden 全等 + 搜索）、
   `SessionHistoryStoreTest`（写入读回、跨实例恢复、损坏/版本兜底、200 条淘汰、仅成功落盘）。
 
-### 待验证
-- 推送后盯 Native CI run 与 Analyze & Test run，回填实际 run 号/测试总数；若有红按日志修。
+### CI / 验证（批次 5）
+- `32d684a`：`Analyze & Test` run `49348947088` success（Flutter 273 条测试全绿，golden 生成
+  `golden=success`：console 段与 functions 段均产出）；`Native (Android) CI` run `49348947023`
+  failure：Kotlin 编译 4 处 —— `SessionStore(File(filesDir))` 多包一层 `File`（构造参数本就是
+  目录 `File`），以及 `TextView.apply { text = text }` 遮蔽局部 `val`；`eaa5b27` 修正。
+- `eaa5b27`：`Native (Android) CI` run `49350469429` success（`BUILD SUCCESSFUL in 4m 26s`），
+  99 个 JVM 单测全绿（原 79 + `ConsoleCoreTest` 7 + `FunctionCatalogTest` 5 +
+  `SessionHistoryStoreTest` 8，0 失败）；`Analyze & Test` run `49350469364` success（273 条 Flutter 测试）。
+- debug APK 24.43 MB（assets 0.68 MB，本次新增 `functions.json` 仅 27 KB，未新增依赖、未碰 R8）。
+
+### 下一轮接法 / 待办
+1. 控制台 `mcp`/`settings` 目前只给提示弹窗：MCP 面板/设置面板若迁移到原生，可把
+   `ConsoleOp.openMcp/openSettings` 的两个分支接到真实 Activity/Dialog。
+2. 控制台 `vars` 走 `Names["Global`*"]` + 逐符号求值；若真机仍与 Dart 记录同族失效，
+   改走 Symja 符号表 API（需在 CI 编译验证）或与 calculator 共用变量缓存。
+3. ConsoleActivity 输出目前只画纯文本（不引 Math 富文本/TeX 解析以控体积）；若要显示 TeX，
+   可复用现有 `TexView` 并把 `Result.tex` 存入 UI entry，持久化仍是 `{input,text,ms}` 口径不变。
+4. 真机目视未做（本机无 Android SDK/设备），证据只认 GitHub Actions；
+   release <10 MB 未在本轮触发打包（新增资产仅 27 KB）。
 
