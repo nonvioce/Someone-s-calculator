@@ -36,32 +36,29 @@
         android:paddingRight="12dp"
         android:paddingBottom="10dp">
 
-        <!-- 表达式输入：横向滚动，超高不缩字号；软键盘由键面代替。 -->
-        <HorizontalScrollView
-            android:id="@+id/inputScroll"
+        <!-- 表达式输入：自绘 2D 编辑器（ExprDoc），双向滚动、永不缩字号。 -->
+        <ScrollView
             android:layout_width="match_parent"
             android:layout_height="104dp"
             android:fillViewport="true"
             android:overScrollMode="never"
             android:scrollbars="none">
 
-            <EditText
-                android:id="@+id/input"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="@null"
-                android:fontFamily="monospace"
-                android:gravity="end|bottom"
-                android:hint="@string/hint_input"
-                android:imeOptions="actionDone"
-                android:importantForAutofill="no"
-                android:inputType="text|textNoSuggestions|textMultiLine"
-                android:padding="0dp"
-                android:textColor="?attr/colorOnSurface"
-                android:textColorHint="?attr/colorOutline"
-                android:textSize="22sp"
-                tools:ignore="LabelFor" />
-        </HorizontalScrollView>
+            <HorizontalScrollView
+                android:id="@+id/inputScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <com.nonvioce.cal.ui.EditView
+                    android:id="@+id/input"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/hint_input" />
+            </HorizontalScrollView>
+        </ScrollView>
 
         <!-- 真正送进引擎的那串文本（空槽会写成 Null）。 -->
         <TextView
@@ -87,15 +84,10 @@
             android:overScrollMode="never"
             android:scrollbars="horizontal">
 
-            <TextView
+            <com.nonvioce.cal.ui.TexView
                 android:id="@+id/result"
                 android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="monospace"
-                android:gravity="end|center_vertical"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="22sp"
-                tools:text="2x+1" />
+                android:layout_height="match_parent" />
         </HorizontalScrollView>
     </LinearLayout>
 

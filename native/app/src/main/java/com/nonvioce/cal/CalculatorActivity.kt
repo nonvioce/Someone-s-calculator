@@ -7,11 +7,8 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Menu
 import android.view.MenuItem
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,14 +23,17 @@ import com.nonvioce.cal.keypad.CalcKey
 import com.nonvioce.cal.keypad.CalcKeypad
 import com.nonvioce.cal.keypad.KeyAction
 import com.nonvioce.cal.keypad.KeypadView
+import com.nonvioce.cal.ui.EditView
+import com.nonvioce.cal.ui.MathPalette
+import com.nonvioce.cal.ui.TexView
 
 /**
- * 主计算页（批次 0）。
+ * 主计算页（批次 1）。
  *
- * 本批只做「键位输入 → Symja 直连 → 结果区」这一条闭环：
- *  · 输入暂用单行/多行 EditText，不是 main 的结构化 2D 编辑器（批次 1 移植 ExprDoc）；
- *  · 结果统一横向滚动、不缩字号（沿用 main 的 result_viewport 口径）；
- *  · E-Ink 覆盖键面 / 结果区 / 窗口底色。
+ *  · 输入区是自绘的结构化编辑器（[EditView] + ExprDoc），键面直接驱动编辑动作；
+ *  · 结果区用 [TexView] 画 Symja 的 TeX，解析失败退回纯文本；
+ *  · 长结果不缩字号：宽了横向滚、高了纵向滚（沿用 main 的 result_viewport 口径）；
+ *  · E-Ink 覆盖键面 / 输入区 / 结果区 / 窗口底色。
  */
 class CalculatorActivity : AppCompatActivity() {
 
@@ -44,9 +44,9 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var display: LinearLayout
     private lateinit var toolbar: MaterialToolbar
-    private lateinit var input: EditText
+    private lateinit var input: EditView
     private lateinit var sourceLine: TextView
-    private lateinit var result: TextView
+    private lateinit var result: TexView
     private lateinit var keypadHost: FrameLayout
 
     private val handler = Handler(Looper.getMainLooper())
@@ -78,7 +78,7 @@ class CalculatorActivity : AppCompatActivity() {
 
         // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
         // 否则结果区会空着。
-        if (input.text.isNotEmpty()) evaluate(preview = true)
+        if (!input.isEmpty) evaluate(preview = true)
     }
 
     // ------------------------------------------------------------------ 菜单
@@ -107,7 +107,7 @@ class CalculatorActivity : AppCompatActivity() {
 
         R.id.action_functions -> {
             FunctionPaletteDialog.show(this, eInk) { name ->
-                insertFunction(name)
+                input.makeFunction(name)
                 schedulePreview()
             }
             true
@@ -126,16 +126,11 @@ class CalculatorActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 输入
 
     private fun setupInput() {
-        // 键面就是键盘；软键盘只会挡住键面。
-        input.setShowSoftInputOnFocus(false)
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                sourceLine.text = s?.toString().orEmpty().ifEmpty { " " }
-                schedulePreview()
-            }
-        })
+        // 键面就是键盘；输入区是自绘的 ExprDoc 编辑器。
+        input.onChanged = {
+            sourceLine.text = input.symjaText.ifEmpty { " " }
+            schedulePreview()
+        }
     }
 
     private fun setupKeypad() {
@@ -159,21 +154,27 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun onKey(key: CalcKey) {
         when (key.action) {
-            KeyAction.CHAR -> replaceSelection(key.payload)
-            KeyAction.FUNCTION -> insertFunction(key.payload)
-            KeyAction.FUNCTION_PREFIXED -> insertPrefixed(key.payload, key.prefill)
-            KeyAction.BIG_OP -> insertBigOp(key.payload, key.prefill)
-            KeyAction.SQRT -> insertFunction("Sqrt")
-            KeyAction.GROUP -> wrapSelection("(", ")")
-            KeyAction.BRACE -> wrapSelection("{", "}")
-            KeyAction.POWER -> replaceSelection("^")
-            KeyAction.FRAC -> replaceSelection("/")
-            KeyAction.COMMA -> replaceSelection(", ")
-            KeyAction.SUBST -> replaceSelection("/. x -> ")
-            KeyAction.LEFT -> moveCursor(-1)
-            KeyAction.RIGHT -> moveCursor(1)
-            KeyAction.BACKSPACE -> backspace()
-            KeyAction.CLEAR -> input.setText("")
+            KeyAction.CHAR -> input.insertChar(key.payload)
+            KeyAction.FUNCTION -> input.makeFunction(key.payload)
+            KeyAction.FUNCTION_PREFIXED -> input.makeFunction(key.payload, key.prefill)
+            KeyAction.BIG_OP ->
+                input.makeBigOp(
+                    key.payload,
+                    variable = key.prefill.getOrNull(0)?.ifEmpty { "x" } ?: "x",
+                    lower = key.prefill.getOrNull(1).orEmpty(),
+                    upper = key.prefill.getOrNull(2).orEmpty(),
+                )
+            KeyAction.SQRT -> input.makeFunction("Sqrt")
+            KeyAction.GROUP -> input.makeGroup()
+            KeyAction.BRACE -> input.makeBrace()
+            KeyAction.POWER -> input.makePower()
+            KeyAction.FRAC -> input.makeFraction()
+            KeyAction.COMMA -> input.insertLiteral(", ")
+            KeyAction.SUBST -> input.insertLiteral("/. x -> ")
+            KeyAction.LEFT -> input.moveCursor(-1)
+            KeyAction.RIGHT -> input.moveCursor(1)
+            KeyAction.BACKSPACE -> input.backspace()
+            KeyAction.CLEAR -> input.clearAll()
             KeyAction.COMMIT -> {
                 evaluate(preview = false)
                 return
@@ -184,90 +185,25 @@ class CalculatorActivity : AppCompatActivity() {
         schedulePreview()
     }
 
-    private fun replaceSelection(text: String) {
-        val start = minOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val end = maxOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        input.text.replace(start, end, text)
-        input.setSelection((start + text.length).coerceAtMost(input.text.length))
-    }
-
-    private fun insertFunction(name: String) {
-        val start = minOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val end = maxOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val text = "$name[]"
-        input.text.replace(start, end, text)
-        // 光标落在 [] 中间，接着打参数。
-        input.setSelection((start + name.length + 1).coerceAtMost(input.text.length))
-    }
-
-    private fun insertPrefixed(name: String, prefill: List<String>) {
-        val start = minOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val end = maxOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val text = "$name[${prefill.joinToString(", ")}]"
-        input.text.replace(start, end, text)
-        val firstEmpty = prefill.indexOfFirst { it.isEmpty() }
-        val offset = if (firstEmpty >= 0) {
-            name.length + 1 + prefill.take(firstEmpty).sumOf { it.length + 2 }
-        } else {
-            text.length - 1
-        }
-        input.setSelection((start + offset).coerceAtMost(input.text.length))
-    }
-
-    private fun insertBigOp(kind: String, prefill: List<String>) {
-        val variable = prefill.getOrNull(0)?.ifEmpty { "x" } ?: "x"
-        val lower = prefill.getOrNull(1).orEmpty()
-        val upper = prefill.getOrNull(2).orEmpty()
-        val text = when {
-            kind == "Limit" ->
-                "Limit[Null, $variable -> ${lower.ifEmpty { "0" }}]"
-            lower.isNotEmpty() || upper.isNotEmpty() ->
-                "$kind[Null, {$variable, ${lower.ifEmpty { "Null" }}, ${upper.ifEmpty { "Null" }}}]"
-            else -> "$kind[Null, $variable]"
-        }
-        val start = minOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val end = maxOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        input.text.replace(start, end, text)
-        // 选中占位的 Null（不是把光标放在它前面）：用户接着打字符是**替换**占位，
-        // 而不是拼成 `Integrate[2Null, x]`。
-        val bodyStart = start + kind.length + 1
-        val bodyEnd = (bodyStart + 4).coerceAtMost(input.text.length)
-        input.setSelection(bodyStart, bodyEnd)
-    }
-
-    private fun wrapSelection(open: String, close: String) {
-        val start = minOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val end = maxOf(input.selectionStart, input.selectionEnd).coerceAtLeast(0)
-        val selected = input.text.substring(start, end)
-        val text = open + selected + close
-        input.text.replace(start, end, text)
-        val caret = if (selected.isEmpty()) start + open.length else start + text.length
-        input.setSelection(caret.coerceAtMost(input.text.length))
-    }
-
-    private fun backspace() {
-        val start = minOf(input.selectionStart, input.selectionEnd)
-        val end = maxOf(input.selectionStart, input.selectionEnd)
-        when {
-            start != end -> input.text.replace(start, end, "")
-            start > 0 -> input.text.delete(start - 1, start)
-        }
-    }
-
-    private fun moveCursor(direction: Int) {
-        val caret = (input.selectionStart + direction).coerceIn(0, input.text.length)
-        input.setSelection(caret)
-    }
-
     // ------------------------------------------------------------------ 求值
 
     private fun evaluate(preview: Boolean) {
-        val expr = input.text.toString().trim()
+        val expr = input.symjaText.trim()
         sourceLine.text = expr.ifEmpty { " " }
         if (expr.isEmpty() || expr == "Null") {
-            result.text = ""
+            result.clearResult()
             return
         }
+
+        // 上下限只填了一边：直接给出可读错误，不送进 Symja 换一堆看不懂的话。
+        val boundsError = input.incompleteBoundsError
+        if (boundsError != null) {
+            handler.removeCallbacks(previewRunnable)
+            seq++
+            result.setResult(null, boundsError, true)
+            return
+        }
+
         handler.removeCallbacks(previewRunnable)
         val request = ++seq
         result.alpha = 0.55f
@@ -276,19 +212,12 @@ class CalculatorActivity : AppCompatActivity() {
                 if (request != seq || isFinishing) return@runOnUiThread
                 result.alpha = 1f
                 if (r.ok) {
-                    result.setTextColor(textColor(com.google.android.material.R.attr.colorOnSurface))
-                    result.text = r.text.orEmpty()
+                    result.setResult(r.tex, r.text.orEmpty(), false)
                 } else {
-                    result.setTextColor(textColor(com.google.android.material.R.attr.colorError))
-                    result.text = r.error ?: "未知错误"
+                    result.setResult(null, r.error ?: "未知错误", true)
                 }
             }
         }
-    }
-
-    private fun textColor(fallbackAttr: Int): Int {
-        if (eInk) return Color.BLACK
-        return MaterialColors.getColor(result, fallbackAttr, Color.BLACK)
     }
 
     // ------------------------------------------------------------------ 系统栏 / E-Ink
@@ -308,6 +237,7 @@ class CalculatorActivity : AppCompatActivity() {
     }
 
     private fun applyEInk() {
+        applyMathColors()
         if (!eInk) return
         val white = Color.WHITE
         val black = Color.BLACK
@@ -316,10 +246,45 @@ class CalculatorActivity : AppCompatActivity() {
         display.setBackgroundColor(white)
         toolbar.setBackgroundColor(white)
         toolbar.setTitleTextColor(black)
-        input.setTextColor(black)
-        input.setHintTextColor(Color.GRAY)
         sourceLine.setTextColor(Color.GRAY)
-        result.setTextColor(black)
+    }
+
+    /** 自绘视图不吃 XML 的 textColor，颜色必须在代码里喂进去。 */
+    private fun applyMathColors() {
+        if (eInk) {
+            input.mathColors = MathPalette.eInk()
+            result.mathColors = MathPalette.eInk()
+            result.errorTextColor = Color.BLACK
+            return
+        }
+        val surface = MaterialColors.getColor(
+            display,
+            com.google.android.material.R.attr.colorSurface,
+            Color.WHITE,
+        )
+        val onSurface = MaterialColors.getColor(
+            display,
+            com.google.android.material.R.attr.colorOnSurface,
+            Color.BLACK,
+        )
+        val primary = MaterialColors.getColor(
+            display,
+            com.google.android.material.R.attr.colorPrimary,
+            onSurface,
+        )
+        val outline = MaterialColors.getColor(
+            display,
+            com.google.android.material.R.attr.colorOutlineVariant,
+            onSurface,
+        )
+        val colors = MathPalette.themed(onSurface, primary, outline, surface)
+        input.mathColors = colors
+        result.mathColors = colors
+        result.errorTextColor = MaterialColors.getColor(
+            result,
+            com.google.android.material.R.attr.colorError,
+            0xFFB00020.toInt(),
+        )
     }
 
     override fun onDestroy() {

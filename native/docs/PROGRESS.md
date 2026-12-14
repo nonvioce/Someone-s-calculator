@@ -46,3 +46,34 @@
 - CI 只把 `PARITY_GOLDEN` 环境变量传给 Gradle（`build.gradle.kts` 里转成 system property）；
   `ParityGoldenTest` 读的是 `parity.golden`。
 - 本机无 Android SDK / 无设备：不许声称装机验证，证据只认 GitHub Actions run。
+
+## 2026-12-14 · 第 3 段（批次 1b：渲染层）
+
+### 修红（先绿再动新代码）
+- 3 个编译错误：`SymjaEngine` 补 `SymjaMode` import；`ExprDoc.extendSelectionTo` 的 `SlotRange` 补 `path`；
+  `"${node.kind} 的${missing}还没填"` 明确插值边界。run 49293091231 编译已过。
+- CI 随后暴露既有 golden 测试 bug：`selectNodeAt` / `extendSelectionTo` 的 golden 路径没有 `offset`
+  （这两个 op 只用槽路径）。测试新增 `selectionPathOf` 补 0，`setCursor` 的 offset 断言保持严格。
+  **Native CI run 49295781127 全绿（26 tests）。**
+
+### 已完成（待本轮 CI 验证编译）
+- `parity/MathLayout.kt`：MathMetrics / 原子间距表 / flowOf（基线对齐）/ stack / axisStackedOf /
+  radical / 可伸缩定界符 / fraction（横线落数学轴）；`ExprLayout` 把 ExprDoc 排成带
+  SlotTag / NodeTag / CaretTag 的盒子，`flatten` 摊平成命中区，`applyHit` 是纯函数。
+- `parity/TexParser.kt` + `TexLayout.kt`：Symja TeX 子集 —— `\frac`、`\sqrt[n]`、`^`/`_`、
+  `\left…\right`、`\int`/`\sum`/`\prod`/`\lim`、希腊字母与常用符号。矩阵/分段环境**明确抛异常**，
+  由结果区退回纯文本，绝不画一半。
+- `ui/MathRender.kt`：`AndroidGlyphMeasurer`（Paint 度量，行高压成 1em，和 Dart 的 height:1.0 对齐）；
+  Canvas 渲染 Ink；主题色/E-Ink 灰阶调色。
+- `ui/EditView.kt`：ExprDoc 驱动绘制；点击节点左/右半边定光标、点槽空白落槽尾；
+  拖动跨节点形成选区；光标 520ms 闪烁；父容器双向滚动 + `requestRectangleOnScreen` 露出光标。
+- `ui/TexView.kt`：结果区优先画 TeX，解析/排版失败退回纯文本；按自然尺寸测量，不缩字号。
+- `CalculatorActivity` + 布局：输入 `EditText` → `EditView`，结果 `TextView` → `TexView`；
+  键面动作（字符/函数/上下限模板/分式/幂/括号/大运算符/退格/左右/清空）全部落到 ExprDoc。
+- 新增 JVM 单测：`MathLayoutTest`（11 条）、`TexParserTest`（13 条），不依赖 Android 框架。
+
+### 未完成 / 下一轮
+1. 矩阵与分段（`\begin{matrix}` / cases）未实现；parser 已明确拒绝，结果区显示纯文本。
+2. 结果区外层只有横向滚动；超高结果需要再加纵向滚动（本批数学结果通常单行）。
+3. 真机目视未做（本机无 SDK/设备），证据只认 CI 编译 + JVM 单测。
+4. 输入区的 `requestRectangleOnScreen` 依赖父容器滚动，长表达式自动跟随效果需真机确认。
