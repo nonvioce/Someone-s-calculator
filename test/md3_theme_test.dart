@@ -120,6 +120,19 @@ void main() {
       expect(inputBorder.borderRadius, Md3ComponentShapes.inputFieldRadius);
       expect(inputBorder.borderRadius, Md3ShapeTokens.extraSmallRadius);
     });
+
+    test('普通图表调色板：只用强调三组配对，不把 error 红当数据序列', () {
+      final scheme = buildCalTheme(eInk: false).colorScheme;
+      final palette = Md3ChartPalette.fromScheme(scheme);
+
+      expect(palette.length, 6, reason: '3 个实色 + 3 个 container');
+      final colors = [for (final s in palette.series) s.$1];
+      expect(colors.toSet().length, colors.length, reason: '序列色不能重复');
+      expect(colors, isNot(contains(scheme.error)),
+          reason: 'error 是静态语义色，只留给错误态');
+      expect(colors, contains(scheme.primary));
+      expect(colors, contains(scheme.primaryContainer));
+    });
   });
 
   group('E-Ink 主题', () {

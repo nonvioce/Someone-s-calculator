@@ -471,20 +471,23 @@ class Md3ChartPalette extends ThemeExtension<Md3ChartPalette> {
         Md3ChartPalette.fromScheme(theme.colorScheme);
   }
 
-  /// 普通模式：4 个语义色 + 它们与 surface 的浅色混合，共 8 档。
+  /// 普通模式：只用强调三组的「容器 / on*」官方配对，共 6 档。
+  ///
+  /// - 前 3 档是实色强调角色（primary / tertiary / secondary），用于需要一眼
+  ///   分开的曲线；
+  /// - 后 3 档是同族 `*Container`，用于柱 / 饼扇区 / 面积这类成块填充。
+  ///
+  /// 不用 `error`：它是静态语义色，留给错误态；把红色挪去当第 N 条数据序列会
+  /// 让用户以为图里出错了（color-system.md「语义色不能被动态色替换」的同一原则）。
   factory Md3ChartPalette.fromScheme(ColorScheme scheme) {
-    Color light(Color c) =>
-        Color.alphaBlend(c.withValues(alpha: 0.55), scheme.surface);
     return Md3ChartPalette(
       series: <(Color, Color)>[
         (scheme.primary, scheme.onPrimary),
-        (scheme.error, scheme.onError),
         (scheme.tertiary, scheme.onTertiary),
         (scheme.secondary, scheme.onSecondary),
-        (light(scheme.primary), scheme.onSurface),
-        (light(scheme.error), scheme.onSurface),
-        (light(scheme.tertiary), scheme.onSurface),
-        (light(scheme.secondary), scheme.onSurface),
+        (scheme.primaryContainer, scheme.onPrimaryContainer),
+        (scheme.tertiaryContainer, scheme.onTertiaryContainer),
+        (scheme.secondaryContainer, scheme.onSecondaryContainer),
       ],
       border: BorderSide.none,
     );

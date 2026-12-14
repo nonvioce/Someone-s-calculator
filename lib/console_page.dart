@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'console_commands.dart';
 import 'curve_plot.dart';
 import 'mcp.dart';
+import 'result_viewport.dart';
 import 'session_store.dart';
 import 'settings.dart';
 import 'symja.dart';
@@ -957,9 +958,9 @@ class _EntryTile extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 同样缩到放得下：控制台的结果可能很长（大矩阵、长小数）
-        FittedBox(
-          fit: BoxFit.scaleDown,
+        // 与控制台/主计算器共用同一个滚动视口：长结果（大矩阵、长小数）
+        // 只横向滚动，不缩字号。竖向由控制台列表自己滚。
+        scrollableResultLine(
           alignment: Alignment.centerLeft,
           child: Math.tex(
             r.tex!,

@@ -22,19 +22,6 @@ class _ToolsPageState extends State<ToolsPage> {
   final _search = TextEditingController();
   String _q = '';
 
-  /// 卡片配色改成语义角色配对 (容器, 容器前景)。
-  /// 不写死十六进制：colors.json 要求只绑角色，动态色和深浅主题都能跟着走。
-  static List<(Color, Color)> _cardPalette(ColorScheme scheme) => [
-    (scheme.primaryContainer, scheme.onPrimaryContainer),
-    (scheme.secondaryContainer, scheme.onSecondaryContainer),
-    (scheme.tertiaryContainer, scheme.onTertiaryContainer),
-    (scheme.primary, scheme.onPrimary),
-    (scheme.secondary, scheme.onSecondary),
-    (scheme.tertiary, scheme.onTertiary),
-    (scheme.surfaceContainerHighest, scheme.onSurface),
-    (scheme.errorContainer, scheme.onErrorContainer),
-  ];
-
   @override
   void dispose() {
     _search.dispose();
@@ -44,7 +31,6 @@ class _ToolsPageState extends State<ToolsPage> {
   @override
   Widget build(BuildContext context) {
     final items = kTools.where((t) => t.matches(_q)).toList();
-    final palette = _cardPalette(Theme.of(context).colorScheme);
 
     // 现在有 AppBar 了：状态栏由 Scaffold 的顶栏让开，不需要自己算。
     // 这页是推入的路由，左上角的返回箭头回计算器；没有底部栏要避让。
@@ -108,12 +94,8 @@ class _ToolsPageState extends State<ToolsPage> {
                       itemCount: items.length,
                       itemBuilder: (_, i) {
                         final t = items[i];
-                        final (background, foreground) =
-                            palette[kTools.indexOf(t) % palette.length];
                         return _ToolCard(
                           plugin: t,
-                          background: background,
-                          foreground: foreground,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) => t.build(),
@@ -134,14 +116,10 @@ class _ToolsPageState extends State<ToolsPage> {
 class _ToolCard extends StatelessWidget {
   const _ToolCard({
     required this.plugin,
-    required this.background,
-    required this.foreground,
     required this.onTap,
   });
 
   final ToolPlugin plugin;
-  final Color background;
-  final Color foreground;
   final VoidCallback onTap;
 
   @override
@@ -149,7 +127,16 @@ class _ToolCard extends StatelessWidget {
     // E-Ink 下卡片一律白底黑字黑框 —— 容器色经过灰阶仍是深浅不一的灰块，
     // 墨水屏上不好看也不好认（1px 纯黑描边是 E-Ink 规则，不走 token 色）。
     final eInk = context.watch<AppSettings>().eInk;
-    final fg = eInk ? Colors.black : foreground;
+    final scheme = Theme.of(context).colorScheme;
+
+    // 卡片统一用主题 Card 的容器角色（M3 filled card 的 surfaceContainerHighest），
+    // 不再按 index 发一套彩虹色：同一类工具入口用同一个角色，层级靠
+    // container 色阶 + 图标表达，而不是随机色块。
+    final cardColor = Theme.of(context).cardTheme.color ??
+        scheme.surfaceContainerHighest;
+    final fg = eInk ? Colors.black : scheme.onSurface;
+    // 图标用 primary 做唯一的强调点（卡片里只有一个视觉最强点，A2）。
+    final iconColor = eInk ? Colors.black : scheme.primary;
 
     // 圆角与主题 cardTheme 一致（medium 12）；E-Ink 主题也是同一档 + 描边。
     final cardShape = Theme.of(context).cardTheme.shape;
@@ -166,7 +153,7 @@ class _ToolCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: radius,
-            color: eInk ? Colors.white : background,
+            color: eInk ? Colors.white : cardColor,
             border: eInk ? Border.all(color: Colors.black) : null,
           ),
           padding: const EdgeInsets.all(Md3Space.space175),
@@ -175,7 +162,7 @@ class _ToolCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // 26 是图标的视觉尺寸，间距 token 没有对应档，保持原值。
-              Icon(plugin.icon, color: fg, size: 26),
+              Icon(plugin.icon, color: iconColor, size: 26),
               Text(
                 plugin.name,
                 style: Md3TypeScale.titleMedium.copyWith(color: fg),
