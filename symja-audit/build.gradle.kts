@@ -39,15 +39,14 @@ repositories {
 // ---------------------------------------------------------------------------
 
 // 和 android/app/build.gradle.kts 的 release runtimeClasspath 对齐。
-// log4j2-android 是 AAR（Android 实现），Java 工程不能直接当 jar 用，
-// 下面 prepareShrinkInputs 会从 AAR 里取 classes.jar；@aar 同时避免
-// Gradle 按 JVM variant 去匹配一个只有 Android 变体的模块。
-val appRuntime: Configuration by configurations.creating {
+// log4j2-android 在 Maven Central 上的默认产物是 jar；prepareShrinkInputs
+// 仍保留 AAR 分支（取 classes.jar），以后依赖换成 AAR 时不用改流水线。
+val appRuntime = configurations.create("appRuntime") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }
 
-val proguardCli: Configuration by configurations.creating {
+val proguardCli = configurations.create("proguardCli") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }
@@ -58,7 +57,9 @@ val proguardVersion = "7.4.2"
 dependencies {
     // ---- App release 运行时依赖（按 android/app/build.gradle.kts 的依赖表）----
     appRuntime("org.matheclipse:matheclipse-core:3.2.0")
-    appRuntime("com.celeral:log4j2-android:1.0.0@aar")
+    // 不加 @aar：Maven Central 上这个坐标的默认产物是 jar（不是 aar）。
+    // 用默认 packaging，避免把 JAR 强行按 AAR 查找。
+    appRuntime("com.celeral:log4j2-android:1.0.0")
     appRuntime("com.google.guava:guava:33.5.0-android")
     appRuntime("org.nanohttpd:nanohttpd:2.3.1")
 
