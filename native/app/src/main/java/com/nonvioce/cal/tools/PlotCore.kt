@@ -272,6 +272,16 @@ fun buildExplicitSeries(
     )
 }
 
+private fun parsePlotDouble(raw: String): Double? {
+    val t = raw.trim()
+    return when (t) {
+        "Infinity", "+Infinity" -> Double.POSITIVE_INFINITY
+        "-Infinity" -> Double.NEGATIVE_INFINITY
+        "NaN" -> Double.NaN
+        else -> t.toDoubleOrNull()
+    }
+}
+
 fun planParametricRequest(
     xExpr: String,
     yExpr: String,
@@ -282,9 +292,9 @@ fun planParametricRequest(
     if (xExpr.trim().isEmpty() || yExpr.trim().isEmpty()) {
         throw ToolInputException("请填写 x(t) 和 y(t) 表达式")
     }
-    val tMin = tMinRaw.trim().toDoubleOrNull()
-    val tMax = tMaxRaw.trim().toDoubleOrNull()
-    val step = stepRaw.trim().toDoubleOrNull()
+    val tMin = parsePlotDouble(tMinRaw)
+    val tMax = parsePlotDouble(tMaxRaw)
+    val step = parsePlotDouble(stepRaw)
     if (tMin == null || tMax == null || step == null) {
         throw ToolInputException("请输入有效的 t 范围与步长")
     }

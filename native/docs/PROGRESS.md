@@ -167,8 +167,8 @@
     `buildParametricSeries`、`isParametricClosed`（首尾有限 + 距离 ≤ 跨度*1e-9）；
   - NaN / ±Inf 一律视为抬笔断点（`splitPlotSegments`），不连线也不当 0；JSON 用
     `'NaN' / 'Infinity' / '-Infinity'` 编码。
-- golden：`generate_golden.dart` 新增顶层 `plot` 段 27 组（planExplicit 6 / explicit 6 /
-  planParametric 7 / parametric 6 + 1 组裁剪），覆盖正常显函数、正常参数方程（闭合圆）、
+- golden：`generate_golden.dart` 新增顶层 `plot` 段 25 组（planExplicit 6 / explicit 6 /
+  planParametric 7 / parametric 6），覆盖正常显函数、正常参数方程（闭合圆）、
   NaN 断点、±Inf 断点、极窄区间、矩形裁剪、空表达式/非法范围等非法输入。
 - Kotlin：`tools/PlotCore.kt` 逐函数对照；`tools/PlotSampler.kt` 走 Symja（显式点列表 Table，
   失败退回逐点代入），非数值/复数/无穷 → NaN。`ToolGoldenTest` 新增 5 条绘图断言
