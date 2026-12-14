@@ -35,7 +35,7 @@ class ParityGoldenTest {
 
     @Test
     fun goldenIsVersioned() {
-        assertEquals(1, golden.getInt("version"))
+        assertEquals(2, golden.getInt("version"))
         assertTrue(golden.getJSONArray("parse").length() >= 30)
         assertTrue(golden.getJSONArray("solutions").length() >= 15)
     }
