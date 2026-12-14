@@ -661,7 +661,7 @@ class ToolsActivity : AppCompatActivity() {
         val savedFields = savedInstanceState?.getStringArrayList(KEY_FIELDS)
         currentTool = (savedInstanceState?.getInt(KEY_TOOL, 0) ?: 0)
             .coerceIn(0, tools.lastIndex)
-        val typeCount = tools[currentTool].modeFields?.size ?: 1
+        val typeCount = modeLabels(currentTool)?.size ?: 1
         currentType = (savedInstanceState?.getInt(KEY_TYPE, 0) ?: 0)
             .coerceIn(0, maxOf(0, typeCount - 1))
         toolSpinner.setSelection(currentTool)
@@ -677,6 +677,7 @@ class ToolsActivity : AppCompatActivity() {
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentType) {
                 currentType = position
+                requestSeq++
                 if (currentTool == 11) rebuildFields()
             }
         }
@@ -697,12 +698,15 @@ class ToolsActivity : AppCompatActivity() {
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
 
+    /** 工具的模式选项来源：恢复状态与 updateModeSpinner 共用同一份，避免 typeCount 漂移。 */
+    private fun modeLabels(tool: Int): List<String>? = when (tool) {
+        4 -> chartTypeNames
+        11 -> symmetryModes
+        else -> null
+    }
+
     private fun updateModeSpinner() {
-        val labels: List<String>? = when (currentTool) {
-            4 -> chartTypeNames
-            11 -> symmetryModes
-            else -> null
-        }
+        val labels = modeLabels(currentTool)
         if (labels == null) {
             typeSpinner.visibility = android.view.View.GONE
         } else {
@@ -729,11 +733,14 @@ class ToolsActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
+        WindowAppearance.applySystemBars(this, eInk)
     }
 
     // ------------------------------------------------------------------ 动态表单
 
     private fun rebuildFields() {
+        // 作废旧工具/旧模式仍在后台跑的请求，结果回来不渲染到新页面。
+        requestSeq++
         fieldsHost.removeAllViews()
         fields.clear()
         resultsHost.removeAllViews()

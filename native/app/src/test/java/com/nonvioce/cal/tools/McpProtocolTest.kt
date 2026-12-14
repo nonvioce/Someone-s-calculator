@@ -189,6 +189,10 @@ class McpProtocolTest {
         assertTrue(
             byName.getValue("numeric").getJSONObject("properties").has("precision"),
         )
+        val precisionSchema =
+            byName.getValue("numeric").getJSONObject("properties").getJSONObject("precision")
+        assertEquals(1, precisionSchema.getInt("minimum"))
+        assertEquals(1000, precisionSchema.getInt("maximum"))
     }
 
     // ── tools/call ────────────────────────────────────────────────
@@ -210,6 +214,39 @@ class McpProtocolTest {
         assertEquals("4", item.getString("text"))
         assertFalse(result.optBoolean("isError", false))
         assertEquals(listOf("2+2"), backend.calls)
+    }
+
+    @Test
+    fun numericPrecisionRejectsMalformedAndOutOfRangeValues() {
+        val protocol = McpProtocol(FakeBackend())
+        val badValues = listOf<Any>(
+            0,
+            1001,
+            -1,
+            true,
+            "16",
+            4294967312L,
+            16.5,
+        )
+        for (bad in badValues) {
+            val json = toolCall(
+                protocol,
+                "numeric",
+                JSONObject().put("expression", "Pi").put("precision", bad),
+            )
+            assertError(json, -32602)
+            assertTrue(
+                "precision=$bad 的错误消息应说明范围：" +
+                    json.getJSONObject("error").getString("message"),
+                json.getJSONObject("error").getString("message").contains("precision"),
+            )
+        }
+        val ok = toolCall(
+            protocol,
+            "numeric",
+            JSONObject().put("expression", "Pi").put("precision", 16),
+        )
+        assertFalse(ok.has("error"))
     }
 
     @Test
@@ -515,6 +552,31 @@ class McpProtocolTest {
             JSONObject().put("uri", "file:///etc/passwd"),
         )
         assertError(unknown, -32602)
+    }
+
+    @Test
+    fun historyEntriesTruncateLongExpressionAndResult() {
+        val backend = FakeBackend()
+        val longExpr = "x".repeat(600)
+        backend.text = "y".repeat(2500)
+        val protocol = McpProtocol(backend)
+        toolCall(protocol, "evaluate", JSONObject().put("expression", longExpr))
+
+        val history = call(
+            protocol,
+            "resources/read",
+            JSONObject().put("uri", "history://recent"),
+        )
+        val text = history.getJSONObject("result")
+            .getJSONArray("contents")
+            .getJSONObject(0)
+            .getString("text")
+        val arr = JSONArray(text)
+        assertEquals(1, arr.length())
+        val entry = arr.getString(0)
+        assertEquals(500 + 3 + 2000, entry.length)
+        assertTrue(entry.startsWith("x".repeat(500) + " → "))
+        assertTrue(entry.endsWith("y".repeat(2000)))
     }
 
     // ── 错误码 / 非法输入 ─────────────────────────────────────────

@@ -196,8 +196,20 @@ object SymjaEngine {
     fun clearAllAsync(callback: (Result) -> Unit) {
         worker.execute {
             val result = try {
-                // 真机上 ClearAll["Global`*"] 会报参数不是 symbol，沿用 Flutter 做法直接清符号表。
-                globalSymbols().forEach { (_, sym) -> sym.clearValue() }
+                // 真机上 ClearAll["Global`*"] 会报参数不是 symbol；逐个用户符号 Clear[name]，
+                // 这样 OwnValue、DownValues（f(x_):=x^2）、Up/SubValues 都会一起清掉。
+                val ctx = evaluator.evalEngine.context
+                val symbols = ctx.entrySet()
+                    .filter { !it.key.startsWith("$") }
+                    .map { it.key to it.value }
+                for ((name, sym) in symbols) {
+                    try {
+                        evaluator.evaluate("Clear[$name]")
+                        sym.clearValue()
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "清除符号 $name 失败", t)
+                    }
+                }
                 Result(ok = true)
             } catch (t: Throwable) {
                 failure(t)

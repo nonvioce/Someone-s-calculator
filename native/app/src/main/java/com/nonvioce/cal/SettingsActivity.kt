@@ -774,5 +774,6 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
+        WindowAppearance.applySystemBars(this, eInk)
     }
 }

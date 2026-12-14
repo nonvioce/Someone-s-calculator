@@ -29,6 +29,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.SymjaEngine
+import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
@@ -47,6 +48,8 @@ import com.nonvioce.cal.tools.consoleSuggestionsFor
 import com.nonvioce.cal.tools.consoleVarsListing
 import com.nonvioce.cal.tools.normalizeFunctionCase
 import com.nonvioce.cal.tools.planConsoleCommand
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -116,6 +119,14 @@ class ConsoleActivity : AppCompatActivity() {
             recall = state.getInt(STATE_RECALL, -1)
             val text = state.getString(STATE_INPUT_TEXT).orEmpty()
             if (text.isNotEmpty()) setInputText(text)
+            state.getString(STATE_ENTRIES)?.let { raw ->
+                val restored = decodeEntries(raw)
+                if (restored != null) {
+                    entries.clear()
+                    entries.addAll(restored)
+                    renderOutput()
+                }
+            }
         }
     }
 
@@ -124,6 +135,40 @@ class ConsoleActivity : AppCompatActivity() {
         outState.putStringArrayList(STATE_TYPED, ArrayList(typed))
         outState.putInt(STATE_RECALL, recall)
         outState.putString(STATE_INPUT_TEXT, input.text?.toString().orEmpty())
+        outState.putString(STATE_ENTRIES, encodeEntries(entries))
+    }
+
+    private fun encodeEntries(list: List<UiEntry>): String {
+        val arr = JSONArray()
+        for (e in list) {
+            arr.put(
+                JSONObject()
+                    .put("input", e.input)
+                    .put("text", e.text ?: JSONObject.NULL)
+                    .put("error", e.error ?: JSONObject.NULL)
+                    .put("help", e.isHelp),
+            )
+        }
+        return arr.toString()
+    }
+
+    private fun decodeEntries(raw: String): List<UiEntry>? = try {
+        val arr = JSONArray(raw)
+        val out = ArrayList<UiEntry>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            out.add(
+                UiEntry(
+                    input = o.optString("input"),
+                    text = if (o.isNull("text")) null else o.optString("text"),
+                    error = if (o.isNull("error")) null else o.optString("error"),
+                    isHelp = o.optBoolean("help", false),
+                ),
+            )
+        }
+        out
+    } catch (e: Exception) {
+        null
     }
 
     private fun persistHistory() {
@@ -333,6 +378,7 @@ class ConsoleActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
+        WindowAppearance.applySystemBars(this, eInk)
     }
 
     // ------------------------------------------------------------------ 补全
@@ -882,11 +928,13 @@ class ConsoleActivity : AppCompatActivity() {
         const val STATE_TYPED = "console_typed"
         const val STATE_RECALL = "console_recall"
         const val STATE_INPUT_TEXT = "console_input_text"
+        const val STATE_ENTRIES = "console_entries"
     }
 
     override fun onDestroy() {
         plotExecutor.shutdownNow()
-        historyExecutor.shutdownNow()
+        // 让已排队的历史保存跑完；recreate() 重建时不能丢掉刚记录的条目。
+        historyExecutor.shutdown()
         super.onDestroy()
     }
 }

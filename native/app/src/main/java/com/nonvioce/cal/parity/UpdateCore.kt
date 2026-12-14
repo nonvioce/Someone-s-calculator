@@ -67,8 +67,9 @@ object UpdateCore {
             val decoded = try {
                 JSONArray(body)
             } catch (e: Exception) {
-                // Dart 侧 200 但顶层是 JSON 对象/标量时按 NO_RELEASE 处理；非法 JSON 仍是 FAILED。
-                if (body.trim().startsWith("{") && runCatching { JSONObject(body) }.isSuccess) {
+                // Dart 侧 200 但顶层是任意合法非数组 JSON（对象 / null / 数字 / 布尔 / 字符串）
+                // 时按 NO_RELEASE 处理；非法 JSON 仍是 FAILED。
+                if (isValidNonArrayJson(body)) {
                     return UpdateResult(
                         UpdateStatus.NO_RELEASE,
                         MESSAGE_NO_RELEASE,
@@ -251,9 +252,23 @@ object UpdateCore {
      * Dart 侧 `r['body'] as String?` 返回 null；这里显式判 isNull 保持两端一致。
      */
     private fun JSONObject.optStringValue(key: String): String? {
-        if (!has(key) || isNull(key)) return null
-        val value = opt(key)
-        return if (value is String) value else null
+        if (isNull(key)) return null
+        // Dart 侧 tag_name/html_url/name/browser_download_url 用字符串插值，
+        // 数字/布尔也会转成字符串；不能像旧实现那样映射成空串。
+        return opt(key)?.toString()
+    }
+
+    /** 顶层是否为合法 JSON 值（且不是数组 —— 数组解析失败时调用方已排除）。 */
+    private fun isValidNonArrayJson(body: String): Boolean {
+        return try {
+            val tokener = org.json.JSONTokener(body)
+            val value = tokener.nextValue()
+            if (value == null || value is JSONArray) return false
+            // 末尾不能有额外内容（"null x" 不是合法 JSON）。
+            tokener.nextClean() == '\u0000'
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun brief(e: Throwable): String {

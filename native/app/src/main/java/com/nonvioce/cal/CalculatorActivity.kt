@@ -1,7 +1,6 @@
 package com.nonvioce.cal
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -17,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -334,7 +332,7 @@ class CalculatorActivity : AppCompatActivity() {
                     cornerRadius = dp(12).toFloat()
                 },
             )
-            val titleId = resources.getIdentifier("alertTitle", "id", "android")
+            val titleId = resources.getIdentifier("alertTitle", "id", packageName)
             if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
         }
@@ -352,10 +350,7 @@ class CalculatorActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        WindowInsetsControllerCompat(window, window.decorView)
-            .isAppearanceLightStatusBars = !night || eInk
+        WindowAppearance.applySystemBars(this, eInk)
     }
 
     private fun applyEInk() {
@@ -415,7 +410,8 @@ class CalculatorActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        historyExecutor.shutdownNow()
+        // shutdown() 而不是 shutdownNow()：让已排队的短保存任务跑完，旋转/重建不丢最近历史。
+        historyExecutor.shutdown()
         super.onDestroy()
     }
 

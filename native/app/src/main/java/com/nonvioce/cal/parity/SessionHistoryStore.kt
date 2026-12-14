@@ -27,6 +27,7 @@ class SessionHistoryStore(
     val maxHistory: Int = MAX_HISTORY,
 ) {
     private val entries = mutableListOf<SessionHistoryEntry>()
+    private val writeLock = Any()
 
     @Synchronized
     fun history(): List<SessionHistoryEntry> = entries.toList()
@@ -71,23 +72,29 @@ class SessionHistoryStore(
     }
 
     /** 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。 */
-    @Synchronized
     fun save(defs: List<String> = emptyList()) {
-        trim()
-        val history = JSONArray()
-        for (e in entries) {
-            if (e.text == null) continue
-            history.put(
-                JSONObject()
-                    .put("input", e.input)
-                    .put("text", e.text)
-                    .put("ms", e.ms),
-            )
+        val payload = synchronized(this) {
+            trim()
+            val history = JSONArray()
+            for (e in entries) {
+                if (e.text == null) continue
+                history.put(
+                    JSONObject()
+                        .put("input", e.input)
+                        .put("text", e.text)
+                        .put("ms", e.ms),
+                )
+            }
+            JSONObject()
+                .put("defs", JSONArray(defs))
+                .put("history", history)
         }
-        val payload = JSONObject()
-        payload.put("defs", JSONArray(defs))
-        payload.put("history", history)
-        store.save(payload)
+        // 快照在内存锁内构建；JSON 序列化 + 写盘 + fsync 移到锁外，
+        // UI 线程上的 history()/record() 不会再被慢速存储卡住。
+        // 磁盘写入用独立锁串行化，避免并发 save 用旧快照覆盖新快照。
+        synchronized(writeLock) {
+            store.save(payload)
+        }
     }
 
     @Synchronized

@@ -203,7 +203,11 @@ object FunctionPaletteDialog {
                     cornerRadius = dp(12).toFloat()
                 },
             )
-            val titleId = activity.resources.getIdentifier("alertTitle", "id", "android")
+            val titleId = activity.resources.getIdentifier(
+                "alertTitle",
+                "id",
+                activity.packageName,
+            )
             if (titleId != 0) {
                 dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
             }

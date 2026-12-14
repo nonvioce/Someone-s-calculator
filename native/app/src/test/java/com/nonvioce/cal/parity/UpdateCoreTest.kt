@@ -154,6 +154,34 @@ class UpdateCoreTest {
     }
 
     @Test
+    fun topLevelNonArrayJsonMeansNoRelease() {
+        // 与 Dart `if (decoded is! List || decoded.isEmpty) return noRelease` 对齐：
+        // 对象、null、数字、布尔、字符串都算合法 JSON，但都不是 release 数组。
+        for (body in listOf("{}", "null", "123", "true", "\"text\"")) {
+            val r = UpdateCore.parseResponse(200, body, "1.0.0")
+            assertEquals("body=$body", UpdateCore.UpdateStatus.NO_RELEASE, r.status)
+            assertTrue("body=$body", r.message.contains("还没有发布"))
+        }
+        // 尾部有垃圾仍不是合法 JSON。
+        val bad = UpdateCore.parseResponse(200, "null extra", "1.0.0")
+        assertEquals(UpdateCore.UpdateStatus.FAILED, bad.status)
+    }
+
+    @Test
+    fun nonStringInterpolatedFieldsAreNotDropped() {
+        // Dart 对这些字段用字符串插值；数字/布尔应转字符串，而不是变空串。
+        val body = """
+            [{"tag_name":123,"html_url":true,
+              "assets":[{"name":"app.apk","browser_download_url":789}]}]
+        """.trimIndent()
+        val r = UpdateCore.parseResponse(200, body, "0.0.1")
+        assertEquals(UpdateCore.UpdateStatus.AVAILABLE, r.status)
+        assertEquals("123", r.latestVersion)
+        assertEquals("true", r.pageUrl)
+        assertEquals("789", r.downloadUrl)
+    }
+
+    @Test
     fun networkTimeoutFailsWithoutThrowing() {
         val r = UpdateCore.networkFailure(
             "1.0.0",

@@ -45,13 +45,21 @@ object PlotSampler {
         val list = xs.joinToString(",") { fmtLiteral(it) }
         val result = evaluator.evaluate("Table[N[$expr], {$variable, {$list}}]")
         // IAST.size() 含 head：Table 返回 List[...] 的 size = 元素数 + 1，元素从 get(1) 起。
-        if (result is org.matheclipse.core.interfaces.IAST && result.size() == xs.size + 1) {
-            List(xs.size) { i -> toDoubleOrNaN(result.get(i + 1)) }
+        // 还必须确认 head 是 List：未求值的 Table[...] 自身也可能凑巧 size == xs.size + 1。
+        if (isListResult(result, xs.size)) {
+            val ast = result as org.matheclipse.core.interfaces.IAST
+            List(xs.size) { i -> toDoubleOrNaN(ast.get(i + 1)) }
         } else {
             null
         }
     } catch (t: Throwable) {
         null
+    }
+
+    /** 判断结果是不是含 [elementCount] 个元素的 `List[...]`（排除未求值的 Table/其它 head）。 */
+    internal fun isListResult(result: IExpr?, elementCount: Int): Boolean {
+        val ast = result as? org.matheclipse.core.interfaces.IAST ?: return false
+        return ast.head().toString() == "List" && ast.size() == elementCount + 1
     }
 
     private fun evaluatePointwise(

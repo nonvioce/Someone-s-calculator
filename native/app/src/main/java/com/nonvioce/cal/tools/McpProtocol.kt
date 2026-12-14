@@ -258,12 +258,7 @@ class McpProtocol(
 
         "numeric" -> {
             val expression = requireString(arguments, "expression")
-            val precision = arguments.optInt("precision", 16)
-            if (precision !in 1..1000) {
-                throw McpInvalidParamsException(
-                    "Invalid params: precision must be between 1 and 1000",
-                )
-            }
+            val precision = parsePrecision(arguments)
             backend.evaluate("N[$expression, $precision]")
         }
 
@@ -366,6 +361,32 @@ class McpProtocol(
         val value = obj.opt(key)
         if (value !is String) {
             throw McpInvalidParamsException("Invalid params: Argument '$key' must be a string")
+        }
+        return value
+    }
+
+    /**
+     * 校验 numeric 工具的 precision：必须是 1..1000 的整数。
+     * 不用 `optInt` —— 它会把 true 当 1、字符串回退默认值、越界 Long 截断成 Int
+     * （例如 4294967312 被截成 16 从而绕过范围校验）。
+     */
+    private fun parsePrecision(obj: JSONObject): Int {
+        if (!obj.has("precision") || obj.isNull("precision")) return 16
+        val raw = obj.opt("precision")
+        val value = if (raw is Number) {
+            val d = raw.toDouble()
+            if (d.isFinite() && d == Math.rint(d) && d >= 1.0 && d <= 1000.0) {
+                d.toInt()
+            } else {
+                -1
+            }
+        } else {
+            -1
+        }
+        if (value !in 1..1000) {
+            throw McpInvalidParamsException(
+                "Invalid params: precision must be an integer between 1 and 1000",
+            )
         }
         return value
     }
@@ -523,7 +544,9 @@ class McpProtocol(
                         )
                         .put(
                             "precision",
-                            integerProp("Number of significant digits (default: 16)"),
+                            integerProp("Number of significant digits (default: 16)")
+                                .put("minimum", 1)
+                                .put("maximum", 1000),
                         ),
                     "expression",
                 ),

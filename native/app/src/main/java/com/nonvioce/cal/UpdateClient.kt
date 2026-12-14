@@ -37,15 +37,19 @@ object UpdateClient {
         try {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val deadline = System.currentTimeMillis() + READ_TIMEOUT_MS
+            val deadline = System.nanoTime() + READ_TIMEOUT_MS * 1_000_000L
             val out = ByteArrayOutputStream()
             val buf = ByteArray(8 * 1024)
             stream?.use { input ->
                 while (true) {
-                    if (System.currentTimeMillis() > deadline) {
+                    if (System.nanoTime() > deadline) {
                         throw SocketTimeoutException("读取 GitHub 响应超时")
                     }
                     val n = input.read(buf)
+                    // read 本身可能阻塞到 readTimeout；返回后再核对一次总 deadline。
+                    if (System.nanoTime() > deadline) {
+                        throw SocketTimeoutException("读取 GitHub 响应超时")
+                    }
                     if (n < 0) break
                     if (out.size() + n > MAX_BODY_BYTES) {
                         throw IOException("GitHub 响应过大（上限 $MAX_BODY_BYTES 字节）")
