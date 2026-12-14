@@ -29,6 +29,35 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
 
+      - name: 校验批次 8c 修复不变量
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          wf = Path('.github/workflows/native-ci.yml').read_text(encoding='utf-8')
+          release = wf.split('\n  release:\n', 1)[1].split('\n  release-handoff:\n', 1)[0]
+          assert 'concurrency:' in release and 'group: native-release' in release, 'release 缺 concurrency'
+          assert 'cancel-in-progress: false' in release, 'release concurrency 不应 cancel-in-progress'
+          handoff = wf.split('\n  release-handoff:\n', 1)[1].split('\n  handoff:\n', 1)[0]
+          assert 'needs: [native, release]' in handoff, 'release-handoff 缺 needs native'
+          assert "needs.native.result == 'success'" in handoff, 'release-handoff 未校验 native 成功'
+
+          base = Path('native/app/src/main/java/com/nonvioce/cal')
+          calc = (base / 'CalculatorActivity.kt').read_text(encoding='utf-8')
+          cons = (base / 'ui/ConsoleActivity.kt').read_text(encoding='utf-8')
+          assert 'historyExecutor.shutdown()' in calc and 'historyExecutor.shutdownNow()' not in calc
+          assert 'historyExecutor.shutdown()' in cons and 'historyExecutor.shutdownNow()' not in cons
+          assert 'STATE_ENTRIES' in cons, 'ConsoleActivity 未把 entries 存进 Bundle'
+          tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
+          assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
+          symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
+          assert 'Clear[$name]' in symja, 'SymjaEngine clearAll 未清函数定义'
+          for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
+                      'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
+              assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel
+          print('8c-invariants-ok')
+          PY
+
       - name: 安装 JDK 17
         uses: actions/setup-java@v4
         with:
@@ -215,6 +244,11 @@ jobs:
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
+    # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
+    concurrency:
+      group: native-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -475,8 +509,8 @@ jobs:
   # release 成功后把签名 APK + 体积表 + badging + README 推到独立分支 native-release。
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
-    needs: release
-    if: needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    needs: [native, release]
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
