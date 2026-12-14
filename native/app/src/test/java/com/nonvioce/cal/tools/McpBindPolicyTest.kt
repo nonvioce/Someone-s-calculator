@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.net.InetAddress
 
 /** 批次 9a：MCP 仅本机（老板 2026-12-15 决定）。 */
@@ -41,9 +42,9 @@ class McpBindPolicyTest {
         assertFalse("不能再下发 Access-Control-Allow-Origin: *", src.contains("\"Access-Control-Allow-Origin\", \"*\""))
     }
 
-    private fun candidateJavaFiles(name: String) = listOf(
+    private fun candidateJavaFiles(name: String): List<File> = listOf(
         "src/main/java/com/nonvioce/cal/$name",
         "app/src/main/java/com/nonvioce/cal/$name",
         "native/app/src/main/java/com/nonvioce/cal/$name",
-    ).map(::java.io.File).filter { it.isFile }
+    ).map { File(it) }.filter { it.isFile }
 }
