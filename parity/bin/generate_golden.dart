@@ -234,7 +234,8 @@ SlotPath _pathOf(Map<String, Object?> j) => SlotPath(
         for (final raw in (j['steps'] as List))
           SlotStep((raw as List)[0] as int, raw[1] as int),
       ],
-      j['offset'] as int,
+      // 选区操作的路径只关心槽本身，取不到 offset 时按 0 处理。
+      (j['offset'] as int?) ?? 0,
     );
 
 Map<String, Object?> _snapshot(ExprDoc d) {
