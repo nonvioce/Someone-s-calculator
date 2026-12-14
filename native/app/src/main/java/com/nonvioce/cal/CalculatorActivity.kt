@@ -32,7 +32,6 @@ import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.EditView
 import com.nonvioce.cal.ui.MathPalette
 import com.nonvioce.cal.ui.TexView
-import java.io.File
 
 /**
  * 主计算页（批次 1）。
@@ -66,7 +65,7 @@ class CalculatorActivity : AppCompatActivity() {
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         approximate = prefs.getBoolean(KEY_APPROXIMATE, false)
         eInk = prefs.getBoolean(KEY_EINK, false)
-        historyStore = SessionHistoryStore(SessionStore(File(filesDir), "session.json"))
+        historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
         // 启动恢复：与 Dart console Page 共用 session.json。
         historyStore.load()
 
@@ -259,7 +258,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun showHistoryDialog() {
         val entries = historyStore.history()
-        val text = if (entries.isEmpty()) {
+        val content = if (entries.isEmpty()) {
             "（无历史）"
         } else {
             entries.takeLast(50).mapIndexed { i, e ->
@@ -268,7 +267,7 @@ class CalculatorActivity : AppCompatActivity() {
             }.joinToString("\n")
         }
         val tv = TextView(this).apply {
-            text = text
+            text = content
             textSize = 13f
             typeface = android.graphics.Typeface.MONOSPACE
             setTextIsSelectable(true)

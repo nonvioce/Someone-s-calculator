@@ -46,7 +46,6 @@ import com.nonvioce.cal.tools.consoleSuggestionsFor
 import com.nonvioce.cal.tools.consoleVarsListing
 import com.nonvioce.cal.tools.normalizeFunctionCase
 import com.nonvioce.cal.tools.planConsoleCommand
-import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -91,7 +90,7 @@ class ConsoleActivity : AppCompatActivity() {
         eInk = getSharedPreferences("settings", Context.MODE_PRIVATE)
             .getBoolean("eInk", false)
         catalog = FunctionCatalog.fromAssets(this)
-        historyStore = SessionHistoryStore(SessionStore(File(filesDir), "session.json"))
+        historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
 
         // 启动恢复：把存档里的成功条目读回输出区（Dart console_page._bootstrap 口径）。
         for (e in historyStore.load()) {
@@ -268,7 +267,7 @@ class ConsoleActivity : AppCompatActivity() {
 
         val send = MaterialButton(this).apply {
             text = "求值"
-            isAllCaps = false
+            setAllCaps(false)
             setTextColor(
                 if (eInk) Color.WHITE else colorOf(
                     com.google.android.material.R.attr.colorOnPrimary,
@@ -685,9 +684,9 @@ class ConsoleActivity : AppCompatActivity() {
             setPadding(0, dp(4), 0, dp(4))
         }
 
-    private fun resultRow(text: String): TextView =
+    private fun resultRow(body: String): TextView =
         TextView(this).apply {
-            text = text
+            text = body
             textSize = 16f
             typeface = Typeface.MONOSPACE
             setTextColor(if (eInk) Color.BLACK else colorOnSurface())
