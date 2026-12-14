@@ -81,6 +81,8 @@ jobs:
           print('parse cases:', len(d['parse']))
           print('solution cases:', len(d['solutions']))
           print('valueTex cases:', len(d['valueTex']))
+          print('exprDoc cases:', len(d['exprDoc']))
+          print('slotPath cases:', len(d['slotPath']))
           PY
 
       - name: 配置 Gradle
@@ -319,6 +321,8 @@ jobs:
           print('parse', len(d['parse']))
           print('solutions', len(d['solutions']))
           print('valueTex', len(d['valueTex']))
+          print('exprDoc', len(d['exprDoc']))
+          print('slotPath', len(d['slotPath']))
           PY
             else
               echo "no golden.json"
