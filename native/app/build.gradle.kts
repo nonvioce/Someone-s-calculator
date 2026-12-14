@@ -133,6 +133,9 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
 
+    // MCP 服务器 HTTP 载体（批次 7）；坐标与 Flutter 侧 android/app/build.gradle 一致。
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+
     // 求值内核：原生直连，不再走 MethodChannel。
     implementation("org.matheclipse:matheclipse-core:3.2.0")
     runtimeOnly("com.celeral:log4j2-android:1.0.0")

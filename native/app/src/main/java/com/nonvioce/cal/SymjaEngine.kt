@@ -5,7 +5,13 @@ import com.nonvioce.cal.parity.SymjaMode
 import org.matheclipse.core.basic.Config
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
+import org.matheclipse.core.interfaces.IAST
 import org.matheclipse.core.interfaces.IExpr
+import org.matheclipse.core.interfaces.INum
+import org.matheclipse.core.interfaces.ISymbol
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -214,5 +220,182 @@ object SymjaEngine {
             out.sortBy { it.first }
             callback(out)
         }
+    }
+
+    // ------------------------------------------------------------------ 同步入口（MCP 服务器，批次 7）
+
+    /**
+     * 同步求值：字符串进、字符串出，给 MCP 服务器（NanoHTTPD 线程）阻塞调用。
+     * 与 Flutter `SymjaBridge.evaluateSync` 语义一致：**不更新 lastOutput**，
+     * MCP 调用不会顶掉用户在界面上按 ANS 得到的结果。
+     */
+    fun evaluateSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String {
+        val f = worker.submit<String> {
+            try {
+                val r = evaluator.evaluateWithTimeout(
+                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                )
+                if (r == null) {
+                    "Error: 求值超时（${timeoutMs}ms）或被取消"
+                } else {
+                    r.toString()
+                }
+            } catch (t: Throwable) {
+                "Error: " + (failure(t).error ?: t.toString())
+            }
+        }
+        return try {
+            f.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
+        } catch (t: Throwable) {
+            f.cancel(true)
+            "Error: " + t.javaClass.simpleName
+        }
+    }
+
+    /**
+     * 求值一个绘图表达式，并把 Symja 返回的 `Graphics` 表达式树转成 JSON：
+     * `{"type":"plot","elements":[...],"options":{...}}`。
+     * 不是 Graphics 就原样返回（与 Flutter `SymjaBridge.plotSync` 一致）。
+     */
+    fun plotSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String {
+        val f = worker.submit<String> {
+            try {
+                val r = evaluator.evaluateWithTimeout(
+                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                )
+                if (r == null) {
+                    "Error: 绘图超时（${timeoutMs}ms）或被取消"
+                } else {
+                    graphicsToJson(r) ?: r.toString()
+                }
+            } catch (t: Throwable) {
+                "Error: " + (failure(t).error ?: t.toString())
+            }
+        }
+        return try {
+            f.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
+        } catch (t: Throwable) {
+            f.cancel(true)
+            "Error: " + t.javaClass.simpleName
+        }
+    }
+
+    /** 同步取当前全局变量文本，一行一个 `名字 = 值`。 */
+    fun variablesSync(): String {
+        val f = worker.submit<String> {
+            try {
+                globalSymbols().joinToString("\n") { (n, s) -> "$n = ${s.assignedValue()}" }
+            } catch (t: Throwable) {
+                "Error: " + (failure(t).error ?: t.toString())
+            }
+        }
+        return try {
+            f.get(10, TimeUnit.SECONDS)
+        } catch (t: Throwable) {
+            f.cancel(true)
+            "Error: " + t.javaClass.simpleName
+        }
+    }
+
+    /**
+     * 枚举 Global` 上下文里有值的符号。
+     * 沿用 Flutter SymjaBridge 的实测结论：Names 属于 IOFunctions，真机上可能原样
+     * 返回未求值；直接读 Context.entrySet() 零求值、不依赖 builtin、不污染 `%`。
+     */
+    private fun globalSymbols(): List<Pair<String, ISymbol>> {
+        val out = ArrayList<Pair<String, ISymbol>>()
+        val ctx = evaluator.evalEngine.context
+        for (entry in ctx.entrySet()) {
+            val name = entry.key
+            if (name.startsWith("$")) continue
+            val sym = entry.value
+            if (sym.hasAssignedSymbolValue()) out.add(name to sym)
+        }
+        return out
+    }
+
+    /** 把 `Graphics(...)` 表达式树转成 JSON；不是 Graphics 返回 null。 */
+    private fun graphicsToJson(g: IExpr): String? {
+        if (g !is IAST || !g.head().toString().equals("Graphics", ignoreCase = true)) return null
+        if (g.size() < 2) return null
+        val primitives = g.get(1)
+        if (primitives !is IAST) return null
+
+        var color: String? = null
+        val elements = JSONArray()
+        for (p in primitives) {
+            if (p !is IAST) continue
+            when (p.head().toString()) {
+                "RGBColor" -> color = rgbToHex(p)
+
+                "Line" -> pointsOf(p)?.let {
+                    elements.put(
+                        JSONObject()
+                            .put("type", "line")
+                            .put("color", color ?: "#000000")
+                            .put("points", it),
+                    )
+                }
+
+                "Point" -> pointsOf(p)?.let {
+                    elements.put(
+                        JSONObject()
+                            .put("type", "point")
+                            .put("color", color ?: "#000000")
+                            .put("points", it),
+                    )
+                }
+            }
+        }
+
+        val options = JSONObject()
+        for (i in 2 until g.size()) {
+            val rule = g.get(i)
+            if (rule is IAST && rule.head().toString() == "Rule" && rule.size() >= 3) {
+                options.put(rule.get(1).toString(), rule.get(2).toString())
+            }
+        }
+
+        return JSONObject()
+            .put("type", "plot")
+            .put("elements", elements)
+            .put("options", options)
+            .toString()
+    }
+
+    /** `Line[{{x,y},...}]` / `Point[{...}]` 里的坐标列表。 */
+    private fun pointsOf(prim: IAST): JSONArray? {
+        if (prim.size() < 2) return null
+        val list = prim.get(1)
+        if (list !is IAST) return null
+        val out = JSONArray()
+        for (pt in list) {
+            if (pt !is IAST || pt.size() < 3) continue
+            val x = pt.get(1).asDouble() ?: continue
+            val y = pt.get(2).asDouble() ?: continue
+            out.put(JSONArray().put(x).put(y))
+        }
+        return if (out.length() == 0) null else out
+    }
+
+    private fun rgbToHex(c: IAST): String? {
+        if (c.size() < 4) return null
+        val r = c.get(1).asDouble() ?: return null
+        val g = c.get(2).asDouble() ?: return null
+        val b = c.get(3).asDouble() ?: return null
+        return String.format(
+            Locale.US,
+            "#%02X%02X%02X",
+            (r * 255).toInt().coerceIn(0, 255),
+            (g * 255).toInt().coerceIn(0, 255),
+            (b * 255).toInt().coerceIn(0, 255),
+        )
+    }
+
+    /** 数值表达式转 double；非数值（ComplexInfinity、符号等）返回 null。 */
+    private fun IExpr.asDouble(): Double? = try {
+        if (this is INum) doubleValue() else toString().toDoubleOrNull()
+    } catch (t: Throwable) {
+        null
     }
 }

@@ -1932,6 +1932,68 @@ Map<String, Object?> _updateCases() {
   };
 }
 
+/// MCP 工具契约（批次 7）。
+///
+/// Flutter 侧没有独立的 Dart 工具表：唯一权威定义在
+/// `android/app/src/main/java/com/nonvioce/cal/McpServer.java` 的
+/// `tools.put(tool("...", ...))`，`MainActivity.kt` 的 `MCP_TOOLS` 是它的镜像。
+/// 这里用 Dart 脚本直接解析这两份 Flutter 源码生成 JSON（不手抄名称），
+/// 并交叉校验两份清单顺序/内容一致；原生 Kotlin 侧断言 tools/list 与之一致。
+Map<String, Object?> _mcpCases() {
+  final serverFile = File(
+    '../android/app/src/main/java/com/nonvioce/cal/McpServer.java',
+  );
+  final mainFile = File(
+    '../android/app/src/main/kotlin/com/nonvioce/cal/MainActivity.kt',
+  );
+  if (!serverFile.isFile || !mainFile.isFile) {
+    throw StateError(
+      '找不到 Flutter 侧 MCP 定义（需在 parity/ 目录下执行）：'
+      '${serverFile.path} / ${mainFile.path}',
+    );
+  }
+  final serverSrc = serverFile.readAsStringSync();
+  final toolMatches = RegExp(
+    r'tools\.put\(tool\("([^"]+)"',
+  ).allMatches(serverSrc).map((m) => m.group(1)!).toList();
+  if (toolMatches.isEmpty) {
+    throw StateError('未从 McpServer.java 解析到工具定义');
+  }
+
+  final mainSrc = mainFile.readAsStringSync();
+  final blockMatch = RegExp(
+    r'MCP_TOOLS\s*=\s*listOf\(([\s\S]*?)\)',
+  ).firstMatch(mainSrc);
+  if (blockMatch == null) {
+    throw StateError('未从 MainActivity.kt 解析到 MCP_TOOLS');
+  }
+  final mirror = RegExp(
+    r'"([^"]+)"',
+  ).allMatches(blockMatch.group(1)!).map((m) => m.group(1)!).toList();
+  if (toolMatches.join(',') != mirror.join(',')) {
+    throw StateError(
+      'McpServer.java 与 MainActivity.kt 的工具清单不一致：'
+      '$toolMatches vs $mirror',
+    );
+  }
+
+  String constOf(String name) {
+    final m = RegExp('$name\\s*=\\s*"([^"]+)"').firstMatch(serverSrc);
+    if (m == null) throw StateError('McpServer.java 缺少常量 $name');
+    return m.group(1)!;
+  }
+
+  return <String, Object?>{
+    'source':
+        'android/app/src/main/java/com/nonvioce/cal/McpServer.java'
+        ' + MainActivity.kt',
+    'protocolVersion': constOf('PROTOCOL_VERSION'),
+    'serverName': constOf('SERVER_NAME'),
+    'serverVersion': constOf('SERVER_VERSION'),
+    'tools': toolMatches,
+  };
+}
+
 void main() {
   final exprDoc = _exprDocCases();
   final golden = <String, Object?>{
@@ -1949,6 +2011,7 @@ void main() {
     'plot': _plotCases(),
     'console': _consoleCases(),
     'update': _updateCases(),
+    'mcp': _mcpCases(),
     'functions': buildFunctionCatalog(),
     // 光标「槽身份」语义：== 比完整位置，sameSlotAs 只比槽。
     'slotPath': <Map<String, Object?>>[

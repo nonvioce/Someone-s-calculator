@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 批次 0 不申请网络/存储权限；MCP、更新检查在后续批次按需加。 -->
+    <!-- MCP 服务器（批次 7）：内嵌 HTTP 监听 + 前台服务；不申请存储权限。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".CalApplication"
         android:allowBackup="true"
@@ -45,5 +50,11 @@
             android:name=".AboutActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
+
+        <!-- MCP 服务器前台服务：Android 14+ 必须声明 dataSync 类型。 -->
+        <service
+            android:name=".McpService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

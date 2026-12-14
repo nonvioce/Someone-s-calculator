@@ -295,3 +295,51 @@
 2. 真机目视未做（本机无 SDK/设备）；release <10 MB 需在打包 workflow 触发后复核。
 3. 更新检查的 UI 状态未做进程重建恢复（切 E-Ink recreate 会清掉本次检查结果），Dart 同样不记忆。
 
+## 2026-12-15 · 第 9 段（批次 7：MCP server + JSON-RPC 契约测试）
+
+### 移植清单（Flutter 侧 Java → native Kotlin/Java）
+- `McpServer.java` → `native/.../McpServer.kt`（NanoHTTPD 2.3.1）：
+  - JSON-RPC 处理抽到无 Android 依赖的 `tools/McpProtocol.kt`；HTTP 层只做路由、
+    CORS、`Mcp-Session-Id`、1 MiB 请求体上限与 Content-Length 校验。
+  - 路由保持 Flutter 语义：POST `/` `/mcp` `/mcp*`；DELETE `/mcp` 轮换会话；
+    GET `/mcp` 返回 `{"status":"ok"}`；GET `/` 与 `/health` 返回
+    `{"status":"ok","initialized":...}`（`/` 带上 initialized 为按本批需求显式补齐）。
+  - 求值接 `SymjaEngine.evaluateSync/plotSync/variablesSync`（worker 单线程、
+    不更新 lastOutput），绘图 PNG 走 `PlotImage`。
+- `McpService.java` → `native/.../McpService.kt`：
+  - 前台服务 + 通知渠道 `mcp_server_channel`（IMPORTANCE_LOW、不显示角标）；
+    通知文案资源化，小图标 `ic_stat_mcp`（单色 vector），强调色解析 MD3
+    `colorPrimary` / `colorError`；点击打开 `CalculatorActivity`，保留「停止」动作。
+  - 端口从 `AppSettings.mcpPort` 传入；已在跑且端口变化时先停后起。
+  - 端口非法 / `BindException` / 其它异常写 `lastError` 并显示状态区 + Toast；
+    由 `startForegroundService` 拉起失败时先 `startForeground` 再退出，避免 5s 超时崩溃。
+  - **有意差异**：`START_NOT_STICKY` + `onTaskRemoved` 停服（Flutter 为 START_STICKY），
+    满足「不自动启动 / 退出时释放端口」；不执行 ACTION_START 时不启动。
+- `PlotImage.java` → 原样复制 `native/.../PlotImage.java`（只改 javadoc 引用类名），
+  含位图尺寸/刻度/断点/NaN 防护，语义零改动。
+
+### 设置页
+- `SettingsActivity` 新增「MCP 服务器」区块：显示运行状态/端口（或失败原因），
+  启动/停止按钮；启动前校验端口并保存，异常 Toast + 状态区文案；onResume 刷新。
+
+### JSON-RPC 契约测试
+- `tools/McpProtocolTest.kt`（纯 JVM）：initialize、tools/list、tools/call 正常求值、
+  未知工具、缺参数、非法 JSON、notifications/initialized 无响应、-32700/-32601/-32602/
+  -32600、所有工具命令拼接、绘图 image 块、resources list/read、端口校验与冲突文案。
+- 工具清单由 `parity/bin/generate_golden.dart` 解析 Flutter 源码
+  （`McpServer.java` 的 `tools.put(tool(...))`，并与 `MainActivity.kt` 的
+  `MCP_TOOLS` 交叉校验）生成 golden `mcp` 段；Kotlin 断言数量与名称集合完全一致（11 个）。
+- **行为差异**：Flutter 版未知方法/未知工具/缺参数统一被 JSONException 兜成 -32603；
+  原生按 JSON-RPC 2.0 归到 -32601 / -32602（测试契约要求）。
+
+### 依赖
+- 仅新增 `org.nanohttpd:nanohttpd:2.3.1`（Flutter 侧已有同坐标）；jar 51,211 字节
+  （约 50 KB），预计对 APK 增量远小于 10 MB，具体以 CI 体积表为准。
+
+### CI / 验证
+- 待推送后补：Native CI run / Analyze & Test run 号、测试总数、APK 体积增量。
+
+### 下一轮接法 / 待办
+1. 真机端到端 MCP 调用待验证（本机无 Android SDK/设备，仅 CI 编译 + JVM 契约测试）。
+2. 控制台 `mcp` 命令仍只给提示弹窗：可改为打开设置页并滚动到 MCP 区块或复用设置页。
+3. MCP 服务与设置页未做进程死亡后的状态持久化（与 Flutter 一致，静态状态随进程重置）。

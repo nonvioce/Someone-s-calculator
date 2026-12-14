@@ -21,4 +21,11 @@
     <string name="function_palette_title">函数面板</string>
     <string name="function_palette_hint">函数名或中文说明</string>
     <string name="function_palette_empty">没有匹配的函数</string>
+    <string name="mcp_channel_name">MCP 服务器</string>
+    <string name="mcp_channel_description">MCP 服务器运行状态通知</string>
+    <string name="mcp_notification_title">MCP 服务器运行中</string>
+    <string name="mcp_notification_text">端口: %1$d — 点击打开应用</string>
+    <string name="mcp_notification_failed_title">MCP 服务器启动失败</string>
+    <string name="mcp_notification_failed_text">无法启动 MCP 服务器</string>
+    <string name="mcp_action_stop">停止</string>
 </resources>
