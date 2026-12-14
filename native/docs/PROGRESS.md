@@ -159,7 +159,7 @@
 
 ## 2026-12-15 · 第 6 段（批次 4：绘图三件）
 
-### 已完成（待 CI 验证）
+### 已完成（Native CI run `49341364257` #36 / Analyze & Test run `49341363945` #116 全绿）
 - `lib/tools/plot_sample_core.dart`（flutter-free）：
   - 显函数：`planExplicitRequest` / `explicitSampleCount`（200..2000，对齐 SymjaBridge 有效上限）、
     `plotXAt`、`buildExplicitSeries`（可选 y 窗口 Liang–Barsky 裁剪）；
@@ -171,15 +171,22 @@
   planParametric 7 / parametric 6），覆盖正常显函数、正常参数方程（闭合圆）、
   NaN 断点、±Inf 断点、极窄区间、矩形裁剪、空表达式/非法范围等非法输入。
 - Kotlin：`tools/PlotCore.kt` 逐函数对照；`tools/PlotSampler.kt` 走 Symja（显式点列表 Table，
-  失败退回逐点代入），非数值/复数/无穷 → NaN。`ToolGoldenTest` 新增 5 条绘图断言
-  （4 组 golden 重放 + Symja 采样点/断点位置/首尾点/闭合断言）。
+  失败退回逐点代入），非数值/复数/无穷 → NaN。`ToolGoldenTest` 新增 6 条绘图断言
+  （4 组 golden 重放 + 分组存在性检查 + Symja 采样点/断点位置/首尾点/闭合断言）。
 - UI：`ui/PlotView.kt` Canvas 自绘坐标轴/网格/刻度/曲线/图例，MD3 语义色 + E-Ink 灰阶，
   拖动平移（双指缩放留后续）；`ToolsActivity` 末尾追加「函数图像绘制」「参数方程绘图」，
   Symja 采样走单线程后台 executor，默认值 `x^2` / `Cos[t],Sin[t]`。
 - Dart Widget：function_plotter / parametric_plotter 改为调用 core 的校验与点列构建。
 
+### CI / 验证（批次 4）
+- `5673ab3`：`Native (Android) CI` run `49341364257`（#36）success，79 个 JVM 单测全绿（原 73 + 绘图 6）；
+  `Analyze & Test` run `49341363945`（#116）success（既有 Flutter 273 条测试全绿）。
+- 修红记录：`2cf8bb0` #32 首次编译通过、79 测中 1 失败（测试首点 x 断言写反，`9df534c` 修）；
+  #35 暴露真实问题：Symja 小实数输出 `*^` 科学计数导致 2π 端点 Sin 被判 NaN、圆不闭合，
+  `5673ab3` 在 `PlotSampler.toDoubleOrNaN` 兼容 `*^` 并保留复数/无穷 → NaN。
+
 ### 下一轮接法 / 待办
-1. 盯 `2cf8bb0` 的 Native CI / Analyze & Test，修红后把 run 号回填本文件。
-2. 双指缩放（PlotView 已消费 ACTION_POINTER_DOWN，留待实现）；多函数同屏（原生当前单表达式）。
-3. 真机目视未做（本机无 SDK/设备），证据只认 GitHub Actions。
+1. 双指缩放（PlotView 已消费 ACTION_POINTER_DOWN，留待实现）；多函数同屏（原生当前单表达式）。
+2. 真机目视未做（本机无 SDK/设备），证据只认 GitHub Actions。
+3. 后续可把 PlotView 的自动定界 `autoPlotWindow` 也补 golden（当前仅 Dart/Kotlin 手动同口径）。
 
