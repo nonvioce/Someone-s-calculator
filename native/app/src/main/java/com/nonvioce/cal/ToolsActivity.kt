@@ -759,6 +759,12 @@ class ToolsActivity : AppCompatActivity() {
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从设置页返回时同步近似位数（工具结果双行显示用）。
+        approxDigits = AppSettings.approxDigits(this)
+    }
+
     /** 工具的模式选项来源：恢复状态与 updateModeSpinner 共用同一份，避免 typeCount 漂移。 */
     private fun modeLabels(tool: Int): List<String>? = when (tool) {
         4 -> chartTypeNames
