@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "generatedBy": "dart run bin/generate_golden.dart",
+  "source": "lib/expr_node.dart + lib/expr_parse.dart + lib/solution_rules.dart",
+  "parse": [
+    {
+      "input": "2",
+      "ok": true,
+      "symja": "2",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2+3",
+      "ok": true,
+      "symja": "2+3",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2x+1",
+      "ok": true,
+      "symja": "2x+1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2*x+1",
+      "ok": true,
+      "symja": "2*x+1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2.5",
+      "ok": true,
+      "symja": "2.5",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1e-3",
+      "ok": true,
+      "symja": "1e-3",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2.5e+2",
+      "ok": true,
+      "symja": "2.5e+2",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Sin[x]",
+      "ok": true,
+      "symja": "Sin[x]",
+      "kinds": [
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Log[2x+1]",
+      "ok": true,
+      "symja": "Log[2x+1]",
+      "kinds": [
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Integrate[x^2, x]",
+      "ok": true,
+      "symja": "Integrate[x^2, x]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Seq"
+      ]
+    },
+    {
+      "input": "Sin[]",
+      "ok": true,
+      "symja": "Sin[]",
+      "kinds": [
+        "Seq",
+        "Func"
+      ]
+    },
+    {
+      "input": "{{1,2},{3,4}}",
+      "ok": true,
+      "symja": "{{1, 2}, {3, 4}}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "{{1, 2}, {3, 4}}",
+      "ok": true,
+      "symja": "{{1, 2}, {3, 4}}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "x^2",
+      "ok": true,
+      "symja": "x^2",
+      "kinds": [
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1/3",
+      "ok": true,
+      "symja": "1/3",
+      "kinds": [
+        "Seq",
+        "Frac",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "1/(x+1)",
+      "ok": true,
+      "symja": "1/(x+1)",
+      "kinds": [
+        "Seq",
+        "Frac",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "(x+1)",
+      "ok": true,
+      "symja": "(x+1)",
+      "kinds": [
+        "Seq",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2(x+1)",
+      "ok": true,
+      "symja": "2(x+1)",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Group",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "{n, 1, Infinity}",
+      "ok": true,
+      "symja": "{n, 1, Infinity}",
+      "kinds": [
+        "Seq",
+        "Brace",
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Sum[f, {n, 1, Infinity}]",
+      "ok": true,
+      "symja": "Sum[f, {n, 1, Infinity}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Integrate[Null, x]",
+      "ok": true,
+      "symja": "Integrate[Null, x]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Seq"
+      ]
+    },
+    {
+      "input": "Integrate[x^2, {x, 0, 1}]",
+      "ok": true,
+      "symja": "Integrate[x^2, {x, 0, 1}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Product[f, {n, 1, m}]",
+      "ok": true,
+      "symja": "Product[f, {n, 1, m}]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "Limit[Sin[x]/x, x -> 0]",
+      "ok": true,
+      "symja": "Limit[Sin[x]/x, x -> 0]",
+      "kinds": [
+        "Seq",
+        "BigOp",
+        "Seq",
+        "Frac",
+        "Seq",
+        "Func",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit",
+        "Seq"
+      ]
+    },
+    {
+      "input": "x_",
+      "ok": true,
+      "symja": "x_",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "$ans",
+      "ok": true,
+      "symja": "$ans",
+      "kinds": [
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "a->b",
+      "ok": true,
+      "symja": "a->b",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "x==1",
+      "ok": true,
+      "symja": "x==1",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "f:=x",
+      "ok": true,
+      "symja": "f:=x",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Lit",
+        "Lit"
+      ]
+    },
+    {
+      "input": "-x^2",
+      "ok": true,
+      "symja": "-x^2",
+      "kinds": [
+        "Seq",
+        "Lit",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2^3^2",
+      "ok": true,
+      "symja": "2^(3^2)",
+      "kinds": [
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Pow",
+        "Seq",
+        "Lit",
+        "Seq",
+        "Lit"
+      ]
+    },
+    {
+      "input": "2+",
+      "ok": false,
+      "position": 2,
+      "message": "表达式不完整"
+    },
+    {
+      "input": "2@3",
+      "ok": false,
+      "position": 1,
+      "message": "多余的内容「@3」"
+    },
+    {
+      "input": "(1+2",
+      "ok": false,
+      "position": 4,
+      "message": "表达式不完整，缺少「)」"
+    },
+    {
+      "input": "Sin[1,2",
+      "ok": false,
+      "position": 7,
+      "message": "表达式不完整，缺少「]」"
+    }
+  ],
+  "solutions": [
+    {
+      "input": "{{x->-1},{x->1}}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x_1 = -1",
+        "x_2 = 1"
+      ],
+      "tex": [
+        "x_{1}=-1",
+        "x_{2}=1"
+      ]
+    },
+    {
+      "input": "{x->-1}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "x->-1",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "x->1/2",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1/2"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = 1/2"
+      ],
+      "tex": [
+        "x=\\frac{1}{2}"
+      ]
+    },
+    {
+      "input": "{x->Sqrt[2]}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "Sqrt[2]"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = Sqrt[2]"
+      ],
+      "tex": [
+        "x=\\sqrt{2}"
+      ]
+    },
+    {
+      "input": "{x->Root[f,1]}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "Root[f,1]"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = Root[f,1]"
+      ],
+      "tex": [
+        "x=\\mathrm{Root}\\left[f, 1\\right]"
+      ]
+    },
+    {
+      "input": "{ x -> -1 }",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "-1"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = -1"
+      ],
+      "tex": [
+        "x=-1"
+      ]
+    },
+    {
+      "input": "{x->1,y->2}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ],
+            [
+              "y",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x = 1, y = 2"
+      ],
+      "tex": [
+        "x=1,\\;y=2"
+      ]
+    },
+    {
+      "input": "{{x->1,y->2},{x->3,y->4}}",
+      "parsed": [
+        {
+          "index": 1,
+          "assigns": [
+            [
+              "x",
+              "1"
+            ],
+            [
+              "y",
+              "2"
+            ]
+          ]
+        },
+        {
+          "index": 2,
+          "assigns": [
+            [
+              "x",
+              "3"
+            ],
+            [
+              "y",
+              "4"
+            ]
+          ]
+        }
+      ],
+      "plain": [
+        "x_1 = 1, y_1 = 2",
+        "x_2 = 3, y_2 = 4"
+      ],
+      "tex": [
+        "x_{1}=1,\\;y_{1}=2",
+        "x_{2}=3,\\;y_{2}=4"
+      ]
+    },
+    {
+      "input": "{}",
+      "parsed": [],
+      "plain": [],
+      "tex": []
+    },
+    {
+      "input": "{{x->1},y->2}",
+      "parsed": null
+    },
+    {
+      "input": "{2x->1}",
+      "parsed": null
+    },
+    {
+      "input": "{f[x]->1}",
+      "parsed": null
+    },
+    {
+      "input": "{{x->1}",
+      "parsed": null
+    },
+    {
+      "input": "{x->1}}",
+      "parsed": null
+    },
+    {
+      "input": "1/2",
+      "parsed": null
+    },
+    {
+      "input": "{{1,2},{3,4}}",
+      "parsed": null
+    }
+  ],
+  "valueTex": [
+    {
+      "input": "1/2",
+      "tex": "\\frac{1}{2}"
+    },
+    {
+      "input": "-1/2",
+      "tex": "-\\frac{1}{2}"
+    },
+    {
+      "input": "2*3+4",
+      "tex": "2 \\cdot 3+4"
+    },
+    {
+      "input": "Sqrt[2]",
+      "tex": "\\sqrt{2}"
+    },
+    {
+      "input": "Pi",
+      "tex": "\\pi"
+    },
+    {
+      "input": "E",
+      "tex": "\\mathrm{e}"
+    },
+    {
+      "input": "I",
+      "tex": "\\mathrm{i}"
+    },
+    {
+      "input": "Infinity",
+      "tex": "\\infty"
+    },
+    {
+      "input": "Sin[Pi/2]",
+      "tex": "\\mathrm{Sin}\\left[\\frac{\\pi}{2}\\right]"
+    },
+    {
+      "input": "2*(x+1)",
+      "tex": "2 \\cdot (x+1)"
+    },
+    {
+      "input": "(x+1)^2",
+      "tex": "(x+1)^{2}"
+    },
+    {
+      "input": "{1,2}",
+      "tex": null
+    },
+    {
+      "input": "x_1",
+      "tex": null
+    },
+    {
+      "input": "Root[f,1]",
+      "tex": "\\mathrm{Root}\\left[f, 1\\right]"
+    }
+  ]
+}
