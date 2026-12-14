@@ -357,3 +357,50 @@
 1. 真机端到端 MCP 调用待验证（本机无 Android SDK/设备，仅 CI 编译 + JVM 契约测试）。
 2. 控制台 `mcp` 命令仍只给提示弹窗：可改为打开设置页并滚动到 MCP 区块或复用设置页。
 3. MCP 服务与设置页未做进程死亡后的状态持久化（与 Flutter 一致，静态状态随进程重置）。
+
+## 2026-12-15 · 批次 8a：OCR 评审 high 清零 + medium 收口
+
+来源：`/opt/data/cache/scratch/native-ocr/review-{A..E}.md`（221 条：high 27 / medium 104 / low 90）。
+
+### P0 high（27 条：已修 25，需老板拍板 2）
+- `UpdateCore.kt:82-84` JSON null 显式判 `isNull`（Android `optString` 不回落），补 `UpdateCoreTest` 2 条。
+- `McpService.kt:56-59` 非法端口先 `stopServer()` 再 `failStart()`。
+- `CalculatorActivity.kt:90-92` + `EditView.kt:33` 新增 `ExprDocCodec`，`onSaveInstanceState` 保存 AST/光标/选区并恢复求值；补 `ExprDocCodecTest`。
+- `SymjaEngine.kt:183-189,203` `ClearAll`/`Names` 改符号表枚举（照 Flutter `SymjaBridge`）；回调异常兜底；TeX 2000 字符上限。
+- `SettingsActivity.kt:245-249` + `themes.xml:14` 全局 `materialButtonStyle` 移出 Theme，改 `ThemeOverlay.Cal.Keypad` 只给 `KeypadView`。
+- `ToolsActivity.kt:771-772,555-557` 非绘图计算移后台单线程 + 请求序号；超几何 `N<=100000`、错位相减 `|m+1|<=1024`（Dart/Kotlin 同改）；二项/超几何结果前 200 项截断（Dart UI 与原生同口径）。
+- `ToolCores.kt:865-867,892-895` + Dart `cycle_coloring_core`/`group_allocation_core`：BigInt/BigInteger + 64 位溢出报错；golden 新增边界用例。
+- `KeypadView.kt:121-124` ⌫ 先挂连删任务再 `dispatch()`，runnable 校验按钮仍 attached。
+- `ConsoleActivity.kt:422-426` 控制台读取 `KEY_APPROXIMATE` / `approxDigits` 走近似语义。
+- `PlotSampler.kt:52-53` `IAST.size()` 含 head：`size == xs.size + 1`、`get(i+1)`。
+- `.github/workflows/native-ci.yml:219` handoff/report 加 `push|workflow_dispatch && refs/heads/rewrite/android-native` 守卫；report 加 `-f` 与 timeout。
+- `.github/workflows/native-ci.yml:100` 加 `--no-build-cache --rerun-tasks`，golden 声明为 test 输入，路径补 `lib/**`。
+- `AndroidManifest.xml:58` 保留与 Flutter 一致的 `dataSync`，`McpService` 重写 `onTimeout(int)`/`onTimeout(int,int)` 主动停服并写 `lastError`（6 小时上限说明），不静默被杀。
+- Dart high（D 报告 7 条）：`group_allocation` 乘法溢出；`discrete_distribution` 超几何上限与 double 运算；`cycle_coloring` k/n 溢出（k<=2 不再误拒 n>62）；`cuo_wei_xiang_jian` m 上限与零数列提前返回；`bisection` 收敛判据改区间宽度、符号直接比较、停步/上限保护。Dart/Kotlin 同改并重新生成 golden。
+- **需老板拍板（2 条 high 不修）**：`AndroidManifest.xml:5` + `McpProtocol.kt:222-224` MCP 全网卡绑定 `0.0.0.0` + CORS `*` + 无鉴权 + Symja 文件 IO 开启。Flutter `McpServer.java` 明确为局域网 AI 客户端设计（注释写明有意全网卡，另起 127.0.0.1 会破坏局域网发现），本轮未改行为。方案：默认绑定回环 + 设置页显式「允许局域网访问」开关 + 可选 session token；MCP 求值禁用 `Config.FILESYSTEM_ENABLED`/拦截 Import/Get/Put/Export；需产品确认后与 Flutter 同步。
+
+### P1 medium（修 42 条，含 5 条部分；low 不动）
+已修（按类别）：
+- bug（27）：UpdateCore 64 位版本段；UpdateClient 响应上限 2MiB/总时限 10s；McpService onTimeout 与 POST_NOTIFICATIONS 请求；McpServer Throwable 兜底 -32603；Settings 端口 onPause 落盘/运行中重启/外链 scheme；Calculator 请求序号+alpha+isDestroyed+去重历史（部分：load 仍主线程）；FunctionPalette E-Ink 弹窗标题按钮；About 导航图标着色/链接列权重/状态栏/横屏 insets/触控高度（部分：ripple 未加）；SessionHistoryStore 加锁；SessionStore fsync+原子替换不清旧档；Symja 回调异常兜底；Tools 根背景 E-Ink、绘图请求序号、旋转状态恢复；ToolCores 错位相减 m 溢出；Console E-Ink 重载、mcp 打开设置页、条目上限 200、状态保存（部分：错误条目不进 state）；workflow `lib/**` 路径、report 重跑覆盖；PlotCore/plot_sample 参数方程计数溢出；ChartView textSize 自赋值。
+- security（3）：Settings 外链仅 http/https；McpProtocol precision 1..1000；PlotSampler 去掉重复 `Config.FILESYSTEM_ENABLED`。
+- performance（9）：Calculator 历史保存后台；FunctionPalette 搜索防抖；Symja TeX 长度上限；ToolCores 二项/超几何大结果截断（Dart UI 同步）；McpProtocol 历史截断；Console 历史落盘后台（部分：load 仍主线程）、输出 entries 上限；PlotView 网格 Paint 复用（low 顺手）。
+- test/maintainability（3）：`build.gradle.kts` golden 作为 Test 输入；`native-ci` parity 强制重跑；report 分支 force push（部分：历史分支仍积累）。
+
+未修（留给 8b）：
+- MCP 安全两项（拍板）；McpServer 并发上限；PlotSampler 与 SymjaEngine 共用 evaluator + 超时；Console defs 恢复与 TeX 渲染；Calculator/Console 历史 load/FunctionCatalog 主线程；Console 条目增量渲染；EditView 选区清理/点击时机/nextArgument；Keypad display 透传、⌫ 无障碍点击、attrColor 缓存；MathRender/ChartView Paint 缓存；MathLayout 光栅抖动；TexParser 截断兜底；Dart core 的 mixed_variance/circle_equation/convolution/vector_normal/symmetry/regression 校验；formatNumber 12 位格式对齐；Settings 签名/备份规则；workflow action SHA pin / Dart 版本 pin / versionCode 动态化；build.gradle release keystore 缺失 fail-fast。
+
+### 断言 / golden
+- 新增 `UpdateCoreTest` 2 条（jsonNull 字段、64 位版本段）、`ExprDocCodecTest` 1 条。
+- golden 工具用例 +10（hypergeometric +2、bisection +3、cycleColoring +2、groupAllocation +1、cuoWeiXiangJian +2），总数 75；golden version 仍为 2。
+- 修改测试只新增，无放宽既有断言。
+
+### CI 证据
+- `f3a4eb0`：Native (Android) CI run `49393261872` success —— 135 个 JVM 单测全绿（0 failed），assembleDebug 24.52 MB（25,713,966 字节）。
+- `f3a4eb0`：Analyze & Test run `49393262885` success（Flutter 273 条测试 + golden 生成全绿）。
+- 修红：`ace5065` Native run `49390469830` 红（KeypadView R 引用未加包名，`0aa171d` 修）；`0aa171d` Native run `49391963869` 红（ConsoleActivity 漏 `persistHistory`/状态恢复方法，`f3a4eb0` 修）。
+- 本机无 Android SDK/设备：未做本地 gradle、未装机、未目视确认。
+
+### 下一批（8b）接法
+1. 先请老板拍板 MCP 绑定/鉴权（决定是否与 Flutter 同步改）；拍板前不改行为。
+2. 按上面「未修」清单逐项：先修 bug 类（Console defs、EditView 交互、PlotSampler 共用 evaluator、Dart core 校验），再性能（资源缓存、主线程 IO），最后 low。
+3. Release 证据缺口：assembleRelease + 体积/签名校验、workflow action SHA pin；本机继续只认 CI。
