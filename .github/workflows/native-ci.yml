@@ -72,10 +72,12 @@ jobs:
         env:
           PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
         run: |
+          set +e
           gradle --no-daemon -p native \
             :app:testDebugUnitTest \
             :app:assembleDebug \
-            --stacktrace
+            --stacktrace 2>&1 | tee native-build.log
+          exit ${PIPESTATUS[0]}
 
       - name: 校验包名与 versionCode
         run: |
@@ -152,7 +154,42 @@ jobs:
         with:
           name: native-report-${{ github.sha }}
           path: |
+            native-build.log
             native/app/build/reports/tests/testDebugUnitTest/**
+            native/app/build/test-results/testDebugUnitTest/**
             apk-size.txt
             badging.txt
+            parity/build/golden.json
           if-no-files-found: ignore
+
+  # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志推到独立分支，
+  # 拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
+  report:
+    needs: native
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回日志
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: native-report-${{ github.sha }}
+
+      - name: 回传输出
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan native-log-${{ github.run_id }}
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f native-build.log 2>/dev/null || true
+          git add -f apk-size.txt badging.txt 2>/dev/null || true
+          git add -f parity/build/golden.json 2>/dev/null || true
+          git commit -q -m "ci: native build log for ${{ github.sha }}" || true
+          git push -q origin HEAD:refs/heads/native-log-${{ github.run_id }}
