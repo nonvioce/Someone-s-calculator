@@ -911,3 +911,13 @@
 - 结果：17 工具所有展示行均来自 Symja 表达式；`Batch14Test` 每工具锁定 1–2 组真实输出，
   `native/docs/TOOL-PARITY.md` 新增「批次 14 真实 Symja 对照表（17 工具 × 2 组）」。
 - 本机无 JDK/Gradle/Dart：JVM 实测与构建证据全部来自 GitHub Actions；未做本地构建、未真机目视。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `bcb7402`；`Native (Android) CI` run **49547076854** success
+  （native/release/handoff/release-handoff/report 全绿）；`Analyze & Test` run **49547076781** success。
+- JVM 单测 **tests=283 failures=0 errors=0 skipped=0**（261 + Batch14Test 22）。
+- release APK：**8,476,265 字节**（8.48 MB decimal，<10,000,000，余量 1,523,735 字节；较批次 13
+  8,474,501 字节 +1,764 字节）；签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 诊断探针提交 `b4ec892` 的 run `49543620257` 为故意失败（输出 17 工具真实 Symja 对照表），
+  已移除探针测试；最终绿 run 为上述 `49547076854`。
