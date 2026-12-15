@@ -651,7 +651,7 @@ class ToolsActivity : AppCompatActivity() {
         setContentView(root)
 
         val toolbar = MaterialToolbar(this).apply {
-            title = "统计工具"
+            title = "工具"
             setTitleTextColor(colorOnSurface())
             setBackgroundColor(colorSurface())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)

@@ -8,6 +8,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -63,7 +64,6 @@ class NavRailView @JvmOverloads constructor(
         itemsScroll.apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            fillViewport = false
         }
         itemsRow.apply {
             orientation = HORIZONTAL
@@ -71,7 +71,7 @@ class NavRailView @JvmOverloads constructor(
         }
         itemsScroll.addView(
             itemsRow,
-            HorizontalScrollView.LayoutParams(
+            FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
@@ -189,7 +189,9 @@ class NavRailView @JvmOverloads constructor(
             if (expanded && eInk) Color.BLACK else Color.TRANSPARENT,
         )
 
-        itemsScroll.visibility = if (expanded) View.VISIBLE else View.GONE
+        // 保持滚动容器占位（weight=1），收起时只藏里面的图标行，右侧两个动作仍钉在最右。
+        itemsScroll.visibility = View.VISIBLE
+        itemsRow.visibility = if (expanded) View.VISIBLE else View.GONE
         for (i in 0 until itemsRow.childCount) {
             val child = itemsRow.getChildAt(i) as ImageButton
             child.imageTintList = android.content.res.ColorStateList.valueOf(iconNormal)

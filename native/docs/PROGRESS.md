@@ -587,3 +587,8 @@
   `ToolsActivity` 名称对齐 kTools（统计图表/三点法向量），支持 `EXTRA_TOOL_NAME` 定位工具。
 - **新增测试**：`CalcKeypadTest` +2、`ToolCatalogTest` 3、`TopBarToolsNavTest` 4；更新 `shiftLayerIsOneShot`
   从按坐标取 sin 改为按标签定位（版式调整）。
+
+### 首轮 CI 修红（run 49434883772）
+- 编译 4 错已修：`Typeface.MEDIUM` 不存在（改 BOLD）；`ConsoleActivity` 缺 `com.nonvioce.cal.R` 导入；
+  `NavRailView` 的 `fillViewport` 改掉（默认 false）、`HorizontalScrollView.LayoutParams` 改 `FrameLayout.LayoutParams`。
+- 同时收口 UI：收起图标条时保留滚动容器占位，右侧两个动作仍钉最右；`ToolsActivity` 标题改「工具」。

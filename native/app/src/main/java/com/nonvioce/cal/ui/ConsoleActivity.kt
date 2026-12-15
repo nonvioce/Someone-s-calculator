@@ -28,6 +28,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nonvioce.cal.AppSettings
+import com.nonvioce.cal.R
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.SessionHistoryStore

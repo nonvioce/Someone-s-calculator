@@ -239,7 +239,7 @@ class ToolsHomeActivity : AppCompatActivity() {
         val name = TextView(this).apply {
             text = entry.name
             textSize = 16f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.MEDIUM)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(fg())
             maxLines = 2
         }
