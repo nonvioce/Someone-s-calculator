@@ -42,14 +42,17 @@ class ToolParityBatch9dTest {
         val rows = ExactApproxFormatter.richRowsFor("方案数", "5", 10)
         assertEquals(1, rows.size)
         assertEquals("5", rows[0].text)
-        assertEquals("5", rows[0].tex?.trim())
+        assertNotNull("整数精确行也要有 TeX", rows[0].tex)
+        assertTrue("TeX 应包含 5：${rows[0].tex}", rows[0].tex!!.contains("5"))
     }
 
     @Test
     fun withApproxMatchesDartRule() {
-        // 同一个数只留精确值；不同才用「≈」缀近似。
-        assertEquals("1/4", ExactApproxFormatter.withApprox("1/4", "0.25"))
+        // 与 Dart `_sameValue` 同口径：分数串 double.tryParse 解析不了 → 一律缀「≈」。
+        assertEquals("1/4 ≈ 0.25", ExactApproxFormatter.withApprox("1/4", "0.25"))
         assertEquals("1/3 ≈ 0.333333", ExactApproxFormatter.withApprox("1/3", "0.333333"))
+        // 解析得出且同值才只留精确；近似空串也只留精确。
+        assertEquals("5", ExactApproxFormatter.withApprox("5", "5.0"))
         assertEquals("1/3", ExactApproxFormatter.withApprox("1/3", ""))
     }
 
@@ -79,7 +82,8 @@ class ToolParityBatch9dTest {
             "xb=Mean[x]; yb=Mean[y]; sxx=Total[(x-xb)^2]; sxx]]"
         val rows = ExactApproxFormatter.richRowsFor("Σ(x−x̄)²", expr, 10)
         assertEquals("2", rows[0].text)
-        assertEquals("2", rows[0].tex?.trim())
+        assertNotNull("精确行必须带 TeX", rows[0].tex)
+        assertTrue("TeX 应包含 2：${rows[0].tex}", rows[0].tex!!.contains("2"))
         // 回归的 10 个标签顺序（对齐 Dart labels）由 ToolsActivity 保证；这里锁数值口径。
         assertEquals("2", ExactApproxFormatter.decimal(2.0, 10))
         assertEquals("1.4142135624", ExactApproxFormatter.decimal(kotlin.math.sqrt(2.0), 10))
@@ -111,7 +115,8 @@ class ToolParityBatch9dTest {
         // 这一页在 Dart 里没有数学输出（只有图表）；数值口径仍走同一套格式化。
         val r = computeStatisticalCharts(
             type = "bar",
-            rows = listOf(listOf("A", "1/2"), listOf("B", "2")),
+            // 与 Dart 相同：这一页只收 double.tryParse 认得的数字（分数要写成小数）。
+            rows = listOf(listOf("A", "0.5"), listOf("B", "2")),
         )
         assertEquals(listOf("A", "B"), r.labels)
         assertNull("统计图表没有精确/近似行", r.percentages)
@@ -139,7 +144,7 @@ class ToolParityBatch9dTest {
             10,
         )
         assertEquals(5, items.size)
-        assertEquals("1/81", items[0].exact)
+        assertEquals("16/81", items[0].exact)
         assertEquals("32/81", items[1].exact)
         assertEquals(
             "32/81 ≈ 0.3950617284",

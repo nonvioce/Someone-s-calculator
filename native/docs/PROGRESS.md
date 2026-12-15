@@ -612,7 +612,7 @@
 
 ### 已完成（待 CI 验证）
 - **`native/docs/TOOL-PARITY.md`**：17 个工具逐条从 Dart 源码核出的输入/输出/精确近似/TeX/图表矩阵；
-  共记缺口 86 项，本批补 31 项，余 55 项列明给 9e（卷积/二分法/绘图三类的交互重构是大头）。
+  共记缺口 73 项，本批补 30 项，余 43 项列明给 9e（卷积/二分法/绘图三类的交互重构是大头）。
 - **通用基建**：新增 `tools/ToolRow.kt`（label + text + tex，对齐 Dart `ToolText`）；
   `ExactApproxFormatter` 增加 `richRowsFor`（精确行带 TeX，近似行无 TeX，相等只留一行）、
   `exactApproxList`（分布表逐项 `精确 ≈ 近似`）、`withApprox`、`decimal`（按 `approxDigits` 截位）。
@@ -622,6 +622,6 @@
   回归（10 行数值按约定位数截位）、卡方（`_need` 文案 + TeX + 图表标题）、混合方差（TeX）、
   统计图表（逐行增删：默认 5 行 `数据1..5`=10..50、`添加数据`/`删除数据`、仅图表输出、折线 `直线/光滑曲线`）、
   二项/超几何（EX/DX 带 TeX；逐项 `P(X = k)` 用 `withApprox`；截断 200 项文案 + 截断不给图）。
-- **新增测试** `ToolParityBatch9dTest`（14 条）：7 个统计工具各自「精确 + 近似 + TeX」断言、
+- **新增测试** `ToolParityBatch9dTest`（16 条）：7 个统计工具各自「精确 + 近似 + TeX」断言、
   逐项概率 `withApprox`、列表解析、golden 分布概率逐项在 [0,1]、UI 源码接线断言。
 - 本机无 Android SDK/设备：未本地构建/未目视；以下 CI 证据由 push 后回填。

@@ -80,6 +80,7 @@ class ToolsActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var toolSpinner: Spinner
     private lateinit var typeSpinner: Spinner
+    private lateinit var curveSpinner: Spinner
     private lateinit var fieldsHost: LinearLayout
     private lateinit var resultsHost: LinearLayout
     private lateinit var chartLabel: TextView
@@ -318,7 +319,7 @@ class ToolsActivity : AppCompatActivity() {
             ToolUiResult(rows, null)
         },
         ToolSpec(
-            // 输入是逐行的「标签 / 数值」，由 rebuildChartRows 现场建（对齐 Dart 的增删行）。
+            // 输入是逐行的「标签 / 数值」，由 buildChartRows 现场建（对齐 Dart 的增删行）。
             "统计图表",
             emptyList(),
         ) { f, typeIndex ->
@@ -422,7 +423,7 @@ class ToolsActivity : AppCompatActivity() {
                 evalPolynomial(coeffs, x)
             }
             ToolUiResult(
-                rows(
+                rowsOf(
                     "近似解" to formatNumber(r.root),
                     "迭代次数" to r.iterations.toString(),
                     "最终误差" to formatNumber(r.error),
@@ -450,7 +451,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[6], "点 C 的 x"), parseNumber(f[7], "点 C 的 y"), parseNumber(f[8], "点 C 的 z"),
             )
             ToolUiResult(
-                rows(
+                rowsOf(
                     "法向量 AB × AC" to
                         "(${formatNumber(r.x)}, ${formatNumber(r.y)}, ${formatNumber(r.z)})",
                 ),
@@ -509,7 +510,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[4], "点3 x"), parseNumber(f[5], "点3 y"),
             )
             ToolUiResult(
-                rows(
+                rowsOf(
                     "D" to formatNumber(r.d),
                     "E" to formatNumber(r.e),
                     "F" to formatNumber(r.f),
@@ -532,7 +533,7 @@ class ToolsActivity : AppCompatActivity() {
                         val b = parseNumber(f[3], "直线 B")
                         val c = parseNumber(f[4], "直线 C")
                         val r = computePointAboutLine(x, y, a, b, c)
-                        rows("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
+                        rowsOf("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
                     }
 
                     1 -> {
@@ -542,7 +543,7 @@ class ToolsActivity : AppCompatActivity() {
                         val x = parseNumber(f[3], "点 x")
                         val y = parseNumber(f[4], "点 y")
                         val r = computeLineAboutPoint(a, b, c, x, y)
-                        rows(
+                        rowsOf(
                             "直线 A" to formatNumber(r.a),
                             "直线 B" to formatNumber(r.b),
                             "直线 C" to formatNumber(r.c),
@@ -557,7 +558,7 @@ class ToolsActivity : AppCompatActivity() {
                         val b = parseNumber(f[4], "对称轴 B")
                         val c = parseNumber(f[5], "对称轴 C")
                         val r = computeLineAboutLine(p, q, rr, a, b, c)
-                        rows(
+                        rowsOf(
                             "直线 A" to formatNumber(r.a),
                             "直线 B" to formatNumber(r.b),
                             "直线 C" to formatNumber(r.c),
@@ -578,7 +579,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseInteger(f[0], "n (边数)"),
                 parseInteger(f[1], "k (颜色数)"),
             )
-            ToolUiResult(rows("染色方案数" to r.count.toString()), null)
+            ToolUiResult(rowsOf("染色方案数" to r.count.toString()), null)
         },
         ToolSpec(
             "分组分配",
@@ -591,7 +592,7 @@ class ToolsActivity : AppCompatActivity() {
             val k = parseInteger(f[1], "k (组数)")
             val r = computeGroupAllocation(n, k)
             ToolUiResult(
-                rows(
+                rowsOf(
                     "方案数 k!·S($n,$k)" to r.ways.toString(),
                     "斯特林数 S($n,$k)" to r.stirling.toString(),
                 ),
@@ -709,7 +710,7 @@ class ToolsActivity : AppCompatActivity() {
     private fun splitTokens(raw: String): List<String> =
         raw.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
 
-    private fun rows(vararg pairs: Pair<String, String>): List<ToolRow> =
+    private fun rowsOf(vararg pairs: Pair<String, String>): List<ToolRow> =
         pairs.map { ToolRow(it.first, it.second) }
 
     /** 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`，精确行带 TeX）。 */
@@ -1027,7 +1028,7 @@ class ToolsActivity : AppCompatActivity() {
         if (fields.size / 2 <= 1) return
         val row = chartRowViews.removeLastOrNull() ?: return
         fieldsHost.removeView(row)
-        fields.removeRange(fields.size - 2, fields.size)
+        repeat(2) { if (fields.isNotEmpty()) fields.removeAt(fields.size - 1) }
         run()
     }
 
@@ -1137,7 +1138,7 @@ class ToolsActivity : AppCompatActivity() {
                 })
             } else {
                 val texView = TexView(this).apply {
-                    mathColors = mathColors()
+                    mathColors = this@ToolsActivity.mathColors()
                     fontSizePx = (if (row.isApproximate) 16f else 20f) *
                         resources.displayMetrics.scaledDensity
                     errorTextColor = colorOnSurface()
@@ -1212,7 +1213,7 @@ class ToolsActivity : AppCompatActivity() {
             throw ToolInputException("表达式无法解析或没有可绘制的有限点")
         }
         return ToolUiResult(
-            rows = rows(
+            rows = rowsOf(
                 "函数" to expr,
                 "采样点数" to built.count.toString(),
                 "断点数" to built.breaks.size.toString(),
@@ -1245,7 +1246,7 @@ class ToolsActivity : AppCompatActivity() {
         }
         val win = autoPlotWindow(built.segments, equalAspect = true)
         return ToolUiResult(
-            rows = rows(
+            rows = rowsOf(
                 "x(t)" to xExpr,
                 "y(t)" to yExpr,
                 "t 范围" to "[${f[2].trim()}, ${f[3].trim()}]",

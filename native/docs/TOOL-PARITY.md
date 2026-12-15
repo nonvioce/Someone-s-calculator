@@ -10,7 +10,7 @@
 > - **TeX**：`ToolText.tex` 是否非空（Flutter 用 `math_layout` 渲染；原生接 `ui/TexView.kt`）
 > - **原生现状**：批次 9d 之后 `native/.../ToolsActivity.kt` 的实际行为
 >
-> 缺口计数：本矩阵共 **86 项缺口**，批次 9d 补掉 **31 项**（统计 7 工具），剩余 **55 项** 留给 9e。
+> 缺口计数：本矩阵共 **73 项缺口**，批次 9d 补掉 **30 项**（统计 7 工具），剩余 **43 项** 留给 9e。
 > 统计 7 工具：`histogram` / `regression` / `chi_square` / `mixed_variance` / `statistical_charts` /
 > `binomial_distribution` / `hypergeometric_distribution`。
 
@@ -64,7 +64,7 @@
 ### 5. 卡方检验 `lib/tools/chi_square.dart`
 - 输入（4，两两并排）：`a`/`b`/`c`/`d`，hint `第一行左`…；`_need` 文案。
 - 输出：`K²`（`exactAndApprox`，TeX）；`各组比例` 堆积条（组1/组2，类别A/B）。
-- 9d：输入并排缺失（原生竖排，仅视觉；控件类型一致）+ `_need` 文案 + TeX + 图表标题已补。
+- 9d：`_need` 文案（空栏/多值）、K² 的 TeX、图表标题已补；输入仍是竖排（控件类型一致，仅并排视觉差异）。
 
 ### 6. 线性回归 `lib/tools/regression.dart`
 - 输入（2）：`x值`、`y值`，hint `用空格分隔多个值`。
