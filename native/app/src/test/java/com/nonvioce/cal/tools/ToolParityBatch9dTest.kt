@@ -208,7 +208,11 @@ class ToolParityBatch9dTest {
                 assertTrue("$tool/$i 概率列表不能为空", probs.length() > 0)
                 for (j in 0 until probs.length()) {
                     val v = probs.getDouble(j)
-                    assertTrue("$tool/$i/$j 概率必须在 [0,1]：$v", v >= 0 && v <= 1)
+                    // log 空间连乘会有 1e-15 级漂移（Dart 侧同口径，见 TOOL_EPS）。
+                    assertTrue(
+                        "$tool/$i/$j 概率必须在 [0,1]（容差 1e-9）：$v",
+                        v >= -TOOL_EPS && v <= 1.0 + TOOL_EPS,
+                    )
                 }
                 val mean = result.getDouble("mean")
                 val variance = result.getDouble("variance")
