@@ -948,3 +948,24 @@
   versionCode 2019 / versionName 1.2.0-beta.11-native.1。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
   （`native-success-49560933029`）。
+
+## 2026-12-15 · 批次 16：图表专用数据也走 Symja（对齐 Dart 图表表达式）
+
+### 改动
+- 新增 `tools/ToolChartData.kt`（纯 JVM，无 Android 依赖）：照抄 Dart 图表数据表达式原文，
+  用 Symja 求值后取数值：
+  1. 直方图：密度 `With[{a=…,d=…,f=…}, N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]`、
+     边界 `With[{a=…,d=…,f=…}, N[Table[a+i*d, {i,0,Length[f]}], 8]]`；
+     Kotlin `computeHistogram` 结果仅作为解析失败兜底。
+  2. 线性回归：散点 `{N[x], N[y]}`、直线两端点 `N[Round[With[{x=…,y=…}, Module[...]], 1/10^d]]`；
+     不再调用 Kotlin `computeRegression` 出图。
+  3. 卡方检验：各组比例 `With[{a=…,b=…,c=…,d=…}, N[{a/(a+b), b/(a+b), c/(c+d), d/(c+d)}]]`；
+     不再调用 Kotlin `computeChiSquare` 出图。
+- `ToolsActivity.kt` 三个图表分支接入 `ToolChartData`；`ToolPages.kt` 文字结果行不动。
+- 全量扫其它图表：二项/超几何本就取 Symja `N[Table[...]]` 数值列；统计图表 Dart 本身不接 Symja
+  （double 解析输入）；函数图像/参数方程走 `PlotSampler`（Symja 采样），均无需改。
+- 新增 `Batch16Test`（3 条）：3 个工具各锁定表达式原文逐字符一致 + JVM 实测图表数值 +
+  `ToolsActivity` 接线断言；既有 283 条断言未改弱。
+
+### CI 证据与 release 体积（待回填）
+- 待推送后回填两个 workflow run 号、测试总数与 release 字节数。

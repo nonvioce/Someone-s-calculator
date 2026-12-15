@@ -210,3 +210,21 @@
 | 15 | 二分法求根 | `x^3-x-2,[1,2],1e-4` → 近似解 `1.521420`、迭代 `14`、误差 `0.000061` | `x^2-2,[1,2],1e-4` → 近似解 `1.414180`、迭代 `12`、误差 `0.000244` | 整个算法由同一条 Symja `Module[... While[...]]` 返回，Kotlin 只做 `_fmt6` 格式化 |
 | 16 | 函数图像绘制 | `x^2` → 仅图表（Symja 采样 y=`0, 0.25, 1` @ x=0,0.5,1） | `bad：x` → `未能绘制的函数`=`bad：x` | 采样走 Symja `PlotSampler`；无计算结果行 |
 | 17 | 参数方程绘图 | `Cos[t], Sin[t], [0,6.3], 0.1` → 方程 `x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）` | `2*Cos[t], Sin[t], [0,6.3], 0.1` → `x = 2*Cos[t]，y = Sin[t]；…（共 64 个采样点）` | 采样走 Symja `PlotSampler`；`方程` 行为输入摘要（Dart 同） |
+
+## 批次 16：图表专用数据也走 Symja（2026-12-15）
+
+文字结果行已在批次 14 对齐；本批修 3 处 Dart 从 Symja 取数、原生仍用 Kotlin double 的图表数据，
+并复核其余全部图表工具（共 8 处 `ToolChart(`）：
+
+| 工具 | Dart 表达式原文（`session.compute(...)`） | 原生改法 |
+|------|-------------------------------------------|---------|
+| 直方图统计 | 密度 `With[{a=…,d=…,f=…}, N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]`；边界 `With[{a=…,d=…,f=…}, N[Table[a+i*d, {i,0,Length[f]}], 8]]` | `ToolChartData.histogramChartData` 两条表达式取数；`computeHistogram` 结果仅解析失败兜底 |
+| 线性回归 | 散点 `{N[x], N[y]}`；直线 `N[Round[With[{x=…,y=…}, Module[...]], 1/10^digits]]` | `ToolChartData.regressionChartData` 两条表达式取数；不再调用 `computeRegression` 出图 |
+| 卡方检验 | 比例 `With[{a=…,b=…,c=…,d=…}, N[{a/(a+b), b/(a+b), c/(c+d), d/(c+d)}]]` | `ToolChartData.chiSquareProportions` 取数；不再调用 `computeChiSquare` 出图 |
+| 二项分布 | `N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), ...], digits]` 数值列 | 批次 14 已走 Symja `binomialNumericTableExpr`，图表用其解析值 |
+| 超几何分布 | `N[Table[Binomial[mm,j]*.../Binomial[nn,kk], ...], digits]` 数值列 | 批次 14 已走 Symja `hypergeometricNumericTableExpr`，图表用其解析值 |
+| 统计图表 | Dart 页面明确不接 Symja（只按输入解析 double 坐标/饼图百分比） | 保持 `computeStatisticalCharts` double，与 Dart 一致 |
+| 函数图像绘制 | `session.sample(...)`（Symja 采样） | `PlotSampler` 已走 Symja `Table[N[expr], ...]` |
+| 参数方程绘图 | `session.sample(...)` 对 x(t)、y(t) 各采一次 | `PlotSampler` 已走 Symja，采样点列/断点同 Dart |
+
+断言：`Batch16Test` 3 条，逐字符断言上述表达式原文、JVM 实测图表数值并锁定 `ToolsActivity` 接线。

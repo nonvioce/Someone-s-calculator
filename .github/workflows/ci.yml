@@ -1,19 +1,9 @@
 name: Analyze & Test
 
-# 每次推送都跑语法/类型检查和单元测试，作为合并前的闸门。
-# APK 打包仍然只在打 tag 或手动触发时进行（见 build-apk.yml），不浪费 Actions 额度。
+# Flutter 版已弃用（止于 flutter-final-1.2.0-beta.10），本工作流仅保留作手动回归：
+# 不再随 push / PR 自动运行，省 Actions 额度；合并后 main 的每次 push 只跑 native CI。
+# 需要验证 Flutter 273 测试或版本一致性时，在 Actions 里手动 workflow_dispatch。
 on:
-  push:
-    # 排除三类日志分支：失败时回传的日志分支里只有 txt，推上去必然又触发一次
-    # 必然失败的 CI，然后回传又推一个日志分支 —— 无限刷屏。
-    #   ci-log-*          本工作流自己回传的（analyze.txt / test.txt）
-    #   build-log-*       build-apk.yml 回传的（build.log）
-    #   symja-audit-log-* symja-audit.yml 回传的（audit.txt）
-    branches-ignore:
-      - 'ci-log-*'
-      - 'build-log-*'
-      - 'symja-audit-log-*'
-  pull_request:
   workflow_dispatch:
 
 # 顶层只给读权限：这份权限会发给**每一个** job，包括外部 PR 触发的那些。

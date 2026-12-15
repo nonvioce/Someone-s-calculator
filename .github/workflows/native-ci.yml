@@ -6,6 +6,8 @@ on:
   push:
     branches:
       - rewrite/android-native
+      # 合并到 main 后每次 push 只跑 native CI（Flutter 版已弃用，ci.yml 改为仅手动触发）。
+      - main
     paths:
       - 'native/**'
       - 'parity/**'
@@ -168,7 +170,7 @@ jobs:
           code = int(m.group(1))
           # debug 变体与 release 同一 applicationId，只有 versionName 带 -debug。
           print('versionCode:', code)
-          assert code == 2019, f'expected 2019 (2000+build 19), got {code}'
+          assert code == 2020, f'expected 2020 (2000+build 20), got {code}'
           PY
 
       - name: 记录 APK 体积（压缩后条目分解）
@@ -440,7 +442,8 @@ jobs:
           assert m, 'package/version line not found'
           name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
           assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
-          assert code > 2018, f'versionCode must be > 2018, got {code}'
+          assert code == 2020, f'versionCode must be 2020, got {code}'
+          assert version_name == '1.2.0-beta.12', f'unexpected versionName: {version_name}'
           assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
           assert 'application-debuggable' not in text, 'release APK is debuggable'
           print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')

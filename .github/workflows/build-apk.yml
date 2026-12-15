@@ -1,5 +1,8 @@
-name: Build Android APK
+name: Build Android APK (Native)
 
+# Flutter 打包已退役：Flutter 版止于 `flutter-final-1.2.0-beta.10`（v1.2.0-beta.10），
+# 不再执行 Flutter 构建。`v*` 标签现在只产出 `native/` 的 release APK
+# （R8 + 发布签名 + < 10,000,000 字节体积闸门），并创建 GitHub prerelease。
 # 只在手动触发或推送 v* 标签时打包，日常提交不消耗 Actions 额度。
 # 推送 tag 时会自动创建 Release —— App 内「设置 → 检查更新」正是读取这个 Release。
 on:
@@ -14,35 +17,60 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 17
+      # 与 native-ci.yml 的 release job 保持一致：AGP 9.3.1 的
+      # lintVitalAnalyzeRelease 需要 JDK 21（jvmTarget 仍是 17）。
+      - name: 安装 JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: 安装 Flutter
-        uses: subosito/flutter-action@v2
+      - name: 准备 Android SDK
+        run: |
+          set +e
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
+
+      - name: 安装 Dart（golden 生成器）
+        uses: dart-lang/setup-dart@v1
         with:
-          channel: stable
-          # 与 .metadata / 本地 SDK 一致；若该版本已不可用，删掉本行改用最新 stable。
-          flutter-version: '3.47.7'
-          cache: true
+          sdk: stable
 
-      - name: 接受 Android SDK 许可
-        run: yes | flutter doctor --android-licenses >/dev/null || true
+      - name: 生成 Dart golden
+        working-directory: parity
+        run: |
+          set +e
+          dart pub get 2>&1 | tee golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          dart run bin/generate_golden.dart 2>&1 | tee -a golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          test -s build/golden.json || exit 1
 
-      - name: 拉取依赖
-        run: flutter pub get
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
 
-      # 签名凭据全部放在仓库 Secrets 里。四个都配齐才启用发布签名；
-      # 否则 build.gradle.kts 会退回调试签名，构建仍可成功（仅供自测）。
-      # 输出 signed=true/false：正式版只有 signed=true 才建 Release（调试签名的包
-      # 用户覆盖安装会因签名不一致失败）；预发布在 signed=false 时也建 Release，
-      # 但会在正文标注「调试签名，仅供自测」—— 详见下方「发布 Release」前的注释。
+      # 签名凭据放在仓库 Secrets 里（沿用 Flutter 版那套 ANDROID_KEYSTORE_*）。
+      # 四个都配齐才启用发布签名；否则 native/app/build.gradle.kts 的 release 退回
+      # debug 签名，构建仍可成功（仅供自测）。预发布在 signed=false 时也建 Release，
+      # 但正文明确标注「调试签名，仅供自测」；正式 tag 未签名则跳过 Release。
       - name: 恢复发布签名凭据
         id: signing
         env:
@@ -51,163 +79,193 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/key.jks
-            printf 'storeFile=key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
-            keytool -list -keystore android/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > native/app/key.jks
+            chmod 600 native/app/key.jks
+            printf 'storeFile=app/key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > native/key.properties
+            keytool -list -keystore native/app/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
             echo "已启用 release 签名"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
+            rm -f native/key.properties native/app/key.jks
             echo "::warning::未配齐签名 Secrets，本次 APK 使用调试签名，仅供自测，不可用于发布"
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # 【必须保留 --split-per-abi，不要改回单包】
-      #
-      # 1. 安装谱系：--split-per-abi 会给 arm64 分包的 versionCode 加 2000 偏移。
-      #    pubspec 里 build 号是 10，arm64 包就是 2000+10=2010；正式版 v1.1.0
-      #    （build 8）当时发出去的就是 2008。已有 2008 的设备上，单包的
-      #    versionCode 只有个位数（build 号直接用），会被判定成降级、安装直接被拒
-      #    —— 老板真机报的「安卓版本低于已安装的正式版」就是这个原因。改回单包
-      #    就等于从 2008 掉回 9，覆盖安装必然失败。
-      # 2. 历史一致：正式版一直是用 --split-per-abi 发 arm64 包的。
-      #
-      # 关于 build.gradle.kts 的 packaging.jniLibs.excludes（剔掉 armeabi-v7a /
-      # x86 / x86_64）：它只作用于非 arm64 的分包 —— 那些包本来就不发布，剔不剔都
-      # 无所谓。arm64 分包的 lib/arm64-v8a/**（含 libflutter.so）不在剔除范围里，
-      # 是完整的。Release 只挂 arm64 这一个包，两者并不冲突。（上一批判断「两者
-      # 一起用会剔掉 libflutter.so」，其实是把非 arm64 分包的剔除误当成 arm64
-      # 也受影响，那个判断是错的。）
-      # 【体积】--split-debug-info 把 DWARF 调试信息从 libapp.so 里剥离到
-      # build/symbols，APK 因此变小；符号单独上传，release 崩溃仍可还原堆栈。
-      # --obfuscate 进一步压缩 Dart AOT 符号；它要求 --split-debug-info，两件
-      # 事在同一个命令里，崩溃仍可用 build/symbols 还原。
-      #
-      # 【R8】只有 symja-audit 的 218 函数审计在细粒度 keep 下全绿，才允许
-      # 在这里通过 ORG_GRADLE_PROJECT_enableR8=true 打开 R8。这个环境变量只
-      # 作用于本 CI step，本地 / 调试构建仍然默认关闭（build.gradle.kts 的默认
-      # false 不变）。
-      # 不改 versionCode 偏移规则：--split-per-abi 仍在，arm64 分包仍是 2000+build。
-      - name: 构建 APK（--split-per-abi，发布 arm64 分包）
+      - name: 编译 + JVM 单测 + release（R8）
+        id: build
         env:
-          ORG_GRADLE_PROJECT_enableR8: 'true'
+          PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
         run: |
           set +e
-          flutter build apk --release --split-per-abi --split-debug-info=build/symbols --obfuscate 2>&1 | tee build.log
+          gradle --no-daemon -p native --no-build-cache --rerun-tasks \
+            -PenableR8=true \
+            :app:testDebugUnitTest \
+            :app:assembleRelease \
+            --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
 
-      # 量真实 APK：只看 lib/ 和 dex 的压缩后条目，和 Hermes 手上的 beta.9
-      # 34.52 MB 直接对比。成功也把这份表推到 build-log-* 分支，NAS 上能拉。
-      - name: 记录 APK 体积（压缩后条目分解）
-        if: always()
+      - name: 确认 R8 生效（mapping.txt）
         run: |
-          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-          if [ -f "$apk" ]; then
-            python3 -I - "$apk" > apk-size.txt <<'PY'
+          set -euo pipefail
+          test -s native/app/build/outputs/mapping/release/mapping.txt
+          wc -c native/app/build/outputs/mapping/release/mapping.txt
+
+      # 体积闸门：硬指标 < 10,000,000 字节（超过即 job 红）。
+      - name: 体积闸门（硬指标 < 10,000,000 字节）
+        run: |
+          set +e
+          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          if [ -z "$apk" ]; then
+            echo "release APK 不存在"
+            exit 1
+          fi
+          echo "$apk" > apk-path.txt
+          python3 -I - "$apk" > apk-size.txt <<'PY'
           import collections
           import os
           import sys
           import zipfile
 
           apk = sys.argv[1]
+          limit = 10_000_000
           groups = collections.Counter()
-          dex = collections.Counter()
-          native = collections.Counter()
           with zipfile.ZipFile(apk) as zf:
               for info in zf.infolist():
                   name = info.filename
                   if name.startswith("classes") and name.endswith(".dex"):
-                      groups["dex"] += info.compress_size
-                      dex[name] = info.compress_size
+                      key = "dex"
                   elif name.startswith("lib/"):
-                      groups["lib"] += info.compress_size
-                      native[name] = info.compress_size
+                      key = "lib"
                   elif name.startswith("assets/"):
-                      groups["assets"] += info.compress_size
+                      key = "assets"
                   elif name.startswith("res/"):
-                      groups["res"] += info.compress_size
+                      key = "res"
                   else:
-                      groups["other"] += info.compress_size
-
+                      key = "other"
+                  groups[key] += info.compress_size
           total = os.path.getsize(apk)
+          passed = total < limit
           print(f"apk={apk}")
-          print(f"file-size={total} ({total / 1024 / 1024:.2f} MB)")
+          print(f"file-size={total} ({total / 1_000_000:.2f} MB decimal)")
           print("compressed bytes by group:")
-          for key, value in groups.most_common():
-              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
-          print("dex entries:")
-          for key, value in sorted(dex.items()):
-              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
-          print("native entries:")
-          for key, value in sorted(native.items()):
-              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
+          for key in ("dex", "res", "assets", "other", "lib"):
+              value = groups.get(key, 0)
+              print(f"  {key}: {value} ({value / 1_000_000:.2f} MB)")
+          print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
+          sys.exit(0 if passed else 1)
           PY
-            cat apk-size.txt
-          else
-            echo "APK 不存在：$apk" | tee apk-size.txt
-          fi
+          rc=$?
+          cat apk-size.txt
+          exit $rc
 
-      - name: 上传调试符号（排查 release 崩溃用）
-        uses: actions/upload-artifact@v4
-        with:
-          # artifact 名里不能出现 `/`；workflow_dispatch 时 github.ref_name 是分支名
-          # （可能带 /，如 perf/apk-size）。Actions 表达式没有 replace()，因此不把
-          # 分支名放进 artifact 名，改用本次运行的 commit SHA。
-          name: symbols-${{ github.sha }}
-          path: build/symbols
-          if-no-files-found: warn
+      - name: 校验包名 / versionCode / versionName / 非 debug
+        run: |
+          set -euo pipefail
+          apk=$(cat apk-path.txt)
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -n 1)
+          test -x "$aapt2"
+          "$aapt2" dump badging "$apk" > badging.txt
+          head -n 5 badging.txt
+          python3 -I - <<'PY'
+          import re
+          text = open('badging.txt', encoding='utf-8').read()
+          m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", text)
+          assert m, 'package/version line not found'
+          name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
+          assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
+          assert code == 2020, f'expected versionCode 2020, got {code}'
+          assert version_name == '1.2.0-beta.12', f'expected versionName 1.2.0-beta.12, got {version_name}'
+          assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
+          assert 'application-debuggable' not in text, 'release APK is debuggable'
+          print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')
+          PY
 
-      - name: 上传 R8 mapping（还原 Java/Kotlin 崩溃堆栈）
-        uses: actions/upload-artifact@v4
-        with:
-          name: r8-mapping-${{ github.sha }}
-          path: build/app/outputs/mapping/release/mapping.txt
-          if-no-files-found: warn
+      - name: 校验 release 签名（与 key.jks 比对）
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk=$(cat apk-path.txt)
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee signing.txt
+          keytool -list -v -keystore native/app/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > keystore-info.txt
+          python3 -I - <<'PY' | tee signing-check.txt
+          import re
+          apk = open('signing.txt', encoding='utf-8').read()
+          ks = open('keystore-info.txt', encoding='utf-8').read()
+          m = re.search(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', apk)
+          assert m, 'apk signer SHA-256 not found'
+          apk_fp = m.group(1).lower()
+          m = re.search(r'SHA256:\s*([0-9A-Fa-f:]+)', ks)
+          assert m, 'keystore SHA-256 not found'
+          ks_fp = m.group(1).replace(':', '').lower()
+          assert apk_fp == ks_fp, f'signer mismatch: apk={apk_fp} keystore={ks_fp}'
+          print(f'signer_sha256={apk_fp}')
+          print(f'keystore_sha256={ks_fp}')
+          print('match=true')
+          PY
 
-      - name: 上传全部 APK 到 Actions Artifacts
+      # App 的「检查更新」取 Release 里第一个 .apk 资源，所以只挂一个包；
+      # 资产名沿用 Flutter 版的 app-arm64-v8a-release.apk。
+      - name: 准备发布资产（app-arm64-v8a-release.apk）
+        run: |
+          set -euo pipefail
+          cp "$(cat apk-path.txt)" app-arm64-v8a-release.apk
+          ls -l app-arm64-v8a-release.apk
+
+      - name: 上传 APK 到 Actions Artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: apk-${{ github.sha }}
-          path: build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: error
+          path: app-arm64-v8a-release.apk
+          if-no-files-found: warn
 
-      # App 的「检查更新」取 Release 里第一个 .apk 资源，所以只挂一个包。
-      # tag 必须与 pubspec.yaml 的 version 对应。
-      # tag 里带 `-`（如 v1.2.0-beta.1）按预发布处理，不会被当成正式版本。
-      #
-      # 发布门控分三种情况（只有 tag 推送才会走到这里）：
-      # 1. 正式 tag（v* 且不含 `-`）：必须 signed=true 才建 Release。调试签名的包
-      #    挂进正式版，用户覆盖安装会因签名不一致失败，比没有更新更糟 —— 宁可不发。
-      # 2. 预发布 tag（含 `-`）且 signed=true：正常建带签名包的 prerelease。
-      # 3. 预发布 tag 且 signed!=true：也建 Release，但正文明确标注调试签名、仅供自测。
-      #    预发布本来就是给自测的，仓库没配 Secrets 时不该被静默跳过。
-      #
-      # 用「有签名 / 无签名」两个独立 step，而不是在一个 step 里按条件拼 body：
-      # 这样每个分支的 if、正文、prerelease 都写死在各自 step 里，和上面三种情况
-      # 一一对应，比拼字符串更好读、也不依赖 action 对 body 与 generate_release_notes
-      # 的组合行为。
+      - name: 上传构建报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-report-${{ github.sha }}
+          path: |
+            release-build.log
+            apk-size.txt
+            badging.txt
+            signing.txt
+            signing-check.txt
+            sdkmanager.log
+            parity/golden.log
+            native/app/build/outputs/mapping/release/mapping.txt
+            native/app/build/test-results/testDebugUnitTest/**
+          if-no-files-found: ignore
+
+      # 发布门控（只有 tag 推送才会走到这里）：
+      # 1. 正式 tag（v* 且不含 `-`）：必须 signed=true 才建 Release，不挂调试签名包。
+      # 2. 预发布 tag（含 `-`，如 v1.2.0-beta.12）且 signed=true：建带签名包的 prerelease。
+      # 3. 预发布 tag 且 signed!=true：照建 Release，但正文明确标注调试签名、仅供自测。
       - name: 发布 Release（附 arm64 APK）
         if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          files: app-arm64-v8a-release.apk
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: true
           name: ${{ github.ref_name }}
 
-      # 预发布且未签名：照建 Release，但把「调试签名」写进正文，避免被当成正式版。
       - name: 警告：预发布使用调试签名
         if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
         run: echo "::warning::预发布 ${{ github.ref_name }} 未配齐签名 Secrets，Release 将挂调试签名包，仅供自测"
 
-      # 这里只用 body、不开 generate_release_notes：正文必须保留调试签名声明，
-      # 不依赖 action 把自动生成的 notes 追加到 body 的行为。
       - name: 发布预发布 Release（调试签名，仅供自测）
         if: startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          files: app-arm64-v8a-release.apk
           prerelease: true
           name: ${{ github.ref_name }}
           body: |
@@ -220,10 +278,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') && steps.signing.outputs.signed != 'true'
         run: echo "::warning::正式版未配齐签名 Secrets，本次不创建 Release；APK 仅保留在 Actions Artifacts 里"
 
-      # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志
-      # 推到独立分支，拉下来就能看到 Gradle/dart 到底报了什么。
-      # 本批次起成功也推：体积表（apk-size.txt）是「R8 后到底降了多少」的
-      # 直接证据，只留在 Actions 日志里 NAS 拿不到。
+      # 下载 Actions 日志需要仓库权限，NAS 上没有 token；失败时把构建日志/证据
+      # 推到独立分支，拉下来就能看到 Gradle 到底报了什么。
       - name: 回传构建日志 + 体积表
         if: always()
         continue-on-error: true
@@ -232,7 +288,6 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout --orphan build-log-${{ github.run_id }}
           git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f build.log 2>/dev/null || true
-          git add -f apk-size.txt 2>/dev/null || true
-          git commit -q -m "ci: ${{ job.status }} build log + apk size for ${{ github.sha }}" || true
+          git add -f release-build.log apk-size.txt badging.txt 2>/dev/null || true
+          git commit -q -m "ci: ${{ job.status }} native release build log + apk size for ${{ github.sha }}" || true
           git push -q origin HEAD:refs/heads/build-log-${{ github.run_id }}
