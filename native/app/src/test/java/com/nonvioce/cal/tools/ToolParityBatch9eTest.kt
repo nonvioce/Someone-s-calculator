@@ -61,7 +61,7 @@ class ToolParityBatch9eTest {
         val rows = computeCuoWeiRows(listOf("1", "0", "3", "0"), 6)
         assertEquals(5, rows.size)
         assertEquals("结果 Sₙ = (A·n + B)·qⁿ − B", rows[0].label)
-        assertEquals("S(n) = (3/2·n + 0)·3^n - 0", rows[0].text)
+        assertEquals("S(n) = (3/2·n - 3/4)·3^n + 3/4", rows[0].text)
         assertNotNull("结果行必须带 TeX", rows[0].tex)
         assertEquals("A", rows[1].label)
         assertEquals("3/2", rows[1].text)
