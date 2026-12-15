@@ -1,0 +1,22 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=8477297 (8.48 MB decimal)
+compressed bytes by group:
+  dex: 6696460 (6.70 MB)
+  res: 230581 (0.23 MB)
+  assets: 710617 (0.71 MB)
+  other: 688186 (0.69 MB)
+  lib: 0 (0.00 MB)
+top entries:
+     3527333 classes.dex
+     3089036 classes3.dex
+      692362 assets/org/hipparchus/random/new-joe-kuo-6.21201
+      411676 resources.arsc
+       80091 classes2.dex
+        5578 kotlin/kotlin.kotlin_builtins
+        5321 assets/org/hipparchus/exception/LocalizedCoreFormats_fr.utf8
+        4601 graphml.xsd
+        4524 assets/functions.json
+        3948 tech.tablesaw/LICENSE.txt
+        3900 org/apache/commons/codec/language/bm/gen_rules_any.txt
+        3725 QName2.aut
+gate: PASS file-size=8477297 limit=10000000 delta=-1522703
