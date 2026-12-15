@@ -66,6 +66,7 @@ import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.formatNumber
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
+import com.nonvioce.cal.tools.parseNumberList
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
 import java.util.concurrent.ExecutorService
