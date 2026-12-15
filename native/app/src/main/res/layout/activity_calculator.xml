@@ -2,8 +2,8 @@
 <!--
   主计算页版式（批次 9b，学 HiPER 层级）：
   · 上：显示区（历史预览 / 表达式输入行 / 大号结果行），权重 1；
-  · 下：键面（分页标签 + 8 行 × 5 列，见 KeypadView 与 CalcKeypad），权重 2.6。
-  显示区占比 = 1 / (1 + 2.6) ≈ 27.8%，见 DisplaySpec.displayHeightShare。
+  · 下：单页科学键面（次级 3×5 + 主区 4×7，见 KeypadView 与 CalcKeypad），权重 1.6。
+  显示区占比 = 1 / (1 + 1.6) ≈ 38.5%，见 DisplaySpec.displayHeightShare。
   配色全部走 MD3 语义角色，不写字面色值。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -106,11 +106,11 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 键面由 KeypadView 按分页 + 8×5 权重生成；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。 -->
+    <!-- 键面由 KeypadView 按可用高度均分生成（单页无分页）；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。 -->
     <FrameLayout
         android:id="@+id/keypadHost"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="2.6"
+        android:layout_weight="1.6"
         android:padding="6dp" />
 </LinearLayout>

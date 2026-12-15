@@ -3,24 +3,21 @@ package com.nonvioce.cal.ui
 /**
  * 显示区版式常量（纯 Kotlin，可 JVM 单测）。
  *
- * 层级学 HiPER 10.3.3：历史结果预览（小）→ 表达式输入行（中，右对齐横向滚）
- * → 结果行（大，横/纵双向滚、不缩字号）。
- * 字体比例按 HiPER 的"表达式 < 结果"层级取 24sp / 34sp（结果/表达式 ≈ 1.42）。
- * 显示区与键面纵向占比取 1 : 2.6（显示区约占 27.8%），介于 HiPER 竖屏
- * 约 1/4–1/3 的显示区占比区间内，给 8 行键面留出 ≥48dp 行高。
+ * 批次 11b：显示区 : 键面 = 1 : 1.6（显示区约占 38.5%），键面撑满到屏幕底部。
+ * 表达式 ≥28sp、结果 ≥40sp；仍不缩字号、可滚动。
  */
 object DisplaySpec {
     /** 表达式输入行字号；HiPER 输入/输出层级中属于中等字阶（要求 22–28sp）。 */
-    const val EXPRESSION_SP = 24f
+    const val EXPRESSION_SP = 28f
 
     /** 结果行字号；必须明显大于表达式行（要求 32sp+），且永不自动缩小。 */
-    const val RESULT_SP = 34f
+    const val RESULT_SP = 40f
 
     /** 上一行结果/历史预览。 */
     const val HISTORY_SP = 13f
 
     const val DISPLAY_WEIGHT = 1f
-    const val KEYPAD_WEIGHT = 2.6f
+    const val KEYPAD_WEIGHT = 1.6f
 
     const val DISPLAY_PADDING_H_DP = 12
     const val DISPLAY_PADDING_V_DP = 8
