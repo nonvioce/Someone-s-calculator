@@ -1050,3 +1050,21 @@
 - 构建/CI：第三方 action SHA 固定、release 校验版本从 tag 推导、native-ci main 分支 gate。
 - Dart 核心若干 medium（circle_equation/symmetry/bisection/convolution/histogram/regression/mixed_variance/
   group_allocation 的边界与 Kotlin 同步）尚未逐条处理。
+
+
+## 2026-12-16 · 批次 25：老板 UI/工具 8 项反馈（feat/batch25）
+
+- 1 历史区上限 4 → 6（`DisplaySpec.HISTORY_MAX_VISIBLE=6`，淡出档位补到 6 档；单行 LaTeX/4dp 间距/可滚动保持）。
+- 2 卷积分布列精确列强制 `Rationalize[Total[...]]`（小数输入也保留分数），Dart 页面同步；补小数输入断言。
+- 3 卡方检验输入按 `FieldSpec(sameRow=true)` 排成 2×2 田字格（a/b 一行、c/d 一行）。
+- 4 线性回归：新增「显示回归直线」开关（默认显示，与 Dart 一致；进 savedInstanceState）；
+  散点图新增 x/y 轴刻度线 + 数字标签（只改 `ChartView.drawScatter`）。
+- 5 折线图光滑曲线旧水平控制点 Bézier 换成单调三次 Hermite（PCHIP/Fritsch–Carlson）：
+  过点、段内单调、不过冲（Dart 为 fl_chart `isCurved`，无自研算法可照抄）。
+- 6 输入重排：对称变换（点 x/y、直线 A/B/C 同排）、圆的方程（每点 x/y 同排）、
+  三点法向量（每点 x/y/z 同排）；`rebuildFields` 支持行内等宽列。
+- 7 设置「E-Ink 开关」统一为主题单选：默认浅色 MD3 / E-Ink / 樱花；SharedPreferences `theme`
+  持久化，旧 `eInk` 布尔值读取时迁移；新增 `Theme.Cal.Sakura`（固定浅色，MD3 语义角色，
+  主色 `#B4436C`）；六个 Activity 启动时 `AppThemes.apply`，onResume 主题变化重建；
+  对话框走 Activity 主题继承 MD3 角色；E-Ink 分支保留。
+- 测试：新增 `Batch25Test`（10 个 @Test）并更新 `DisplaySpecTest` 历史条数断言。

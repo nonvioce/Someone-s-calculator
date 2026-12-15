@@ -152,7 +152,10 @@ class _ConvolutionCalculatorPageState extends State<ConvolutionCalculatorPage> {
         final key = '$v';
         final ps = groups[key];
         if (ps == null) continue;
-        final total = await session.compute('Total[{${ps.join(', ')}}]');
+        // 精确列强制 Rationalize：概率输入是小数（0.5）时也要保留分数，不降级成小数。
+        final total = await session.compute(
+          'Rationalize[Total[{${ps.join(', ')}}]]',
+        );
         final totalN = await session.compute(
           approxExpr(
             'Rationalize[Total[{${ps.join(', ')}}]]',
@@ -166,7 +169,9 @@ class _ConvolutionCalculatorPageState extends State<ConvolutionCalculatorPage> {
         );
       }
 
-      final grand = await session.compute('Total[{${groupSums.join(', ')}}]');
+      final grand = await session.compute(
+        'Rationalize[Total[{${groupSums.join(', ')}}]]',
+      );
       final grandN = await session.compute(
         'N[Rationalize[Total[{${groupSums.join(', ')}}]], '
         '${session.approximateDigits}]',

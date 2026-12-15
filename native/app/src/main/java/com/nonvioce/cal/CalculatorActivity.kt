@@ -50,6 +50,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var historyStore: SessionHistoryStore
     private var approximate = false
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
 
     private lateinit var root: LinearLayout
@@ -67,10 +68,12 @@ class CalculatorActivity : AppCompatActivity() {
     private var seq = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
         prefs = AppSettings.prefs(this)
         approximate = prefs.getBoolean(AppSettings.KEY_APPROXIMATE, false)
-        eInk = AppSettings.eInk(this)
+        eInk = appTheme == AppTheme.EINK
         approxDigits = AppSettings.approxDigits(this)
         // 与控制台共用同一个进程级 store（同一 session.json），避免各自快照互相覆盖。
         historyStore = SessionHistoryStore.shared(filesDir)
@@ -119,9 +122,10 @@ class CalculatorActivity : AppCompatActivity() {
         super.onResume()
         // 共享 store 已在控制台记录新条目；返回主页面时刷新历史预览。
         updateHistoryPreview()
-        val latestEInk = AppSettings.eInk(this)
-        if (latestEInk != eInk) {
-            eInk = latestEInk
+        val latestTheme = AppSettings.theme(this)
+        if (latestTheme != appTheme) {
+            appTheme = latestTheme
+            eInk = latestTheme == AppTheme.EINK
             recreate()
             return
         }
@@ -244,7 +248,7 @@ class CalculatorActivity : AppCompatActivity() {
     }
 
     /**
-     * 显示区最上方的历史预览（批次 13）：最近最多 4 条，旧→新，越旧越淡；
+     * 显示区最上方的历史预览（批次 13）：最近最多 6 条，旧→新，越旧越淡；
      * 结果用 [TexView] 渲染（与结果区同一套 TeX / 解析失败退回文本），
      * 旧条目按 [DisplaySpec.HISTORY_FADE_ALPHAS] 调 alpha（E-Ink 下即灰阶）。
      * 没有历史时保留占位（INVISIBLE），让表达式/结果行仍贴底相邻。
@@ -483,7 +487,7 @@ class CalculatorActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 
     private fun applyEInk() {

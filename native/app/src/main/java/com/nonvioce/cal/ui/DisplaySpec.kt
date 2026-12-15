@@ -13,20 +13,20 @@ object DisplaySpec {
     /** 结果行字号；必须明显大于表达式行（要求 32sp+），且永不自动缩小。 */
     const val RESULT_SP = 40f
 
-    /** 历史预览字号（只允许放 3–5 条，不缩字号）。 */
+    /** 历史预览字号（最多放 6 条，不缩字号）。 */
     const val HISTORY_SP = 13f
 
     /** 历史区在显示区内部的纵向权重（表达式 1.1、结果 1.0）。 */
     const val HISTORY_WEIGHT = 0.75f
 
-    /** 历史最多显示最近 4 条（老板要求 3–5 条；不足时按可用高度自适应）。 */
-    const val HISTORY_MAX_VISIBLE = 4
+    /** 历史最多显示最近 6 条（批次 25 老板要求填满历史区空白；不足时按可用高度自适应）。 */
+    const val HISTORY_MAX_VISIBLE = 6
 
     /** 历史单行估算高度（13sp 等宽 ≈ 20dp）。 */
     const val HISTORY_LINE_DP = 20f
 
-    /** 旧条目透明度：越旧越淡（第 0 新、1 次新、更旧）。 */
-    val HISTORY_FADE_ALPHAS: List<Float> = listOf(1f, 0.78f, 0.62f, 0.5f)
+    /** 旧条目透明度：越旧越淡（第 0 新、1 次新、更旧），覆盖最多 6 条。 */
+    val HISTORY_FADE_ALPHAS: List<Float> = listOf(1f, 0.84f, 0.73f, 0.64f, 0.56f, 0.5f)
 
     /** 相邻历史条目之间的纵向间距；批次 15 由 0dp 加大到 4dp。 */
     const val HISTORY_ENTRY_GAP_DP = 4

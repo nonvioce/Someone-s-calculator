@@ -309,7 +309,10 @@ fun computeConvolutionRows(
         val key = v.toString()
         val ps = groups[key] ?: continue
         val expr = "Total[{${ps.joinToString(", ")}}]"
-        val total = SymjaToolEval.exact(expr).text
+        // 批次 25：精确列强制 Rationalize（输入写 0.5/0.25 时 Symja 的 Total 会是小数，
+        // 不能把精确列降级成小数）；近似列继续按设置位数取。
+        val exactExpr = "Rationalize[$expr]"
+        val total = SymjaToolEval.exact(exactExpr).text
         val totalN = approxOf(expr, digits)
         groupSums.add(total)
         rows += ToolRow(
@@ -319,7 +322,7 @@ fun computeConvolutionRows(
     }
 
     val grandExpr = "Total[{${groupSums.joinToString(", ")}}]"
-    val grand = SymjaToolEval.exact(grandExpr).text
+    val grand = SymjaToolEval.exact("Rationalize[$grandExpr]").text
     val grandN = SymjaToolEval.formatted(
         "N[Rationalize[$grandExpr], $digits]",
         digits,

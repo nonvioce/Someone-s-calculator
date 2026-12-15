@@ -37,7 +37,8 @@ class DisplaySpecTest {
         assertTrue("历史区权重应为正：${DisplaySpec.HISTORY_WEIGHT}", DisplaySpec.HISTORY_WEIGHT > 0f)
         assertTrue("历史字号固定且小于表达式：${DisplaySpec.HISTORY_SP}",
             DisplaySpec.HISTORY_SP > 0f && DisplaySpec.HISTORY_SP < DisplaySpec.EXPRESSION_SP)
-        assertTrue("历史条数上限应在 3–5 条", DisplaySpec.HISTORY_MAX_VISIBLE in 3..5)
+        assertEquals("批次 25：历史最多显示 6 条", 6, DisplaySpec.HISTORY_MAX_VISIBLE)
+        assertTrue("淡出档位覆盖 6 条", DisplaySpec.HISTORY_FADE_ALPHAS.size >= 6)
         assertEquals("高度为 0 不显示", 0, DisplaySpec.visibleHistoryCount(0f))
         assertEquals("高度不够也至少 1 条", 1, DisplaySpec.visibleHistoryCount(8f))
         assertEquals("按高度自适应", 3, DisplaySpec.visibleHistoryCount(70f))
@@ -47,13 +48,13 @@ class DisplaySpecTest {
 
     @Test
     fun historyPreviewTakesRecentEntriesOldToNewWithCappedCount() {
-        val entries = (1..6).map {
+        val entries = (1..8).map {
             com.nonvioce.cal.parity.SessionHistoryEntry("$it+1", "${it + 1}")
         }
         val lines = com.nonvioce.cal.parity.recentHistoryForPreview(entries, DisplaySpec.HISTORY_MAX_VISIBLE)
         assertEquals(DisplaySpec.HISTORY_MAX_VISIBLE, lines.size)
         assertEquals("3+1  = 4", lines.first().text)
-        assertEquals("6+1  = 7", lines.last().text)
+        assertEquals("8+1  = 9", lines.last().text)
         assertEquals("最新 fadeIndex=0", 0, lines.last().fadeIndex)
         assertEquals("最旧淡出档位", DisplaySpec.HISTORY_MAX_VISIBLE - 1, lines.first().fadeIndex)
         assertTrue("max<=0 返回空", com.nonvioce.cal.parity.recentHistoryForPreview(entries, 0).isEmpty())

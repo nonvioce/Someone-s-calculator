@@ -6,4 +6,39 @@
     <color name="ic_launcher_on_primary">#FFFFFF</color> <!-- onPrimary -->
     <color name="ic_launcher_surface">#FEF7FF</color> <!-- surface -->
     <color name="ic_launcher_on_surface">#1D1B20</color> <!-- onSurface -->
+
+    <!-- 批次 25：樱花主题 MD3 语义角色（参考 Calculator You 的樱花粉观感重新取色，
+         不复制任何资源/代码；以下只作为 Theme.Cal.Sakura 的角色取值）。 -->
+    <color name="sakura_primary">#B4436C</color>
+    <color name="sakura_on_primary">#FFFFFF</color>
+    <color name="sakura_primary_container">#FFD9E2</color>
+    <color name="sakura_on_primary_container">#3E0018</color>
+    <color name="sakura_secondary">#73565F</color>
+    <color name="sakura_on_secondary">#FFFFFF</color>
+    <color name="sakura_secondary_container">#F9DDE4</color>
+    <color name="sakura_on_secondary_container">#2A151B</color>
+    <color name="sakura_tertiary">#4E654F</color>
+    <color name="sakura_on_tertiary">#FFFFFF</color>
+    <color name="sakura_tertiary_container">#D0E8CF</color>
+    <color name="sakura_on_tertiary_container">#0B2010</color>
+    <color name="sakura_error">#BA1A1A</color>
+    <color name="sakura_on_error">#FFFFFF</color>
+    <color name="sakura_error_container">#FFDAD6</color>
+    <color name="sakura_on_error_container">#410002</color>
+    <color name="sakura_background">#FFF8F8</color>
+    <color name="sakura_on_background">#201A1B</color>
+    <color name="sakura_surface">#FFF8F8</color>
+    <color name="sakura_on_surface">#201A1B</color>
+    <color name="sakura_surface_variant">#F3DDE1</color>
+    <color name="sakura_on_surface_variant">#534347</color>
+    <color name="sakura_outline">#857377</color>
+    <color name="sakura_outline_variant">#D7C2C5</color>
+    <color name="sakura_surface_container_lowest">#FFFFFF</color>
+    <color name="sakura_surface_container_low">#FDF2F3</color>
+    <color name="sakura_surface_container">#F7ECED</color>
+    <color name="sakura_surface_container_high">#F1E6E7</color>
+    <color name="sakura_surface_container_highest">#ECE1E2</color>
+    <color name="sakura_inverse_surface">#352F30</color>
+    <color name="sakura_inverse_on_surface">#FAEEEF</color>
+    <color name="sakura_inverse_primary">#FFB1C8</color>
 </resources>
