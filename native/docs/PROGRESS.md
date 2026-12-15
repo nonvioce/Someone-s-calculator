@@ -1067,4 +1067,4 @@
   持久化，旧 `eInk` 布尔值读取时迁移；新增 `Theme.Cal.Sakura`（固定浅色，MD3 语义角色，
   主色 `#B4436C`）；六个 Activity 启动时 `AppThemes.apply`，onResume 主题变化重建；
   对话框走 Activity 主题继承 MD3 角色；E-Ink 分支保留。
-- 测试：新增 `Batch25Test`（10 个 @Test）并更新 `DisplaySpecTest` 历史条数断言。
+- 测试：新增 `Batch25Test`（8 个 @Test）并更新 `DisplaySpecTest` 历史条数断言。

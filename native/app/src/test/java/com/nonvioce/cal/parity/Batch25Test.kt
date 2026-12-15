@@ -10,6 +10,7 @@ import com.nonvioce.cal.ui.DisplaySpec
 import com.nonvioce.cal.ui.MonotoneCubic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -185,7 +186,8 @@ class Batch25Test {
         assertEquals(listOf("default", "eink", "sakura"), AppTheme.entries.map { it.storageValue })
         assertEquals(AppTheme.SAKURA, AppTheme.from("sakura"))
         assertEquals(AppTheme.EINK, AppTheme.from("eink"))
-        assertEquals(AppTheme.DEFAULT, AppTheme.from(null))
+        assertNull("无存档字符串时由 theme() 回落默认", AppTheme.from(null))
+        assertNull(AppTheme.from("bogus"))
         val settings = source("java/com/nonvioce/cal/AppSettings.kt")
         assertTrue("主题持久化键", settings.contains("const val KEY_THEME = \"theme\""))
         assertTrue("旧 eInk 迁移为 EINK/DEFAULT", settings.contains("p.getBoolean(KEY_EINK, false)"))
