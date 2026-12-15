@@ -110,6 +110,28 @@ android {
                 "**/*.version",
                 // log4j2 的插件描述文件由 log4j2-android 提供，合并多个 jar 会冲突。
                 "Log4j2Plugins.dat",
+                // 批次 17 第 2/3 刀：第三方 jar 里 R8 已裁掉消费方 / App 语言不含 fr 的资源。
+                // 依据（旧 release APK / R8 mapping 核对）：
+                //  · new-joe-kuo 只被 Hipparchus SobolSequenceGenerator 读取，该类已被 R8 移除；
+                //  · Hipparchus 本地化异常仅有 *_fr.utf8，执行时按 Locale 找，zh/en 不读取；
+                //  · .aut / .xsd / commons-codec bm 语言表 / tablesaw / snuggletex /
+                //    chocosolver 模板 / args4j / cream 都是已无调用方的资源；
+                //  · META-INF/services、log4j / nanohttpd / apfloat / Symja 运行资源全部保留。
+                "assets/org/hipparchus/random/new-joe-kuo-6.21201",
+                "assets/org/hipparchus/**/*_fr.utf8",
+                "**/*.aut",
+                "**/*.xsd",
+                "tech.tablesaw/**",
+                "uk/ac/ed/ph/snuggletex/**",
+                "uk.ac.ed.ph.snuggletex/**",
+                "org/apache/commons/codec/language/bm/**",
+                "jp/ac/kobe_u/cs/cream/**",
+                "jp.ac.kobe_u.cs.cream/**",
+                "org/kohsuke/args4j/**",
+                "com/baeldung/**",
+                "org/ehcache/sizeof/impl/sizeof-agent.jar",
+                "**/*_template.html",
+                "org/chocosolver/memory/**/*.template",
             )
             pickFirsts += setOf("**/*.xsd")
         }

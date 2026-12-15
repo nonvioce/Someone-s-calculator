@@ -222,6 +222,9 @@ fun registerProguardTask(
                 // 映射表：审计失败时能把 obfuscated 堆栈还原成原始类名。
                 appendLine("-printmapping ${outFile.absolutePath}.map")
                 appendLine("-include ${keepRulesFile.absolutePath}")
+                // 审计入口本身是 ProGuard 的根（App 构建里对应 Manifest / 组件 / 入口类）。
+                // 不 keep 它的话，细粒度规则下 ExprEvaluator 等会被当成不可达删掉。
+                appendLine("-keep class AuditRoot { *; }")
             },
         )
 

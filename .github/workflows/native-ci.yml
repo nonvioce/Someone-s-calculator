@@ -735,6 +735,18 @@ jobs:
             fi
           } > native-ci-summary.txt
 
+      - name: 回传体积摘要（小分支，含 release apk-size）
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan "native-size-${{ github.run_id }}"
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f apk-size.txt release-apk-size.txt native-ci-summary.txt 2>/dev/null || true
+          git commit -q -m "ci: size for ${{ github.sha }}" || true
+          git push -qf origin "HEAD:refs/heads/native-size-${{ github.run_id }}"
+
       - name: 回传输出
         continue-on-error: true
         env:
