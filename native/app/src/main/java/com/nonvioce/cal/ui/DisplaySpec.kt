@@ -47,9 +47,48 @@ object DisplaySpec {
     const val DISPLAY_PADDING_H_DP = 12
     const val DISPLAY_PADDING_V_DP = 8
 
-    /** 输入/结果视口最小高度：至少能容纳一行大号字并保留滚动空间。 */
+    /** 输入/结果视口最小高度（历史常量；批次 13 起输入/结果行按内容 wrap，不再各占半屏）。 */
     const val EXPRESSION_VIEWPORT_MIN_DP = 72
     const val RESULT_VIEWPORT_MIN_DP = 72
+
+    /** MD3 间距档位里最小的一档：4dp（`Md3Space.space50`）。输入/结果行之间只留它。 */
+    const val MIN_MD3_SPACING_DP = 4
+
+    /** 表达式行与结果行之间的间距 = 最小 MD3 档位。 */
+    const val INPUT_RESULT_GAP_DP = MIN_MD3_SPACING_DP
+
+    /** 历史区与表达式行之间的间距。 */
+    const val HISTORY_GAP_DP = 4
+
+    /**
+     * 批次 13：显示区纵向分配结果（纯函数，可 JVM 单测）。
+     * 历史区吃掉剩余高度（可滚动），表达式与结果按内容高度相邻，中间只留 [gapDp]。
+     */
+    data class StackHeights(
+        val historyDp: Float,
+        val inputDp: Float,
+        val resultDp: Float,
+        val gapDp: Float,
+    ) {
+        val usedDp: Float get() = historyDp + inputDp + resultDp + gapDp
+    }
+
+    fun stackHeights(
+        availableDp: Float,
+        inputContentDp: Float,
+        resultContentDp: Float,
+    ): StackHeights {
+        val input = inputContentDp.coerceAtLeast(0f)
+        val result = resultContentDp.coerceAtLeast(0f)
+        val gap = INPUT_RESULT_GAP_DP.toFloat()
+        val remaining = (availableDp - input - result - gap).coerceAtLeast(0f)
+        return StackHeights(
+            historyDp = remaining,
+            inputDp = input,
+            resultDp = result,
+            gapDp = gap,
+        )
+    }
 
     val displayHeightShare: Float
         get() = DISPLAY_WEIGHT / (DISPLAY_WEIGHT + KEYPAD_WEIGHT)

@@ -41,12 +41,15 @@ import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.buildParametricSeries
 import com.nonvioce.cal.tools.explicitSampleCount
 import com.nonvioce.cal.tools.planParametricRequest
-import com.nonvioce.cal.tools.computeBinomial
+import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeChiSquare
+import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHistogram
-import com.nonvioce.cal.tools.computeHypergeometric
-import com.nonvioce.cal.tools.computeMixedVariance
+import com.nonvioce.cal.tools.computeHistogramRows
+import com.nonvioce.cal.tools.computeHypergeometricRows
+import com.nonvioce.cal.tools.computeMixedVarianceRows
 import com.nonvioce.cal.tools.computeRegression
+import com.nonvioce.cal.tools.computeRegressionRows
 import com.nonvioce.cal.tools.computeStatisticalCharts
 import com.nonvioce.cal.tools.ExactApproxFormatter
 import com.nonvioce.cal.tools.FUNCTION_PLOT_LABEL
@@ -227,32 +230,11 @@ class ToolsActivity : AppCompatActivity() {
             val freq = parseNumberList(f[2], "各组频率")
             val pct = if (f[3].isBlank()) null else parseNumber(f[3], "百分位数")
             val r = computeHistogram(a, d, freq, pct)
+            // 精确行统一走 ToolPages（Symja 同款表达式；无 double 冒充精确值）。
+            val page = computeHistogramRows(f, approxDigits)
             val aRaw = f[0].trim()
             val dRaw = f[1].trim()
             val fRaw = fTokens.joinToString(",")
-            fun quantileExpr(pRaw: String): String =
-                "With[{a=$aRaw,d=$dRaw,f={$fRaw},p=$pRaw}, " +
-                    "Module[{cum=Accumulate[f],k}, " +
-                    "k=First[FirstPosition[cum, q_ /; q>p]]; " +
-                    "a+(k-1)*d+(p-If[k==1,0,cum[[k-1]]])/f[[k]]*d]]"
-            val meanExpr =
-                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
-                    "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]"
-            val varianceExpr =
-                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
-                    "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, " +
-                    "Total[(mid-Total[mid*f])^2*f]]]"
-            val rows = mutableListOf<ToolRow>()
-            rows += exactRowsOr("均值", meanExpr, formatNumber(r.mean))
-            rows += exactRowsOr("方差", varianceExpr, formatNumber(r.variance))
-            rows += exactRowsOr("中位数", quantileExpr("1/2"), formatNumber(r.median))
-            r.percentile?.let {
-                rows += exactRowsOr(
-                    "${f[3].trim()} 百分位数",
-                    quantileExpr(f[3].trim()),
-                    formatNumber(it),
-                )
-            }
             // 边界标签用 Symja 原文（1/2 就写 1/2），与 Dart 一致。
             val edgeExpr =
                 "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
@@ -262,7 +244,7 @@ class ToolsActivity : AppCompatActivity() {
             }.getOrNull()?.takeIf { it.size == r.edges.size }
                 ?: r.edges.map { formatNumber(it) }
             ToolUiResult(
-                rows,
+                page.rows,
                 ChartSpec(
                     kind = ChartKind.HISTOGRAM,
                     labels = edgeLabels,
@@ -290,28 +272,21 @@ class ToolsActivity : AppCompatActivity() {
                     "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
                 )
             }
-            val x = parseNumberList(f[0], "x值")
-            val y = parseNumberList(f[1], "y值")
-            val r = computeRegression(x, y)
-            fun n(v: Double) = ExactApproxFormatter.decimal(v, approxDigits)
-            ToolUiResult(
-                listOf(
-                    ToolRow("x 均值 x̄", n(r.xMean)),
-                    ToolRow("y 均值 ȳ", n(r.yMean)),
-                    ToolRow("Σ(x−x̄)²", n(r.sxx)),
-                    ToolRow("Σ(y−ȳ)²", n(r.syy)),
-                    ToolRow("Σ(x−x̄)(y−ȳ)", n(r.sxy)),
-                    ToolRow("相关系数 r", n(r.r)),
-                    ToolRow("斜率 b", n(r.slope)),
-                    ToolRow("截距 a", n(r.intercept)),
-                    ToolRow("残差平方和", n(r.sse)),
-                    ToolRow("决定系数 R²", n(r.r2)),
-                ),
+            // 10 个统计量走 Dart 同款 Symja 表达式；double 只用于散点/直线绘图。
+            val rows = computeRegressionRows(f, approxDigits)
+            val chart = runCatching {
+                val x = parseNumberList(f[0], "x值")
+                val y = parseNumberList(f[1], "y值")
+                val r = computeRegression(x, y)
                 ChartSpec(
                     kind = ChartKind.SCATTER,
                     points = r.points.map { it.x to it.y },
                     line = listOf(r.minX to r.lineStartY, r.maxX to r.lineEndY),
-                ),
+                )
+            }.getOrNull()
+            ToolUiResult(
+                rows,
+                chart,
                 chartLabel = "散点与回归直线",
             )
         },
@@ -330,25 +305,20 @@ class ToolsActivity : AppCompatActivity() {
                 if (count == 0) throw ToolInputException("请填写「$label」")
                 if (count > 1) throw ToolInputException("「$label」只能填一个数")
             }
-            val r = computeChiSquare(
-                parseNumber(f[0], "a"),
-                parseNumber(f[1], "b"),
-                parseNumber(f[2], "c"),
-                parseNumber(f[3], "d"),
-            )
-            val bind =
-                "a=${f[0].trim()},b=${f[1].trim()},c=${f[2].trim()},d=${f[3].trim()}"
-            val k2Expr =
-                "With[{$bind}, Module[{nn=a+b+c+d}, " +
-                    "nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]"
-            ToolUiResult(
-                exactRowsOr("K²", k2Expr, formatNumber(r.k2)),
+            val rows = computeChiSquareRows(f, approxDigits)
+            val chart = runCatching {
+                val r = computeChiSquare(
+                    parseNumber(f[0], "a"),
+                    parseNumber(f[1], "b"),
+                    parseNumber(f[2], "c"),
+                    parseNumber(f[3], "d"),
+                )
                 ChartSpec(
                     kind = ChartKind.STACKED,
                     proportions = r.proportions,
-                ),
-                chartLabel = "各组比例",
-            )
+                )
+            }.getOrNull()
+            ToolUiResult(rows, chart, chartLabel = "各组比例")
         },
         ToolSpec(
             "混合方差",
@@ -369,19 +339,7 @@ class ToolsActivity : AppCompatActivity() {
                     "三组数据的个数必须一致（现在是 ${nTokens.size}、${mTokens.size}、${vTokens.size}）",
                 )
             }
-            val r = computeMixedVariance(
-                parseNumberList(f[0], "各层样本量 nᵢ"),
-                parseNumberList(f[1], "各层均值 mᵢ"),
-                parseNumberList(f[2], "各层方差 vᵢ"),
-            )
-            val n = "{" + splitTokens(f[0]).joinToString(",") + "}"
-            val m = "{" + splitTokens(f[1]).joinToString(",") + "}"
-            val v = "{" + splitTokens(f[2]).joinToString(",") + "}"
-            val muExpr = "Total[$n*$m]/Total[$n]"
-            val mixedExpr = "Total[$n*($v+($m-($muExpr))^2)]/Total[$n]"
-            val rows = mutableListOf<ToolRow>()
-            rows += exactRowsOr("总均值 μ", muExpr, formatNumber(r.mean))
-            rows += exactRowsOr("混合方差", mixedExpr, formatNumber(r.variance))
+            val rows = computeMixedVarianceRows(f, approxDigits)
             ToolUiResult(rows, null)
         },
         ToolSpec(
@@ -437,18 +395,21 @@ class ToolsActivity : AppCompatActivity() {
             if (pOk != "True") {
                 throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
             }
-            val r = computeBinomial(n, parseNumber(f[1], "p (成功概率)"))
-            val nRaw = nText
-            val shown = minOf(n + 1, MAX_RESULT_ROWS)
-            val table =
-                "With[{n=$nRaw,p=$pRaw}, " +
-                    "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]"
-            distributionResult(
-                r,
-                "With[{n=$nRaw,p=$pRaw}, n*p]",
-                "With[{n=$nRaw,p=$pRaw}, n*p*(1-p)]",
-                table,
-            )
+            // 精确值全部由 Symja 表达式产出（p 原样传入，不先转 double）；
+            // Kotlin double 只用于柱图坐标（来自 Symja 精确值的近似串）。
+            val result = computeBinomialRows(f, approxDigits)
+            val chart = if (result.total <= result.shown &&
+                result.chartProbabilities.size == result.shown
+            ) {
+                ChartSpec(
+                    kind = ChartKind.BAR,
+                    labels = List(result.shown) { "${result.start + it}" },
+                    values = result.chartProbabilities,
+                )
+            } else {
+                null
+            }
+            ToolUiResult(result.rows, chart, chartLabel = "概率分布")
         },
         ToolSpec(
             "超几何分布",
@@ -467,18 +428,29 @@ class ToolsActivity : AppCompatActivity() {
             if (total == null || good == null || draw == null) {
                 throw ToolInputException("总数 N、满足条件数 M、抽取数 n 都必须是整数")
             }
-            val r = computeHypergeometric(total, good, draw)
-            val wrap = "With[{nn=$totalText,mm=$goodText,kk=$drawText},"
-            val shown = minOf(r.probabilities.size, MAX_RESULT_ROWS)
-            val table =
-                "$wrap Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/" +
-                    "Binomial[nn,kk], {j, ${r.start}, ${r.start + shown - 1}}]]"
-            distributionResult(
-                r,
-                "$wrap kk*mm/nn]",
-                "$wrap kk*mm*(nn-mm)*(nn-kk)/(nn^2*(nn-1))]",
-                table,
-            )
+            if (total <= 1) {
+                throw ToolInputException("总数 N 必须大于 1（方差公式要除以 N-1）")
+            }
+            if (total > 100000) throw ToolInputException("总数 N 过大（上限 100000）")
+            if (good < 0 || good > total) {
+                throw ToolInputException("满足条件数 M 必须在 0 到 N 之间（现在是 $good，N = $total）")
+            }
+            if (draw < 0 || draw > total) {
+                throw ToolInputException("抽取数 n 必须在 0 到 N 之间（现在是 $draw，N = $total）")
+            }
+            val result = computeHypergeometricRows(f, approxDigits)
+            val chart = if (result.total <= result.shown &&
+                result.chartProbabilities.size == result.shown
+            ) {
+                ChartSpec(
+                    kind = ChartKind.BAR,
+                    labels = List(result.shown) { "${result.start + it}" },
+                    values = result.chartProbabilities,
+                )
+            } else {
+                null
+            }
+            ToolUiResult(result.rows, chart, chartLabel = "概率分布")
         },
         ToolSpec(
             "二分法求根",
@@ -584,76 +556,18 @@ class ToolsActivity : AppCompatActivity() {
         },
     )
 
-    /**
-     * 二项 / 超几何的公共结果（对齐 Dart 页面）：
-     *  · 期望 / 方差走 `exactAndApprox`（精确行带 TeX）；
-     *  · 逐项概率是「精确 ≈ 近似」一行（Dart `withApprox`，不带 TeX）；
-     *  · 只展示前 [MAX_RESULT_ROWS] 项，截断时不给图表并补「概率明细」说明。
-     */
-    private fun distributionResult(
-        r: com.nonvioce.cal.tools.DiscreteDistributionResult,
-        meanExpr: String,
-        varianceExpr: String,
-        exactTableExpr: String,
-    ): ToolUiResult {
-        val rows = mutableListOf<ToolRow>()
-        rows += exactRowsOr("期望 EX", meanExpr, formatNumber(r.mean))
-        rows += exactRowsOr("方差 DX", varianceExpr, formatNumber(r.variance))
-        val total = r.probabilities.size
-        val shown = minOf(total, MAX_RESULT_ROWS)
-        val exact = runCatching {
-            ExactApproxFormatter.exactApproxList(exactTableExpr, approxDigits)
-        }.getOrNull()
-        for (i in 0 until shown) {
-            val item = exact?.getOrNull(i)
-            val exactText = item?.exact ?: formatNumber(r.probabilities[i])
-            val approxText = item?.approx
-                ?: ExactApproxFormatter.decimal(r.probabilities[i], approxDigits)
-            rows += ToolRow(
-                "P(X = ${r.start + i})",
-                ExactApproxFormatter.withApprox(exactText, approxText),
-            )
-        }
-        if (total > shown) {
-            rows += ToolRow(
-                "概率明细",
-                "共 $total 项，仅显示前 $shown 项" +
-                    "（P(X = ${r.start}) … P(X = ${r.start + shown - 1})）",
-            )
-        }
-        return ToolUiResult(
-            rows,
-            // 截断时不给图表：拿前 200 项算峰值会把截断柱误当成峰。
-            if (total <= shown) {
-                ChartSpec(
-                    kind = ChartKind.BAR,
-                    labels = List(shown) { "${r.start + it}" },
-                    values = r.probabilities.take(shown),
-                )
-            } else {
-                null
-            },
-            chartLabel = "概率分布",
-        )
-    }
-
     private fun splitTokens(raw: String): List<String> =
         raw.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
 
     private fun rowsOf(vararg pairs: Pair<String, String>): List<ToolRow> =
         pairs.map { ToolRow(it.first, it.second) }
 
-    /** 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`，精确行带 TeX）。 */
+    /**
+     * 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`，精确行带 TeX）。
+     * 分布表的 `withApprox` 拼接与所有页面级表达式在 `tools/ToolPages.kt`。
+     */
     private fun exactRows(label: String, expr: String): List<ToolRow> =
         ExactApproxFormatter.richRowsFor(label, expr, approxDigits)
-
-    /** Symja 精确路径异常时退回原有数值行，保证工具仍可用。 */
-    private fun exactRowsOr(
-        label: String,
-        expr: String,
-        fallback: String,
-    ): List<ToolRow> =
-        runCatching { exactRows(label, expr) }.getOrElse { listOf(ToolRow(label, fallback)) }
 
     // ------------------------------------------------------------------ 生命周期
 

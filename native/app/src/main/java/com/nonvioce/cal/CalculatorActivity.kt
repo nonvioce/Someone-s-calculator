@@ -2,13 +2,11 @@ package com.nonvioce.cal
 
 import android.content.Intent
 import android.graphics.Color
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -58,7 +56,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var navRail: NavRailView
     private lateinit var input: EditView
     private lateinit var historyScroll: ScrollView
-    private lateinit var historyPreview: TextView
+    private lateinit var historyPreview: LinearLayout
     private lateinit var result: TexView
     private lateinit var keypadHost: FrameLayout
 
@@ -242,19 +240,24 @@ class CalculatorActivity : AppCompatActivity() {
         keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }
     }
 
-    /** 显示区最上方的历史预览：最近最多 4 条，旧→新，越旧越淡；没有历史时隐藏并留空。 */
+    /**
+     * 显示区最上方的历史预览（批次 13）：最近最多 4 条，旧→新，越旧越淡；
+     * 结果用 [TexView] 渲染（与结果区同一套 TeX / 解析失败退回文本），
+     * 旧条目按 [DisplaySpec.HISTORY_FADE_ALPHAS] 调 alpha（E-Ink 下即灰阶）。
+     * 没有历史时保留占位（INVISIBLE），让表达式/结果行仍贴底相邻。
+     */
     private fun updateHistoryPreview() {
         val lines = recentHistoryForPreview(
             historyStore.history(),
             DisplaySpec.HISTORY_MAX_VISIBLE,
         )
+        historyPreview.removeAllViews()
         if (lines.isEmpty()) {
-            historyPreview.text = ""
             historyPreview.visibility = View.GONE
-            historyScroll.visibility = View.GONE
+            historyScroll.visibility = View.INVISIBLE
             return
         }
-        val base = if (eInk) {
+        val variant = if (eInk) {
             Color.BLACK
         } else {
             MaterialColors.getColor(
@@ -263,23 +266,55 @@ class CalculatorActivity : AppCompatActivity() {
                 Color.BLACK,
             )
         }
-        val sb = SpannableStringBuilder()
-        for ((i, line) in lines.withIndex()) {
-            if (i > 0) sb.append("\n")
-            val start = sb.length
-            sb.append(line.text)
+        val historyMathColors = result.mathColors
+        for (line in lines) {
             val alpha = DisplaySpec.HISTORY_FADE_ALPHAS[
                 line.fadeIndex.coerceIn(0, DisplaySpec.HISTORY_FADE_ALPHAS.lastIndex)
             ]
-            val color = Color.argb((255 * alpha).toInt(), Color.red(base), Color.green(base), Color.blue(base))
-            sb.setSpan(
-                ForegroundColorSpan(color),
-                start,
-                sb.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                this.alpha = alpha
+            }
+            row.addView(TextView(this).apply {
+                text = line.input
+                textSize = DisplaySpec.HISTORY_SP
+                typeface = android.graphics.Typeface.MONOSPACE
+                setTextColor(variant)
+                maxLines = 2
+            })
+            val failed = line.resultText == "（失败）"
+            if (!failed) {
+                row.addView(TextView(this).apply {
+                    text = "  =  "
+                    textSize = DisplaySpec.HISTORY_SP
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    setTextColor(variant)
+                })
+            } else {
+                row.addView(TextView(this).apply {
+                    text = "  "
+                    textSize = DisplaySpec.HISTORY_SP
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    setTextColor(variant)
+                })
+            }
+            val historyTex = TexView(this).apply {
+                mathColors = historyMathColors
+                fontSizePx = DisplaySpec.HISTORY_SP * resources.displayMetrics.scaledDensity
+                errorTextColor = if (eInk) Color.BLACK else variant
+                setResult(line.tex, line.resultText, false)
+            }
+            row.addView(historyTex, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+            historyPreview.addView(row)
         }
-        historyPreview.text = sb
         historyPreview.visibility = View.VISIBLE
         historyScroll.visibility = View.VISIBLE
     }
@@ -357,15 +392,16 @@ class CalculatorActivity : AppCompatActivity() {
                 if (r.ok) {
                     val display = formatCalculatorResult(r.text.orEmpty(), r.tex)
                     result.setResult(display.second, display.first, false)
+                    if (!preview) {
+                        historyStore.record(expr, r.text.orEmpty(), r.elapsedMs, display.second)
+                    }
                 } else {
                     result.setResult(null, r.error ?: "未知错误", true)
+                    if (!preview) {
+                        historyStore.record(expr, null, r.elapsedMs, null)
+                    }
                 }
                 if (!preview) {
-                    historyStore.record(
-                        expr,
-                        if (r.ok) r.text.orEmpty() else null,
-                        r.elapsedMs,
-                    )
                     updateHistoryPreview()
                     historyExecutor.execute { historyStore.save() }
                 }
@@ -436,12 +472,10 @@ class CalculatorActivity : AppCompatActivity() {
         navRail.setEInk(eInk)
         if (!eInk) return
         val white = Color.WHITE
-        val black = Color.BLACK
         window.setBackgroundDrawable(ColorDrawable(white))
         root.setBackgroundColor(white)
         display.setBackgroundColor(white)
         navRail.setEInk(true)
-        historyPreview.setTextColor(black)
     }
 
     /** 自绘视图不吃 XML 的 textColor，颜色必须在代码里喂进去。 */

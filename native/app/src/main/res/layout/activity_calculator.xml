@@ -36,8 +36,10 @@
         android:paddingRight="12dp"
         android:paddingBottom="8dp">
 
-        <!-- 历史预览（批次 12）：最近 3–5 条，旧→新，越旧越淡；空间不够纵向滚动。
-             字号固定 13sp，不缩字号；E-Ink 白底黑字 + 灰阶。 -->
+        <!-- 历史预览（批次 13）：最近 3–5 条，旧→新，越旧越淡；结果用 TexView 渲染
+             （TeX 解析失败退回纯文本），空间不够纵向滚动。字号固定 13sp，不缩字号；
+             E-Ink 白底黑字 + 灰阶。权重 0.75 仍是唯一带权重的子项：历史区吃掉剩余高度，
+             把表达式行/结果行顶到底部相邻（批次 13 修掉中间空档）。 -->
         <ScrollView
             android:id="@+id/historyScroll"
             android:layout_width="match_parent"
@@ -49,26 +51,22 @@
             android:scrollbars="vertical"
             android:visibility="gone">
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/historyPreview"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
                 android:gravity="end"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp"
-                android:visibility="gone"
-                tools:text="2+3 = 5" />
+                android:orientation="vertical"
+                android:visibility="gone" />
         </ScrollView>
 
-        <!-- 表达式输入行：右对齐、横向滚动；自绘 ExprDoc（EditView），字体由 DisplaySpec 设定。 -->
+        <!-- 表达式输入行：右对齐、横向滚动；自绘 ExprDoc（EditView），字体由 DisplaySpec 设定。
+             批次 13：去掉 layout_weight / minHeight——高度贴合单行内容，与结果行相邻。 -->
         <ScrollView
             android:id="@+id/inputVerticalScroll"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1.1"
-            android:fillViewport="true"
-            android:minHeight="72dp"
+            android:layout_height="wrap_content"
+            android:fillViewport="false"
             android:overScrollMode="never"
             android:scrollbars="vertical">
 
@@ -76,7 +74,7 @@
                 android:id="@+id/inputScroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fillViewport="true"
+                android:fillViewport="false"
                 android:overScrollMode="never"
                 android:scrollbars="none">
 
@@ -88,15 +86,14 @@
             </HorizontalScrollView>
         </ScrollView>
 
-        <!-- 结果行：大号字、横向 + 纵向滚动、绝不缩字号（TexView 自绘 TeX）。 -->
+        <!-- 结果行：大号字、横向 + 纵向滚动、绝不缩字号（TexView 自绘 TeX）。
+             批次 13：与表达式行只留 MD3 最小间距档位 4dp（space50），不再各占半屏。 -->
         <ScrollView
             android:id="@+id/resultVerticalScroll"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:minHeight="72dp"
+            android:fillViewport="false"
             android:overScrollMode="never"
             android:scrollbars="vertical">
 

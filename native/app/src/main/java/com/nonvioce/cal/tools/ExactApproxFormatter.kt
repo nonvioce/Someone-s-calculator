@@ -98,22 +98,69 @@ object ExactApproxFormatter {
     }
 
     /**
-     * 列表型求值（分布表的逐项概率）：`expr` 必须是 Symja 列表。
+     * 列表型求值（分布表的逐项概率）：`expr` 是尚未 Rationalize 的 Symja 列表表达式。
      *
-     * 对应 Dart 的「整列 `Rationalize[Table[...]]` + 整列 `N[...]`」两步，但近似
-     * 逐项走 `evalf()` + BigDecimal（理由同 [evaluate]：文本 N[] 只有 6 位）。
-     * 返回顺序与输入列表一致；解析失败时抛异常，调用方退回数值行。
+     * 对应 Dart `Rationalize[expr]` + 整列近似；近似逐项走 `evalf()` + BigDecimal
+     * （理由同 [evaluate]：文本 N[] 只有 6 位）。返回顺序与输入列表一致。
      */
-    fun exactApproxList(expr: String, digits: Int = 15): List<ExactApprox> {
+    fun exactApproxList(expr: String, digits: Int = 15): List<ExactApprox> =
+        exactApproxListOf("Rationalize[$expr]", digits)
+
+    /**
+     * 批次 13：直接把 Dart 页面里的**完整精确表达式**（已含 `Rationalize[...]`）交给 Symja，
+     * 用返回的列表做逐项精确串。例如二项/超几何的
+     * `Rationalize[With[{n,p}, Table[Binomial[...], ...]]]`。
+     *
+     * 健壮性：部分 Symja 输入下 `Rationalize[list]` 不会逐项展开。此时回退为
+     * 「先算列表，再对每项单独 Rationalize」——结果仍是 Symja 给出的分数串，
+     * 绝不退回 Kotlin double；小数项（如 p 填 0.3）也会被还原成分数。
+     */
+    fun exactApproxListOf(exactExpr: String, digits: Int = 15): List<ExactApprox> {
         val evaluator = ExprEvaluator(false, 100.toShort())
-        val exactText = evaluator.evaluate("Rationalize[$expr]").toString().trim()
+        val raw = evaluator.evaluate(exactExpr).toString().trim()
+        val exactText = if (isSymjaList(raw)) {
+            raw
+        } else {
+            val listExpr = unwrapRationalize(exactExpr)
+            val list = runCatching { evaluator.evaluate(listExpr).toString().trim() }.getOrNull()
+            if (list != null && isSymjaList(list)) {
+                val rationalized = parseTopLevelList(list).map { item ->
+                    rationalizeItem(evaluator, item)
+                }
+                "{" + rationalized.joinToString(", ") + "}"
+            } else {
+                raw
+            }
+        }
         val items = parseTopLevelList(exactText)
-        return items.map { item ->
+        return items.map { rawItem ->
+            val item = rationalizeItem(evaluator, rawItem)
             val approx = runCatching {
                 formatDecimal(evaluator.evaluate(item).evalf(), digits)
             }.getOrNull() ?: rationalDecimal(item, digits) ?: item
             ExactApprox(item, approx)
         }
+    }
+
+    private fun isSymjaList(text: String): Boolean =
+        text.startsWith("{") && text.endsWith("}")
+
+    private fun unwrapRationalize(expr: String): String {
+        val t = expr.trim()
+        if (t.startsWith("Rationalize[") && t.endsWith("]")) {
+            return t.substring("Rationalize[".length, t.length - 1)
+        }
+        return t
+    }
+
+    /** 单个数/表达式做 Rationalize；已是精确分数/整数时原样返回（去掉精度反引号）。 */
+    private fun rationalizeItem(evaluator: ExprEvaluator, raw: String): String {
+        val item = raw.trim().substringBefore('`').trim()
+        if (item.isEmpty()) return item
+        if (Regex("^-?\\d+(/\\d+)?$").matches(item)) return item
+        return runCatching {
+            evaluator.evaluate("Rationalize[$item]").toString().trim().substringBefore('`').trim()
+        }.getOrDefault(item)
     }
 
     /**

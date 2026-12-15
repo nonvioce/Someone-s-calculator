@@ -3,11 +3,12 @@ package com.nonvioce.cal.parity
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 一条会话历史：成功有 [text]（近似/精确结果），失败条目 [text] 为 null。 */
+/** 一条会话历史：成功有 [text]（近似/精确结果），失败条目 [text] 为 null；[tex] 可选（批次 13 历史 LaTeX）。 */
 data class SessionHistoryEntry(
     val input: String,
     val text: String?,
     val ms: Long = 0,
+    val tex: String? = null,
 ) {
     val ok: Boolean get() = text != null
 }
@@ -50,7 +51,12 @@ class SessionHistoryStore(
                 if (text == null) continue
                 val input = o.optString("input")
                 if (input.isEmpty()) continue
-                entries.add(SessionHistoryEntry(input, text, o.optLong("ms", 0L)))
+                val tex = if (o.has("tex") && !o.isNull("tex")) {
+                    o.optString("tex").takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+                entries.add(SessionHistoryEntry(input, text, o.optLong("ms", 0L), tex))
             }
         }
         trim()
@@ -59,10 +65,10 @@ class SessionHistoryStore(
 
     /** 追加一条历史（不立即落盘；由调用方在命令结束后统一 [save]）。 */
     @Synchronized
-    fun record(input: String, text: String?, ms: Long = 0) {
+    fun record(input: String, text: String?, ms: Long = 0, tex: String? = null) {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return
-        entries.add(SessionHistoryEntry(trimmed, text, ms))
+        entries.add(SessionHistoryEntry(trimmed, text, ms, tex))
         trim()
     }
 
@@ -78,12 +84,13 @@ class SessionHistoryStore(
             val history = JSONArray()
             for (e in entries) {
                 if (e.text == null) continue
-                history.put(
-                    JSONObject()
-                        .put("input", e.input)
-                        .put("text", e.text)
-                        .put("ms", e.ms),
-                )
+                val obj = JSONObject()
+                    .put("input", e.input)
+                    .put("text", e.text)
+                    .put("ms", e.ms)
+                // 旧存档保持 {input,text,ms} 三键；有 TeX 时追加可选 tex 字段。
+                e.tex?.takeIf { it.isNotEmpty() }?.let { obj.put("tex", it) }
+                history.put(obj)
             }
             JSONObject()
                 .put("defs", JSONArray(defs))

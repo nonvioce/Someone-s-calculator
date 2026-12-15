@@ -64,7 +64,7 @@ class CalcKeypadTest {
                 listOf("C", "π", "7", "8", "9", "⌫", "CLR"),
                 listOf("√", "^", "4", "5", "6", "×", "÷"),
                 listOf("(", "{", "1", "2", "3", "+", "−"),
-                listOf("ANS", ",", "0", ".", "}", "↵"),
+                listOf("ANS", "}", "0", ".", ",", "↵"),
             ),
             labels(section),
         )
@@ -74,6 +74,17 @@ class CalcKeypadTest {
     fun returnSpansColumnsSixAndSeven() {
         val ret = CalcKeypad.primarySection.slots.first { it.key.action == KeyAction.COMMIT }
         assertEquals(KeyPosition(3, 5, 1, 2), ret.position)
+    }
+
+    @Test
+    fun braceAndCommaSwappedPositions() {
+        val section = CalcKeypad.primarySection
+        assertEquals("R6C2 仍是 {", "{", section.keyAt(2, 1)?.label)
+        assertEquals("{", section.keyAt(2, 1)?.payload)
+        assertEquals("R7C2 改为 }", "}", section.keyAt(3, 1)?.label)
+        assertEquals("}", section.keyAt(3, 1)?.payload)
+        assertEquals("R7C5 改为 ,", ",", section.keyAt(3, 4)?.label)
+        assertEquals(KeyAction.COMMA, section.keyAt(3, 4)?.action)
     }
 
     @Test
