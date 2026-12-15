@@ -7,7 +7,7 @@ package com.nonvioce.cal.keypad
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
  *  · 次级区 3×5（变量/solve//. /←/→、∫/dx/Σ/i/Abs.、sin/cos/tan/ln/∞）；
  *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/矩阵/1/2/3/+/−、ANS/,/0/./e/↵ 跨 2 列）；
- *  · 键面按可用高度均分（不再用 aspectRatio 写死每格高度），见 [KeypadView]。
+ *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
  * 配色不在这里决定：[KeyRole] 只表达四层语义（数字 / 运算符 / 函数 / 强调），
  * 具体色值由 [KeypadView] 按 MD3 角色解析。
@@ -81,7 +81,7 @@ data class KeySlot(val position: KeyPosition, val key: CalcKey)
 
 /**
  * 一个键盘分区：rows×cols 网格。
- * 批次 11b 起格高由 [KeypadView] 按可用高度均分，不再由 aspectRatio 推导。
+ * 批次 11b 起格高由 [KeypadView] 按可用高度均分，不再由固定比例推导。
  */
 data class KeypadSection(
     val rows: Int,
