@@ -921,3 +921,30 @@
   versionCode 2019 / versionName 1.2.0-beta.11-native.1。
 - 诊断探针提交 `b4ec892` 的 run `49543620257` 为故意失败（输出 17 工具真实 Symja 对照表），
   已移除探针测试；最终绿 run 为上述 `49547076854`。
+
+## 2026-12-15 · 批次 15：历史条目「式子 = 结果」单行 + 条目间距 4dp
+
+### 改动
+- `parity/HistoryPreview.kt`：`HistoryPreviewLine.tex` 改为单行拼接 TeX `式子 = 结果`；
+  新增 `stripTexEnvironment` 剥离 Symja 的 `flalign`/`align` 等环境包壳、对齐符 `&` 与换行符，
+  `historyLineTex(inputTex, resultTex)` 任一段缺失/为空返回 null（失败条目退回文本）；
+  `inputTex`、`text`、`resultText`、`fadeIndex` 口径不变。
+- `CalculatorActivity.kt`：历史条目从上下两行 `TexView` 改为单行横向滚动
+  （`HorizontalScrollView` + 横向 `LinearLayout`，`line.tex` 交给 `TexView`），
+  不缩字号；父行继续按 `HISTORY_FADE_ALPHAS` alpha 淡显、E-Ink 走 `historyMathColors`；
+  横向滚动容器保留点击打开历史对话框。
+- `ui/DisplaySpec.kt`：新增 `HISTORY_ENTRY_GAP_DP = 4`（条目间纵向间距由 0dp 加大到 4dp）。
+- 断言更新（需求变更 3 条）：`Batch14Test.historyPreviewLineCarriesInputTexAndResultTex`
+  （断言单行拼接 TeX + 环境壳剥离）、`Batch14Test.calculatorHistoryRendersBothExpressionAndResultWithTexView`
+  （断言单行 TexView/横向滚动/间距常量）、`Batch13Test.historyPreviewCarriesTexAndFallsBackToPlainText`
+  （`lines[1].tex` 改为 `\frac{1}{3} = \frac{1}{3}`）。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `b48c5fb`；`Native (Android) CI` run **49560933029** success
+  （native/release/handoff/release-handoff/report 全绿）；`Analyze & Test` run **49560933000** success。
+- JVM 单测 **tests=283 failures=0 errors=0 skipped=0**（总数不变）。
+- release APK：**8,476,597 字节**（8.48 MB decimal，<10,000,000，余量 1,523,403 字节；较批次 14
+  8,476,265 字节 +332 字节）；签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49560933029`）。
