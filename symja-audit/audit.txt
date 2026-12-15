@@ -1,0 +1,831 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Task :compileJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/main/java/AuditRoot.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processResources NO-SOURCE
+> Task :classes
+
+> Task :compileTestJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/test/java/FunctionAuditTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :prepareShrinkInputs
+[shrink] 输入 jar 59 个：kryo-5.6.2.jar, log4j2-android-1.0.0.jar, univocity-parsers-2.9.1.jar, objenesis-3.4.jar, hipparchus-optim-4.0.3.jar, Paguro-3.10.3.jar, geodesy-1.1.3.jar, jackson-databind-2.21.3.jar, jakarta.annotation-api-3.0.0.jar, commons-csv-1.14.1.jar, commons-text-1.15.0.jar, ascii-table-1.9.0.jar, slf4j-api-2.0.17.jar, j2html-1.6.0.jar, jspecify-1.0.0.jar, commons-compiler-3.1.12.jar, jgrapht-core-1.5.3.jar, hipparchus-core-4.0.3.jar, minlog-1.3.1.jar, reflectasm-1.11.9.jar, j2objc-annotations-3.1.jar, fastutil-core-8.5.18.jar, logicng-2.6.0.jar, annotations-23.0.0.jar, janino-3.1.12.jar, hipparchus-ode-4.0.3.jar, pebble-4.1.1.jar, commons-codec-1.22.0.jar, hipparchus-geometry-4.0.3.jar, commons-io-2.22.0.jar, apfloat-1.16.0.jar, matheclipse-external-3.2.0.jar, hipparchus-fitting-4.0.3.jar, log4j-api-2.25.4.jar, automaton-1.11-8.jar, jgrapht-io-1.5.3.jar, unbescape-1.1.6.RELEASE.jar, hipparchus-stat-4.0.3.jar, matheclipse-core-3.2.0.jar, sizeof-0.4.3.jar, guava-33.5.0-jre.jar, error_prone_annotations-2.41.0.jar, jheaps-0.14.jar, trove4j-3.0.3.jar, mfl-core-0.5.15.jar, jackson-annotations-2.21.jar, choco-solver-5.0.1.jar, javapoet-1.13.0.jar, antlr4-runtime-4.13.2.jar, args4j-2.33.jar, hipparchus-clustering-4.0.3.jar, commons-lang3-3.20.0.jar, nanohttpd-2.3.1.jar, failureaccess-1.0.3.jar, matheclipse-parser-3.2.0.jar, AdaptiveQuadrature-1.0.2.jar, hipparchus-fft-4.0.3.jar, jackson-core-2.21.3.jar, listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+
+> Task :shrinkFineKeep
+ProGuard, version 7.4.2
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleBaseMath.class] unexpectedly contains class [org.apfloat.internal.DoubleBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleCRTMath.class] unexpectedly contains class [org.apfloat.internal.DoubleCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.DoubleElementaryModMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongBaseMath.class] unexpectedly contains class [org.apfloat.internal.LongBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongCRTMath.class] unexpectedly contains class [org.apfloat.internal.LongCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.LongElementaryModMath]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/BigSignificand.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.BigSignificand]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/Base64Util.class] unexpectedly contains class [org.apache.logging.log4j.util.Base64Util]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/ProcessIdUtil.class] unexpectedly contains class [org.apache.logging.log4j.util.ProcessIdUtil]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/StackLocator.class] unexpectedly contains class [org.apache.logging.log4j.util.StackLocator]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/internal/DefaultObjectInputFilter.class] unexpectedly contains class [org.apache.logging.log4j.util.internal.DefaultObjectInputFilter]
+Warning: there were 17 classes in incorrectly named files.
+         You should make sure all file names correspond to their class names.
+         The directory hierarchies must correspond to the package hierarchies.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unexpectedclass)
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find superclass or interface org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: com.google.common.hash.ChecksumHashFunction$ChecksumMethodHandles: can't find referenced method 'void invokeExact(java.util.zip.Checksum,java.nio.ByteBuffer)' in library class java.lang.invoke.MethodHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'long get(byte[],int)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'void set(byte[],int,long)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,java.lang.Thread)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFuture$Listener getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFutureState$Waiter getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,java.lang.Object,java.lang.Object)' in library class java.lang.invoke.VarHandle
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: org.apache.logging.log4j.message.ThreadDumpMessage: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Headers
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.EnvironmentPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.PropertiesUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.ProviderUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.SystemPropertiesPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File[] compileList' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File destDir' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileSourcepath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path src' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileClasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path extdirs' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path bootclasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.lang.String encoding' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean verbose' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean debug' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.taskdefs.Javac attributes' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: there were 69 unresolved references to classes or interfaces.
+         You may need to add missing library jars or update their versions.
+         If your code works fine without the missing classes, you can suppress
+         the warnings with '-dontwarn' options.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedclass)
+Warning: there were 11 unresolved references to program class members.
+         Your input classes appear to be inconsistent.
+         You may need to recompile the code.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedprogramclassmember)
+Warning: there were 10 unresolved references to library class members.
+         You probably need to update the library versions.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedlibraryclassmember)
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [viz.xsd] (Duplicate jar entry [viz.xsd])
+Warning: can't write resource [gexf.xsd] (Duplicate jar entry [gexf.xsd])
+Warning: can't write resource [graphml.xsd] (Duplicate jar entry [graphml.xsd])
+Warning: can't write resource [xlink.xsd] (Duplicate jar entry [xlink.xsd])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+[shrink] shrinkFineKeep -> /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/shrink/fine-keep.jar (14086494 bytes)
+
+> Task :shrinkFullKeep
+ProGuard, version 7.4.2
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleBaseMath.class] unexpectedly contains class [org.apfloat.internal.DoubleBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleCRTMath.class] unexpectedly contains class [org.apfloat.internal.DoubleCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.DoubleElementaryModMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongBaseMath.class] unexpectedly contains class [org.apfloat.internal.LongBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongCRTMath.class] unexpectedly contains class [org.apfloat.internal.LongCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.LongElementaryModMath]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/BigSignificand.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.BigSignificand]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/Base64Util.class] unexpectedly contains class [org.apache.logging.log4j.util.Base64Util]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/ProcessIdUtil.class] unexpectedly contains class [org.apache.logging.log4j.util.ProcessIdUtil]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/StackLocator.class] unexpectedly contains class [org.apache.logging.log4j.util.StackLocator]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/internal/DefaultObjectInputFilter.class] unexpectedly contains class [org.apache.logging.log4j.util.internal.DefaultObjectInputFilter]
+Warning: there were 17 classes in incorrectly named files.
+         You should make sure all file names correspond to their class names.
+         The directory hierarchies must correspond to the package hierarchies.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unexpectedclass)
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find superclass or interface org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.google.common.hash.ChecksumHashFunction$ChecksumMethodHandles: can't find referenced method 'void invokeExact(java.util.zip.Checksum,java.nio.ByteBuffer)' in library class java.lang.invoke.MethodHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'long get(byte[],int)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'void set(byte[],int,long)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,java.lang.Thread)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFuture$Listener getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFutureState$Waiter getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,java.lang.Object,java.lang.Object)' in library class java.lang.invoke.VarHandle
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: org.apache.logging.log4j.message.ThreadDumpMessage: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Headers
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.EnvironmentPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.PropertiesUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.ProviderUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.SystemPropertiesPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File[] compileList' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File destDir' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileSourcepath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path src' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileClasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path extdirs' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path bootclasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.lang.String encoding' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean verbose' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean debug' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.taskdefs.Javac attributes' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: there were 76 unresolved references to classes or interfaces.
+         You may need to add missing library jars or update their versions.
+         If your code works fine without the missing classes, you can suppress
+         the warnings with '-dontwarn' options.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedclass)
+Warning: there were 11 unresolved references to program class members.
+         Your input classes appear to be inconsistent.
+         You may need to recompile the code.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedprogramclassmember)
+Warning: there were 10 unresolved references to library class members.
+         You probably need to update the library versions.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedlibraryclassmember)
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [viz.xsd] (Duplicate jar entry [viz.xsd])
+Warning: can't write resource [gexf.xsd] (Duplicate jar entry [gexf.xsd])
+Warning: can't write resource [graphml.xsd] (Duplicate jar entry [graphml.xsd])
+Warning: can't write resource [xlink.xsd] (Duplicate jar entry [xlink.xsd])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+[shrink] shrinkFullKeep -> /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/shrink/full-keep.jar (16275969 bytes)
+
+> Task :sizeReport
+================ APK SHRINK SIZE REPORT ================
+proguard=7.4.2 jdk=17.0.21.1
+input-jars=59
+  - AdaptiveQuadrature-1.0.2.jar: 10,092
+  - Paguro-3.10.3.jar: 271,571
+  - annotations-23.0.0.jar: 29,371
+  - antlr4-runtime-4.13.2.jar: 326,307
+  - apfloat-1.16.0.jar: 738,551
+  - args4j-2.33.jar: 155,379
+  - ascii-table-1.9.0.jar: 26,442
+  - automaton-1.11-8.jar: 176,285
+  - choco-solver-5.0.1.jar: 2,177,610
+  - commons-codec-1.22.0.jar: 420,480
+  - commons-compiler-3.1.12.jar: 171,943
+  - commons-csv-1.14.1.jar: 60,964
+  - commons-io-2.22.0.jar: 609,182
+  - commons-lang3-3.20.0.jar: 713,862
+  - commons-text-1.15.0.jar: 264,873
+  - error_prone_annotations-2.41.0.jar: 20,389
+  - failureaccess-1.0.3.jar: 10,763
+  - fastutil-core-8.5.18.jar: 6,644,023
+  - geodesy-1.1.3.jar: 12,069
+  - guava-33.5.0-jre.jar: 3,017,283
+  - hipparchus-clustering-4.0.3.jar: 40,399
+  - hipparchus-core-4.0.3.jar: 1,959,795
+  - hipparchus-fft-4.0.3.jar: 29,476
+  - hipparchus-fitting-4.0.3.jar: 31,076
+  - hipparchus-geometry-4.0.3.jar: 276,264
+  - hipparchus-ode-4.0.3.jar: 282,008
+  - hipparchus-optim-4.0.3.jar: 228,802
+  - hipparchus-stat-4.0.3.jar: 222,980
+  - j2html-1.6.0.jar: 202,624
+  - j2objc-annotations-3.1.jar: 16,762
+  - jackson-annotations-2.21.jar: 82,104
+  - jackson-core-2.21.3.jar: 594,142
+  - jackson-databind-2.21.3.jar: 1,702,259
+  - jakarta.annotation-api-3.0.0.jar: 26,378
+  - janino-3.1.12.jar: 956,369
+  - javapoet-1.13.0.jar: 106,068
+  - jgrapht-core-1.5.3.jar: 1,307,308
+  - jgrapht-io-1.5.3.jar: 368,924
+  - jheaps-0.14.jar: 153,258
+  - jspecify-1.0.0.jar: 3,819
+  - kryo-5.6.2.jar: 373,885
+  - listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar: 2,199
+  - log4j-api-2.25.4.jar: 351,127
+  - log4j2-android-1.0.0.jar: 6,442
+  - logicng-2.6.0.jar: 799,503
+  - matheclipse-core-3.2.0.jar: 8,525,723
+  - matheclipse-external-3.2.0.jar: 2,824,484
+  - matheclipse-parser-3.2.0.jar: 224,334
+  - mfl-core-0.5.15.jar: 166,692
+  - minlog-1.3.1.jar: 5,923
+  - nanohttpd-2.3.1.jar: 51,211
+  - objenesis-3.4.jar: 49,076
+  - pebble-4.1.1.jar: 332,969
+  - reflectasm-1.11.9.jar: 72,265
+  - sizeof-0.4.3.jar: 75,210
+  - slf4j-api-2.0.17.jar: 69,908
+  - trove4j-3.0.3.jar: 2,523,218
+  - unbescape-1.1.6.RELEASE.jar: 173,935
+  - univocity-parsers-2.9.1.jar: 447,005
+raw-classpath: jar=41,523,363 (39.60 MB), class=89,012,048 (84.89 MB), classes=21289
+full-keep: jar=16,275,969 (15.52 MB), class=32,944,247 (31.42 MB), classes=10845
+fine-keep: jar=14,086,494 (13.43 MB), class=28,475,495 (27.16 MB), classes=9710
+fine vs full: class saved=4,468,752 (4.26 MB, 13.6%)
+fine vs raw:  class saved=60,536,553 (57.73 MB, 68.0%)
+---- fine-keep 里 class 字节最多的包（Top 25）----
+  4,278,928 ( 4.08 MB)  1410 classes  org/matheclipse/core/builtin
+  4,034,139 ( 3.85 MB)  403 classes  org/matheclipse/core/integrate/rubi
+  1,234,250 ( 1.18 MB)  140 classes  org/matheclipse/core/expression
+   860,433 ( 0.82 MB)  153 classes  org/matheclipse/core/reflection/system
+   660,038 ( 0.63 MB)  305 classes  org/b/b
+   615,954 ( 0.59 MB)  278 classes  com/google/common/util/concurrent
+   598,381 ( 0.57 MB)  273 classes  org/apfloat/internal
+   518,321 ( 0.49 MB)  92 classes  com/fasterxml/jackson/databind/deser/std
+   470,923 ( 0.45 MB)  279 classes  com/google/common/c
+   438,192 ( 0.42 MB)  77 classes  com/fasterxml/jackson/databind
+   392,948 ( 0.37 MB)  100 classes  org/apfloat
+   379,769 ( 0.36 MB)  46 classes  com/fasterxml/jackson/databind/deser
+   354,476 ( 0.34 MB)  76 classes  com/fasterxml/jackson/databind/introspect
+   353,603 ( 0.34 MB)  79 classes  com/fasterxml/jackson/databind/ser/std
+   337,378 ( 0.32 MB)  155 classes  b/a/f
+   319,210 ( 0.30 MB)  36 classes  org/matheclipse/core/eval
+   256,411 ( 0.24 MB)  55 classes  b/a/j
+   253,459 ( 0.24 MB)  169 classes  e/a/a/a/f
+   249,298 ( 0.24 MB)  68 classes  org/matheclipse/core/reflection/system/rules
+   190,465 ( 0.18 MB)  39 classes  org/d/q
+   187,268 ( 0.18 MB)  32 classes  org/matheclipse/core/builtin/graphics
+   184,437 ( 0.18 MB)  68 classes  com/fasterxml/jackson/databind/util
+   184,064 ( 0.18 MB)  128 classes  e/a/a/a/h
+   183,679 ( 0.18 MB)  23 classes  org/matheclipse/core/graphics
+   183,006 ( 0.17 MB)  15 classes  com/fasterxml/jackson/core/json
+========================================================
+
+
+> Task :processTestResources
+> Task :testClasses
+
+> Task :test
+
+FunctionAuditTest > auditAllFunctions() STANDARD_ERROR
+    SLF4J(W): No SLF4J providers were found.
+    SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+    SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+
+FunctionAuditTest > auditAllFunctions() STANDARD_OUT
+    FAIL Abs: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sign: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Max: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Min: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sqrt: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Power: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Exp: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Log: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Log10: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Log2: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sin: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Cos: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Tan: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Cot: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sec: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Csc: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcSin: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCos: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcTan: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCot: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcSec: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCsc: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sinh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Cosh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Tanh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Coth: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sech: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Csch: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcSinh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCosh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcTanh: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCoth: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcSech: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ArcCsch: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL TrigExpand: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL TrigReduce: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL TrigToExp: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ExpToTrig: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL D: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Derivative: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Integrate: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Limit: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sum: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Product: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Series: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL DSolve: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Expand: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Factor: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Simplify: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FullSimplify: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Together: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Apart: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Cancel: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ExpandAll: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Collect: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Coefficient: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Numerator: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Denominator: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Solve: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL NSolve: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Reduce: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FindRoot: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Eliminate: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Roots: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Det: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Inverse: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Transpose: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Eigenvalues: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Eigenvectors: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL MatrixPower: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL MatrixRank: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Tr: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Norm: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL IdentityMatrix: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL DiagonalMatrix: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RowReduce: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Dot: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Cross: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LinearSolve: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LeastSquares: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL QRDecomposition: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LUDecomposition: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL CholeskyDecomposition: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL SingularValueDecomposition: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolynomialQ: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolynomialQuotient: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolynomialRemainder: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolynomialGCD: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolynomialLCM: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL CoefficientList: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Exponent: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Variables: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Prime: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PrimeQ: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL NextPrime: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PrimePi: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FactorInteger: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL GCD: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LCM: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Mod: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Divisors: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL EulerPhi: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL MoebiusMu: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL DivisorSigma: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL JacobiSymbol: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Factorial: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Binomial: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Multinomial: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Permutations: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Fibonacci: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LucasL: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL BernoulliB: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL StirlingS1: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL StirlingS2: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL CatalanNumber: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PartitionsP: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Gamma: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Beta: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Erf: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Erfc: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL BesselJ: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL BesselY: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL BesselI: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL BesselK: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL HermiteH: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LaguerreL: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LegendreP: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ChebyshevT: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ChebyshevU: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Zeta: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL PolyGamma: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL HarmonicNumber: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Mean: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Median: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Variance: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL StandardDeviation: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Covariance: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Correlation: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Quantile: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Quartiles: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Table: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Range: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Length: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL First: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Last: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Rest: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Most: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Take: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Drop: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Join: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Append: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Prepend: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Insert: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Delete: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Select: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Map: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Apply: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Sort: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Reverse: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Flatten: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Partition: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Riffle: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Split: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Union: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Intersection: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Complement: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL And: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Or: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Not: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Xor: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Implies: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Equivalent: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Equal: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Unequal: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Less: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Greater: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LessEqual: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL GreaterEqual: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL If: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Which: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL N: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Round: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Floor: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Ceiling: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Rationalize: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RealDigits: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Precision: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Accuracy: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Chop: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Re: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Im: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Conjugate: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Arg: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ComplexExpand: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Random: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RandomInteger: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RandomReal: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RandomComplex: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL SeedRandom: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RandomChoice: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL RandomSample: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LaplaceTransform: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL InverseLaplaceTransform: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL ZTransform: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL InverseZTransform: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Minimize: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Maximize: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FindMinimum: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FindMaximum: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL NMinimize: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL NMaximize: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Fit: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL LinearModelFit: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL FindFit: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Subsets: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL MemberQ: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Total: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    FAIL Accumulate: NoSuchMethodError: 'org.matheclipse.core.interfaces.IExpr org.matheclipse.core.eval.ExprEvaluator.evaluate(java.lang.String)'
+    AUDIT SUMMARY: fail=218/218
+      - 抛异常: Abs(Abs[-3]), Sign(Sign[-2]), Max(Max[2, 5, 1]), Min(Min[2, 5, 1]), Sqrt(Sqrt[4]), Power(Power[2, 3]), Exp(Exp[0]), Log(Log[E]), Log10(Log10[100]), Log2(Log2[8]), Sin(Sin[0]), Cos(Cos[0]), Tan(Tan[0]), Cot(Cot[Pi/4]), Sec(Sec[0]), Csc(Csc[Pi/2]), ArcSin(ArcSin[0]), ArcCos(ArcCos[1]), ArcTan(ArcTan[0]), ArcCot(ArcCot[1]), ArcSec(ArcSec[1]), ArcCsc(ArcCsc[1]), Sinh(Sinh[0]), Cosh(Cosh[0]), Tanh(Tanh[0]), Coth(Coth[1]), Sech(Sech[0]), Csch(Csch[1]), ArcSinh(ArcSinh[0]), ArcCosh(ArcCosh[1]), ArcTanh(ArcTanh[0]), ArcCoth(ArcCoth[2]), ArcSech(ArcSech[1]), ArcCsch(ArcCsch[1]), TrigExpand(TrigExpand[Sin[2*x]]), TrigReduce(TrigReduce[Sin[x]^2]), TrigToExp(TrigToExp[Sin[x]]), ExpToTrig(ExpToTrig[Exp[x]]), D(D[x^3, x]), Derivative(Derivative[1][Sin][0]), Integrate(Integrate[x^2, x]), Limit(Limit[Sin[x]/x, x -> 0]), Sum(Sum[k, {k, 1, 10}]), Product(Product[k, {k, 1, 5}]), Series(Series[Exp[x], {x, 0, 3}]), DSolve(DSolve[y'[x] == y[x], y[x], x]), Expand(Expand[(x+1)^2]), Factor(Factor[x^2-1]), Simplify(Simplify[(x^2-1)/(x-1)]), FullSimplify(FullSimplify[Sin[x]^2+Cos[x]^2]), Together(Together[1/x + 1/y]), Apart(Apart[1/(x^2-1)]), Cancel(Cancel[(x^2-1)/(x-1)]), ExpandAll(ExpandAll[(x+1)^2*(y+1)]), Collect(Collect[x^2+2*x+1, x]), Coefficient(Coefficient[x^2+2*x+1, x, 1]), Numerator(Numerator[(x+1)/y]), Denominator(Denominator[(x+1)/y]), Solve(Solve[x^2-1 == 0, x]), NSolve(NSolve[x^2-2 == 0, x]), Reduce(Reduce[x > 0 && x < 1, x]), FindRoot(FindRoot[x^2-2 == 0, {x, 1}]), Eliminate(Eliminate[{x+y == 1, x-y == 0}, x]), Roots(Roots[x^2-1 == 0, x]), Det(Det[{{1,2},{3,4}}]), Inverse(Inverse[{{1,0},{0,1}}]), Transpose(Transpose[{{1,2},{3,4}}]), Eigenvalues(Eigenvalues[{{1,0},{0,2}}]), Eigenvectors(Eigenvectors[{{1,0},{0,2}}]), MatrixPower(MatrixPower[{{1,0},{0,1}}, 2]), MatrixRank(MatrixRank[{{1,2},{3,4}}]), Tr(Tr[{{1,2},{3,4}}]), Norm(Norm[{3,4}]), IdentityMatrix(IdentityMatrix[2]), DiagonalMatrix(DiagonalMatrix[{1,2}]), RowReduce(RowReduce[{{1,2},{3,4}}]), Dot(Dot[{{1,2}}, {{3},{4}}]), Cross(Cross[{1,0,0}, {0,1,0}]), LinearSolve(LinearSolve[{{1,0},{0,1}}, {1,2}]), LeastSquares(LeastSquares[{{1},{1}}, {1,2}]), QRDecomposition(QRDecomposition[{{1,0},{0,1}}]), LUDecomposition(LUDecomposition[{{1,2},{3,4}}]), CholeskyDecomposition(CholeskyDecomposition[{{2,1},{1,2}}]), SingularValueDecomposition(SingularValueDecomposition[{{1,0},{0,2}}]), PolynomialQ(PolynomialQ[x^2+1, x]), PolynomialQuotient(PolynomialQuotient[x^2-1, x-1, x]), PolynomialRemainder(PolynomialRemainder[x^2-1, x-1, x]), PolynomialGCD(PolynomialGCD[x^2-1, x-1]), PolynomialLCM(PolynomialLCM[x^2-1, x-1]), CoefficientList(CoefficientList[x^2+2*x+1, x]), Exponent(Exponent[x^3+2*x, x]), Variables(Variables[x^2+y]), Prime(Prime[10]), PrimeQ(PrimeQ[7]), NextPrime(NextPrime[10]), PrimePi(PrimePi[10]), FactorInteger(FactorInteger[12]), GCD(GCD[12, 18]), LCM(LCM[4, 6]), Mod(Mod[7, 3]), Divisors(Divisors[12]), EulerPhi(EulerPhi[10]), MoebiusMu(MoebiusMu[6]), DivisorSigma(DivisorSigma[1, 6]), JacobiSymbol(JacobiSymbol[1, 3]), Factorial(Factorial[5]), Binomial(Binomial[5, 2]), Multinomial(Multinomial[2, 2]), Permutations(Permutations[{1,2}]), Fibonacci(Fibonacci[10]), LucasL(LucasL[5]), BernoulliB(BernoulliB[2]), StirlingS1(StirlingS1[3, 1]), StirlingS2(StirlingS2[3, 2]), CatalanNumber(CatalanNumber[4]), PartitionsP(PartitionsP[5]), Gamma(Gamma[5]), Beta(Beta[2, 3]), Erf(Erf[0]), Erfc(Erfc[0]), BesselJ(BesselJ[0, 0]), BesselY(BesselY[0, 1]), BesselI(BesselI[0, 0]), BesselK(BesselK[0, 1]), HermiteH(HermiteH[2, x]), LaguerreL(LaguerreL[2, x]), LegendreP(LegendreP[2, x]), ChebyshevT(ChebyshevT[2, x]), ChebyshevU(ChebyshevU[2, x]), Zeta(Zeta[2]), PolyGamma(PolyGamma[0, 1]), HarmonicNumber(HarmonicNumber[2]), Mean(Mean[{1,2,3,4}]), Median(Median[{1,2,3}]), Variance(Variance[{1,2,3,4}]), StandardDeviation(StandardDeviation[{1,2,3,4}]), Covariance(Covariance[{1,2,3}, {1,2,3}]), Correlation(Correlation[{1,2,3}, {1,2,3}]), Quantile(Quantile[{1,2,3,4}, 1/2]), Quartiles(Quartiles[{1,2,3,4,5}]), Table(Table[i^2, {i, 1, 3}]), Range(Range[3]), Length(Length[{1,2,3}]), First(First[{1,2,3}]), Last(Last[{1,2,3}]), Rest(Rest[{1,2,3}]), Most(Most[{1,2,3}]), Take(Take[{1,2,3}, 2]), Drop(Drop[{1,2,3}, 1]), Join(Join[{1,2}, {3}]), Append(Append[{1,2}, 3]), Prepend(Prepend[{1,2}, 3]), Insert(Insert[{1,2,3}, 9, 2]), Delete(Delete[{1,2,3}, 2]), Select(Select[{1,2,3,4}, EvenQ]), Map(Map[Sqrt, {1,4,9}]), Apply(Apply[Plus, {1,2,3}]), Sort(Sort[{3,1,2}]), Reverse(Reverse[{1,2,3}]), Flatten(Flatten[{{1,2},{3}}]), Partition(Partition[{1,2,3,4}, 2]), Riffle(Riffle[{1,2,3}, 0]), Split(Split[{1,1,2}]), Union(Union[{1,2}, {2,3}]), Intersection(Intersection[{1,2,3}, {2,3,4}]), Complement(Complement[{1,2,3}, {2}]), And(And[True, False]), Or(Or[True, False]), Not(Not[True]), Xor(Xor[True, False]), Implies(Implies[True, False]), Equivalent(Equivalent[True, True]), Equal(Equal[1, 1]), Unequal(Unequal[1, 2]), Less(Less[1, 2]), Greater(Greater[2, 1]), LessEqual(LessEqual[1, 1]), GreaterEqual(GreaterEqual[1, 1]), If(If[True, 1, 2]), Which(Which[False, 1, True, 2]), N(N[1/2]), Round(Round[2.4]), Floor(Floor[2.7]), Ceiling(Ceiling[2.2]), Rationalize(Rationalize[0.5]), RealDigits(RealDigits[123]), Precision(Precision[1.0]), Accuracy(Accuracy[1.0]), Chop(Chop[1.0*10^-10]), Re(Re[3+4*I]), Im(Im[3+4*I]), Conjugate(Conjugate[3+4*I]), Arg(Arg[I]), ComplexExpand(ComplexExpand[Re[a+b*I]]), Random(Random[]), RandomInteger(RandomInteger[10]), RandomReal(RandomReal[1]), RandomComplex(RandomComplex[]), SeedRandom(SeedRandom[1]), RandomChoice(RandomChoice[{1,2,3}]), RandomSample(RandomSample[{1,2,3}, 2]), LaplaceTransform(LaplaceTransform[Exp[a*t], t, s]), InverseLaplaceTransform(InverseLaplaceTransform[1/s, s, t]), ZTransform(ZTransform[1, n, z]), InverseZTransform(InverseZTransform[z/(z-1), z, n]), Minimize(Minimize[x^2, x]), Maximize(Maximize[-x^2, x]), FindMinimum(FindMinimum[x^2, {x, 1}]), FindMaximum(FindMaximum[-x^2, {x, 1}]), NMinimize(NMinimize[x^2, x]), NMaximize(NMaximize[-x^2, x]), Fit(Fit[{{1,1},{2,4},{3,9}}, {1,x}, x]), LinearModelFit(LinearModelFit[{{1,1},{2,3}}, x]), FindFit(FindFit[{{1,1},{2,4}}, a*x^2, {a}, x]), Subsets(Subsets[{1,2}]), MemberQ(MemberQ[{1,2,3}, 2]), Total(Total[{1,2,3}]), Accumulate(Accumulate[{1,2,3}])
+
+FunctionAuditTest > auditAllFunctions() FAILED
+    org.opentest4j.AssertionFailedError: 审计失败 218 条，详见上方 FAIL 行 ==> expected: <0> but was: <218>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//FunctionAuditTest.auditAllFunctions(FunctionAuditTest.java:78)
+
+1 test completed, 1 failed
+
+> Task :test FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797354088524.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 47s
+8 actionable tasks: 8 executed
