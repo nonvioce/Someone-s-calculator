@@ -1,76 +1,86 @@
 package com.nonvioce.cal.keypad
 
+import android.app.AlertDialog
 import android.content.Context
-import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.util.TypedValue
-import android.view.ContextThemeWrapper
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.LinearLayout
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import kotlin.math.roundToInt
 
 /**
- * 键面：分页标签（基本 / 科学）+ 8 行 × 5 列网格。
+ * 自绘键面（批次 10：仿照 qalculate-android 的键位设计，自写 View 实现）。
  *
- * 结构学 HiPER：左侧 4 列数据/函数区，右侧第 5 列编辑与运算符列；
- * 分页切换学 qalculate TabPanel / Calculator-You ViewPager2（这里是等价的两页切换）；
- * 键帽圆角 6dp、间距 6dp（qalculate KeyDefaults.Shape + Md3Space.space75），
- * 触控目标 ≥48dp（MD3 最小值）。
- *
- * 配色（非 E-Ink）按 MD3 语义角色：
- *   NUMBER   → surfaceContainerLow / onSurface
- *   OPERATOR → secondaryContainer / onSecondaryContainer
- *   FUNCTION → surfaceContainerHigh / onSurface
- *   ACCENT   → primary / onPrimary
- * 按下态用 MD3 state layer（前景色 12% 的 ripple）。
- *
- * E-Ink：白底黑字 + 1dp 黑边；只有强调键（✓、激活的 ⇧）黑底白字。
- * 与 main 的既定规则一致：描边只负责框出边界，全键盘同一种描边，不承担功能区分。
+ *  · 每页由若干 [KeypadSection] 纵向堆叠；每个 section 一个 rows×cols 网格；
+ *  · 列宽按可用宽度均分，格高 = 格宽 × section.aspectRatio（与参考 GridLayout 同构）；
+ *  · 跨列/跨行键按 span 占多格；键帽 6dp 圆角、间距 3dp；
+ *  · 分页标签条仿 TabPanel/Switch：未展开时显示当前页胶囊，点击展开整行分页，选中后收起；
+ *  · 选择键（变量/前缀/单位/复数）长按弹候选列表；普通键支持参考的长按第二功能；
+ *  · 配色按 MD3 语义角色：NUMBER→surfaceContainerHigh、OPERATOR→surfaceContainerHighest、
+ *    SYSTEM→secondaryContainer（新角色不存在时回落到稳定的 MD3 颜色）；
+ *  · E-Ink：白底黑字 + 1dp 黑描边，按下态用黑/前景色 12% state layer。
  */
 class KeypadView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : LinearLayout(context, attrs) {
+) : View(context, attrs) {
+
+    private data class KeyHit(val rect: RectF, val key: CalcKey)
+    private data class TabHit(val rect: RectF, val index: Int)
 
     private var pages: List<KeypadPage> = emptyList()
     private var state: KeypadState? = null
     private var eInk = false
     private var onKey: (CalcKey) -> Unit = {}
 
-    private val tabRow = LinearLayout(context).apply { orientation = HORIZONTAL }
-    private val grid = LinearLayout(context).apply { orientation = VERTICAL }
+    private var tabsExpanded = false
+    private var layoutWidth = -1
+    private val keyHits = mutableListOf<KeyHit>()
+    private val tabHits = mutableListOf<TabHit>()
 
-    /** ⌫ 长按连删：按下立刻删一次，持续按住后按固定间隔重复。 */
+    /** 选择键当前选中的候选下标，按 key.id 记忆。 */
+    private val selectedChoices = mutableMapOf<String, Int>()
+
+    private var activeHit: KeyHit? = null
+    private var activeKey: CalcKey? = null
+    private var downTabIndex: Int? = null
+    private var longPressFired = false
+    private var pendingLongKey: CalcKey? = null
+
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val secondaryPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT }
+    private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+
     private val repeatHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
 
+    private val longPressRunnable = Runnable {
+        val key = pendingLongKey ?: return@Runnable
+        longPressFired = true
+        when {
+            key.choices.isNotEmpty() -> showChoiceDialog(key)
+            key.longPress != null -> {
+                key.longPress?.let { dispatchChoice(key, it) }
+            }
+        }
+        pendingLongKey = null
+        invalidate()
+    }
+
     init {
-        orientation = VERTICAL
-        addView(
-            tabRow,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(KeypadSpec.TAB_HEIGHT_DP),
-            ),
-        )
-        addView(
-            grid,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ).apply {
-                topMargin = dp(KeypadSpec.KEY_GAP_DP)
-            },
-        )
+        isClickable = true
+        isFocusable = true
+        contentDescription = "计算器键面"
     }
 
     fun setPages(
@@ -83,154 +93,421 @@ class KeypadView @JvmOverloads constructor(
         this.state = KeypadState(pages, startPage)
         this.eInk = eInk
         this.onKey = onKey
-        buildTabs()
-        buildGrid()
+        tabsExpanded = false
+        layoutWidth = -1
+        requestLayout()
+        invalidate()
     }
 
     /** 兼容单页调用：不分页时隐藏标签条。 */
     fun setKeys(keys: List<List<CalcKey>>, eInk: Boolean, onKey: (CalcKey) -> Unit) {
-        setPages(listOf(KeypadPage("main", "", keys)), eInk, 0, onKey)
-    }
-
-    // ------------------------------------------------------------------ 分页标签
-
-    private fun buildTabs() {
-        tabRow.removeAllViews()
-        val showTabs = pages.size > 1
-        tabRow.visibility = if (showTabs) View.VISIBLE else View.GONE
-        if (!showTabs) return
-        val current = state?.pageIndex ?: 0
-        pages.forEachIndexed { index, page ->
-            val selected = index == current
-            val tab = makeButtonBase().apply {
-                text = page.title
-                contentDescription = page.title
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(Typeface.DEFAULT, if (selected) Typeface.BOLD else Typeface.NORMAL)
-                if (eInk) {
-                    backgroundTintList = ColorStateList.valueOf(Color.WHITE)
-                    setTextColor(Color.BLACK)
-                    setStrokeWidth(dp(1))
-                    setStrokeColor(ColorStateList.valueOf(Color.BLACK))
-                    setRippleColor(ColorStateList.valueOf(Color.argb(0x33, 0, 0, 0)))
-                } else if (selected) {
-                    backgroundTintList = ColorStateList.valueOf(
-                        attrColor("colorPrimaryContainer", R_FALLBACK_PRIMARY_CONTAINER),
-                    )
-                    setTextColor(attrColor("colorOnPrimaryContainer", R_FALLBACK_ON_PRIMARY_CONTAINER))
-                    setRippleColor(stateLayer(attrColor("colorOnPrimaryContainer", R_FALLBACK_ON_PRIMARY_CONTAINER)))
-                } else {
-                    backgroundTintList = ColorStateList.valueOf(
-                        attrColor("colorSurface", R_FALLBACK_SURFACE),
-                    )
-                    setTextColor(attrColor("colorOnSurfaceVariant", R_FALLBACK_ON_SURFACE_VARIANT))
-                    setRippleColor(stateLayer(attrColor("colorOnSurfaceVariant", R_FALLBACK_ON_SURFACE_VARIANT)))
-                }
-                setOnClickListener {
-                    state?.selectPage(index)
-                    buildTabs()
-                    buildGrid()
-                }
-            }
-            tabRow.addView(
-                tab,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    if (index > 0) marginStart = dp(KeypadSpec.KEY_GAP_DP)
-                },
-            )
+        val rows = keys.size
+        val cols = keys.maxOfOrNull { it.size } ?: 0
+        if (rows == 0 || cols == 0) {
+            setPages(emptyList(), eInk, 0, onKey)
+            return
         }
+        val slots = mutableListOf<KeySlot>()
+        keys.forEachIndexed { r, row ->
+            row.forEachIndexed { c, key ->
+                slots += KeySlot(KeyPosition(r, c), key)
+            }
+        }
+        val section = KeypadSection(rows, cols, 1f, slots)
+        setPages(listOf(KeypadPage("main", "", listOf(section))), eInk, 0, onKey)
     }
 
-    // ------------------------------------------------------------------ 键网格
+    // ------------------------------------------------------------------ 测量 / 布局
 
-    private fun buildGrid() {
-        stopRepeat()
-        grid.removeAllViews()
-        val st = state ?: return
-        st.page.rows.forEachIndexed { r, row ->
-            val rowView = LinearLayout(context).apply { orientation = HORIZONTAL }
-            grid.addView(
-                rowView,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f,
-                ).apply {
-                    if (r > 0) topMargin = dp(KeypadSpec.KEY_GAP_DP)
-                },
-            )
-            row.forEachIndexed { c, raw ->
-                val activeShift = raw.action == KeyAction.SHIFT && st.shiftOn
-                val shown = if (st.shiftOn && raw.shifted != null) raw.shifted else raw
-                val role = if (activeShift) KeyRole.ACCENT else shown.role
-                val button = makeKeyButton(shown, role, activeShift)
-                if (raw.action == KeyAction.BACKSPACE) {
-                    button.setOnTouchListener { v, event -> handleBackspaceTouch(event, raw, v) }
-                    button.setOnClickListener(null)
-                } else {
-                    button.setOnClickListener { handleClick(raw) }
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val desiredHeight = desiredHeightFor(width)
+        setMeasuredDimension(
+            resolveSize(width, widthMeasureSpec),
+            resolveSize(desiredHeight, heightMeasureSpec),
+        )
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        layoutWidth = -1
+    }
+
+    private fun tabBarHeightPx(): Int =
+        maxOf(dp(KeypadSpec.TAB_HEIGHT_DP), dp(KeypadSpec.KEY_MIN_TOUCH_DP))
+
+    private fun desiredHeightFor(width: Int): Int {
+        val pad = dp(KeypadSpec.OUTER_PADDING_DP)
+        val gap = dp(KeypadSpec.KEY_GAP_DP)
+        var height = tabBarHeightPx() + gap
+        val page = state?.page ?: return height + pad
+        val available = width - pad * 2
+        if (available <= 0) return height + pad
+        page.sections.forEachIndexed { index, section ->
+            val cellW = (available - gap * (section.cols - 1)) / section.cols.toFloat()
+            val cellH = cellW * section.aspectRatio
+            height += (cellH * section.rows + gap * (section.rows - 1)).roundToInt()
+            if (index < page.sections.lastIndex) height += gap
+        }
+        return height + gap + pad
+    }
+
+    private fun rebuildLayout(width: Int) {
+        layoutWidth = width
+        keyHits.clear()
+        tabHits.clear()
+        val page = state?.page ?: return
+        val pad = dp(KeypadSpec.OUTER_PADDING_DP)
+        val gap = dp(KeypadSpec.KEY_GAP_DP)
+        val tabH = tabBarHeightPx()
+
+        // 标签条：未展开 -> 当前页胶囊；展开 -> 全部页面横向排列（仿 TabPanel/Switch）。
+        val tabTop = dp(2).toFloat()
+        val tabBottom = (tabH - dp(2)).toFloat()
+        val available = (width - pad * 2).coerceAtLeast(1)
+        if (pages.size > 1) {
+            if (tabsExpanded) {
+                val tabGap = dp(KeypadSpec.KEY_GAP_DP)
+                val tabW = (available - tabGap * (pages.size - 1)) / pages.size.toFloat()
+                pages.forEachIndexed { index, _ ->
+                    val left = pad + index * (tabW + tabGap)
+                    tabHits += TabHit(RectF(left, tabTop, left + tabW, tabBottom), index)
                 }
-                rowView.addView(
-                    button,
-                    LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        1f,
-                    ).apply {
-                        if (c > 0) marginStart = dp(KeypadSpec.KEY_GAP_DP)
-                    },
+            } else {
+                val title = pages.getOrNull(state?.pageIndex ?: 0)?.title.orEmpty()
+                textPaint.textSize = sp(15f)
+                val desired = textPaint.measureText("$title  ▾") + dp(28)
+                val tabW = desired.coerceAtMost(available.toFloat()).coerceAtLeast(dp(96).toFloat())
+                tabHits += TabHit(
+                    RectF(pad.toFloat(), tabTop, pad + tabW, tabBottom),
+                    state?.pageIndex ?: 0,
                 )
             }
         }
-    }
 
-    private fun handleClick(raw: CalcKey) {
-        if (raw.action == KeyAction.SHIFT) {
-            state?.toggleShift()
-            buildGrid()
-            return
+        if (page.sections.isEmpty()) return
+        val availableW = (width - pad * 2).coerceAtLeast(1)
+        var y = tabH + dp(KeypadSpec.KEY_GAP_DP).toFloat()
+        page.sections.forEachIndexed { index, section ->
+            val colGap = gap.toFloat()
+            val cellW = (availableW - colGap * (section.cols - 1)) / section.cols
+            if (cellW <= 0f) return
+            val cellH = cellW * section.aspectRatio
+            section.slots.forEach { slot ->
+                val p = slot.position
+                val left = pad + p.col * (cellW + colGap)
+                val top = y + p.row * (cellH + colGap)
+                val w = cellW * p.colSpan + colGap * (p.colSpan - 1)
+                val h = cellH * p.rowSpan + colGap * (p.rowSpan - 1)
+                keyHits += KeyHit(RectF(left, top, left + w, top + h), slot.key)
+            }
+            y += cellH * section.rows + colGap * (section.rows - 1)
+            if (index < page.sections.lastIndex) y += gap
         }
-        dispatch(raw)
     }
 
-    /** 套用 ⇧ 层后派发；⇧ 只生效一次。 */
-    private fun dispatch(raw: CalcKey) {
+    // ------------------------------------------------------------------ 绘制
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
         val st = state ?: return
-        val effective = st.effective(raw)
-        if (st.shiftOn) {
-            st.consumeShift()
-            buildGrid()
-        }
-        onKey(effective)
+        if (layoutWidth != width) rebuildLayout(width)
+        drawTabs(canvas, st)
+        drawKeys(canvas)
     }
 
-    /**
-     * ⌫ 长按连删：按下立刻删一次；持续按住 400ms 后每 55ms 重复。
-     * 与 HiPER 一致 —— 按住不放可以一路删到清空，不必狂点。
-     */
-    private fun handleBackspaceTouch(event: MotionEvent, raw: CalcKey, anchor: View): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                // 先挂连删任务再 dispatch：⇧ 激活时 dispatch 会 buildGrid() 拆掉按钮，
-                // buildGrid() 里的 stopRepeat() 才能把任务取消，避免按钮失联后无限连删。
-                startRepeat(raw, anchor)
-                dispatch(raw)
+    private fun drawTabs(canvas: Canvas, st: KeypadState) {
+        if (tabHits.isEmpty()) return
+        val corner = dp(KeypadSpec.KEY_CORNER_DP).toFloat() * 4f
+        for (hit in tabHits) {
+            val selected = hit.index == st.pageIndex
+            val bg: Int
+            val fg: Int
+            if (eInk) {
+                if (selected) {
+                    bg = Color.BLACK
+                    fg = Color.WHITE
+                } else {
+                    bg = Color.WHITE
+                    fg = Color.BLACK
+                }
+            } else if (selected) {
+                bg = attrColor("colorPrimaryContainer", R_FALLBACK_PRIMARY_CONTAINER)
+                fg = attrColor("colorOnPrimaryContainer", R_FALLBACK_ON_PRIMARY_CONTAINER)
+            } else {
+                bg = attrColor("colorSurface", R_FALLBACK_SURFACE)
+                fg = attrColor("colorOnSurfaceVariant", R_FALLBACK_ON_SURFACE_VARIANT)
+            }
+            fillPaint.color = bg
+            canvas.drawRoundRect(hit.rect, corner, corner, fillPaint)
+            if (eInk && !selected) {
+                strokePaint.color = Color.BLACK
+                strokePaint.strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()
+                canvas.drawRoundRect(hit.rect, corner, corner, strokePaint)
+            }
+            val title = pages.getOrNull(hit.index)?.title.orEmpty()
+            val label = if (!tabsExpanded && st.pageIndex == hit.index) "$title  ▾" else title
+            textPaint.color = fg
+            textPaint.textSize = sp(15f)
+            textPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            val fm = textPaint.fontMetrics
+            val baseline = hit.rect.centerY() - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(label, hit.rect.centerX(), baseline, textPaint)
+        }
+    }
+
+    private fun drawKeys(canvas: Canvas) {
+        val corner = dp(KeypadSpec.KEY_CORNER_DP).toFloat()
+        for (hit in keyHits) {
+            val key = hit.key
+            val rect = hit.rect
+            val pressed = activeKey === key
+            val (bg, fg) = keyColors(key.role)
+
+            fillPaint.color = bg
+            canvas.drawRoundRect(rect, corner, corner, fillPaint)
+
+            if (pressed) {
+                fillPaint.color = stateLayer(fg)
+                canvas.drawRoundRect(rect, corner, corner, fillPaint)
             }
 
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopRepeat()
+            if (eInk) {
+                strokePaint.color = Color.BLACK
+                strokePaint.strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()
+                canvas.drawRoundRect(rect, corner, corner, strokePaint)
+            }
+
+            val selectedChoice = key.choices.getOrNull(selectedChoices[key.id] ?: 0)
+            val label = selectedChoice?.label ?: key.label
+
+            textPaint.typeface = if (key.mathVar) {
+                Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+            } else {
+                Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            }
+            val baseSp = when {
+                key.mathVar -> 20f
+                label.length <= 2 -> 18f
+                label.length == 3 -> 15f
+                else -> 12f
+            }
+            var textSize = sp(baseSp)
+            textPaint.textSize = textSize
+            val maxWidth = (rect.width() - dp(8)).coerceAtLeast(1f)
+            while (textSize > sp(8f) && textPaint.measureText(label) > maxWidth) {
+                textSize -= 1f
+                textPaint.textSize = textSize
+            }
+            textPaint.color = fg
+            val fm = textPaint.fontMetrics
+            val baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(label, rect.centerX(), baseline, textPaint)
+
+            // 长按第二功能提示（参考：右上角小号半透明标签）。
+            key.longPress?.let { lp ->
+                if (lp.label.isNotBlank()) {
+                    secondaryPaint.color = withAlpha(fg, 0.6f)
+                    secondaryPaint.textSize = sp(8f)
+                    secondaryPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                    val x = rect.right - dp(3)
+                    val y = rect.top + dp(11).toFloat()
+                    canvas.drawText(lp.label, x, y, secondaryPaint)
+                }
+            }
+
+            // 选择键：上下小箭头，提示可长按切换候选。
+            if (key.choices.isNotEmpty()) {
+                chevronPaint.color = withAlpha(fg, 0.55f)
+                chevronPaint.textSize = sp(7f)
+                chevronPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                canvas.drawText("▴", rect.centerX(), rect.top + dp(9).toFloat(), chevronPaint)
+                canvas.drawText("▾", rect.centerX(), rect.bottom - dp(3).toFloat(), chevronPaint)
+            }
+        }
+    }
+
+    /** MD3 语义角色取色；较新的 surfaceContainer* 角色不存在时回落到稳定角色。 */
+    private fun keyColors(role: KeyRole): Pair<Int, Int> {
+        if (eInk) return Color.WHITE to Color.BLACK
+        return when (role) {
+            KeyRole.NUMBER -> {
+                val named = findNamedAttr("colorSurfaceContainerHigh")
+                if (named != 0) {
+                    attrColor("colorSurfaceContainerHigh", R_FALLBACK_SURFACE_VARIANT) to
+                        attrColor("colorOnSurface", R_FALLBACK_ON_SURFACE)
+                } else {
+                    attrColor("colorSurfaceVariant", R_FALLBACK_SURFACE_VARIANT) to
+                        attrColor("colorOnSurface", R_FALLBACK_ON_SURFACE)
+                }
+            }
+            KeyRole.OPERATOR -> {
+                val named = findNamedAttr("colorSurfaceContainerHighest")
+                if (named != 0) {
+                    attrColor("colorSurfaceContainerHighest", R_FALLBACK_SECONDARY_CONTAINER) to
+                        attrColor("colorOnSurface", R_FALLBACK_ON_SURFACE)
+                } else {
+                    attrColor("colorSecondaryContainer", R_FALLBACK_SECONDARY_CONTAINER) to
+                        attrColor("colorOnSecondaryContainer", R_FALLBACK_ON_SECONDARY_CONTAINER)
+                }
+            }
+            KeyRole.SYSTEM -> {
+                attrColor("colorSecondaryContainer", R_FALLBACK_SECONDARY_CONTAINER) to
+                    attrColor("colorOnSecondaryContainer", R_FALLBACK_ON_SECONDARY_CONTAINER)
+            }
+        }
+    }
+
+    /** MD3 state layer：前景色 12% 透明度的按下态。 */
+    private fun stateLayer(fg: Int): Int =
+        (STATE_LAYER_ALPHA shl 24) or (fg and 0x00FFFFFF)
+
+    private fun withAlpha(color: Int, alpha: Float): Int {
+        val a = ((Color.alpha(color) * alpha).roundToInt()).coerceIn(0, 255)
+        return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color))
+    }
+
+    // ------------------------------------------------------------------ 触摸
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> handleDown(event.x, event.y)
+            MotionEvent.ACTION_UP -> handleUp(event.x, event.y)
+            MotionEvent.ACTION_CANCEL -> cancelTouch()
         }
         return true
     }
 
-    private fun startRepeat(raw: CalcKey, anchor: View) {
+    private fun handleDown(x: Float, y: Float) {
+        longPressFired = false
+        pendingLongKey = null
+        downTabIndex = null
+        activeHit = null
+        activeKey = null
+
+        val tab = tabHits.firstOrNull { it.rect.contains(x, y) }
+        if (tab != null) {
+            downTabIndex = tab.index
+            return
+        }
+        if (tabsExpanded) {
+            tabsExpanded = false
+            layoutWidth = -1
+            invalidate()
+            return
+        }
+        val hit = keyHits.lastOrNull { it.rect.contains(x, y) } ?: return
+        activeHit = hit
+        activeKey = hit.key
+        val key = hit.key
+        if (key.action == KeyAction.BACKSPACE) {
+            dispatch(key)
+            startRepeat(key)
+        } else if (key.choices.isNotEmpty() || key.longPress != null) {
+            pendingLongKey = key
+            repeatHandler.postDelayed(longPressRunnable, LONG_PRESS_DELAY_MS)
+        }
+        invalidate()
+    }
+
+    private fun handleUp(x: Float, y: Float) {
+        repeatHandler.removeCallbacks(longPressRunnable)
+        pendingLongKey = null
+        val tabIndex = downTabIndex
+        downTabIndex = null
+        if (tabIndex != null) {
+            val tab = tabHits.firstOrNull { it.index == tabIndex && it.rect.contains(x, y) }
+            if (tab != null) {
+                if (tabsExpanded) {
+                    state?.selectPage(tab.index)
+                    tabsExpanded = false
+                } else {
+                    tabsExpanded = pages.size > 1
+                }
+                layoutWidth = -1
+                invalidate()
+            }
+            return
+        }
+        stopRepeat()
+        val hit = activeHit
+        val key = activeKey
+        activeHit = null
+        activeKey = null
+        if (hit != null && key != null && hit.rect.contains(x, y) && !longPressFired) {
+            if (key.action != KeyAction.BACKSPACE) dispatchTap(key)
+        }
+        invalidate()
+    }
+
+    private fun cancelTouch() {
+        repeatHandler.removeCallbacks(longPressRunnable)
+        stopRepeat()
+        pendingLongKey = null
+        downTabIndex = null
+        activeHit = null
+        activeKey = null
+        invalidate()
+    }
+
+    private fun dispatchTap(key: CalcKey) {
+        if (key.choices.isNotEmpty()) {
+            val index = selectedChoices[key.id] ?: 0
+            val choice = key.choices[index.coerceIn(0, key.choices.lastIndex)]
+            dispatchChoice(key, choice)
+        } else {
+            dispatch(key)
+        }
+    }
+
+    private fun dispatch(key: CalcKey) {
+        onKey(key)
+    }
+
+    private fun dispatchChoice(key: CalcKey, choice: KeyChoice) {
+        onKey(
+            CalcKey(
+                label = choice.label,
+                action = choice.action,
+                payload = choice.payload,
+                prefill = choice.prefill,
+                role = key.role,
+            ),
+        )
+    }
+
+    private fun showChoiceDialog(key: CalcKey) {
+        val labels = key.choices.map { it.label }.toTypedArray()
+        val dialog = AlertDialog.Builder(context)
+            .setTitle(key.label)
+            .setItems(labels) { _, which ->
+                selectedChoices[key.id] = which
+                dispatchChoice(key, key.choices[which])
+                invalidate()
+            }
+            .create()
+        dialog.show()
+        if (eInk) {
+            dialog.window?.setBackgroundDrawable(
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.BLACK)
+                    cornerRadius = dp(12).toFloat()
+                },
+            )
+        }
+    }
+
+    /** ⌫ 长按连删：按下立刻删一次；持续按住 400ms 后每 55ms 重复。 */
+    private fun startRepeat(key: CalcKey) {
         stopRepeat()
         val runnable = object : Runnable {
             override fun run() {
-                if (!anchor.isAttachedToWindow) {
+                if (!isAttachedToWindow) {
                     stopRepeat()
                     return
                 }
-                dispatch(raw)
+                dispatch(key)
                 if (repeatRunnable === this) {
                     repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
                 }
@@ -245,98 +522,13 @@ class KeypadView @JvmOverloads constructor(
         repeatRunnable = null
     }
 
-    // ------------------------------------------------------------------ 键帽
+    // ------------------------------------------------------------------ 工具
 
-    private fun makeButtonBase(): MaterialButton {
-        val themedContext = ContextThemeWrapper(context, com.nonvioce.cal.R.style.ThemeOverlay_Cal_Keypad)
-        return MaterialButton(
-            themedContext,
-            null,
-            com.google.android.material.R.attr.materialButtonStyle,
-        ).apply {
-            setAllCaps(false)
-            gravity = Gravity.CENTER
-            minWidth = 0
-            minimumWidth = 0
-            minHeight = dp(KeypadSpec.KEY_MIN_TOUCH_DP)
-            minimumHeight = dp(KeypadSpec.KEY_MIN_TOUCH_DP)
-            setPadding(0, 0, 0, 0)
-            setCornerRadius(dp(KeypadSpec.KEY_CORNER_DP))
-            elevation = 0f
-            stateListAnimator = null
-            includeFontPadding = false
-        }
-    }
+    private fun findNamedAttr(name: String): Int =
+        resources.getIdentifier(name, "attr", context.packageName)
 
-    private fun makeKeyButton(key: CalcKey, role: KeyRole, activeShift: Boolean): MaterialButton {
-        val accent = role == KeyRole.ACCENT
-        val bg: Int
-        val fg: Int
-        if (eInk) {
-            bg = if (accent) Color.BLACK else Color.WHITE
-            fg = if (accent) Color.WHITE else Color.BLACK
-        } else {
-            bg = roleColor(role)
-            fg = roleTextColor(role)
-        }
-        return makeButtonBase().apply {
-            text = key.label
-            backgroundTintList = ColorStateList.valueOf(bg)
-            setTextColor(fg)
-            contentDescription = key.label
-            isSelected = activeShift
-            if (eInk) {
-                setRippleColor(ColorStateList.valueOf(Color.argb(0x33, 0, 0, 0)))
-            } else {
-                setRippleColor(stateLayer(fg))
-            }
-            typeface = when {
-                key.mathVar -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
-                key.label.length > 2 -> Typeface.SANS_SERIF
-                else -> Typeface.MONOSPACE
-            }
-            setTextSize(
-                TypedValue.COMPLEX_UNIT_SP,
-                when {
-                    key.mathVar -> 22f
-                    key.label.length > 2 -> 13f
-                    key.label.length == 2 -> 15f
-                    else -> 19f
-                },
-            )
-            if (eInk) {
-                setStrokeWidth(dp(1))
-                setStrokeColor(ColorStateList.valueOf(Color.BLACK))
-            }
-        }
-    }
-
-    /** MD3 state layer：前景色 12% 透明度的按下态/涟漪。 */
-    private fun stateLayer(fg: Int): ColorStateList =
-        ColorStateList.valueOf((0x1F shl 24) or (fg and 0x00FFFFFF))
-
-    private fun roleColor(role: KeyRole): Int = when (role) {
-        KeyRole.NUMBER -> attrColor("colorSurfaceContainerLow", R_FALLBACK_SURFACE_VARIANT)
-        KeyRole.OPERATOR -> attrColor("colorSecondaryContainer", R_FALLBACK_SECONDARY_CONTAINER)
-        KeyRole.FUNCTION -> attrColor("colorSurfaceContainerHigh", R_FALLBACK_SURFACE_VARIANT)
-        KeyRole.ACCENT -> attrColor("colorPrimary", R_FALLBACK_PRIMARY)
-    }
-
-    private fun roleTextColor(role: KeyRole): Int = when (role) {
-        KeyRole.NUMBER, KeyRole.FUNCTION -> attrColor("colorOnSurface", R_FALLBACK_ON_SURFACE)
-        KeyRole.OPERATOR -> attrColor("colorOnSecondaryContainer", R_FALLBACK_ON_SECONDARY_CONTAINER)
-        KeyRole.ACCENT -> attrColor("colorOnPrimary", R_FALLBACK_ON_PRIMARY)
-    }
-
-    /**
-     * 按 attr 名解析语义色。
-     *
-     * 为什么要绕一层 `getIdentifier`：`colorSurfaceContainerLow/High` 是较新的 MD3 角色，
-     * 不同 Material Components 版本是否提供不确定。名字不存在时回落到一个**确定存在**的角色，
-     * 保证任何版本都能构建、运行，而不是编译期就绑死。
-     */
     private fun attrColor(name: String, fallbackAttr: Int): Int {
-        val id = resources.getIdentifier(name, "attr", context.packageName)
+        val id = findNamedAttr(name)
         val attr = if (id != 0) id else fallbackAttr
         return MaterialColors.getColor(this, attr, Color.TRANSPARENT)
     }
@@ -344,7 +536,15 @@ class KeypadView @JvmOverloads constructor(
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).roundToInt()
 
+    private fun sp(value: Float): Float =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            value,
+            resources.displayMetrics,
+        )
+
     override fun onDetachedFromWindow() {
+        repeatHandler.removeCallbacks(longPressRunnable)
         stopRepeat()
         super.onDetachedFromWindow()
     }
@@ -352,6 +552,7 @@ class KeypadView @JvmOverloads constructor(
     private companion object {
         const val LONG_PRESS_DELAY_MS = 400L
         const val REPEAT_INTERVAL_MS = 55L
+        const val STATE_LAYER_ALPHA = 0x1F
 
         // 这些 attr 在 MDC 1.x 的 M3 主题里稳定存在。
         val R_FALLBACK_SURFACE_VARIANT =
@@ -366,8 +567,6 @@ class KeypadView @JvmOverloads constructor(
             com.google.android.material.R.attr.colorSecondaryContainer
         val R_FALLBACK_ON_SECONDARY_CONTAINER =
             com.google.android.material.R.attr.colorOnSecondaryContainer
-        val R_FALLBACK_PRIMARY = com.google.android.material.R.attr.colorPrimary
-        val R_FALLBACK_ON_PRIMARY = com.google.android.material.R.attr.colorOnPrimary
         val R_FALLBACK_PRIMARY_CONTAINER =
             com.google.android.material.R.attr.colorPrimaryContainer
         val R_FALLBACK_ON_PRIMARY_CONTAINER =

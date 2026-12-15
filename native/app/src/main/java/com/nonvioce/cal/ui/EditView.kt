@@ -102,6 +102,12 @@ class EditView @JvmOverloads constructor(
         afterEdit()
     }
 
+    /** E 键：科学计数法。 */
+    fun insertScientific() {
+        doc.insertScientificMarker()
+        afterEdit()
+    }
+
     fun insertLiteral(text: String) {
         doc.insert(Lit(text))
         afterEdit()

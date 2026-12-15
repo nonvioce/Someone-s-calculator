@@ -183,8 +183,31 @@ class ExprDoc {
                 seq.children[cursor.offset - 1] = Lit(left.text + ch)
                 return
             }
+            if (left is Lit && SCIENTIFIC_TEXT.matches(left.text) &&
+                SCIENTIFIC_TAIL_CHAR.matches(ch)
+            ) {
+                seq.children[cursor.offset - 1] = Lit(left.text + ch)
+                return
+            }
         }
         insert(Lit(ch))
+    }
+
+    /**
+     * E 键：科学计数法。数字字面量后面追加 `E`（之后输入的数字/正负号继续并入同一个
+     * 字面量，序列化为 `2E3`）；不在数字后则插入独立的 `E` 记号。
+     */
+    fun insertScientificMarker() {
+        val seq = current
+        if (cursor.offset > 0 && seq.children.isNotEmpty()) {
+            val left = seq.children[cursor.offset - 1]
+            if (left is Lit && NUMBER_TEXT.matches(left.text) && !left.text.contains('E')) {
+                seq.children[cursor.offset - 1] = Lit(left.text + "E")
+                return
+            }
+            if (left is Lit && SCIENTIFIC_TEXT.matches(left.text)) return
+        }
+        insert(Lit("E"))
     }
 
     /** 造一个大运算符。光标落在 body 槽（要填的那个）。 */
@@ -323,8 +346,11 @@ class ExprDoc {
         if (cursor.offset > 0 && seq.children.isNotEmpty()) {
             val node = seq.children[cursor.offset - 1]
 
-            // 规则 1：数字字面量逐位删
-            if (node is Lit && NUMBER_TEXT.matches(node.text) && node.text.length > 1) {
+            // 规则 1：数字字面量逐位删（含科学计数法 2E3）
+            if (node is Lit &&
+                (NUMBER_TEXT.matches(node.text) || SCIENTIFIC_TEXT.matches(node.text)) &&
+                node.text.length > 1
+            ) {
                 seq.children[cursor.offset - 1] = Lit(node.text.substring(0, node.text.length - 1))
                 return
             }
@@ -402,6 +428,8 @@ class ExprDoc {
     companion object {
         private val NUMBER_TEXT = Regex("^[0-9.]+$")
         private val NUMBER_CHAR = Regex("^[0-9.]$")
+        private val SCIENTIFIC_TEXT = Regex("^[0-9.]+E[+-]?[0-9]*$")
+        private val SCIENTIFIC_TAIL_CHAR = Regex("^[0-9]$|^[+-]$")
 
         /** 节点的槽列表（顺序即槽编号）。 */
         fun slotsOf(node: Node): List<Seq> = when (node) {

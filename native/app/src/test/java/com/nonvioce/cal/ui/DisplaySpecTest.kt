@@ -70,13 +70,13 @@ class DisplaySpecTest {
     @Test
     fun keypadViewUsesStateLayerAndTouchTargetMetrics() {
         val src = source("java/com/nonvioce/cal/keypad/KeypadView.kt").readText()
-        assertTrue("按下态应设置 MD3 state layer ripple", src.contains("setRippleColor"))
-        assertTrue("键帽最小高度应走 KeypadSpec", src.contains("KeypadSpec.KEY_MIN_TOUCH_DP"))
+        assertTrue("自绘键面按下态应使用 MD3 state layer", src.contains("STATE_LAYER_ALPHA"))
+        assertTrue("键帽触控目标应走 KeypadSpec", src.contains("KeypadSpec.KEY_MIN_TOUCH_DP"))
         assertTrue("圆角应走 KeypadSpec", src.contains("KeypadSpec.KEY_CORNER_DP"))
         assertTrue("间距应走 KeypadSpec", src.contains("KeypadSpec.KEY_GAP_DP"))
         assertTrue("分页标签应可切换", src.contains("selectPage"))
-        assertTrue("E-Ink 描边仍是 1dp 黑边", src.contains("setStrokeWidth(dp(1))") &&
-            src.contains("ColorStateList.valueOf(Color.BLACK)"))
+        assertTrue("E-Ink 描边仍是 1dp 黑边", src.contains("strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()") &&
+            src.contains("Color.BLACK"))
         assertFalse("KeypadView 不得写死品牌 hex 色值", Regex("#[0-9A-Fa-f]{6}").containsMatchIn(src))
     }
 

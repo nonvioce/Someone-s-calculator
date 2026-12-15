@@ -258,6 +258,7 @@ class CalculatorActivity : AppCompatActivity() {
     private fun onKey(key: CalcKey) {
         when (key.action) {
             KeyAction.CHAR -> input.insertChar(key.payload)
+            KeyAction.SCIENTIFIC -> input.insertScientific()
             KeyAction.FUNCTION -> input.makeFunction(key.payload)
             KeyAction.FUNCTION_PREFIXED -> input.makeFunction(key.payload, key.prefill)
             KeyAction.BIG_OP ->
