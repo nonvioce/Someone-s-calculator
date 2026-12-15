@@ -71,7 +71,10 @@ object ExactApproxFormatter {
         val exact = exactExpr.toString().trim()
 
         val approx = runCatching {
-            formatDecimal(exactExpr.evalf(), digits)
+            // 照 Dart `exactAndApprox` 的原文：N[Round[Rationalize[expr], 1/10^digits]]；
+            // 取 Symja 数值对象再按设置位数格式化（Symja 文本常截成 6 位）。
+            val rounded = evaluator.evaluate("N[Round[Rationalize[$expr], 1/10^$digits]]")
+            formatDecimal(rounded.evalf(), digits)
         }.getOrNull() ?: runCatching {
             // 极少数 evalf 失败的表达式退回文本候选，取位数最长的一条。
             val candidates = listOf(

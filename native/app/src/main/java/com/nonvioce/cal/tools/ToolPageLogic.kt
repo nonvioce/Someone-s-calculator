@@ -1,7 +1,10 @@
 package com.nonvioce.cal.tools
 
+import com.nonvioce.cal.parity.SymjaApproxFormatter
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
+import org.matheclipse.core.interfaces.IAST
+import org.matheclipse.core.interfaces.IExpr
 import java.util.Locale
 
 /**
@@ -36,6 +39,38 @@ object SymjaToolEval {
         }
         return SymjaValue(text, tex)
     }
+
+    /**
+     * 批次 14：照 Dart 表达式原文求值后，把 Symja 返回的数值对象按 [digits] 位小数
+     * 格式化（Symja 的 toString 对单值常截成 6 位有效数字，如 `0.9759`；
+     * Dart 的 `N[Round[..., 1/10^digits]]` 需要显示到设置位数）。
+     * 只做格式化，数值仍来自 Symja 求值结果，绝不回 Kotlin double 重算。
+     */
+    @Synchronized
+    fun formatted(expr: String, digits: Int): String {
+        val evaluator = ExprEvaluator(false, 100.toShort())
+        return formatValue(evaluator.evaluate(expr), digits)
+    }
+
+    /** 列表结果逐项按 [digits] 位小数格式化（顺序与 Symja 返回一致）。 */
+    @Synchronized
+    fun formattedList(expr: String, digits: Int): List<String> {
+        val evaluator = ExprEvaluator(false, 100.toShort())
+        val value = evaluator.evaluate(expr)
+        if (value is IAST && value.head().toString() == "List") {
+            return (1 until value.size()).map { i -> formatValue(value.get(i), digits) }
+        }
+        val raw = value.toString().trim()
+        return parseSymjaNested(raw).map { item ->
+            val s = item.toString().substringBefore('`').trim()
+            val d = s.toDoubleOrNull()
+            if (d != null) ExactApproxFormatter.decimal(d, digits) else s
+        }
+    }
+
+    private fun formatValue(value: IExpr, digits: Int): String =
+        SymjaApproxFormatter.format(value, digits)
+            ?: value.toString().trim().substringBefore('`').trim()
 }
 
 /** 解析 Symja 列表为嵌套结构（对应 Dart `parseSymjaList`）。 */
@@ -155,11 +190,18 @@ fun cuoWeiFormula(a: String, b: String, q: String): Pair<String, String> {
 }
 
 private fun approxOf(expr: String, digits: Int): String =
-    ExactApproxFormatter.evaluate(expr, digits).approx
+    SymjaToolEval.formatted(
+        "N[Round[Rationalize[$expr], 1/10^$digits]]",
+        digits,
+    )
 
 private fun approxListOf(expr: String, digits: Int): List<String> =
-    runCatching { ExactApproxFormatter.exactApproxList(expr, digits).map { it.approx } }
-        .getOrElse { emptyList() }
+    runCatching {
+        SymjaToolEval.formattedList(
+            "N[Round[Rationalize[$expr], 1/10^$digits]]",
+            digits,
+        )
+    }.getOrElse { emptyList() }
 
 fun computeCuoWeiRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val a = needScalar("a (系数)", inputs.getOrElse(0) { "" })
@@ -274,7 +316,10 @@ fun computeConvolutionRows(
 
     val grandExpr = "Total[{${groupSums.joinToString(", ")}}]"
     val grand = SymjaToolEval.exact(grandExpr).text
-    val grandN = approxOf(grandExpr, digits)
+    val grandN = SymjaToolEval.formatted(
+        "N[Rationalize[$grandExpr], $digits]",
+        digits,
+    )
     rows += ToolRow("概率总和", ExactApproxFormatter.withApprox(grand, grandN))
     return rows
 }

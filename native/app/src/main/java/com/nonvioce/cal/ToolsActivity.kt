@@ -85,7 +85,6 @@ class ToolsActivity : AppCompatActivity() {
     private var eInk = false
     private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
     private lateinit var root: LinearLayout
-    private lateinit var toolSpinner: Spinner
     private lateinit var typeSpinner: Spinner
     private lateinit var curveSpinner: Spinner
     private lateinit var fieldsHost: LinearLayout
@@ -584,8 +583,16 @@ class ToolsActivity : AppCompatActivity() {
         }
         setContentView(root)
 
+        // 批次 14：工具只从 ToolsHomeActivity 的卡片进入（Intent EXTRA_TOOL_NAME），
+        // 本页不再提供「切换工具」下拉；顶栏直接显示当前工具名。
+        val requestedName = intent.getStringExtra(EXTRA_TOOL_NAME)
+        currentTool = requestedName?.let { name ->
+            tools.indexOfFirst { it.name == name }.takeIf { it >= 0 }
+        } ?: 0
+        currentTool = currentTool.coerceIn(0, tools.lastIndex)
+
         val toolbar = MaterialToolbar(this).apply {
-            title = "工具"
+            title = tools.getOrNull(currentTool)?.name ?: "工具"
             setTitleTextColor(colorOnSurface())
             setBackgroundColor(colorSurface())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
@@ -607,9 +614,6 @@ class ToolsActivity : AppCompatActivity() {
         scroll.addView(content, android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
-
-        toolSpinner = makeSpinner(tools.map { it.name })
-        content.addView(toolSpinner)
 
         typeSpinner = makeSpinner(chartTypeNames)
         typeSpinner.visibility = android.view.View.GONE
@@ -668,27 +672,10 @@ class ToolsActivity : AppCompatActivity() {
         ).apply { topMargin = dp(12) })
 
         val savedFields = savedInstanceState?.getStringArrayList(KEY_FIELDS)
-        val requestedName = intent.getStringExtra(EXTRA_TOOL_NAME)
-        val requestedIndex = requestedName?.let { name ->
-            tools.indexOfFirst { it.name == name }.takeIf { it >= 0 }
-        } ?: 0
-        currentTool = (savedInstanceState?.getInt(KEY_TOOL, requestedIndex) ?: requestedIndex)
-            .coerceIn(0, tools.lastIndex)
         val typeCount = modeLabels(currentTool)?.size ?: 1
         currentType = (savedInstanceState?.getInt(KEY_TYPE, 0) ?: 0)
             .coerceIn(0, maxOf(0, typeCount - 1))
-        toolSpinner.setSelection(currentTool)
 
-        toolSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
-            if (position != currentTool) {
-                currentTool = position
-                currentType = 0
-                updateModeSpinner()
-                rebuildFields()
-                // 统计图表、二分法与绘图类工具默认带值：进来就跑一次。
-                if (autoRuns(position)) run()
-            }
-        }
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentType) {
                 currentType = position
@@ -726,7 +713,6 @@ class ToolsActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt(KEY_TOOL, currentTool)
         outState.putInt(KEY_TYPE, currentType)
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
@@ -1589,7 +1575,6 @@ class ToolsActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TOOL_NAME = "tools_extra_tool_name"
         const val MAX_RESULT_ROWS = 200
-        const val KEY_TOOL = "tools_tool"
         const val KEY_TYPE = "tools_type"
         const val KEY_FIELDS = "tools_fields"
         val TOKEN_SPLIT = Regex("[\\s,，]+")

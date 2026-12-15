@@ -267,12 +267,16 @@ class CalculatorActivity : AppCompatActivity() {
             )
         }
         val historyMathColors = result.mathColors
+        val historyFontPx = DisplaySpec.HISTORY_SP * resources.displayMetrics.scaledDensity
+        val historyErrorColor = if (eInk) Color.BLACK else variant
         for (line in lines) {
             val alpha = DisplaySpec.HISTORY_FADE_ALPHAS[
                 line.fadeIndex.coerceIn(0, DisplaySpec.HISTORY_FADE_ALPHAS.lastIndex)
             ]
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+            // 批次 14：每条历史两行 —— 上一行式子（LaTeX），下一行 `= 结果`（LaTeX）；
+            // 两段字号一致、父行统一 alpha（旧条目淡显；E-Ink 下即灰阶）。
+            val entry = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -280,24 +284,24 @@ class CalculatorActivity : AppCompatActivity() {
                 )
                 this.alpha = alpha
             }
-            row.addView(TextView(this).apply {
-                text = line.input
-                textSize = DisplaySpec.HISTORY_SP
-                typeface = android.graphics.Typeface.MONOSPACE
-                setTextColor(variant)
-                maxLines = 2
-            })
+            val inputTex = TexView(this).apply {
+                mathColors = historyMathColors
+                fontSizePx = historyFontPx
+                errorTextColor = historyErrorColor
+                setResult(line.inputTex, line.input, false)
+            }
+            entry.addView(inputTex, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+            val resultRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            }
             val failed = line.resultText == "（失败）"
             if (!failed) {
-                row.addView(TextView(this).apply {
+                resultRow.addView(TextView(this).apply {
                     text = "  =  "
-                    textSize = DisplaySpec.HISTORY_SP
-                    typeface = android.graphics.Typeface.MONOSPACE
-                    setTextColor(variant)
-                })
-            } else {
-                row.addView(TextView(this).apply {
-                    text = "  "
                     textSize = DisplaySpec.HISTORY_SP
                     typeface = android.graphics.Typeface.MONOSPACE
                     setTextColor(variant)
@@ -305,15 +309,19 @@ class CalculatorActivity : AppCompatActivity() {
             }
             val historyTex = TexView(this).apply {
                 mathColors = historyMathColors
-                fontSizePx = DisplaySpec.HISTORY_SP * resources.displayMetrics.scaledDensity
-                errorTextColor = if (eInk) Color.BLACK else variant
+                fontSizePx = historyFontPx
+                errorTextColor = historyErrorColor
                 setResult(line.tex, line.resultText, false)
             }
-            row.addView(historyTex, LinearLayout.LayoutParams(
+            resultRow.addView(historyTex, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ))
-            historyPreview.addView(row)
+            entry.addView(resultRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+            historyPreview.addView(entry)
         }
         historyPreview.visibility = View.VISIBLE
         historyScroll.visibility = View.VISIBLE

@@ -151,10 +151,9 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val xList = pageList(inputs[0])
     val yList = pageList(inputs[1])
     val statsExpr = computeRegressionStatsExpr(xList, yList, digits)
-    val raw = SymjaToolEval.exact(statsExpr).text
-    val stats = parseSymjaNested(raw).map { item ->
-        item.toString().substringBefore('`').trim()
-    }
+    // 同一条 Dart 表达式，但逐项按设置位数格式化 Symja 的数值结果：
+    // 直接用 Symja 的 toString 会把 0.9759000729 截成 0.9759（批次 14 实测）。
+    val stats = SymjaToolEval.formattedList(statsExpr, digits)
     if (stats.size < 10) throw ToolInputException("回归计算没有返回预期结果")
     // Dart 守卫：Σ(x−x̄)² 为 0 说明 x 全相同，拟合无意义。
     if (asNumberText(stats[2]) == 0.0) {
@@ -231,6 +230,13 @@ fun binomialNumericTableExpr(nRaw: String, pRaw: String, shown: Int, digits: Int
     "With[{n=$nRaw,p=$pRaw}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), " +
         "{i,0,${shown - 1}}], $digits]]"
 
+private fun exactListText(expr: String): List<String> {
+    val raw = SymjaToolEval.exact(expr).text.trim()
+    return ExactApproxFormatter.parseTopLevelList(raw).map {
+        it.substringBefore('`').trim()
+    }
+}
+
 /**
  * Dart `binomial_distribution.dart` 的 compute（照抄表达式）：
  *  · p 原样交给 Symja 判 [0,1]（允许 1/3，不先转 double）；
@@ -255,23 +261,27 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     }
 
     val rows = mutableListOf<ToolRow>()
+    val nExpr = n.toString()
     rows += ExactApproxFormatter.richRowsFor(
-        "期望 EX", "With[{n=$nRaw,p=$pRaw}, n*p]", digits,
+        "期望 EX", "With[{n=$nExpr,p=$pRaw}, n*p]", digits,
     )
     rows += ExactApproxFormatter.richRowsFor(
-        "方差 DX", "With[{n=$nRaw,p=$pRaw}, n*p*(1-p)]", digits,
+        "方差 DX", "With[{n=$nExpr,p=$pRaw}, n*p*(1-p)]", digits,
     )
 
     val totalCount = n + 1
     val shown = minOf(totalCount, DISTRIBUTION_DISPLAY_LIMIT)
-    val probs = ExactApproxFormatter.exactApproxListOf(
-        binomialExactTableExpr(nRaw, pRaw, shown),
+    // 照 Dart 原文各跑一次：精确列 Rationalize[Table[...]]、数值列 N[Table[..., digits]]；
+    // 近似串直接取 Symja 返回的列表项（10 位有效数字，与 Dart 输出逐字一致）。
+    val probs = exactListText(binomialExactTableExpr(nExpr, pRaw, shown))
+    val nums = SymjaToolEval.formattedList(
+        binomialNumericTableExpr(nExpr, pRaw, shown, digits),
         digits,
     )
     for (i in 0 until minOf(shown, probs.size)) {
         rows += ToolRow(
             "P(X = $i)",
-            ExactApproxFormatter.withApprox(probs[i].exact, probs[i].approx),
+            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" }),
         )
     }
     if (totalCount > shown) {
@@ -286,7 +296,7 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
         start = 0,
         total = totalCount,
         shown = shown,
-        chartProbabilities = probs.take(shown).mapNotNull { it.approx.toDoubleOrNull() },
+        chartProbabilities = nums.take(shown).mapNotNull { asNumberText(it) },
     )
 }
 
@@ -303,6 +313,18 @@ fun hypergeometricExactTableExpr(
 
 fun hypergeometricWrap(totalRaw: String, goodRaw: String, drawRaw: String): String =
     "With[{nn=$totalRaw,mm=$goodRaw,kk=$drawRaw},"
+
+fun hypergeometricNumericTableExpr(
+    totalRaw: String,
+    goodRaw: String,
+    drawRaw: String,
+    start: Int,
+    shown: Int,
+    digits: Int,
+): String =
+    hypergeometricWrap(totalRaw, goodRaw, drawRaw) +
+        " N[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], " +
+        "{j, $start, ${start + shown - 1}}], $digits]]"
 
 /** Dart `hypergeometric_distribution.dart` 的 compute（照抄表达式）。 */
 fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPageResult {
@@ -324,7 +346,7 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         throw ToolInputException("抽取数 n 必须在 0 到 N 之间（现在是 $draw，N = $total）")
     }
 
-    val wrap = hypergeometricWrap(totalRaw, goodRaw, drawRaw)
+    val wrap = hypergeometricWrap(total.toString(), good.toString(), draw.toString())
     val rows = mutableListOf<ToolRow>()
     rows += ExactApproxFormatter.richRowsFor("期望 EX", "$wrap kk*mm/nn]", digits)
     rows += ExactApproxFormatter.richRowsFor(
@@ -339,14 +361,19 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
     val supportEnd = minOf(draw, good)
     val supportCount = supportEnd - start + 1
     val shown = minOf(supportCount, DISTRIBUTION_DISPLAY_LIMIT)
-    val probs = ExactApproxFormatter.exactApproxListOf(
-        hypergeometricExactTableExpr(totalRaw, goodRaw, drawRaw, start, shown),
+    val probs = exactListText(
+        hypergeometricExactTableExpr(total.toString(), good.toString(), draw.toString(), start, shown),
+    )
+    val nums = SymjaToolEval.formattedList(
+        hypergeometricNumericTableExpr(
+            total.toString(), good.toString(), draw.toString(), start, shown, digits,
+        ),
         digits,
     )
     for (i in 0 until minOf(shown, probs.size)) {
         rows += ToolRow(
             "P(X = ${start + i})",
-            ExactApproxFormatter.withApprox(probs[i].exact, probs[i].approx),
+            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" }),
         )
     }
     if (supportCount > shown) {
@@ -361,6 +388,6 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         start = start,
         total = supportCount,
         shown = shown,
-        chartProbabilities = probs.take(shown).mapNotNull { it.approx.toDoubleOrNull() },
+        chartProbabilities = nums.take(shown).mapNotNull { asNumberText(it) },
     )
 }

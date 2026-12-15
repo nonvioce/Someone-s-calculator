@@ -874,3 +874,40 @@
 - `Analyze & Test` run **49531580381**：Success（只改 `native/**`，Dart 侧未改）。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
   （`native-success-49531587312`）。
+
+## 2026-12-15 · 批次 14：历史式子 LaTeX + 删工具切换下拉 + 17 工具逐项 Symja 实测
+
+### A. 历史条目的式子也走 LaTeX（`parity/HistoryPreview.kt`、`CalculatorActivity.kt`）
+- `HistoryPreviewLine` 新增 `inputTex`；`historyExprToTex(input)` 复用项目已有
+  `symjaValueToTex`（`solution_rules.dart` 同口径）把等号左边式子转 TeX（`1/3`→`\frac{1}{3}`、
+  `Sqrt[2]`→`\sqrt{2}`），失败（如 `bad[[`、`x==1`）返回 null 退回纯文本。
+- 历史预览每条改为两行：上一行式子 `TexView(line.inputTex, line.input)`、下一行 `= 结果`
+  `TexView(line.tex, line.resultText)`；两段共用 `historyFontPx = HISTORY_SP * scaledDensity`，
+  父行 alpha 淡显，E-Ink 走 `historyMathColors` 灰阶，`historyScroll` 纵向滚动不变。
+- 断言：`Batch14Test.historyExprConvertsToTexAndFallsBackToPlainText`、
+  `historyPreviewLineCarriesInputTexAndResultTex`、
+  `calculatorHistoryRendersBothExpressionAndResultWithTexView`。
+
+### B. 删掉工具页「切换工具」下拉（`ToolsActivity.kt`）
+- 删除 `toolSpinner`（字段、构造、`makeSpinner(tools.map...)`、listener、`KEY_TOOL`），
+  工具只从 `ToolsHomeActivity` 卡片 Intent `EXTRA_TOOL_NAME` 进入；顶栏标题显示当前工具名。
+- 保留工具内部模式选择：`typeSpinner`（统计图表条形/折线/饼/雷达 + 对称模式）与
+  `curveSpinner`（直线/光滑曲线）。
+- 断言：`Batch14Test.toolsActivityRemovesToolSwitcherSpinner`（源码契约：无 toolSpinner / 工具列表
+  Spinner；保留两个模式 Spinner）。
+
+### C. 17 工具逐项复核（Symja 表达式原文 + CI JVM 探针实测）
+- 探针实测（run `49543620257` 日志）17 工具 × 2 组，发现并修复：
+  1. **回归**：原直接取 Symja 文本，`N[Round[...,1/10^10]]` 的 `toString()` 把 r 截成 `0.9759`、
+     R² 截成 `0.952381`；改为 `SymjaToolEval.formattedList` 把 Symja 返回的数值对象按设置位数
+     格式化 → `0.9759000729` / `0.9523809524`，整数样本显示 `2` 而非 `2.0`。
+  2. **二项/超几何**：数值列改走 Dart 原文 `With[... N[Table[..., {..}], digits]]`（新增
+     `hypergeometricNumericTableExpr`），不再用 `ExactApproxFormatter.exactApproxListOf` 近似；
+     精确列仍走 `Rationalize[With[... Table[...]]]`。
+  3. **卷积**：逐项近似照 Dart `N[Round[Rationalize[Total[...]], 1/10^d]]`；概率总和照
+     `N[Rationalize[Total[...]], digits]`。
+  4. **错位/对称/圆**：近似改走 Dart `N[Round[Rationalize[expr], 1/10^d]]` 原文，Symja 数值对象
+     按位数格式化（`ExactApproxFormatter.evaluate` 同样改为先算该原文）。
+- 结果：17 工具所有展示行均来自 Symja 表达式；`Batch14Test` 每工具锁定 1–2 组真实输出，
+  `native/docs/TOOL-PARITY.md` 新增「批次 14 真实 Symja 对照表（17 工具 × 2 组）」。
+- 本机无 JDK/Gradle/Dart：JVM 实测与构建证据全部来自 GitHub Actions；未做本地构建、未真机目视。
