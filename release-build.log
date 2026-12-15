@@ -1,0 +1,699 @@
+
+Welcome to Gradle 9.5.0!
+
+Here are the highlights of this release:
+ - Task provenance in reports and failure messages
+ - Type-safe accessors for precompiled Kotlin Settings plugins
+
+For more details see https://docs.gradle.org/9.5.0/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:18:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugRFile
+> Task :app:compileDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugManifestForPackage
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeDebugResources
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseArtProfile
+> Task :app:buildKotlinToolingMetadata
+> Task :app:processDebugResources
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResources
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseRFile
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseResources
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseResources
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:86:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:87:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:212:26 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:241:21 'fun addAction(p0: Int, p1: CharSequence!, p2: PendingIntent!): Notification.Builder!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/SymjaEngine.kt:207:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:633:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:49:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:63:31 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:46:32 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:76:41 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:86:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:87:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:212:26 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:241:21 'fun addAction(p0: Int, p1: CharSequence!, p2: PendingIntent!): Notification.Builder!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/SymjaEngine.kt:207:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:633:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:49:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:63:31 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:46:32 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:76:41 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/PlotSamplerTest.kt:24:30 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/PlotSamplerTest.kt:28:30 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:mergeReleaseJavaResource
+
+> Task :app:testDebugUnitTest
+
+AboutInfoTest > settingsDefaultsMatchDart PASSED
+
+AboutInfoTest > versionLineUsesPassedVersionAndIsNotHardcoded PASSED
+
+AboutInfoTest > aboutListsRequiredLicenses PASSED
+
+AboutInfoTest > aboutVersionMatchesVersionName PASSED
+
+SettingsActivityLayoutTest > portFieldChildUsesLinearLayoutLayoutParams PASSED
+
+TopBarToolsNavTest > toolsHomePageIsIndependentSearchGridNav PASSED
+
+TopBarToolsNavTest > navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y PASSED
+
+TopBarToolsNavTest > mainTopBarHasNoTitleTextAndUses44dpIconRail FAILED
+    java.lang.IllegalStateException: 找不到文件 res/menu/calculator.xml（cwd=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/.）
+        at com.nonvioce.cal.TopBarToolsNavTest.mainFile(TopBarToolsNavTest.kt:87)
+        at com.nonvioce.cal.TopBarToolsNavTest.mainTopBarHasNoTitleTextAndUses44dpIconRail(TopBarToolsNavTest.kt:24)
+
+TopBarToolsNavTest > calculatorActivityRemovesOptionsMenuAndWiresIconRail PASSED
+
+CalcKeypadTest > everyPageIsEightByFiveWithUniqueKeyIds PASSED
+
+CalcKeypadTest > shiftLayerIsOneShot PASSED
+
+CalcKeypadTest > commitIsTheOnlyAccentKey PASSED
+
+CalcKeypadTest > sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages PASSED
+
+CalcKeypadTest > roleTiersAreAllPresent PASSED
+
+CalcKeypadTest > divisionIsSingleFractionEntryAndNoDuplicateSlashKey PASSED
+
+CalcKeypadTest > pageSwitchResetsShiftAndClampsIndex PASSED
+
+CalcKeypadTest > rowsAreEightByFive PASSED
+
+CalcKeypadTest > everyPageHasSingleCommitAccent PASSED
+
+CalcKeypadTest > scientificPageCarriesScientificFunctions PASSED
+
+CalcKeypadTest > basicPageSplitsNumericPadAndRightOperatorColumn PASSED
+
+CalcKeypadTest > numericPadIsNineDigitsPlusDecimal PASSED
+
+CalcKeypadTest > pagesAreAtLeastTwoAndNonEmpty PASSED
+
+CalcKeypadTest > everyShiftedKeyKeepsItsOwner PASSED
+
+CalcKeypadTest > keypadMetricsMeetTouchTargetAndReferenceSpacing PASSED
+
+ExprDocCodecTest > roundTripsTreeCursorAndSelection PASSED
+
+ExprDocGoldenTest > slotPathSemanticsMatchDart PASSED
+
+ExprDocGoldenTest > exprDocMatchesDart PASSED
+
+MathLayoutTest > radicalMetricsCoverContent PASSED
+
+MathLayoutTest > flowUsesCommonBaselineAndRaise PASSED
+
+MathLayoutTest > hitTestMapsNodeHalvesToCursor PASSED
+
+MathLayoutTest > atomSpacingFollowsTexRules PASSED
+
+MathLayoutTest > slotHitPutsCursorAtSlotEnd PASSED
+
+MathLayoutTest > leadingBinaryOperatorBecomesUnary PASSED
+
+MathLayoutTest > delimitersStretchAboveThreshold PASSED
+
+MathLayoutTest > emptyFocusedSlotKeepsTapTarget PASSED
+
+MathLayoutTest > fractionBarSitsOnMathAxis PASSED
+
+MathLayoutTest > caretIsTransparentToSpacing PASSED
+
+MathLayoutTest > nestedFractionLaysOutWithoutCrash PASSED
+
+ParityGoldenTest > valueToTexMatchesDart PASSED
+
+ParityGoldenTest > solutionRulesMatchDart PASSED
+
+ParityGoldenTest > parseRoundTripMatchesDart PASSED
+
+ParityGoldenTest > goldenIsVersioned PASSED
+
+SessionHistoryStoreTest > onlySuccessfulEntriesArePersisted PASSED
+
+SessionHistoryStoreTest > overLimitEvictsOldestInMemoryAndOnDisk PASSED
+
+SessionHistoryStoreTest > restoringOversizedHistoryTrimsToLast200 PASSED
+
+SessionHistoryStoreTest > corruptedFileFallsBackToEmptyAndCanBeOverwritten PASSED
+
+SessionHistoryStoreTest > malformedHistoryEntriesAreSkipped PASSED
+
+SessionHistoryStoreTest > writeThenReadBackAcrossFreshInstance PASSED
+
+SessionHistoryStoreTest > versionMismatchFallsBackToEmpty PASSED
+
+SessionHistoryStoreTest > clearHistoryPersistsEmptyList PASSED
+
+SessionStoreTest > corruptedFileFallsBackToNull PASSED
+
+SessionStoreTest > concurrentSavesStayValidAndOrderedPerCall PASSED
+
+SessionStoreTest > missingFileReturnsNull PASSED
+
+SessionStoreTest > laterSaveWins PASSED
+
+SessionStoreTest > singleSaveRoundTrips PASSED
+
+SessionStoreTest > noTemporaryFilesRemain PASSED
+
+SessionStoreTest > versionMismatchFallsBackToNull PASSED
+
+SymjaModeTest > secondStageSuccessWins PASSED
+
+SymjaModeTest > equationsAreNotMistakenForAssignments PASSED
+
+SymjaModeTest > onlyNumericResultsAreApproximated PASSED
+
+SymjaModeTest > symbolicResultDoesNotTriggerSecondStage PASSED
+
+SymjaModeTest > secondStageFailureKeepsExactResult PASSED
+
+SymjaModeTest > approximateWrapperUsesRoundNotN PASSED
+
+SymjaModeTest > assignmentExpressionsSkipApproximation PASSED
+
+SymjaModeTest > exactModeNeverCallsSecondStage PASSED
+
+TexParserTest > mergesSubAndSuperscript PASSED
+
+TexParserTest > parsesStretchableDelimiters PASSED
+
+TexParserTest > matrixEnvironmentIsRejected PASSED
+
+TexParserTest > mapsSymbolsAndFunctions PASSED
+
+TexParserTest > parsesSumWithLimits PASSED
+
+TexParserTest > parsesIntegralWithLimits PASSED
+
+TexParserTest > parsesSuperscript PASSED
+
+TexParserTest > unknownCommandFallsBackToUprightText PASSED
+
+TexParserTest > parsesFraction PASSED
+
+TexParserTest > integralLaysOutWithLimits PASSED
+
+TexParserTest > fractionLaysOutWithPositiveMetrics PASSED
+
+TexParserTest > parsesNthRoot PASSED
+
+TexParserTest > tallFractionStretchesParentheses PASSED
+
+UpdateCoreTest > jsonNullFieldsAreNotStringNull PASSED
+
+UpdateCoreTest > notNewerMeansUpToDate PASSED
+
+UpdateCoreTest > prereleaseDoesNotUpgradeStable PASSED
+
+UpdateCoreTest > coreSegmentsUse64BitRange PASSED
+
+UpdateCoreTest > networkTimeoutFailsWithoutThrowing PASSED
+
+UpdateCoreTest > http500Fails PASSED
+
+UpdateCoreTest > allDraftsMeansNoRelease PASSED
+
+UpdateCoreTest > invalidJsonFailsWithoutThrowing PASSED
+
+UpdateCoreTest > topLevelNonArrayJsonMeansNoRelease PASSED
+
+UpdateCoreTest > noApkFallsBackToReleasePage PASSED
+
+UpdateCoreTest > rateLimit403And429HaveExplicitMessage PASSED
+
+UpdateCoreTest > notFoundMeansNoRelease PASSED
+
+UpdateCoreTest > draftReleasesAreSkipped PASSED
+
+UpdateCoreTest > releasesAddressesMatchDartAndTask PASSED
+
+UpdateCoreTest > availableWithApkAsset PASSED
+
+UpdateCoreTest > emptyListMeansNoRelease PASSED
+
+UpdateCoreTest > compareVersionsMatchesDart PASSED
+
+UpdateCoreTest > picksHighestVersionNotFirst PASSED
+
+UpdateCoreTest > nonStringInterpolatedFieldsAreNotDropped PASSED
+
+ConsoleCoreTest > commandPlansMatchDart PASSED
+
+ConsoleCoreTest > commandsMatchDart PASSED
+
+ConsoleCoreTest > normalizeFunctionCaseMatchesDart PASSED
+
+ConsoleCoreTest > nArgsCoverAllDartCases PASSED
+
+ConsoleCoreTest > suggestionsMatchDart PASSED
+
+ConsoleCoreTest > helpSectionsMatchDart PASSED
+
+ConsoleCoreTest > picksMatchDart PASSED
+
+ExactApproxRegressionTest > rowsForIntegerResultOnlyOneLine PASSED
+
+ExactApproxRegressionTest > rowsForOneThirdGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > rowsForSqrtTwoOverTwoGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > oneThirdGivesExactAndApprox PASSED
+
+ExactApproxRegressionTest > sqrtTwoOverTwoGivesExactAndApprox PASSED
+
+FunctionCatalogTest > countsMatchDart PASSED
+
+FunctionCatalogTest > constantsMatchDart PASSED
+
+FunctionCatalogTest > groupsMatchDart PASSED
+
+FunctionCatalogTest > searchMatchesNameAndChineseHelp PASSED
+
+FunctionCatalogTest > namesAndHelpSetsAreExactlyEqual PASSED
+
+IconAssetsTest > legacyFallbackIsVectorWithRoundedSquare PASSED
+
+IconAssetsTest > foregroundKeysFitSafeZone PASSED
+
+IconAssetsTest > adaptiveMonochromeAndLegacyFallbackExist PASSED
+
+IconAssetsTest > manifestPointsToMipmapLauncher PASSED
+
+IconAssetsTest > adaptiveXmlReferencesAllLayers PASSED
+
+McpBindPolicyTest > serverSourceBindsLoopbackAndNoWildcardCors PASSED
+
+McpBindPolicyTest > corsOriginOnlyAllowsLocalOrigins PASSED
+
+McpBindPolicyTest > bindAddressIsLoopbackOnly PASSED
+
+McpProtocolTest > invalidJsonReturnsParseErrorMinus32700 PASSED
+
+McpProtocolTest > numericPrecisionRejectsMalformedAndOutOfRangeValues PASSED
+
+McpProtocolTest > plotToolsReturnImageBlockWhenRendererSucceeds PASSED
+
+McpProtocolTest > initializedNotificationHasNoResponseAndSetsHealthFlag PASSED
+
+McpProtocolTest > toolsCallUnknownToolReturnsInvalidParams PASSED
+
+McpProtocolTest > toolsCallEvaluateReturnsTextContent PASSED
+
+McpProtocolTest > invalidRequestReturnsMinus32600 PASSED
+
+McpProtocolTest > toolsListCountAndNamesMatchFlutterSourceGolden PASSED
+
+McpProtocolTest > initializeReturnsProtocolVersionAndServerInfo PASSED
+
+McpProtocolTest > plotRendererFailureAndErrorPrefixAreHandled PASSED
+
+McpProtocolTest > historyEntriesTruncateLongExpressionAndResult PASSED
+
+McpProtocolTest > portPolicyRejectsInvalidPortsWithClearMessage PASSED
+
+McpProtocolTest > resourcesListAndReadMatchFlutterSemantics PASSED
+
+McpProtocolTest > toolCommandsMatchFlutterSemantics PASSED
+
+McpProtocolTest > toolsCallMissingArgumentsReturnInvalidParams PASSED
+
+McpProtocolTest > unknownMethodReturnsMethodNotFoundMinus32601 PASSED
+
+PlotSamplerTest > sampleAtEvaluatesExplicitPoints PASSED
+
+PlotSamplerTest > listResultRequiresListHeadAndExactSize PASSED
+
+ToolCatalogTest > catalogMatchesDartKToolsNamesAndKeywords PASSED
+
+ToolCatalogTest > catalogHasSeventeenUniqueEntriesWithDrawableIcons PASSED
+
+ToolCatalogTest > searchMatchesNameAndPinyinInitialsCaseInsensitively PASSED
+
+ToolGoldenTest > mixedVarianceMatchesDart PASSED
+
+ToolGoldenTest > circleEquationMatchesDart PASSED
+
+ToolGoldenTest > plotGoldenHasAllGroups PASSED
+
+ToolGoldenTest > statisticalChartsMatchesDart PASSED
+
+ToolGoldenTest > hypergeometricMatchesDart PASSED
+
+ToolGoldenTest > vectorNormalMatchesDart PASSED
+
+ToolGoldenTest > cuoWeiXiangJianMatchesDart PASSED
+
+ToolGoldenTest > plotPlanParametricMatchesDart PASSED
+
+ToolGoldenTest > plotPlanExplicitMatchesDart PASSED
+
+ToolGoldenTest > regressionMatchesDart PASSED
+
+ToolGoldenTest > plotExplicitMatchesDart PASSED
+
+ToolGoldenTest > everyToolHasAtLeastThreeCases PASSED
+
+ToolGoldenTest > convolutionMatchesDart PASSED
+
+ToolGoldenTest > groupAllocationMatchesDart PASSED
+
+ToolGoldenTest > plotSamplerUsesSymjaAndMatchesCore PASSED
+
+ToolGoldenTest > symmetryMatchesDart PASSED
+
+ToolGoldenTest > binomialMatchesDart PASSED
+
+ToolGoldenTest > chiSquareMatchesDart PASSED
+
+ToolGoldenTest > cycleColoringMatchesDart PASSED
+
+ToolGoldenTest > bisectionMatchesDart PASSED
+
+ToolGoldenTest > plotParametricMatchesDart PASSED
+
+ToolGoldenTest > histogramMatchesDart PASSED
+
+DisplaySpecTest > keypadViewUsesStateLayerAndTouchTargetMetrics PASSED
+
+DisplaySpecTest > layoutKeepsHiperLayersAndBothScrollAxes PASSED
+
+DisplaySpecTest > displayShareStaysInHiperPortraitRange PASSED
+
+DisplaySpecTest > typographyHierarchyMatchesHiperInputOutputLevels PASSED
+
+DisplaySpecTest > viewportMinimumsAndPaddingArePositive PASSED
+
+DisplaySpecTest > activityWiresDisplaySpecFontsAndKeypadPages PASSED
+
+171 tests completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797297118223.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:testDebugUnitTest'.
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:146)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:131)
+	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$11(DefaultBuildLifecycleController.java:323)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$9(StateTransitionController.java:215)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:215)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:314)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withLocksAcquired$0(DefaultWorkerLeaseService.java:280)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:278)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:270)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:129)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:182)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:199)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:199)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build/reports/tests/testDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:615)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:759)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:203)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:99)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 60 more
+
+
+BUILD FAILED in 2m 50s
+65 actionable tasks: 65 executed
