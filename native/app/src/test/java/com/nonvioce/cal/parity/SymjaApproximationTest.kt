@@ -19,13 +19,19 @@ class SymjaApproximationTest {
 
     private fun eval(expr: String): String = evaluator.evaluate(expr).toString().trim()
 
+    /** 与 SymjaEngine 近似第二段一致：真实 Symja 求值后走 SymjaApproxFormatter。 */
+    private fun evalFormatted(expr: String, digits: Int): String {
+        val value = evaluator.evaluate(expr)
+        return SymjaApproxFormatter.format(value, digits) ?: value.toString().trim()
+    }
+
     private fun run(expr: String, approximate: Boolean, digits: Int = 10): String =
         SymjaMode.twoStage(
             expr = expr,
             approximate = approximate,
             digits = digits,
             evalExact = { eval(it) },
-            evalApprox = { eval(it) },
+            evalApprox = { evalFormatted(it, digits) },
             textOf = { it },
         )
 
@@ -70,5 +76,15 @@ class SymjaApproximationTest {
     fun symbolicExpressionNeverApproximated() {
         val expr = "Expand[(x+1)^2]"
         assertEquals(run(expr, approximate = false), run(expr, approximate = true))
+    }
+
+    @Test
+    fun formatterHonorsApproxDigitsOnRealSymjaValue() {
+        val wrapper = SymjaMode.approximateResultExpr("Log[9]", 10)
+        val value = evaluator.evaluate(wrapper)
+        val formatted = SymjaApproxFormatter.format(value, 10)
+        assertTrue("格式化结果不能为空：$value", formatted != null)
+        assertDecimal(formatted!!, "2.197224577")
+        assertTrue("应按 10 位小数格式化：$formatted", formatted.substringAfter('.').length >= 9)
     }
 }

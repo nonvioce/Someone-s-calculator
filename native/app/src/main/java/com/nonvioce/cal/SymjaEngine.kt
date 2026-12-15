@@ -2,7 +2,7 @@ package com.nonvioce.cal
 
 import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
-import com.nonvioce.cal.tools.ExactApproxFormatter
+import com.nonvioce.cal.parity.SymjaApproxFormatter
 import org.matheclipse.core.basic.Config
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
@@ -152,7 +152,7 @@ object SymjaEngine {
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
             )
         }
-        val formatted = if (approxDigits != null) formatApprox(value, approxDigits) else null
+        val formatted = if (approxDigits != null) SymjaApproxFormatter.format(value, approxDigits) else null
         val text = formatted ?: value.toString()
         return Result(
             ok = true,
@@ -161,18 +161,6 @@ object SymjaEngine {
             // 6 位短文本，若继续渲染 TeX 会把已补足的小数位数盖掉。
             tex = if (formatted != null || text.length > TEX_MAX_TEXT) null else toTex(value),
         )
-    }
-
-    /** 把近似第二段的数值表达式按 [digits] 位小数格式化成十进制串。 */
-    private fun formatApprox(value: IExpr, digits: Int): String? = try {
-        val d = when (value) {
-            is INum -> value.doubleValue()
-            else -> value.toString().trim().toDoubleOrNull()
-        }
-        if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
-    } catch (t: Throwable) {
-        Log.w(TAG, "近似值格式化失败，退回 Symja 文本", t)
-        null
     }
 
     /** 用 TeXFormFactory 直接转换，零副作用（不要用 evaluate(TeXForm[..])，会覆盖 `%`）。 */
