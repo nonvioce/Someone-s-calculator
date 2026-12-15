@@ -861,4 +861,16 @@
 - 中间红灯：run `49528801501` 仅 2 条自写断言期望错（直方图中位数精确=近似同值按 Dart 只留一行；
   Symja 列表输出无空格 `{16/81,32/81,...}`），修正后 run `49530186719` native job 261 测全绿；
   同 run release job 因 maven.aliyun.com 返回 502 解析 `org.json:20240303` 失败（网络瞬时，未编译/未测），
-  重新触发 CI 验证 release 与体积：**待回填**。
+  重新触发 CI 后全绿（见下）。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `4fd7876`；`Native (Android) CI` run **49531587312** success：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  `BUILD SUCCESSFUL in 5m 51s`，JVM 单测 **tests=261 failures=0 errors=0 skipped=0**
+  （原 244 + 本批 17：Batch13Test 16、CalcKeypadTest 1）。
+- release APK：**8,474,501 字节**（8.47 MB decimal，<10,000,000，余量 1,525,499 字节；
+  R8 + shrinkResources 生效；比批次 12 的 8,472,729 字节 +1,772 字节）；
+  发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致，versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- `Analyze & Test` run **49531580381**：Success（只改 `native/**`，Dart 侧未改）。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49531587312`）。
