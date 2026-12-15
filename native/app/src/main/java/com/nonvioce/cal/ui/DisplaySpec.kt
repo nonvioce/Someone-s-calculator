@@ -28,6 +28,9 @@ object DisplaySpec {
     /** 旧条目透明度：越旧越淡（第 0 新、1 次新、更旧）。 */
     val HISTORY_FADE_ALPHAS: List<Float> = listOf(1f, 0.78f, 0.62f, 0.5f)
 
+    /** 相邻历史条目之间的纵向间距；批次 15 由 0dp 加大到 4dp。 */
+    const val HISTORY_ENTRY_GAP_DP = 4
+
     /**
      * 按可用高度截断历史条数：0 高度返回 0；否则至少 1 条、最多 [max]。
      * 纯函数，供 UI 与 JVM 单测共用。

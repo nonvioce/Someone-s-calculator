@@ -9,6 +9,7 @@ data class HistoryPreviewLine(
     val fadeIndex: Int,
     val input: String = "",
     val resultText: String = "",
+    /** 批次 15：单行 `式子 = 结果` 拼接后的 TeX（失败/任一段无法排版时为 null，退回文本）。 */
     val tex: String? = null,
     /** 批次 14：等号左边式子转出的 TeX（输入式也交给 TexView 渲染；null 退回纯文本）。 */
     val inputTex: String? = null,
@@ -25,6 +26,37 @@ fun historyExprToTex(input: String): String? {
     return runCatching { symjaValueToTex(t) }.getOrNull()
 }
 
+/** Symja 偶尔把结果包在 `flalign`/`align` 环境里；单行拼接前剥掉这层外壳。 */
+private val TEX_ENV_WRAPPER = Regex(
+    """^\\begin\{(flalign\*?|align\*?|aligned|equation\*?|displaymath|math)\}\s*([\s\S]*?)\s*\\end\{\1\}$""",
+)
+
+/**
+ * 去掉最外层 TeX 环境包壳（可多层）与末尾换行符 `\\`，并把环境里的对齐符 `&`
+ * 与换行符清成单行可解析形式，避免拼出 `\frac{1}{3} = \begin{flalign}...`
+ * 这类非法/无法解析的单行 TeX。
+ */
+fun stripTexEnvironment(tex: String): String {
+    var s = tex.trim()
+    while (true) {
+        val m = TEX_ENV_WRAPPER.matchEntire(s) ?: break
+        s = m.groupValues[2].trim()
+    }
+    while (s.endsWith("\\\\")) s = s.removeSuffix("\\\\").trim()
+    s = Regex("""(?<!\\)&""").replace(s, "")
+    s = Regex("""\\\\""").replace(s) { "\\;" }
+    return s.trim()
+}
+
+/** 历史单行 TeX：`式子 = 结果`；任一段缺失或为空返回 null，由调用方退回文本。 */
+fun historyLineTex(inputTex: String?, resultTex: String?): String? {
+    if (inputTex.isNullOrBlank() || resultTex.isNullOrBlank()) return null
+    val left = stripTexEnvironment(inputTex)
+    val right = stripTexEnvironment(resultTex)
+    if (left.isEmpty() || right.isEmpty()) return null
+    return "$left = $right"
+}
+
 /**
  * 主计算页历史区取最近 [max] 条，按旧→新排列，并把最新一条标成 fadeIndex=0。
  * 纯函数：条数上限/截断规则直接可 JVM 单测（数据源仍是 [SessionHistoryStore]）。
@@ -38,13 +70,15 @@ fun recentHistoryForPreview(
     return recent.mapIndexed { i, e ->
         val resultText = e.text ?: "（失败）"
         val shown = if (e.text != null) "= $resultText" else resultText
+        val inputTex = historyExprToTex(e.input)
+        val resultTex = if (e.text != null) e.tex else null
         HistoryPreviewLine(
             text = "${e.input}  $shown",
             fadeIndex = recent.lastIndex - i,
             input = e.input,
             resultText = resultText,
-            tex = if (e.text != null) e.tex else null,
-            inputTex = historyExprToTex(e.input),
+            tex = historyLineTex(inputTex, resultTex),
+            inputTex = inputTex,
         )
     }
 }

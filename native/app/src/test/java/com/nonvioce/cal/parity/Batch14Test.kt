@@ -59,25 +59,33 @@ class Batch14Test {
         val entries = listOf(
             SessionHistoryEntry("1/3", "1/3", 1, "\\frac{1}{3}"),
             SessionHistoryEntry("Sqrt[-1]", null, 2),
+            SessionHistoryEntry("x", "1", 3, "\\begin{flalign}x &= 1\\\\\\end{flalign}"),
         )
         val lines = recentHistoryForPreview(entries, 4)
-        assertEquals(2, lines.size)
+        assertEquals(3, lines.size)
         assertEquals("\\frac{1}{3}", lines[0].inputTex)
-        assertEquals("\\frac{1}{3}", lines[0].tex)
+        // 批次 15：单行拼接后的 TeX（式子 = 结果）。
+        assertEquals("\\frac{1}{3} = \\frac{1}{3}", lines[0].tex)
         assertNotNull("失败条目的式子仍可排版", lines[1].inputTex)
-        assertNull("失败条目无结果 TeX", lines[1].tex)
+        assertNull("失败条目无单行 TeX", lines[1].tex)
         assertEquals("（失败）", lines[1].resultText)
+        assertEquals("x = x = 1", lines[2].tex)
+        assertFalse("环境包壳不能留在拼接结果里", lines[2].tex!!.contains("\\begin"))
+        assertFalse("环境包壳不能留在拼接结果里", lines[2].tex!!.contains("\\end"))
     }
 
     @Test
     fun calculatorHistoryRendersBothExpressionAndResultWithTexView() {
         val src = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue("历史式子交给 TexView", src.contains("setResult(line.inputTex, line.input, false)"))
-        assertTrue("历史结果交给 TexView", src.contains("setResult(line.tex, line.resultText, false)"))
+        assertTrue("失败条目的式子仍交给 TexView", src.contains("setResult(line.inputTex, line.input, false)"))
+        assertTrue("历史单行（式子 = 结果）交给 TexView", src.contains("setResult(line.tex, line.text, false)"))
         assertFalse("式子和结果都不能再走纯文本 TextView(line.input)",
             src.contains("text = line.input"))
-        assertTrue("两段共用同一历史字号", src.contains("val historyFontPx =") &&
+        assertTrue("历史字号继续取 DisplaySpec", src.contains("val historyFontPx =") &&
             Regex("fontSizePx = historyFontPx").findAll(src).count() >= 2)
+        assertTrue("历史单行放不下时横向滚动", src.contains("HorizontalScrollView(this)"))
+        assertTrue("相邻条目间距加大到 DisplaySpec.HISTORY_ENTRY_GAP_DP",
+            src.contains("DisplaySpec.HISTORY_ENTRY_GAP_DP"))
         assertTrue("旧条目继续按 alpha 淡显", src.contains("DisplaySpec.HISTORY_FADE_ALPHAS"))
         assertTrue("E-Ink 继续走灰阶 mathColors", src.contains("historyMathColors"))
         val xml = source("res/layout/activity_calculator.xml")

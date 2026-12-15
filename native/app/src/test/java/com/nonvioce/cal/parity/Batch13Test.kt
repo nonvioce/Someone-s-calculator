@@ -111,7 +111,8 @@ class Batch13Test {
         val lines = recentHistoryForPreview(entries, 4)
         assertEquals(3, lines.size)
         assertEquals("1+1  = 2", lines[0].text)
-        assertEquals("\\frac{1}{3}", lines[1].tex)
+        // 批次 15：历史改为单行 `式子 = 结果`，tex 为拼接后的单行 TeX。
+        assertEquals("\\frac{1}{3} = \\frac{1}{3}", lines[1].tex)
         assertEquals("1/3", lines[1].resultText)
         assertNull("失败条目无 TeX，退回文本", lines[2].tex)
         assertEquals("（失败）", lines[2].resultText)

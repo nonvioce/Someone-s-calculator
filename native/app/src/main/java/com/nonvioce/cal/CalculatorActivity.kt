@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -269,59 +270,65 @@ class CalculatorActivity : AppCompatActivity() {
         val historyMathColors = result.mathColors
         val historyFontPx = DisplaySpec.HISTORY_SP * resources.displayMetrics.scaledDensity
         val historyErrorColor = if (eInk) Color.BLACK else variant
-        for (line in lines) {
+        val historyEntryGapPx = dp(DisplaySpec.HISTORY_ENTRY_GAP_DP)
+        lines.forEachIndexed { index, line ->
             val alpha = DisplaySpec.HISTORY_FADE_ALPHAS[
                 line.fadeIndex.coerceIn(0, DisplaySpec.HISTORY_FADE_ALPHAS.lastIndex)
             ]
-            // 批次 14：每条历史两行 —— 上一行式子（LaTeX），下一行 `= 结果`（LaTeX）；
-            // 两段字号一致、父行统一 alpha（旧条目淡显；E-Ink 下即灰阶）。
-            val entry = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            // 批次 15：每条历史单行 `式子 = 结果`（line.tex 已拼好）；放不下就横向滚动，
+            // 不缩字号；父行统一 alpha（旧条目淡显；E-Ink 下即灰阶）。
+            val rowScroll = HorizontalScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    if (index > 0) topMargin = historyEntryGapPx
+                }
+                isFillViewport = true
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
                 )
                 this.alpha = alpha
             }
-            val inputTex = TexView(this).apply {
-                mathColors = historyMathColors
-                fontSizePx = historyFontPx
-                errorTextColor = historyErrorColor
-                setResult(line.inputTex, line.input, false)
-            }
-            entry.addView(inputTex, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ))
-            val resultRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            }
             val failed = line.resultText == "（失败）"
-            if (!failed) {
-                resultRow.addView(TextView(this).apply {
-                    text = "  =  "
+            if (failed && line.inputTex != null) {
+                val inputTex = TexView(this).apply {
+                    mathColors = historyMathColors
+                    fontSizePx = historyFontPx
+                    errorTextColor = historyErrorColor
+                    setResult(line.inputTex, line.input, false)
+                }
+                row.addView(inputTex, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ))
+                row.addView(TextView(this).apply {
+                    text = "  （失败）"
                     textSize = DisplaySpec.HISTORY_SP
                     typeface = android.graphics.Typeface.MONOSPACE
                     setTextColor(variant)
                 })
+            } else {
+                val historyTex = TexView(this).apply {
+                    mathColors = historyMathColors
+                    fontSizePx = historyFontPx
+                    errorTextColor = historyErrorColor
+                    setResult(line.tex, line.text, false)
+                }
+                row.addView(historyTex, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ))
             }
-            val historyTex = TexView(this).apply {
-                mathColors = historyMathColors
-                fontSizePx = historyFontPx
-                errorTextColor = historyErrorColor
-                setResult(line.tex, line.resultText, false)
-            }
-            resultRow.addView(historyTex, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ))
-            entry.addView(resultRow, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ))
-            historyPreview.addView(entry)
+            rowScroll.addView(row)
+            historyPreview.addView(rowScroll)
         }
         historyPreview.visibility = View.VISIBLE
         historyScroll.visibility = View.VISIBLE
