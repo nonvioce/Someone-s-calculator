@@ -39,6 +39,7 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         imageRenderer = { plotJson, width, height ->
             PlotImage.renderPngBase64(plotJson, width, height)
         },
+        requireInitialized = true,
     )
 
     @Volatile

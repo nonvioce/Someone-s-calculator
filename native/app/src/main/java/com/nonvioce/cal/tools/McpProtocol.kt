@@ -118,6 +118,8 @@ class McpProtocol(
     private val backend: McpBackend,
     private val imageRenderer: (plotJson: String, width: Int, height: Int) -> String? =
         { _, _, _ -> null },
+    /** 生产（HTTP 服务）开启：tools/call 必须先完成 initialize 握手；协议单测默认关闭保持旧契约。 */
+    private val requireInitialized: Boolean = false,
 ) {
     constructor(eval: EvalFn) : this(object : McpBackend {
         override fun evaluate(expression: String): String = eval.eval(expression)
@@ -172,6 +174,9 @@ class McpProtocol(
                 return McpHttpResponse(204, null)
             }
 
+            if (requireInitialized && method == "tools/call" && !initialized) {
+                throw McpInvalidParamsException("Invalid Request: server not initialized")
+            }
             val params = request.optJSONObject("params") ?: JSONObject()
             val result = dispatch(method, params)
             return jsonResponse(id, result)

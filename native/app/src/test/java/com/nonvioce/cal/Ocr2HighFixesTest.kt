@@ -3,6 +3,8 @@ package com.nonvioce.cal
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SymjaApproxFormatter
 import com.nonvioce.cal.parity.formatCalculatorResult
+import com.nonvioce.cal.tools.McpBackend
+import com.nonvioce.cal.tools.McpProtocol
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisectionRows
@@ -153,6 +155,32 @@ class Ocr2HighFixesTest {
         assertTrue(server.contains("application/json"))
         val protocol = source("java/com/nonvioce/cal/tools/McpProtocol.kt")
         assertTrue(protocol.contains("fun isAllowedHost"))
+    }
+
+    @Test
+    fun mcpHttpProtocolRequiresInitializeBeforeToolsCall() {
+        val backend = object : McpBackend {
+            override fun evaluate(expression: String): String = "4"
+        }
+        val protocol = McpProtocol(backend, requireInitialized = true)
+        val call = org.json.JSONObject()
+            .put("jsonrpc", "2.0")
+            .put("id", 1)
+            .put("method", "tools/call")
+            .put(
+                "params",
+                org.json.JSONObject()
+                    .put("name", "evaluate")
+                    .put("arguments", org.json.JSONObject().put("expression", "2+2")),
+            )
+        .toString()
+        val before = org.json.JSONObject(protocol.handle(call).body!!)
+        assertTrue("未握手 tools/call 必须拒绝：$before", before.has("error"))
+        protocol.handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
+        val after = org.json.JSONObject(protocol.handle(call).body!!)
+        assertFalse("握手后 tools/call 正常执行：$after", after.has("error"))
+        val server = source("java/com/nonvioce/cal/McpServer.kt")
+        assertTrue(server.contains("requireInitialized = true"))
     }
 
     @Test

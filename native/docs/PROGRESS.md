@@ -991,3 +991,62 @@
 - 第 4 刀只评估：AppCompat 234 类 + Material 145 类（379/9580），预计合计省 0.6–1.0 MB（未实施）。
 - 未达到 5MB 的根因：Symja Rubi 规则 403 类（约 3.85 MB class 字节）被 Integrate 静态引用，
   属功能本体；不砍功能前提下仅靠 keep/资源裁剪约 1.75 MB，仍差约 1.74 MB。
+
+
+## 2026-12-16 · 批次 23：修第二次 ocr 评审阻塞项（fix/ocr2）
+
+### high（19 条，逐条对报告 file:line）
+- A 内核：
+  - `McpService.kt:63-65`：重复 startForegroundService 分支也重发 startForeground；
+    `lastError!!` 去掉、catch 合并。
+  - `SymjaEngine.kt:43`：移除 `Config.FILESYSTEM_ENABLED = true`（禁止表达式访问文件 IO）。
+  - `SymjaEngine.kt:146-148`：超时后重建 ExprEvaluator + `Thread.interrupted()`；
+    worker 入口清中断；evaluateSync/plotSync/variablesSync 不再 `cancel(true)`；
+    clearAll 只清有赋值用户符号，先 clearValue 再 Clear。
+  - `SymjaApproxFormatter.kt:19-22`：纯整数文本直接保留（2^60 不再丢低位）；复数返回 null。
+  - `SolutionRules.kt:85-86`：`TexView` 支持 `\n` 多行纯文本并逐行绘制（多解不再挤成一行）。
+  - `CalculatorActivity.kt:119-121` + `SessionHistoryStore.kt:84-86` + `ConsoleActivity.kt:98`：
+    进程级共享 `SessionHistoryStore.shared(filesDir)`；save 用 writeLock 覆盖快照+落盘；
+    未传 defs 时保留磁盘已有 defs。
+- B UI/工具：
+  - `KeypadView.kt:86-90`：AccessibilityNodeProvider 虚拟按键节点 + ACTION_CLICK + 抬手 performClick。
+  - `KeypadView.kt:381-388`：按 pointerId 跟踪手势，处理 POINTER_DOWN/UP、MOVE 移出取消。
+  - `McpProtocol.kt:25-26` + `McpServer.kt`：Host 必须回环、非本机 Origin 403、POST 强制 JSON、
+    tools/call 生产协议要求 initialize 握手（单测默认关闭保持旧契约）。
+  - `PlotSampler.kt:46`：Table 走 evaluateWithTimeout，超时直接报错不再逐点回退。
+  - `PlotSampler.kt:55-57`：catch Exception 不再吞 Throwable；两条路径都失败时抛 ToolInputException。
+  - `activity_calculator.xml:76-79`：inputScroll `fillViewport=true`。
+  - `ToolPageLogic.kt:593-596`：tol 必须有限正数、maxIter ≤100000；`c` 初始化。
+  - `ToolPageLogic.kt:368-378`：分组分配 n/k≤20、染色 n≤63（k>2 时）、错位相减 |m+1|≤1024。
+- C 工程：
+  - `AuditRoot.java:40-42`：补 IAST 迭代、evalf()、getContext/entrySet、assignedValue/hasAssignedSymbolValue。
+  - `build-apk.yml:257`：`prerelease` 由 tag 是否含 `-` 推导。
+  - `symja-audit` 失败修复：`IExpr.evalf()` 返回 double（按真实签名引用）。
+- D Dart：
+  - `binomial_distribution.dart:43-45` + Kotlin `ToolPages.kt`：n>2000 跳过精确分数列只算数值列。
+
+### medium（bug/security/performance）已修要点
+- SettingsActivity：导航箭头 tint/无障碍、onPause 重启失败提示、E-Ink TextInputLayout 配色。
+- ToolsActivity：导航箭头、curveSpinner 默认选中+恢复+统计图表可见性、非输入异常固定中文+日志。
+- CalculatorActivity：E-Ink 对话框正文颜色；TexView contentDescription。
+- ConsoleActivity：对话框字段跟踪并在 onDestroy dismiss。
+- ExprDoc/Codec/TexParser：cursor 越界保护、clear/replace 清选区、Limit 不暴露 upper 槽、错配结束符抛错回退纯文本。
+- SymjaMode 近似白名单补齐双曲/反三角/Log2。
+- CalcKeypad 空页不崩；ic_tool_casino evenOdd；ic_tool_swap_horiz 横杆路径修复。
+- FunctionCatalog.fromAssets 缓存；ToolCatalog lowercase(Locale.ROOT)。
+- ToolPages：回归未截断 guard、卡方行/列零与负数校验、超几何大 N 跳过精确列（Dart 同步）。
+- Dart function_plotter 捕获 ToolInputException；cycle_coloring 上限 62→63（ToolCores 同步）。
+- 新增 `Ocr2HighFixesTest` / `Ocr2MediumFixesTest`（纯 JVM + 源码契约）与 Dart n>2000 用例。
+
+### 未修/留待下一批（medium）
+- 线程模型：ToolsActivity 独立 thread + 无 busy 合并、PlotSampler 独立 evaluator 不共享控制台符号、
+  ExactApproverFormatter 无超时（部分 timeout 未接）。
+- ToolsActivity 列表型工具完整 onSaveInstanceState（conv 行/绘图范围/第6+图表行）、对称模式输入缓存。
+- ConsoleActivity：Bundle 状态裁剪、失败命令写 history、逐条追加视图、启动加载移到后台。
+- PlotView：平移重绘路径复用、无有限点提示、字号边距；MathRender Paint/Typeface 缓存。
+- KeypadView/NavRailView 48dp 触控目标与主题色缓存；Android 13 通知权限统一；Manifest configChanges。
+- SessionHistoryStore 主线程同步 load；defs 导出/恢复接线。
+- McpServer 提前返回请求体排空/411/413、MCP 并发信号量。
+- 构建/CI：第三方 action SHA 固定、release 校验版本从 tag 推导、native-ci main 分支 gate。
+- Dart 核心若干 medium（circle_equation/symmetry/bisection/convolution/histogram/regression/mixed_variance/
+  group_allocation 的边界与 Kotlin 同步）尚未逐条处理。
