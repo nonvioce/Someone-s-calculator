@@ -229,6 +229,9 @@ fun registerProguardTask(
                 // App 侧由 R8 统一改名重写引用不受影响。这里只保留类名，不保留成员，
                 // 仍验证成员级收缩后的行为（等价于 R8 混淆改名后的运行语义）。
                 appendLine("-keepnames class org.matheclipse.**")
+                // 测试类直接按原始方法名调用 ExprEvaluator；App 侧引用会被 R8 统一重写，
+                // 审计侧只需保住这个入口的方法名/签名，其余成员仍照常收缩。
+                appendLine("-keep class org.matheclipse.core.eval.ExprEvaluator { *; }")
             },
         )
 
