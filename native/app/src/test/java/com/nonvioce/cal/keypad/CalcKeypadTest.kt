@@ -280,10 +280,10 @@ class CalcKeypadTest {
      */
     @Test
     fun sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages() {
-        fun positions(page: KeypadPage): Map<String, Pair<Int, KeyPosition>> {
-            val out = mutableMapOf<String, Pair<Int, KeyPosition>>()
-            page.sections.forEachIndexed { si, section ->
-                section.slots.forEach { slot -> out[slot.key.id] = si to slot.position }
+        fun positions(page: KeypadPage): Map<String, KeyPosition> {
+            val out = mutableMapOf<String, KeyPosition>()
+            page.sections.forEach { section ->
+                section.slots.forEach { slot -> out[slot.key.id] = slot.position }
             }
             return out
         }
