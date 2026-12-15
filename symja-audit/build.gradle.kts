@@ -225,6 +225,10 @@ fun registerProguardTask(
                 // 审计入口本身是 ProGuard 的根（App 构建里对应 Manifest / 组件 / 入口类）。
                 // 不 keep 它的话，细粒度规则下 ExprEvaluator 等会被当成不可达删掉。
                 appendLine("-keep class AuditRoot { *; }")
+                // 测试类是单独编译的、不经过 ProGuard，JVM 按原始类名链接 Symja API；
+                // App 侧由 R8 统一改名重写引用不受影响。这里只保留类名，不保留成员，
+                // 仍验证成员级收缩后的行为（等价于 R8 混淆改名后的运行语义）。
+                appendLine("-keepnames class org.matheclipse.**")
             },
         )
 
