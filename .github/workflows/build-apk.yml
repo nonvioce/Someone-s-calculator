@@ -254,7 +254,7 @@ jobs:
         with:
           files: app-arm64-v8a-release.apk
           generate_release_notes: true
-          prerelease: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
 
       - name: 警告：预发布使用调试签名

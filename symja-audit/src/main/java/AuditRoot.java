@@ -1,5 +1,4 @@
 import org.matheclipse.core.basic.AndroidLoggerFix;
-import org.matheclipse.core.basic.Config;
 import org.matheclipse.core.eval.ExprEvaluator;
 import org.matheclipse.core.form.tex.TeXFormFactory;
 import org.matheclipse.core.interfaces.IAST;
@@ -21,24 +20,50 @@ public final class AuditRoot {
 
     public static String run(String command) {
         AndroidLoggerFix.fix();
-        Config.FILESYSTEM_ENABLED = true;
         ExprEvaluator evaluator = new ExprEvaluator(false, (short) 100);
         IExpr value = evaluator.evaluateWithTimeout(
                 command, 15_000L, TimeUnit.MILLISECONDS, true, null);
         if (value == null) {
-            value = evaluator.evaluate(command);
+            return "";
         }
         if (value instanceof IAST) {
             IAST ast = (IAST) value;
             ast.head();
             ast.size();
             if (ast.size() > 1) ast.get(1);
+            // SymjaEngine.graphicsToJson 直接 for-each 迭代 IAST。
+            for (IExpr child : ast) {
+                child.toString();
+                if (child instanceof IAST) {
+                    IAST nested = (IAST) child;
+                    nested.head();
+                    nested.size();
+                }
+            }
         }
         if (value instanceof INum) {
             ((INum) value).doubleValue();
         }
         if (value instanceof ISymbol) {
-            ((ISymbol) value).clearValue();
+            ISymbol sym = (ISymbol) value;
+            sym.clearValue();
+        }
+        // ExactApproxFormatter / SymjaEngine 对 IExpr 调 evalf()。
+        IExpr evalf = value.evalf();
+        if (evalf != null) evalf.toString();
+        // SymjaEngine.clearAllAsync / variablesAsync / globalSymbols 访问符号表。
+        for (java.util.Map.Entry<?, ?> entry
+                : evaluator.getEvalEngine().getContext().entrySet()) {
+            Object name = entry.getKey();
+            Object rawSym = entry.getValue();
+            if (name == null || !(rawSym instanceof ISymbol)) continue;
+            ISymbol sym = (ISymbol) rawSym;
+            if (name.toString().startsWith("$")) continue;
+            if (sym.hasAssignedSymbolValue()) {
+                IExpr assigned = sym.assignedValue();
+                if (assigned != null) assigned.toString();
+                sym.clearValue();
+            }
         }
         StringBuilder sb = new StringBuilder();
         new TeXFormFactory().convert(sb, value);

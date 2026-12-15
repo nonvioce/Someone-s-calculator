@@ -53,6 +53,8 @@ class TexView @JvmOverloads constructor(
     private var contentWidth = 0f
     private var contentHeight = 0f
     private var plainAscent = 0f
+    private var plainLines: List<String> = emptyList()
+    private var plainLineHeight = 0f
 
     /** 当前是否成功用 TeX 排版（给测试/调试用）。 */
     val renderedAsMath: Boolean get() = box != null
@@ -61,6 +63,7 @@ class TexView @JvmOverloads constructor(
         this.tex = tex
         this.plain = plainText
         this.isError = isError
+        contentDescription = plainText
         rebuild()
     }
 
@@ -68,6 +71,7 @@ class TexView @JvmOverloads constructor(
         tex = null
         plain = ""
         isError = false
+        contentDescription = null
         rebuild()
     }
 
@@ -95,8 +99,11 @@ class TexView @JvmOverloads constructor(
         plainPaint.textSize = fontSizePx
         val fm = plainPaint.fontMetrics
         plainAscent = -fm.ascent
-        contentWidth = plainPaint.measureText(plain)
-        contentHeight = fm.descent - fm.ascent
+        plainLineHeight = fm.descent - fm.ascent
+        // 多解结果按行折开（Symja 解列表用 \n 分行）；逐行测量，避免整段当成一行画糊。
+        plainLines = plain.split('\n')
+        contentWidth = plainLines.maxOfOrNull { plainPaint.measureText(it) } ?: 0f
+        contentHeight = plainLineHeight * plainLines.size
         invalidate()
         requestLayout()
     }
@@ -133,6 +140,8 @@ class TexView @JvmOverloads constructor(
         }
 
         plainPaint.color = if (isError) errorTextColor else mathColors.onSurface
-        canvas.drawText(plain, x, y + plainAscent, plainPaint)
+        for ((i, line) in plainLines.withIndex()) {
+            canvas.drawText(line, x, y + plainAscent + i * plainLineHeight, plainPaint)
+        }
     }
 }

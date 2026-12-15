@@ -13,6 +13,9 @@ import 'tool_kit.dart';
 ///
 /// 算式全部交给 Symja：p 允许写 `1/3` 这样的分数，精确概率就原样给分数。
 /// 只有画图要 double，才另跑一份数值版表达式（绘图是唯一允许在 Dart 侧碰数的地方）。
+/// 精确分数列的最大 n：超过后跳过 Rationalize，避免超大分数串拖垮界面。
+const int kBinomialExactMaxN = 2000;
+
 class BinomialDistributionPage extends StatefulWidget {
   const BinomialDistributionPage({super.key});
 
@@ -74,21 +77,28 @@ class _BinomialDistributionPageState extends State<BinomialDistributionPage> {
       final shown = totalCount < kDistributionDisplayLimit
           ? totalCount
           : kDistributionDisplayLimit;
-      final exact = await session.compute(
-        'Rationalize[With[{n=$n,p=$p}, '
-        'Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]]',
-      );
+      // 精确分数列在 n 很大时（如 p=1/3、n=100000 会生成 3^100000 分母）会产出
+      // 数 MB 文本拖垮 UI/超时；超过上限时跳过 Rationalize，只展示数值列。
+      final probs = n <= kBinomialExactMaxN
+          ? parseSymjaList((await session.compute(
+              'Rationalize[With[{n=$n,p=$p}, '
+              'Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]]',
+            )).text)
+          : const <String>[];
       final numeric = await session.compute(
         'With[{n=$n,p=$p}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), '
         '{i,0,${shown - 1}}], ${session.approximateDigits}]]',
       );
-      final probs = parseSymjaList(exact.text);
       final nums = parseSymjaList(numeric.text);
-      for (var i = 0; i < shown && i < probs.length; i++) {
+      final itemCount = probs.isNotEmpty
+          ? (shown < probs.length ? shown : probs.length)
+          : (shown < nums.length ? shown : nums.length);
+      for (var i = 0; i < itemCount; i++) {
+        final exactText = i < probs.length ? '${probs[i]}' : '${nums[i]}';
         outputs.add(
           ToolText(
             'P(X = $i)',
-            withApprox('${probs[i]}', i < nums.length ? '${nums[i]}' : ''),
+            withApprox(exactText, i < nums.length ? '${nums[i]}' : ''),
           ),
         );
       }

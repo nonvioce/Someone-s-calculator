@@ -222,6 +222,9 @@ data class DistributionPageResult(
 /** 与 Dart `kDistributionDisplayLimit` 一致：分布明细/表格最多 200 项。 */
 const val DISTRIBUTION_DISPLAY_LIMIT = 200
 
+/** 与 Dart `kBinomialExactMaxN` 一致：超过后跳过精确分数列，只保留数值列。 */
+const val BINOMIAL_EXACT_MAX_N = 2000
+
 fun binomialExactTableExpr(nRaw: String, pRaw: String, shown: Int): String =
     "Rationalize[With[{n=$nRaw,p=$pRaw}, " +
         "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]]"
@@ -273,16 +276,27 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     val shown = minOf(totalCount, DISTRIBUTION_DISPLAY_LIMIT)
     // 照 Dart 原文各跑一次：精确列 Rationalize[Table[...]]、数值列 N[Table[..., digits]]；
     // 近似串直接取 Symja 返回的列表项（10 位有效数字，与 Dart 输出逐字一致）。
-    val probs = exactListText(binomialExactTableExpr(nExpr, pRaw, shown))
+    val probs = if (n <= BINOMIAL_EXACT_MAX_N) {
+        exactListText(binomialExactTableExpr(nExpr, pRaw, shown))
+    } else {
+        emptyList()
+    }
     val nums = SymjaToolEval.formattedList(
         binomialNumericTableExpr(nExpr, pRaw, shown, digits),
         digits,
     )
-    for (i in 0 until minOf(shown, probs.size)) {
-        rows += ToolRow(
-            "P(X = $i)",
-            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" }),
-        )
+    val itemCount = if (probs.isNotEmpty()) {
+        minOf(shown, probs.size)
+    } else {
+        minOf(shown, nums.size)
+    }
+    for (i in 0 until itemCount) {
+        val text = if (probs.isNotEmpty()) {
+            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" })
+        } else {
+            nums[i]
+        }
+        rows += ToolRow("P(X = $i)", text)
     }
     if (totalCount > shown) {
         rows += ToolRow(

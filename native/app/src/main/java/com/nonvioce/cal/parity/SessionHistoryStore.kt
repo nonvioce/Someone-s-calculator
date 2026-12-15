@@ -2,6 +2,7 @@ package com.nonvioce.cal.parity
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /** 一条会话历史：成功有 [text]（近似/精确结果），失败条目 [text] 为 null；[tex] 可选（批次 13 历史 LaTeX）。 */
 data class SessionHistoryEntry(
@@ -77,29 +78,35 @@ class SessionHistoryStore(
         entries.clear()
     }
 
-    /** 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。 */
-    fun save(defs: List<String> = emptyList()) {
-        val payload = synchronized(this) {
-            trim()
-            val history = JSONArray()
-            for (e in entries) {
-                if (e.text == null) continue
-                val obj = JSONObject()
-                    .put("input", e.input)
-                    .put("text", e.text)
-                    .put("ms", e.ms)
-                // 旧存档保持 {input,text,ms} 三键；有 TeX 时追加可选 tex 字段。
-                e.tex?.takeIf { it.isNotEmpty() }?.let { obj.put("tex", it) }
-                history.put(obj)
-            }
-            JSONObject()
-                .put("defs", JSONArray(defs))
-                .put("history", history)
-        }
-        // 快照在内存锁内构建；JSON 序列化 + 写盘 + fsync 移到锁外，
-        // UI 线程上的 history()/record() 不会再被慢速存储卡住。
-        // 磁盘写入用独立锁串行化，避免并发 save 用旧快照覆盖新快照。
+    /**
+     * 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。
+     * [defs] 为 null 时保留磁盘上已有的 defs，避免调用方未传时把定义清空。
+     */
+    fun save(defs: List<String>? = null) {
+        // writeLock 覆盖「构建快照 + 写盘」整段，保证并发 save 时旧快照不会后写覆盖新快照。
         synchronized(writeLock) {
+            val payload = synchronized(this) {
+                trim()
+                val history = JSONArray()
+                for (e in entries) {
+                    if (e.text == null) continue
+                    val obj = JSONObject()
+                        .put("input", e.input)
+                        .put("text", e.text)
+                        .put("ms", e.ms)
+                    // 旧存档保持 {input,text,ms} 三键；有 TeX 时追加可选 tex 字段。
+                    e.tex?.takeIf { it.isNotEmpty() }?.let { obj.put("tex", it) }
+                    history.put(obj)
+                }
+                val defsArray = when {
+                    defs != null -> JSONArray(defs)
+                    else -> store.load()?.optJSONArray("defs")?.let { JSONArray(it.toString()) }
+                        ?: JSONArray()
+                }
+                JSONObject()
+                    .put("defs", defsArray)
+                    .put("history", history)
+            }
             store.save(payload)
         }
     }
@@ -111,5 +118,21 @@ class SessionHistoryStore(
 
     companion object {
         const val MAX_HISTORY = 200
+
+        @Volatile
+        private var sharedInstance: SessionHistoryStore? = null
+
+        /**
+         * 进程级共享实例：主计算页与控制台写同一个 session.json，各自持有独立实例会
+         * 用旧内存快照互相覆盖（丢控制台条目 / 清掉历史）。首次创建时从磁盘恢复。
+         */
+        fun shared(filesDir: File, fileName: String = "session.json"): SessionHistoryStore =
+            sharedInstance ?: synchronized(this) {
+                sharedInstance ?: SessionHistoryStore(SessionStore(filesDir, fileName))
+                    .also {
+                        it.load()
+                        sharedInstance = it
+                    }
+            }
     }
 }

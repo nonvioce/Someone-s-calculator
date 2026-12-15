@@ -93,6 +93,33 @@ void main() {
     expect(find.textContaining('试验次数 n 过大（上限 100000）'), findsOneWidget);
   });
 
+  testWidgets('二项分布：n > 2000 跳过精确分数列，只算数值表', (tester) async {
+    final exprs = <String>[];
+    final list200 = '{${List.filled(200, '0').join(',')}}';
+    reply = (expr) {
+      exprs.add(expr);
+      if (expr.contains('N[Table[')) return list200;
+      if (expr.contains('Table[')) return list200;
+      return 'True';
+    };
+    await pump(tester, const BinomialDistributionPage());
+    await fill(tester, ['2001', '1/3']);
+    await run(tester);
+
+    // 精确分数列被跳过（否则 3^2001 分母会产出数 MB 文本）。
+    expect(
+      exprs.where((e) =>
+          e.startsWith('Rationalize[') && e.contains('Table[')),
+      isEmpty,
+    );
+    // 数值列仍然计算前 200 项。
+    expect(
+      exprs.any((e) => e.contains('N[Table[Binomial[n,i]') &&
+          e.contains('{i,0,199}')),
+      isTrue,
+    );
+  });
+
   testWidgets('二项分布：n = 300 时 Table 只算前 200 项', (tester) async {
     final exprs = <String>[];
     final list200 = '{${List.filled(200, '1/2').join(',')}}';

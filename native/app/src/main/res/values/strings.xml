@@ -12,4 +12,5 @@
     <string name="mcp_notification_failed_title">MCP 服务器启动失败</string>
     <string name="mcp_notification_failed_text">无法启动 MCP 服务器</string>
     <string name="mcp_action_stop">停止</string>
+    <string name="keypad_content_description">计算器键面</string>
 </resources>

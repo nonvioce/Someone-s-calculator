@@ -63,6 +63,18 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         val method = session.method.name
         val uri = session.uri
 
+        // 准入控制：Host 必须是回环地址，存在 Origin 时必须是本机来源。
+        // CORS 头只能阻止浏览器读响应，挡不住 text/plain 简单请求驱动 Symja 求值；
+        // Host 校验同时防 DNS rebinding。
+        val headerMap = session.headers.entries.associate { it.key.lowercase() to it.value }
+        if (!McpBindPolicy.isAllowedHost(headerMap["host"])) {
+            return forbiddenResponse(session, "forbidden host")
+        }
+        val origin = headerMap["origin"]
+        if (origin != null && McpBindPolicy.corsOrigin(origin) == null) {
+            return forbiddenResponse(session, "forbidden origin")
+        }
+
         // CORS preflight
         if ("OPTIONS" == method) {
             val r = NanoHTTPD.newFixedLengthResponse(Response.Status.OK, "application/json", "{}")
@@ -72,6 +84,18 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
 
         // MCP Streamable HTTP: POST JSON-RPC
         if ("POST" == method && ("/" == uri || "/mcp" == uri || uri.startsWith("/mcp"))) {
+            val contentType = headerMap["content-type"].orEmpty()
+            if (contentType.isNotEmpty() &&
+                !contentType.startsWith("application/json", ignoreCase = true)
+            ) {
+                val r = NanoHTTPD.newFixedLengthResponse(
+                    Response.Status.UNSUPPORTED_MEDIA_TYPE,
+                    "application/json",
+                    "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Content-Type must be application/json\"}}",
+                )
+                addCommonHeaders(r, session)
+                return r
+            }
             val body = try {
                 readBody(session)
             } catch (e: IOException) {
@@ -114,11 +138,23 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
             return r
         }
 
-        return NanoHTTPD.newFixedLengthResponse(
+        val notFound = NanoHTTPD.newFixedLengthResponse(
             Response.Status.NOT_FOUND,
             "application/json",
             "{\"error\":\"not found\"}",
         )
+        addCommonHeaders(notFound, session)
+        return notFound
+    }
+
+    private fun forbiddenResponse(session: IHTTPSession, message: String): Response {
+        val r = NanoHTTPD.newFixedLengthResponse(
+            Response.Status.FORBIDDEN,
+            "application/json",
+            "{\"error\":\"$message\"}",
+        )
+        addCommonHeaders(r, session)
+        return r
     }
 
     private fun addCommonHeaders(r: Response, session: IHTTPSession) {

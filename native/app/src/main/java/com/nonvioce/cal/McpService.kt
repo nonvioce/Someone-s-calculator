@@ -12,8 +12,6 @@ import android.util.Log
 import android.util.TypedValue
 import androidx.core.content.ContextCompat
 import com.nonvioce.cal.tools.McpPortPolicy
-import java.io.IOException
-import java.net.BindException
 
 /**
  * 托管 MCP HTTP 服务器的前台服务（批次 7），对照 Flutter 侧 `McpService.java`。
@@ -66,6 +64,10 @@ class McpService : Service() {
             // 改端口：先停后起；stopServer 刻意不 stopSelf（见 stopServer 注释）。
             stopServer()
             startServer(port)
+        } else {
+            // 每次 startForegroundService() 都会重新置位 5 秒内必须 startForeground 的义务，
+            // 重复触发（快速双击 / 端口未变）也必须再发一次前台通知。
+            startForeground(NOTIFICATION_ID, buildNotification(port, failed = false))
         }
         return START_NOT_STICKY
     }
@@ -95,7 +97,7 @@ class McpService : Service() {
 
     private fun handleFgsTimeout() {
         lastError = "MCP 服务已达到系统前台运行时长上限（6 小时），已自动停止"
-        Log.w(TAG, lastError!!)
+        Log.w(TAG, "MCP 服务已达到系统前台运行时长上限（6 小时），已自动停止")
         stopServer()
         stopSelf()
     }
@@ -116,12 +118,6 @@ class McpService : Service() {
             currentPort = port
             startForeground(NOTIFICATION_ID, buildNotification(port, failed = false))
             Log.i(TAG, "MCP server started on port $port")
-        } catch (e: BindException) {
-            cleanupFailed(candidate)
-            failStart(port, McpPortPolicy.startFailureMessage(port, e))
-        } catch (e: IOException) {
-            cleanupFailed(candidate)
-            failStart(port, McpPortPolicy.startFailureMessage(port, e))
         } catch (e: Exception) {
             cleanupFailed(candidate)
             failStart(port, McpPortPolicy.startFailureMessage(port, e))

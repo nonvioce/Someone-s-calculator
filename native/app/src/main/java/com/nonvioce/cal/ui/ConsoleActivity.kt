@@ -95,10 +95,11 @@ class ConsoleActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         eInk = AppSettings.eInk(this)
         catalog = FunctionCatalog.fromAssets(this)
-        historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
+        // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
+        historyStore = SessionHistoryStore.shared(filesDir)
 
-        // 启动恢复：把存档里的成功条目读回输出区（Dart console_page._bootstrap 口径）。
-        for (e in historyStore.load()) {
+        // 启动恢复：把共享 store 里的成功条目读回输出区（Dart console_page._bootstrap 口径）。
+        for (e in historyStore.history()) {
             entries.add(
                 UiEntry(
                     input = e.input,
