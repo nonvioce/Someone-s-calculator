@@ -235,6 +235,36 @@ class ExprDoc {
         insert(Brace(Seq()), enterSlot = 0)
     }
 
+    /**
+     * 插入 2×2 矩阵模板 `{{1,2},{3,4}}`（批次 11b 矩阵键）。
+     * 光标停在第 1 行第 1 列元素槽，用户可直接开始改第一个元素。
+     */
+    fun makeMatrix2x2() {
+        fun row(a: String, b: String): Brace =
+            Brace(
+                Seq(
+                    mutableListOf<Node>(
+                        Lit(a), Lit(","), Lit(b),
+                    ),
+                ),
+            )
+        val matrix = Brace(
+            Seq(
+                mutableListOf<Node>(
+                    row("1", "2"),
+                    Lit(","),
+                    row("3", "4"),
+                ),
+            ),
+        )
+        val parentSteps = cursor.steps
+        val at = cursor.offset.coerceIn(0, current.children.size)
+        insert(matrix)
+        // 根/当前槽 → 外层花括号槽 0 → 第一行花括号槽 0（第一个元素）。
+        cursor = SlotPath(parentSteps + listOf(SlotStep(at, 0), SlotStep(0, 0)), 0)
+        selection = null
+    }
+
     fun makeGroup() {
         insert(Group(Seq()), enterSlot = 0)
     }

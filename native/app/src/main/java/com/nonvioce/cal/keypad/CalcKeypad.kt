@@ -3,17 +3,14 @@ package com.nonvioce.cal.keypad
 /**
  * 自写键位表（纯 Kotlin，不依赖 Android，可在 JVM 单测里直接断言）。
  *
- * 设计参数仿照 qalculate-android 的键位设计（只仿设计，不复制源码）：
- *  · 基本键面：顶部 2×6 功能行（aspectRatio 0.6）+ 下方 4×5 数字键盘（aspectRatio 0.8），
- *    底行 RETURN 跨 2 列；
- *  · 科学键面（参考的 Advanced）：3×5 高级区（aspectRatio 0.5）+ 4×7 主键盘（aspectRatio 0.9），
- *    RETURN 跨 2 列；
- *  · 键盘键面（参考的 Keyboard）：4×7 主键盘（aspectRatio 0.6）；
- *  · 键面切换走标签面板形态；键帽 6dp 圆角；键帽间距 3dp（参考 GridLayout）；
- *    每格高度 = 格宽 × section.aspectRatio。
+ * 批次 11b：老板确认的单页科学代码键面。
+ *  · 单页、无分页、无 ⇧；第二功能全部走长按；
+ *  · 次级区 3×5（变量/solve//. /←/→、∫/dx/Σ/i/Abs.、sin/cos/tan/ln/∞）；
+ *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/矩阵/1/2/3/+/−、ANS/,/0/./e/↵ 跨 2 列）；
+ *  · 键面按可用高度均分（不再用 aspectRatio 写死每格高度），见 [KeypadView]。
  *
- * 配色不在这里决定：[KeyRole] 只表达语义层级，具体色值由 [KeypadView] 按 MD3 角色解析。
- * 所有键动作映射到既有 [KeyAction] / ExprDoc；设计里新增的 E 科学计数走 [KeyAction.SCIENTIFIC]。
+ * 配色不在这里决定：[KeyRole] 只表达四层语义（数字 / 运算符 / 函数 / 强调），
+ * 具体色值由 [KeypadView] 按 MD3 角色解析。
  */
 enum class KeyAction {
     CHAR,
@@ -34,13 +31,16 @@ enum class KeyAction {
     CLEAR,
     COMMIT,
     SCIENTIFIC,
+    MATRIX,
+    ANS,
 }
 
-/** 与参考设计相同的三层角色：数字 / 运算符 / 系统键。 */
+/** 四层角色：数字 / 运算符 / 函数 / 强调。 */
 enum class KeyRole {
     NUMBER,
     OPERATOR,
-    SYSTEM,
+    FUNCTION,
+    ACCENT,
 }
 
 /** 一个可选动作：长按菜单与下拉选择键共用。 */
@@ -58,9 +58,9 @@ data class CalcKey(
     /** FUNCTION_PREFIXED / BIG_OP 用：空串表示留空槽给用户填。 */
     val prefill: List<String> = emptyList(),
     val role: KeyRole = KeyRole.NUMBER,
-    /** 选择键的候选动作；非空时点击用当前选中项，长按弹出候选列表。 */
+    /** 选择键的候选动作；点击用当前选中项，长按循环切到下一个候选（变量 x→y→z）。 */
     val choices: List<KeyChoice> = emptyList(),
-    /** 长按动作（参考设计的 longClickAction）。 */
+    /** 长按动作（第二功能）。 */
     val longPress: KeyChoice? = null,
     /** 变量键用斜体衬线。 */
     val mathVar: Boolean = false,
@@ -80,13 +80,12 @@ data class KeyPosition(
 data class KeySlot(val position: KeyPosition, val key: CalcKey)
 
 /**
- * 一个键盘分区：rows×cols 网格、aspectRatio 决定格高（cellHeight = cellWidth × aspectRatio），
- * 与参考的 KeypadSection 同构。
+ * 一个键盘分区：rows×cols 网格。
+ * 批次 11b 起格高由 [KeypadView] 按可用高度均分，不再由 aspectRatio 推导。
  */
 data class KeypadSection(
     val rows: Int,
     val cols: Int,
-    val aspectRatio: Float,
     val slots: List<KeySlot>,
 ) {
     /** 按 (row, col) 取键，方便单测逐格核对。 */
@@ -114,21 +113,21 @@ data class KeypadPage(
 
 /** 键面几何常量（圆角/间距/触控目标）。 */
 object KeypadSpec {
-    /** 6dp：参考键帽圆角。 */
+    /** 6dp：键帽圆角。 */
     const val KEY_CORNER_DP = 6
-    /** 3dp：参考 Keypad/GridLayout 的行列间距。 */
+    /** 3dp：行列间距。 */
     const val KEY_GAP_DP = 3
-    /** 3dp：参考 Keypad 的外边距。 */
+    /** 3dp：外边距。 */
     const val OUTER_PADDING_DP = 3
-    /** MD3 最小触控目标（标签条高度使用）。 */
+    /** MD3 最小触控目标。 */
     const val KEY_MIN_TOUCH_DP = 48
     /** E-Ink 键帽描边宽度。 */
     const val KEY_STROKE_DP = 1
-    /** 分页标签条高度，同样保证 48dp 触控目标。 */
+    /** 兼容常量（单页键面不再显示分页标签条）。 */
     const val TAB_HEIGHT_DP = 48
 }
 
-/** 键面状态（纯 Kotlin）：当前页。 */
+/** 键面状态（纯 Kotlin）：单页时索引恒为 0。 */
 class KeypadState(
     val pages: List<KeypadPage>,
     startPage: Int = 0,
@@ -177,7 +176,8 @@ object CalcKeypad {
 
     // ------------------------------------------------------------------ 键定义
 
-    private fun digit(n: Int) = k(n.toString(), KeyAction.CHAR, payload = n.toString())
+    private fun digit(n: Int) =
+        k(n.toString(), KeyAction.CHAR, payload = n.toString(), role = KeyRole.NUMBER)
 
     val DIGIT_0 = digit(0)
     val DIGIT_1 = digit(1)
@@ -189,237 +189,156 @@ object CalcKeypad {
     val DIGIT_7 = digit(7)
     val DIGIT_8 = digit(8)
     val DIGIT_9 = digit(9)
-    val DECIMAL = k(
-        ".", KeyAction.CHAR, payload = ".", role = KeyRole.NUMBER,
-        longPress = choice("␣", KeyAction.CHAR, " "),
-    )
+    val DECIMAL = k(".", KeyAction.CHAR, payload = ".", role = KeyRole.NUMBER)
 
-    val SIN = k(
-        "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.OPERATOR,
-        longPress = choice("asin", KeyAction.FUNCTION, "ArcSin"),
-    )
-    val COS = k(
-        "cos", KeyAction.FUNCTION, payload = "Cos", role = KeyRole.OPERATOR,
-        longPress = choice("acos", KeyAction.FUNCTION, "ArcCos"),
-    )
-    val TAN = k(
-        "tan", KeyAction.FUNCTION, payload = "Tan", role = KeyRole.OPERATOR,
-        longPress = choice("atan", KeyAction.FUNCTION, "ArcTan"),
-    )
-    val LN = k(
-        "ln", KeyAction.FUNCTION, payload = "Log", role = KeyRole.OPERATOR,
-        longPress = choice("log", KeyAction.FUNCTION, "Log10"),
-    )
-    val PI = k(
-        "π", KeyAction.CHAR, payload = "Pi", role = KeyRole.OPERATOR,
-        longPress = choice("e", KeyAction.CHAR, "E"),
-    )
-    val PERCENT = k(
-        "%", KeyAction.CHAR, payload = "%", role = KeyRole.OPERATOR,
-        longPress = choice("±", KeyAction.CHAR, "-"),
-    )
-    val VAR_SELECTOR = k(
-        "X", KeyAction.CHAR, payload = "x", role = KeyRole.OPERATOR, mathVar = true,
+    // 变量键：长按循环 x → y → z。
+    val VAR_CYCLE = k(
+        "x", KeyAction.CHAR, payload = "x", role = KeyRole.OPERATOR, mathVar = true,
         choices = listOf(
-            choice("X", KeyAction.CHAR, "x"),
-            choice("Y", KeyAction.CHAR, "y"),
-            choice("Z", KeyAction.CHAR, "z"),
+            choice("x", KeyAction.CHAR, "x"),
+            choice("y", KeyAction.CHAR, "y"),
+            choice("z", KeyAction.CHAR, "z"),
         ),
     )
-    val EQUALS = k(
-        "=", KeyAction.CHAR, payload = "=", role = KeyRole.OPERATOR,
-        longPress = choice(",", KeyAction.COMMA),
-    )
-    val OPEN_PAREN = k(
-        "(", KeyAction.GROUP, role = KeyRole.OPERATOR,
-        longPress = choice("[", KeyAction.CHAR, "["),
-    )
-    val CLOSE_PAREN = k(
-        ")", KeyAction.CHAR, payload = ")", role = KeyRole.OPERATOR,
-        longPress = choice("]", KeyAction.CHAR, "]"),
-    )
-    val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
-    val SQRT = k("√", KeyAction.SQRT, role = KeyRole.OPERATOR)
 
-    val BACKSPACE = k("⌫", KeyAction.BACKSPACE, role = KeyRole.SYSTEM)
-    val CLEAR_ALL = k("CLR", KeyAction.CLEAR, role = KeyRole.SYSTEM)
-    val MULTIPLY = k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR)
-    val DIVIDE = k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR)
-    val PLUS = k("+", KeyAction.CHAR, payload = "+", role = KeyRole.OPERATOR)
-    val MINUS = k("−", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR)
-    val EXPONENT = k("E", KeyAction.SCIENTIFIC, payload = "E", role = KeyRole.OPERATOR)
-    val RETURN = k("↵", KeyAction.COMMIT, role = KeyRole.SYSTEM)
-
-    val UNDERSCORE = k("_", KeyAction.CHAR, payload = "_", role = KeyRole.OPERATOR)
-
-    // 高级区 / 科学键
-    val VAR_X = k("X", KeyAction.CHAR, payload = "x", role = KeyRole.OPERATOR, mathVar = true)
-    val VAR_Y = k("Y", KeyAction.CHAR, payload = "y", role = KeyRole.OPERATOR, mathVar = true)
-    val VAR_Z = k("Z", KeyAction.CHAR, payload = "z", role = KeyRole.OPERATOR, mathVar = true)
-
-    val SI_PREFIX = k(
-        "Kilo", KeyAction.CHAR, payload = "k", role = KeyRole.OPERATOR,
-        choices = listOf(
-            choice("Giga", KeyAction.CHAR, "G"),
-            choice("Mega", KeyAction.CHAR, "M"),
-            choice("Kilo", KeyAction.CHAR, "k"),
-            choice("Milli", KeyAction.CHAR, "m"),
-            choice("Micro", KeyAction.CHAR, "µ"),
-            choice("Nano", KeyAction.CHAR, "n"),
-            choice("Pico", KeyAction.CHAR, "p"),
-        ),
+    val SOLVE = k(
+        "solve", KeyAction.FUNCTION_PREFIXED, payload = "Solve", role = KeyRole.FUNCTION,
+        prefill = listOf("", "x"),
+        longPress = choice("==", KeyAction.CHAR, "=="),
     )
-    val SI_UNITS = k(
-        "Meter", KeyAction.CHAR, payload = "m", role = KeyRole.OPERATOR,
-        choices = listOf(
-            choice("Ampere", KeyAction.CHAR, "A"),
-            choice("Gram", KeyAction.CHAR, "g"),
-            choice("Joule", KeyAction.CHAR, "J"),
-            choice("Kelvin", KeyAction.CHAR, "K"),
-            choice("Liter", KeyAction.CHAR, "l"),
-            choice("Meter", KeyAction.CHAR, "m"),
-            choice("Newton", KeyAction.CHAR, "N"),
-            choice("Ohm", KeyAction.CHAR, "Ω"),
-            choice("Pascal", KeyAction.CHAR, "Pa"),
-            choice("Seconds", KeyAction.CHAR, "s"),
-            choice("Volt", KeyAction.CHAR, "V"),
-            choice("Watt", KeyAction.CHAR, "W"),
-        ),
+    val SUBST = k(
+        "/.→", KeyAction.SUBST, role = KeyRole.OPERATOR,
+        longPress = choice("=", KeyAction.CHAR, "="),
     )
+    val LEFT = k("←", KeyAction.LEFT, role = KeyRole.FUNCTION)
+    val RIGHT = k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION)
+
     val INTEGRAL = k(
-        "∫", KeyAction.BIG_OP, payload = "Integrate", role = KeyRole.OPERATOR,
+        "∫", KeyAction.BIG_OP, payload = "Integrate", role = KeyRole.FUNCTION,
         prefill = listOf("x"),
     )
     val DIFFERENTIAL = k(
-        "dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.OPERATOR,
+        "dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
     )
     val SUM = k(
-        "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.OPERATOR,
+        "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.FUNCTION,
         prefill = listOf("n", "1", "Infinity"),
         longPress = choice(
             "Π", KeyAction.BIG_OP, "Product",
             prefill = listOf("n", "1", "Infinity"),
         ),
     )
-    val IMAGINARY = k(
-        "i", KeyAction.CHAR, payload = "I", role = KeyRole.OPERATOR,
-        longPress = choice("∠", KeyAction.CHAR, "∠"),
+    val IMAGINARY = k("i", KeyAction.CHAR, payload = "I", role = KeyRole.OPERATOR)
+    val ABS = k("Abs.", KeyAction.FUNCTION, payload = "Abs", role = KeyRole.FUNCTION)
+
+    val SIN = k(
+        "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.FUNCTION,
+        longPress = choice("asin", KeyAction.FUNCTION, "ArcSin"),
     )
-    val COMPLEX = k(
-        "Real", KeyAction.FUNCTION, payload = "Re", role = KeyRole.OPERATOR,
-        choices = listOf(
-            choice("Abs.", KeyAction.FUNCTION, "Abs"),
-            choice("Arg.", KeyAction.FUNCTION, "Arg"),
-            choice("Real", KeyAction.FUNCTION, "Re"),
-            choice("Imag.", KeyAction.FUNCTION, "Im"),
-            choice("Conj.", KeyAction.FUNCTION, "Conjugate"),
+    val COS = k(
+        "cos", KeyAction.FUNCTION, payload = "Cos", role = KeyRole.FUNCTION,
+        longPress = choice("acos", KeyAction.FUNCTION, "ArcCos"),
+    )
+    val TAN = k(
+        "tan", KeyAction.FUNCTION, payload = "Tan", role = KeyRole.FUNCTION,
+        longPress = choice("atan", KeyAction.FUNCTION, "ArcTan"),
+    )
+    val LN = k(
+        "ln", KeyAction.FUNCTION, payload = "Log", role = KeyRole.FUNCTION,
+        longPress = choice("lg", KeyAction.FUNCTION, "Log10"),
+    )
+    val INFINITY = k("∞", KeyAction.CHAR, payload = "Infinity", role = KeyRole.OPERATOR)
+
+    val C = k(
+        "C", KeyAction.FUNCTION_PREFIXED, payload = "Binomial", role = KeyRole.FUNCTION,
+        prefill = listOf("", ""),
+        longPress = choice(
+            "P", KeyAction.FUNCTION_PREFIXED, "FactorialPower",
+            prefill = listOf("", ""),
         ),
     )
-    val INFINITY = k(
-        "∞", KeyAction.CHAR, payload = "Infinity", role = KeyRole.OPERATOR,
-        longPress = choice("!", KeyAction.FUNCTION, "Factorial"),
+    val PI = k(
+        "π", KeyAction.CHAR, payload = "Pi", role = KeyRole.OPERATOR,
+        longPress = choice("e", KeyAction.CHAR, "E"),
     )
-
-    // ------------------------------------------------------------------ 分区（参考设计 1:1 尺寸/比例/坐标）
-
-    /** 参考 basicKeypadSectionExtended：2×6，aspectRatio 0.6。 */
-    val basicExtendedSection = KeypadSection(
-        rows = 2,
-        cols = 6,
-        aspectRatio = 0.6f,
-        slots = listOf(
-            slot(0, 0, SIN), slot(0, 1, COS), slot(0, 2, TAN),
-            slot(0, 3, LN), slot(0, 4, PI), slot(0, 5, PERCENT),
-            slot(1, 0, VAR_SELECTOR), slot(1, 1, EQUALS), slot(1, 2, OPEN_PAREN),
-            slot(1, 3, CLOSE_PAREN), slot(1, 4, POWER), slot(1, 5, SQRT),
-        ),
+    val SQRT = k(
+        "√", KeyAction.SQRT, role = KeyRole.OPERATOR,
+        longPress = choice("ⁿ√", KeyAction.FUNCTION_PREFIXED, "Surd", listOf("", "2")),
     )
+    val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
+    val OPEN_PAREN = k("(", KeyAction.GROUP, role = KeyRole.OPERATOR)
+    val MATRIX = k("矩阵", KeyAction.MATRIX, role = KeyRole.FUNCTION)
 
-    /** 参考 basicKeypadSectionNumpad：4×5，aspectRatio 0.8，RETURN 跨 2 列。 */
-    val basicNumpadSection = KeypadSection(
-        rows = 4,
-        cols = 5,
-        aspectRatio = 0.8f,
-        slots = listOf(
-            slot(0, 0, DIGIT_7), slot(0, 1, DIGIT_8), slot(0, 2, DIGIT_9),
-            slot(0, 3, BACKSPACE), slot(0, 4, CLEAR_ALL),
-            slot(1, 0, DIGIT_4), slot(1, 1, DIGIT_5), slot(1, 2, DIGIT_6),
-            slot(1, 3, MULTIPLY), slot(1, 4, DIVIDE),
-            slot(2, 0, DIGIT_1), slot(2, 1, DIGIT_2), slot(2, 2, DIGIT_3),
-            slot(2, 3, PLUS), slot(2, 4, MINUS),
-            slot(3, 0, DIGIT_0), slot(3, 1, DECIMAL), slot(3, 2, EXPONENT),
-            slot(3, 3, RETURN, colSpan = 2),
-        ),
-    )
+    val MULTIPLY = k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR)
+    val DIVIDE = k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR)
+    val PLUS = k("+", KeyAction.CHAR, payload = "+", role = KeyRole.OPERATOR)
+    val MINUS = k("−", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR)
 
-    /** 参考 primaryKeypadSection：4×7；高级页 aspectRatio 0.9，键盘页 0.6。 */
-    val primarySection = KeypadSection(
-        rows = 4,
-        cols = 7,
-        aspectRatio = 0.6f,
-        slots = listOf(
-            slot(0, 0, PERCENT), slot(0, 1, PI),
-            slot(0, 2, DIGIT_7), slot(0, 3, DIGIT_8), slot(0, 4, DIGIT_9),
-            slot(0, 5, BACKSPACE), slot(0, 6, CLEAR_ALL),
-            slot(1, 0, SQRT), slot(1, 1, POWER),
-            slot(1, 2, DIGIT_4), slot(1, 3, DIGIT_5), slot(1, 4, DIGIT_6),
-            slot(1, 5, MULTIPLY), slot(1, 6, DIVIDE),
-            slot(2, 0, OPEN_PAREN), slot(2, 1, CLOSE_PAREN),
-            slot(2, 2, DIGIT_1), slot(2, 3, DIGIT_2), slot(2, 4, DIGIT_3),
-            slot(2, 5, PLUS), slot(2, 6, MINUS),
-            slot(3, 0, UNDERSCORE), slot(3, 1, EQUALS),
-            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, EXPONENT),
-            slot(3, 5, RETURN, colSpan = 2),
-        ),
-    )
+    val ANS = k("ANS", KeyAction.ANS, role = KeyRole.FUNCTION)
+    val COMMA = k(",", KeyAction.COMMA, role = KeyRole.OPERATOR)
+    val E_CONST = k("e", KeyAction.CHAR, payload = "E", role = KeyRole.OPERATOR)
 
-    /** 参考 secondaryKeypadSection：3×5，aspectRatio 0.5。 */
+    val BACKSPACE = k("⌫", KeyAction.BACKSPACE, role = KeyRole.FUNCTION)
+    val CLEAR_ALL = k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION)
+    val RETURN = k("↵", KeyAction.COMMIT, role = KeyRole.ACCENT)
+
+    // ------------------------------------------------------------------ 分区（批次 11b 确认稿）
+
+    /** 次级区 3×5。 */
     val secondarySection = KeypadSection(
         rows = 3,
         cols = 5,
-        aspectRatio = 0.5f,
         slots = listOf(
-            slot(0, 0, VAR_X), slot(0, 1, VAR_Y), slot(0, 2, VAR_Z),
-            slot(0, 3, SI_PREFIX), slot(0, 4, SI_UNITS),
+            slot(0, 0, VAR_CYCLE), slot(0, 1, SOLVE), slot(0, 2, SUBST),
+            slot(0, 3, LEFT), slot(0, 4, RIGHT),
             slot(1, 0, INTEGRAL), slot(1, 1, DIFFERENTIAL), slot(1, 2, SUM),
-            slot(1, 3, IMAGINARY), slot(1, 4, COMPLEX),
+            slot(1, 3, IMAGINARY), slot(1, 4, ABS),
             slot(2, 0, SIN), slot(2, 1, COS), slot(2, 2, TAN),
             slot(2, 3, LN), slot(2, 4, INFINITY),
         ),
     )
 
-    // ------------------------------------------------------------------ 键面
-
-    val basicPage = KeypadPage(
-        id = "basic",
-        title = "基本",
-        sections = listOf(basicExtendedSection, basicNumpadSection),
+    /** 主区 4×7；RETURN 在第 4 行第 6 列（0 基 col=5）跨 2 列。 */
+    val primarySection = KeypadSection(
+        rows = 4,
+        cols = 7,
+        slots = listOf(
+            slot(0, 0, C), slot(0, 1, PI),
+            slot(0, 2, DIGIT_7), slot(0, 3, DIGIT_8), slot(0, 4, DIGIT_9),
+            slot(0, 5, BACKSPACE), slot(0, 6, CLEAR_ALL),
+            slot(1, 0, SQRT), slot(1, 1, POWER),
+            slot(1, 2, DIGIT_4), slot(1, 3, DIGIT_5), slot(1, 4, DIGIT_6),
+            slot(1, 5, MULTIPLY), slot(1, 6, DIVIDE),
+            slot(2, 0, OPEN_PAREN), slot(2, 1, MATRIX),
+            slot(2, 2, DIGIT_1), slot(2, 3, DIGIT_2), slot(2, 4, DIGIT_3),
+            slot(2, 5, PLUS), slot(2, 6, MINUS),
+            slot(3, 0, ANS), slot(3, 1, COMMA),
+            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, E_CONST),
+            slot(3, 5, RETURN, colSpan = 2),
+        ),
     )
+
+    // ------------------------------------------------------------------ 键面
 
     val scientificPage = KeypadPage(
         id = "scientific",
         title = "科学",
-        sections = listOf(
-            secondarySection.copy(aspectRatio = 0.5f),
-            primarySection.copy(aspectRatio = 0.9f),
-        ),
+        sections = listOf(secondarySection, primarySection),
     )
 
-    val keyboardPage = KeypadPage(
-        id = "keyboard",
-        title = "键盘",
-        sections = listOf(primarySection.copy(aspectRatio = 0.6f)),
-        imeEnabled = true,
-    )
+    /** 单页科学键面（无分页、无 ⇧）。 */
+    val pages: List<KeypadPage> = listOf(scientificPage)
 
-    val pages: List<KeypadPage> = listOf(basicPage, scientificPage, keyboardPage)
-
-    /** 兼容既有调用与测试：默认键面（基本页）。 */
+    /** 兼容既有调用与测试：按 section 展开行。 */
     val rows: List<List<CalcKey>>
-        get() = basicPage.sections.flatMap { section ->
+        get() = scientificPage.sections.flatMap { section ->
             (0 until section.rows).map { r -> section.rowKeys(r) }
         }
+
+    /** 长按循环选择键的下一候选下标（变量 x→y→z→x）。 */
+    fun nextCycleIndex(current: Int, count: Int): Int =
+        if (count <= 0) 0 else (current + 1) % count
 
     /** 结构性自检：页面非空、分区网格合法、键位置不越界不重叠、本页 id 唯一。 */
     fun validate(): List<String> {
@@ -437,7 +356,6 @@ object CalcKeypad {
                 val where = "页 ${page.id} 分区 ${sectionIndex + 1}"
                 if (section.rows <= 0) problems += "$where 行数必须 >0"
                 if (section.cols <= 0) problems += "$where 列数必须 >0"
-                if (section.aspectRatio <= 0f) problems += "$where aspectRatio 必须 >0"
                 if (section.slots.isEmpty()) problems += "$where 不能为空"
                 val occupied = mutableMapOf<Pair<Int, Int>, CalcKey>()
                 section.slots.forEach { slot ->

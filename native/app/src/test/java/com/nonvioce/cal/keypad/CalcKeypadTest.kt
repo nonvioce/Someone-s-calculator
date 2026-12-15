@@ -2,15 +2,15 @@ package com.nonvioce.cal.keypad
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 键面结构的纯 JVM 回归（批次 10 更新：仿 qalculate-android 键位设计）。
+ * 批次 11b：老板确认的单页科学键面逐格断言。
  *
- * 覆盖：页/分区尺寸与 aspectRatio、每格坐标与跨列、键动作映射、选择键候选、
- * 长按第二功能、分页状态、几何常量与参考一致；布局渲染手感仍待真机验收。
+ * 覆盖：单页/无分页、次级 3×5、主区 4×7、↵ 跨列、删除键不存在、新增键与长按表、
+ * 变量长按循环、四层配色角色、网格完整性与 id 唯一。
  */
 class CalcKeypadTest {
 
@@ -20,101 +20,146 @@ class CalcKeypadTest {
     private fun key(page: KeypadPage, label: String): CalcKey =
         page.sections.flatMap { it.slots }.map { it.key }.first { it.label == label }
 
+    private fun allKeys(): List<CalcKey> =
+        CalcKeypad.pages.flatMap { page -> page.sections.flatMap { it.slots.map { it.key } } }
+
     @Test
     fun validateHasNoProblems() {
         assertEquals(emptyList<String>(), CalcKeypad.validate())
     }
 
     @Test
-    fun pagesMatchReferenceNamesAndCount() {
-        assertTrue("至少需要基本/科学两个键面", CalcKeypad.pages.size >= 2)
-        assertEquals(listOf("基本", "科学", "键盘"), CalcKeypad.pages.map { it.title })
-        assertEquals(listOf("basic", "scientific", "keyboard"), CalcKeypad.pages.map { it.id })
-        assertTrue(CalcKeypad.keyboardPage.imeEnabled)
+    fun singleScientificPageWithoutPaginationOrShift() {
+        assertEquals("必须是单页", 1, CalcKeypad.pages.size)
+        assertEquals("scientific", CalcKeypad.pages.single().id)
+        assertEquals("科学", CalcKeypad.pages.single().title)
+        assertEquals(2, CalcKeypad.pages.single().sections.size)
+        assertFalse("不应再有 ⇧", allKeys().any { it.action == KeyAction.SHIFT })
+        assertTrue("不应再有分页标题基本/键盘",
+            CalcKeypad.pages.none { it.id == "basic" || it.id == "keyboard" })
     }
 
     @Test
-    fun basicPageMatchesQalculateTwoSections() {
-        val sections = CalcKeypad.basicPage.sections
-        assertEquals(2, sections.size)
-        val ext = sections[0]
-        assertEquals(2, ext.rows)
-        assertEquals(6, ext.cols)
-        assertEquals(0.6f, ext.aspectRatio, 0f)
+    fun secondarySectionMatchesBossGrid() {
+        val section = CalcKeypad.secondarySection
+        assertEquals(3, section.rows)
+        assertEquals(5, section.cols)
         assertEquals(
             listOf(
-                listOf("sin", "cos", "tan", "ln", "π", "%"),
-                listOf("X", "=", "(", ")", "^", "√"),
-            ),
-            labels(ext),
-        )
-
-        val numpad = sections[1]
-        assertEquals(4, numpad.rows)
-        assertEquals(5, numpad.cols)
-        assertEquals(0.8f, numpad.aspectRatio, 0f)
-        assertEquals(
-            listOf(
-                listOf("7", "8", "9", "⌫", "CLR"),
-                listOf("4", "5", "6", "×", "÷"),
-                listOf("1", "2", "3", "+", "−"),
-                listOf("0", ".", "E", "↵"),
-            ),
-            labels(numpad),
-        )
-    }
-
-    @Test
-    fun scientificPageMatchesQalculateAdvancedSections() {
-        val sections = CalcKeypad.scientificPage.sections
-        assertEquals(2, sections.size)
-        val secondary = sections[0]
-        assertEquals(3, secondary.rows)
-        assertEquals(5, secondary.cols)
-        assertEquals(0.5f, secondary.aspectRatio, 0f)
-        assertEquals(
-            listOf(
-                listOf("X", "Y", "Z", "Kilo", "Meter"),
-                listOf("∫", "dx", "Σ", "i", "Real"),
+                listOf("x", "solve", "/.→", "←", "→"),
+                listOf("∫", "dx", "Σ", "i", "Abs."),
                 listOf("sin", "cos", "tan", "ln", "∞"),
             ),
-            labels(secondary),
+            labels(section),
         )
+    }
 
-        val primary = sections[1]
-        assertEquals(4, primary.rows)
-        assertEquals(7, primary.cols)
-        assertEquals(0.9f, primary.aspectRatio, 0f)
+    @Test
+    fun primarySectionMatchesBossGrid() {
+        val section = CalcKeypad.primarySection
+        assertEquals(4, section.rows)
+        assertEquals(7, section.cols)
         assertEquals(
             listOf(
-                listOf("%", "π", "7", "8", "9", "⌫", "CLR"),
+                listOf("C", "π", "7", "8", "9", "⌫", "CLR"),
                 listOf("√", "^", "4", "5", "6", "×", "÷"),
-                listOf("(", ")", "1", "2", "3", "+", "−"),
-                listOf("_", "=", "0", ".", "E", "↵"),
+                listOf("(", "矩阵", "1", "2", "3", "+", "−"),
+                listOf("ANS", ",", "0", ".", "e", "↵"),
             ),
-            labels(primary),
+            labels(section),
         )
     }
 
     @Test
-    fun keyboardPageUsesPrimarySectionWithReferenceAspect() {
-        val sections = CalcKeypad.keyboardPage.sections
-        assertEquals(1, sections.size)
-        assertEquals(4, sections[0].rows)
-        assertEquals(7, sections[0].cols)
-        assertEquals(0.6f, sections[0].aspectRatio, 0f)
-        assertEquals(labels(CalcKeypad.primarySection), labels(sections[0]))
+    fun returnSpansColumnsSixAndSeven() {
+        val ret = CalcKeypad.primarySection.slots.first { it.key.action == KeyAction.COMMIT }
+        assertEquals(KeyPosition(3, 5, 1, 2), ret.position)
     }
 
     @Test
-    fun returnKeysSpanTwoColumnsAtReferenceCoordinates() {
-        // 基本页数字区：第 4 行第 3 列起跨 2 列。
-        val basicReturn = CalcKeypad.basicNumpadSection.slots.first { it.key.action == KeyAction.COMMIT }
-        assertEquals(KeyPosition(3, 3, 1, 2), basicReturn.position)
+    fun removedKeysAreGone() {
+        val keys = allKeys()
+        val removed = listOf(
+            "Giga", "Ampere", "Kilo", "Meter", "E", ")", "%", "_", "=",
+            "⇧", "±", "x⁻¹", "!",
+        )
+        for (label in removed) {
+            assertFalse("删除键仍然存在：$label", keys.any { it.label == label })
+        }
+        assertFalse("不应再有单位/前缀选择键", keys.any { it.choices.any { c ->
+            c.label in setOf("Giga", "Mega", "Kilo", "Ampere", "Meter", "Gram")
+        } })
+        assertNull("∞ 不应再挂 ! 长按", key(CalcKeypad.scientificPage, "∞").longPress)
+    }
 
-        // 高级页/键盘页主区：第 4 行第 5 列起跨 2 列。
-        val primaryReturn = CalcKeypad.primarySection.slots.first { it.key.action == KeyAction.COMMIT }
-        assertEquals(KeyPosition(3, 5, 1, 2), primaryReturn.position)
+    @Test
+    fun newKeysAndLongPressTableMatchBossDesign() {
+        val page = CalcKeypad.scientificPage
+        val solve = key(page, "solve")
+        assertEquals(KeyAction.FUNCTION_PREFIXED, solve.action)
+        assertEquals("Solve", solve.payload)
+        assertEquals("==", solve.longPress?.label)
+        assertEquals("==", solve.longPress?.payload)
+
+        val subst = key(page, "/.→")
+        assertEquals(KeyAction.SUBST, subst.action)
+        assertEquals("=", subst.longPress?.label)
+
+        val c = key(page, "C")
+        assertEquals(KeyAction.FUNCTION_PREFIXED, c.action)
+        assertEquals("Binomial", c.payload)
+        assertEquals("P", c.longPress?.label)
+        assertEquals("FactorialPower", c.longPress?.payload)
+
+        assertEquals(KeyAction.MATRIX, key(page, "矩阵").action)
+        assertEquals(KeyAction.LEFT, key(page, "←").action)
+        assertEquals(KeyAction.RIGHT, key(page, "→").action)
+        assertEquals(KeyAction.ANS, key(page, "ANS").action)
+        assertEquals("Infinity", key(page, "∞").payload)
+        assertEquals("E", key(page, "e").payload)
+
+        assertEquals("asin", key(page, "sin").longPress?.label)
+        assertEquals("ArcSin", key(page, "sin").longPress?.payload)
+        assertEquals("acos", key(page, "cos").longPress?.label)
+        assertEquals("atan", key(page, "tan").longPress?.label)
+        assertEquals("lg", key(page, "ln").longPress?.label)
+        assertEquals("Log10", key(page, "ln").longPress?.payload)
+        assertEquals("ⁿ√", key(page, "√").longPress?.label)
+        assertEquals("e", key(page, "π").longPress?.label)
+        assertEquals("Π", key(page, "Σ").longPress?.label)
+    }
+
+    @Test
+    fun variableKeyCyclesXToYToZ() {
+        val variable = key(CalcKeypad.scientificPage, "x")
+        assertEquals(listOf("x", "y", "z"), variable.choices.map { it.label })
+        assertEquals(listOf("x", "y", "z"), variable.choices.map { it.payload })
+        assertTrue(variable.mathVar)
+        assertEquals(1, CalcKeypad.nextCycleIndex(0, 3))
+        assertEquals(2, CalcKeypad.nextCycleIndex(1, 3))
+        assertEquals(0, CalcKeypad.nextCycleIndex(2, 3))
+        assertEquals(0, CalcKeypad.nextCycleIndex(0, 0))
+    }
+
+    @Test
+    fun actionPayloadMappingMatchesDesign() {
+        val page = CalcKeypad.scientificPage
+        assertEquals("Integrate", key(page, "∫").payload)
+        assertEquals(KeyAction.BIG_OP, key(page, "∫").action)
+        assertEquals("D", key(page, "dx").payload)
+        assertEquals("Sum", key(page, "Σ").payload)
+        assertEquals("Abs", key(page, "Abs.").payload)
+        assertEquals("I", key(page, "i").payload)
+        assertEquals("Pi", key(page, "π").payload)
+        assertEquals("*", key(page, "×").payload)
+        assertEquals("-", key(page, "−").payload)
+        assertEquals(KeyAction.FRAC, key(page, "÷").action)
+        assertEquals(KeyAction.POWER, key(page, "^").action)
+        assertEquals(KeyAction.SQRT, key(page, "√").action)
+        assertEquals(KeyAction.GROUP, key(page, "(").action)
+        assertEquals(KeyAction.COMMIT, key(page, "↵").action)
+        assertEquals(KeyAction.BACKSPACE, key(page, "⌫").action)
+        assertEquals(KeyAction.CLEAR, key(page, "CLR").action)
     }
 
     @Test
@@ -140,196 +185,32 @@ class CalcKeypadTest {
     }
 
     @Test
-    fun eachPageHasUniqueKeyIds() {
+    fun eachPageHasUniqueKeyIdsAndAllFourRoles() {
         for (page in CalcKeypad.pages) {
             val keys = page.sections.flatMap { it.slots }.map { it.key }
             val ids = keys.map { it.id }
             assertEquals("页 ${page.id} 键 id 不能重复", ids.size, ids.toSet().size)
             assertTrue(keys.all { it.label.isNotBlank() })
         }
-    }
-
-    @Test
-    fun rolesCoverNumberOperatorSystem() {
-        val roles = CalcKeypad.pages.flatMap { page ->
-            page.sections.flatMap { it.slots.map { it.key.role } }
-        }.toSet()
-        assertEquals(setOf(KeyRole.NUMBER, KeyRole.OPERATOR, KeyRole.SYSTEM), roles)
-    }
-
-    @Test
-    fun actionMappingMatchesDesign() {
-        val divideKeys = CalcKeypad.pages.flatMap { page ->
-            page.sections.flatMap { it.slots.map { it.key } }.filter { it.action == KeyAction.FRAC }
-        }
-        assertTrue("÷ 映射到 FRAC（分式）", divideKeys.isNotEmpty())
-        assertTrue(divideKeys.all { it.label == "÷" })
-        assertEquals(emptyList<String>(), CalcKeypad.validate())
-
-        val basic = CalcKeypad.basicPage
-        assertEquals(KeyAction.POWER, key(basic, "^").action)
-        assertEquals(KeyAction.SQRT, key(basic, "√").action)
-        assertEquals(KeyAction.SCIENTIFIC, key(basic, "E").action)
-        assertEquals(KeyAction.COMMIT, key(basic, "↵").action)
-        assertEquals(KeyAction.BACKSPACE, key(basic, "⌫").action)
-        assertEquals(KeyAction.CLEAR, key(basic, "CLR").action)
-        assertEquals("*", key(basic, "×").payload)
-        assertEquals("-", key(basic, "−").payload)
-        assertEquals("Pi", key(basic, "π").payload)
-        assertEquals("Sin", key(basic, "sin").payload)
-        assertEquals("Log", key(basic, "ln").payload)
-
-        val scientific = CalcKeypad.scientificPage
-        assertEquals("Integrate", key(scientific, "∫").payload)
-        assertEquals(KeyAction.BIG_OP, key(scientific, "∫").action)
-        assertEquals("D", key(scientific, "dx").payload)
-        assertEquals("Sum", key(scientific, "Σ").payload)
-        assertEquals("Infinity", key(scientific, "∞").payload)
-        assertEquals("I", key(scientific, "i").payload)
-    }
-
-    @Test
-    fun selectorKeysCarryAllReferenceChoices() {
-        val page = CalcKeypad.scientificPage
-        val prefix = key(page, "Kilo")
-        assertEquals(7, prefix.choices.size)
         assertEquals(
-            listOf("Giga", "Mega", "Kilo", "Milli", "Micro", "Nano", "Pico"),
-            prefix.choices.map { it.label },
+            setOf(KeyRole.NUMBER, KeyRole.OPERATOR, KeyRole.FUNCTION, KeyRole.ACCENT),
+            allKeys().map { it.role }.toSet(),
         )
-        assertEquals(listOf("G", "M", "k", "m", "µ", "n", "p"), prefix.choices.map { it.payload })
-
-        val units = key(page, "Meter")
-        assertEquals(12, units.choices.size)
-        assertEquals("Ohm", units.choices[7].label)
-        assertEquals("Pa", units.choices[8].payload)
-
-        val complex = key(page, "Real")
-        assertEquals(listOf("Abs.", "Arg.", "Real", "Imag.", "Conj."), complex.choices.map { it.label })
-        assertEquals(listOf("Abs", "Arg", "Re", "Im", "Conjugate"), complex.choices.map { it.payload })
-
-        val variable = key(CalcKeypad.basicPage, "X")
-        assertEquals(listOf("X", "Y", "Z"), variable.choices.map { it.label })
-        assertEquals(listOf("x", "y", "z"), variable.choices.map { it.payload })
     }
 
     @Test
-    fun longPressSecondFunctionsMatchDesign() {
-        val basic = CalcKeypad.basicPage
-        assertEquals("asin", key(basic, "sin").longPress?.label)
-        assertEquals("acos", key(basic, "cos").longPress?.label)
-        assertEquals("atan", key(basic, "tan").longPress?.label)
-        assertEquals("log", key(basic, "ln").longPress?.label)
-        assertEquals("Π", key(CalcKeypad.scientificPage, "Σ").longPress?.label)
-        assertEquals("!", key(CalcKeypad.scientificPage, "∞").longPress?.label)
-        assertNotNull(key(basic, "%").longPress)
-        assertNotNull(key(basic, "=").longPress)
+    fun divisionIsSingleFractionEntry() {
+        val fracKeys = allKeys().filter { it.action == KeyAction.FRAC }
+        assertEquals("只能有一个分式/除号入口", 1, fracKeys.size)
+        assertEquals("÷", fracKeys.single().label)
     }
 
     @Test
-    fun divisionIsSingleFractionEntryAndNoDuplicateSlashKey() {
-        for (page in CalcKeypad.pages) {
-            val keys = page.sections.flatMap { it.slots.map { it.key } }
-            val fracKeys = keys.filter { it.action == KeyAction.FRAC }
-            assertEquals("页 ${page.id} 只能有一个分式/除号入口", 1, fracKeys.size)
-            assertEquals("页 ${page.id} 唯一入口应为 ÷", "÷", fracKeys.single().label)
-            val slashKeys = keys.filter { it.label == "/" || it.label == "分数" || it.label == "分数线" }
-            assertTrue("页 ${page.id} 不应保留重复的分数线键", slashKeys.isEmpty())
-        }
-    }
-
-    @Test
-    fun pageSwitchUpdatesAndClampsIndex() {
-        val state = KeypadState(CalcKeypad.pages)
-        assertEquals(0, state.pageIndex)
-        assertEquals("basic", state.page.id)
-        state.selectPage(1)
-        assertEquals(1, state.pageIndex)
-        assertEquals("scientific", state.page.id)
-        state.selectPage(99)
-        assertEquals(CalcKeypad.pages.lastIndex, state.pageIndex)
-        state.selectPage(-5)
-        assertEquals(0, state.pageIndex)
-    }
-
-    @Test
-    fun keypadMetricsMatchReference() {
-        assertTrue("标签条高度必须 ≥48dp", KeypadSpec.TAB_HEIGHT_DP >= 48)
+    fun keypadMetricsMatchSpec() {
         assertEquals(6, KeypadSpec.KEY_CORNER_DP)
         assertEquals(3, KeypadSpec.KEY_GAP_DP)
         assertEquals(3, KeypadSpec.OUTER_PADDING_DP)
         assertEquals(1, KeypadSpec.KEY_STROKE_DP)
         assertEquals(48, KeypadSpec.KEY_MIN_TOUCH_DP)
-    }
-
-    @Test
-    fun aspectRatiosMatchReferenceExactly() {
-        assertEquals(0.6f, CalcKeypad.basicExtendedSection.aspectRatio, 0f)
-        assertEquals(0.8f, CalcKeypad.basicNumpadSection.aspectRatio, 0f)
-        assertEquals(0.5f, CalcKeypad.secondarySection.aspectRatio, 0f)
-        assertEquals(0.9f, CalcKeypad.scientificPage.sections[1].aspectRatio, 0f)
-        assertEquals(0.6f, CalcKeypad.keyboardPage.sections[0].aspectRatio, 0f)
-    }
-
-    /**
-     * 批次 9c 断言保留，并按新结构更新：
-     * 参考设计里 Basic（2×6 + 4×5）与 Advanced/Scientific（3×5 + 4×7）本来就是不同网格，
-     * 因此「共有键坐标一致」在新结构里落在共享同一 section 定义的两页
-     * （科学页 primary 4×7 与键盘页 primary 4×7）上，逐键比对 section/row/col 与跨列；
-     * 同时校验基本页/科学页的共有键仍复用同一批 key.id（标签/动作不因换页漂移）。
-     */
-    @Test
-    fun sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages() {
-        fun positions(page: KeypadPage): Map<String, KeyPosition> {
-            val out = mutableMapOf<String, KeyPosition>()
-            page.sections.forEach { section ->
-                section.slots.forEach { slot -> out[slot.key.id] = slot.position }
-            }
-            return out
-        }
-
-        val scientificPos = positions(CalcKeypad.scientificPage)
-        val keyboardPos = positions(CalcKeypad.keyboardPage)
-        val shared = mutableListOf<String>()
-        for ((id, pos) in scientificPos) {
-            val other = keyboardPos[id] ?: continue
-            shared += id
-            assertEquals("科学/键盘两页共有键 $id 坐标必须一致", pos, other)
-        }
-        assertTrue("科学/键盘页应共享整块 4×7 主区（27 键）", shared.size == 27)
-        assertTrue("共享主区必须包含数字 0–9", (0..9).all { d -> shared.any { it.startsWith("$d|") } })
-
-        // 基本页与科学页的共有键：使用相同 key.id（同一动作定义），不出现同名异义。
-        val basicKeys = CalcKeypad.basicPage.sections.flatMap { it.slots.map { it.key } }
-        val scientificKeys = CalcKeypad.scientificPage.sections.flatMap { it.slots.map { it.key } }
-        val basicIds = basicKeys.associateBy { it.id }
-        val common = scientificKeys.map { it.id }.filter { basicIds.containsKey(it) }
-        assertTrue("基本/科学页应有共有键（数字/运算符）", common.isNotEmpty())
-        for (id in common) {
-            val b = basicIds.getValue(id)
-            val s = scientificKeys.first { it.id == id }
-            assertEquals(b.label, s.label)
-            assertEquals(b.action, s.action)
-            assertEquals(b.payload, s.payload)
-        }
-    }
-
-    @Test
-    fun allDesignKeysRemainMappedNotDropped() {
-        val allLabels = CalcKeypad.pages.flatMap { page ->
-            page.sections.flatMap { it.slots.map { it.key.label } }
-        }.toSet()
-        // 基本页
-        for (label in listOf("sin", "cos", "tan", "ln", "π", "%", "X", "=", "(", ")", "^", "√",
-            "7", "8", "9", "⌫", "CLR", "4", "5", "6", "×", "÷", "1", "2", "3", "+", "−",
-            "0", ".", "E", "↵")) {
-            assertTrue("缺少基本页键 $label", allLabels.contains(label))
-        }
-        // 高级页
-        for (label in listOf("X", "Y", "Z", "Kilo", "Meter", "∫", "dx", "Σ", "i", "Real",
-            "sin", "cos", "tan", "ln", "∞", "%", "π", "7", "8", "9", "⌫", "CLR", "√", "^",
-            "4", "5", "6", "×", "÷", "(", ")", "1", "2", "3", "+", "−", "_", "=", "0", ".", "E", "↵")) {
-            assertTrue("缺少高级页键 $label", allLabels.contains(label))
-        }
     }
 }

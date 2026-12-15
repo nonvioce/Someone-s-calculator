@@ -143,6 +143,12 @@ class EditView @JvmOverloads constructor(
         afterEdit()
     }
 
+    /** 矩阵键：插入 2×2 模板，光标停在第一个元素。 */
+    fun makeMatrix2x2() {
+        doc.makeMatrix2x2()
+        afterEdit()
+    }
+
     fun makeFunction(name: String, prefill: List<String> = emptyList()) {
         doc.makeFunction(name, prefill)
         afterEdit()

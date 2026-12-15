@@ -82,7 +82,7 @@ class CalculatorActivity : AppCompatActivity() {
         result = findViewById(R.id.result)
         keypadHost = findViewById(R.id.keypadHost)
 
-        // 显示区字号按 DisplaySpec 统一设定（表达式 24sp / 结果 34sp，结果不缩字号）。
+        // 显示区字号按 DisplaySpec 统一设定（表达式 28sp / 结果 40sp，结果不缩字号）。
         input.fontSizePx = DisplaySpec.EXPRESSION_SP * resources.displayMetrics.scaledDensity
         result.fontSizePx = DisplaySpec.RESULT_SP * resources.displayMetrics.scaledDensity
 
@@ -271,6 +271,7 @@ class CalculatorActivity : AppCompatActivity() {
             KeyAction.SQRT -> input.makeFunction("Sqrt")
             KeyAction.GROUP -> input.makeGroup()
             KeyAction.BRACE -> input.makeBrace()
+            KeyAction.MATRIX -> input.makeMatrix2x2()
             KeyAction.POWER -> input.makePower()
             KeyAction.FRAC -> input.makeFraction()
             KeyAction.COMMA -> input.insertLiteral(", ")
@@ -283,6 +284,7 @@ class CalculatorActivity : AppCompatActivity() {
                 evaluate(preview = false)
                 return
             }
+            KeyAction.ANS -> input.insertLiteral("%")
 
             KeyAction.SHIFT -> Unit
         }

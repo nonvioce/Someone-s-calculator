@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * 自绘键面（批次 10：仿照 qalculate-android 的键位设计，自写 View 实现）。
  *
  *  · 每页由若干 [KeypadSection] 纵向堆叠；每个 section 一个 rows×cols 网格；
- *  · 列宽按可用宽度均分，格高 = 格宽 × section.aspectRatio（与参考 GridLayout 同构）；
+ *  · 列宽按可用宽度均分，行高按可用高度均分（批次 11b：不再用固定比例）；
  *  · 跨列/跨行键按 span 占多格；键帽 6dp 圆角、间距 3dp；
  *  · 分页标签条仿 TabPanel/Switch：未展开时显示当前页胶囊，点击展开整行分页，选中后收起；
  *  · 选择键（变量/前缀/单位/复数）长按弹候选列表；普通键支持参考的长按第二功能；
@@ -68,7 +68,13 @@ class KeypadView @JvmOverloads constructor(
         val key = pendingLongKey ?: return@Runnable
         longPressFired = true
         when {
-            key.choices.isNotEmpty() -> showChoiceDialog(key)
+            // 选择键（变量键）长按循环到下一个候选：x → y → z → x。
+            key.choices.isNotEmpty() -> {
+                val current = selectedChoices[key.id] ?: 0
+                val next = CalcKeypad.nextCycleIndex(current, key.choices.size)
+                selectedChoices[key.id] = next
+                dispatchChoice(key, key.choices[next])
+            }
             key.longPress != null -> {
                 key.longPress?.let { dispatchChoice(key, it) }
             }
@@ -113,7 +119,7 @@ class KeypadView @JvmOverloads constructor(
                 slots += KeySlot(KeyPosition(r, c), key)
             }
         }
-        val section = KeypadSection(rows, cols, 1f, slots)
+        val section = KeypadSection(rows, cols, slots)
         setPages(listOf(KeypadPage("main", "", listOf(section))), eInk, 0, onKey)
     }
 
@@ -121,7 +127,14 @@ class KeypadView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val desiredHeight = desiredHeightFor(width)
+        val heightMode = MeasureSpec.getMode(heightMeasureSpec)
+        val heightSize = MeasureSpec.getSize(heightMeasureSpec)
+        // 键面撑满父容器给的高度（权重布局下是 EXACTLY）；只在 UNSPECIFIED 时给一个宽度兜底。
+        val desiredHeight = if (heightMode == MeasureSpec.UNSPECIFIED) {
+            width + dp(KeypadSpec.OUTER_PADDING_DP) * 2
+        } else {
+            heightSize
+        }
         setMeasuredDimension(
             resolveSize(width, widthMeasureSpec),
             resolveSize(desiredHeight, heightMeasureSpec),
@@ -136,22 +149,6 @@ class KeypadView @JvmOverloads constructor(
     private fun tabBarHeightPx(): Int =
         maxOf(dp(KeypadSpec.TAB_HEIGHT_DP), dp(KeypadSpec.KEY_MIN_TOUCH_DP))
 
-    private fun desiredHeightFor(width: Int): Int {
-        val pad = dp(KeypadSpec.OUTER_PADDING_DP)
-        val gap = dp(KeypadSpec.KEY_GAP_DP)
-        var height = tabBarHeightPx() + gap
-        val page = state?.page ?: return height + pad
-        val available = width - pad * 2
-        if (available <= 0) return height + pad
-        page.sections.forEachIndexed { index, section ->
-            val cellW = (available - gap * (section.cols - 1)) / section.cols.toFloat()
-            val cellH = cellW * section.aspectRatio
-            height += (cellH * section.rows + gap * (section.rows - 1)).roundToInt()
-            if (index < page.sections.lastIndex) height += gap
-        }
-        return height + gap + pad
-    }
-
     private fun rebuildLayout(width: Int) {
         layoutWidth = width
         keyHits.clear()
@@ -159,13 +156,14 @@ class KeypadView @JvmOverloads constructor(
         val page = state?.page ?: return
         val pad = dp(KeypadSpec.OUTER_PADDING_DP)
         val gap = dp(KeypadSpec.KEY_GAP_DP)
-        val tabH = tabBarHeightPx()
+        val multiPage = pages.size > 1
+        val tabH = if (multiPage) tabBarHeightPx() else 0
 
-        // 标签条：未展开 -> 当前页胶囊；展开 -> 全部页面横向排列（仿 TabPanel/Switch）。
-        val tabTop = dp(2).toFloat()
-        val tabBottom = (tabH - dp(2)).toFloat()
-        val available = (width - pad * 2).coerceAtLeast(1)
-        if (pages.size > 1) {
+        // 单页键面不显示分页标签条/胶囊（批次 11b：无分页）。
+        if (multiPage) {
+            val tabTop = dp(2).toFloat()
+            val tabBottom = (tabH - dp(2)).toFloat()
+            val available = (width - pad * 2).coerceAtLeast(1)
             if (tabsExpanded) {
                 val tabGap = dp(KeypadSpec.KEY_GAP_DP)
                 val tabW = (available - tabGap * (pages.size - 1)) / pages.size.toFloat()
@@ -187,22 +185,29 @@ class KeypadView @JvmOverloads constructor(
 
         if (page.sections.isEmpty()) return
         val availableW = (width - pad * 2).coerceAtLeast(1)
-        var y = tabH + dp(KeypadSpec.KEY_GAP_DP).toFloat()
-        page.sections.forEachIndexed { index, section ->
+        val totalRows = page.sections.sumOf { it.rows }
+        if (totalRows <= 0) return
+
+        // 键行按可用高度均分（不写死固定高度）。
+        val topStart = tabH + if (multiPage) gap else 0
+        val availableH = (height - topStart - pad * 2).coerceAtLeast(1)
+        val rowGap = gap.toFloat()
+        val rowH = ((availableH - rowGap * (totalRows - 1)) / totalRows).coerceAtLeast(1f)
+
+        var globalRow = 0
+        page.sections.forEach { section ->
             val colGap = gap.toFloat()
             val cellW = (availableW - colGap * (section.cols - 1)) / section.cols
             if (cellW <= 0f) return
-            val cellH = cellW * section.aspectRatio
             section.slots.forEach { slot ->
                 val p = slot.position
                 val left = pad + p.col * (cellW + colGap)
-                val top = y + p.row * (cellH + colGap)
+                val top = topStart + (globalRow + p.row) * (rowH + rowGap)
                 val w = cellW * p.colSpan + colGap * (p.colSpan - 1)
-                val h = cellH * p.rowSpan + colGap * (p.rowSpan - 1)
+                val h = rowH * p.rowSpan + rowGap * (p.rowSpan - 1)
                 keyHits += KeyHit(RectF(left, top, left + w, top + h), slot.key)
             }
-            y += cellH * section.rows + colGap * (section.rows - 1)
-            if (index < page.sections.lastIndex) y += gap
+            globalRow += section.rows
         }
     }
 
@@ -351,9 +356,13 @@ class KeypadView @JvmOverloads constructor(
                         attrColor("colorOnSecondaryContainer", R_FALLBACK_ON_SECONDARY_CONTAINER)
                 }
             }
-            KeyRole.SYSTEM -> {
+            KeyRole.FUNCTION -> {
                 attrColor("colorSecondaryContainer", R_FALLBACK_SECONDARY_CONTAINER) to
                     attrColor("colorOnSecondaryContainer", R_FALLBACK_ON_SECONDARY_CONTAINER)
+            }
+            KeyRole.ACCENT -> {
+                attrColor("colorPrimaryContainer", R_FALLBACK_PRIMARY_CONTAINER) to
+                    attrColor("colorOnPrimaryContainer", R_FALLBACK_ON_PRIMARY_CONTAINER)
             }
         }
     }
