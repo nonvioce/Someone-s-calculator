@@ -287,6 +287,8 @@ class CalculatorActivity : AppCompatActivity() {
                 isFillViewport = true
                 isHorizontalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_NEVER
+                // 横向滚动容器会吃掉点击，保留点历史条目打开历史对话框的既有行为。
+                setOnClickListener { showHistoryDialog() }
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
