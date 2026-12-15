@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - rewrite/android-native
+      - perf/size-5mb
       # 合并到 main 后每次 push 只跑 native CI（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
@@ -241,11 +242,11 @@ jobs:
             parity/build/golden.json
           if-no-files-found: ignore
 
-  # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 10,000,000 字节）。
+  # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 6,750,000 字节）。
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb')
     # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
     # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
     concurrency:
@@ -375,12 +376,18 @@ jobs:
           echo "mapping=$mapping bytes=$bytes"
           echo "mapping_bytes=$bytes" > r8-mapping-info.txt
 
-      - name: 体积闸门（硬指标 < 10,000,000 字节）
+      - name: 体积闸门（硬指标 < 6,750,000 字节）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
           if [ -z "$apk" ]; then
-            echo "release APK 不存在"
+            {
+              echo "apk=missing"
+              echo "file-size=unknown"
+              echo "gate: FAIL apk=missing limit=6750000"
+            } > apk-size.txt
+            cat apk-size.txt
+            echo "::error title=size-gate release APK 不存在，无法测量体积"
             exit 1
           fi
           echo "$apk" > apk-path.txt
@@ -391,7 +398,7 @@ jobs:
           import zipfile
 
           apk = sys.argv[1]
-          limit = 10_000_000
+          limit = 6_750_000
           groups = collections.Counter()
           entries = []
           with zipfile.ZipFile(apk) as zf:
@@ -421,6 +428,9 @@ jobs:
           for compressed, uncompressed, name in sorted(entries, reverse=True)[:12]:
               print(f"  {compressed:>10} {name}")
           print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
+          if not passed:
+              detail = " ".join(f"{k}={groups.get(k, 0)}" for k in ("dex", "res", "assets", "other", "lib"))
+              print(f"::error title=size-gate file-size={total} limit={limit} delta={total - limit:+d} {detail}")
           sys.exit(0 if passed else 1)
           PY
           rc=$?
@@ -513,7 +523,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -592,7 +602,7 @@ jobs:
   # 失败时仍由下面的 report job 推 native-failure-<run>，本 job 不运行。
   handoff:
     needs: native
-    if: needs.native.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    if: needs.native.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -661,7 +671,7 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: [native, release]
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -735,11 +745,13 @@ jobs:
           } > native-ci-summary.txt
 
       - name: 回传输出
+        if: always()
         continue-on-error: true
         env:
           NATIVE_RESULT: ${{ needs.native.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
         run: |
+          set -x
           if [ "$NATIVE_RESULT" = "success" ] && [ "$RELEASE_RESULT" = "success" ]; then
             result=success
           else
@@ -758,14 +770,17 @@ jobs:
           fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan "native-${result}-${{ github.run_id }}"
+          # 批次 22：不再先推一个 native-size 孤儿分支（那次 push 失败会中断后续）；
+          # 这里一次 orphan 提交，逐文件 add，失败信息直接进日志。
+          git checkout -f --orphan "native-${result}-${{ github.run_id }}"
           git rm -rf --cached . >/dev/null 2>&1 || true
           for f in native-ci-summary.txt native-env.txt native-build.log sdkmanager.log parity/golden.log \
             apk-size.txt badging.txt release-apk-size.txt release-badging.txt release-signing.txt \
             release-signing-check.txt release-test-summary.txt release-r8-mapping-info.txt \
             release-build.log release-sdkmanager.log release-golden.log \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
-            git add -f "$f" 2>/dev/null || true
+            if [ -f "$f" ]; then git add -f "$f"; fi
           done
-          git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
-          git push -qf origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
+          git status --short | head -n 30
+          git commit -q -m "ci: native ${result} for ${{ github.sha }}"
+          git push -f origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"

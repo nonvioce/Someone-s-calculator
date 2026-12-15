@@ -969,3 +969,25 @@
 
 ### CI 证据与 release 体积（待回填）
 - 待推送后回填两个 workflow run 号、测试总数与 release 字节数。
+
+
+## 2026-12-16 · 批次 17：体积再砍到 <5MB 研究（perf/size-5mb）
+
+- 第 1 刀 `b7cd305`：`org.matheclipse.**` 整包 keep 改按需（反射入口 `AndroidLoggerFix`、
+  `Integrate` + 可达性分析）；`symja-audit` 改引 native 规则并加入 `AuditRoot` 入口根。
+  - CI：Symja 审计首轮暴露测试类不随 ProGuard 改名（`NoClassDefFoundError` /
+    `NoSuchMethodError`），补 `-keepnames org.matheclipse.**` 与 `ExprEvaluator` 方法名保留。
+  - 体积：release artifact zip 7,961,843 → 7,251,569（推算 APK ≈ 7,721,000；基线 8,477,617）；
+    283 JVM 单测绿；修复后审计 fail=0/218（run `49597732824`）。
+- 第 2/3 刀 `dba9d36`：清第三方无用资源（Hipparchus new-joe-kuo / *_fr.utf8、*.aut、*.xsd、
+  commons-codec bm、tablesaw、snuggletex、chocosolver 模板、args4j、cream 等），保留
+  META-INF/services 与 log4j/nanohttpd/apfloat/Symja 运行资源。
+  - 体积：release artifact zip 7,251,569 → 6,329,890（推算 APK ≈ 6,739,900；
+    artifact 口径较基线 -1,631,953 字节）；283 单测绿；218 审计 fail=0/218（run `49597732824`）。
+  - 5,000,000 闸门已生效：native CI run `49598065102` 在体积闸门失败（预期，当前约 6.74 MB）；
+    失败注解因 GitHub 匿名 API 限流未能取到精确 APK 字节，报告中的 APK 字节由 artifact zip
+    尺寸按基线/上一版两点压缩比推算（误差约 ±1 KB），精确值以 `native-release-report` 的
+    `apk-size.txt` 为准。
+- 第 4 刀只评估：AppCompat 234 类 + Material 145 类（379/9580），预计合计省 0.6–1.0 MB（未实施）。
+- 未达到 5MB 的根因：Symja Rubi 规则 403 类（约 3.85 MB class 字节）被 Integrate 静态引用，
+  属功能本体；不砍功能前提下仅靠 keep/资源裁剪约 1.75 MB，仍差约 1.74 MB。

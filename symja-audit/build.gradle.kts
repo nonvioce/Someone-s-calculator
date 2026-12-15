@@ -73,6 +73,7 @@ dependencies {
     // 编译测试只需要 Symja 的类型；运行时只挂收缩后的 jar（见文件末尾 tasks.test），
     // 这样测试不可能悄悄回退到未收缩的 matheclipse-core。
     testCompileOnly("org.matheclipse:matheclipse-core:3.2.0")
+    compileOnly("org.matheclipse:matheclipse-core:3.2.0")
 }
 
 configurations.named("appRuntime") {
@@ -159,7 +160,7 @@ fun registerProguardTask(
 ): TaskProvider<JavaExec> = tasks.register<JavaExec>(taskName) {
     group = "size"
     description = "ProGuard 处理 App 同版本依赖（$taskName）"
-    dependsOn(prepareShrinkInputs)
+    dependsOn(prepareShrinkInputs, "classes")
     classpath = proguardCli
     mainClass.set("proguard.ProGuard")
     maxHeapSize = "3g"
@@ -211,11 +212,26 @@ fun registerProguardTask(
                         "!META-INF/*.EC,!META-INF/versions/**/module-info.class,!module-info.class)"
                     appendLine("-injars ${it.absolutePath}$filters")
                 }
+                // 把与 App 等价的入口类挂成根，让 ProGuard 能像 R8 一样从入口做可达性分析
+                // （否则只输入依赖 jar，细粒度 keep 下所有 Symja 类都会被当成不可达删掉）。
+                val rootClasses = layout.buildDirectory.dir("classes/java/main").get().asFile
+                check(rootClasses.isDirectory) { "找不到入口类目录：$rootClasses" }
+                appendLine("-injars ${rootClasses.absolutePath}(!META-INF/**,!**/module-info.class)")
 
                 appendLine("-outjars ${outFile.absolutePath}")
                 // 映射表：审计失败时能把 obfuscated 堆栈还原成原始类名。
                 appendLine("-printmapping ${outFile.absolutePath}.map")
                 appendLine("-include ${keepRulesFile.absolutePath}")
+                // 审计入口本身是 ProGuard 的根（App 构建里对应 Manifest / 组件 / 入口类）。
+                // 不 keep 它的话，细粒度规则下 ExprEvaluator 等会被当成不可达删掉。
+                appendLine("-keep class AuditRoot { *; }")
+                // 测试类是单独编译的、不经过 ProGuard，JVM 按原始类名链接 Symja API；
+                // App 侧由 R8 统一改名重写引用不受影响。这里只保留类名，不保留成员，
+                // 仍验证成员级收缩后的行为（等价于 R8 混淆改名后的运行语义）。
+                appendLine("-keepnames class org.matheclipse.**")
+                // 测试类直接按原始方法名调用 ExprEvaluator；App 侧引用会被 R8 统一重写，
+                // 审计侧只需保住这个入口的方法名/签名，其余成员仍照常收缩。
+                appendLine("-keep class org.matheclipse.core.eval.ExprEvaluator { *; }")
             },
         )
 
@@ -238,7 +254,7 @@ val shrinkFineKeep = registerProguardTask(
     taskName = "shrinkFineKeep",
     // 关键：这里 include 的就是 App 构建实际使用的规则文件。
     // 审计通过 = 这套规则在 ProGuard 下成立，R8 构建才有依据打开。
-    keepRulesFile = project.file("../android/app/proguard-rules.pro"),
+    keepRulesFile = project.file("../native/app/proguard-rules.pro"),
     outJar = fineKeepJar,
 )
 
