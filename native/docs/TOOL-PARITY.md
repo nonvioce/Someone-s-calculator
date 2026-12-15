@@ -10,31 +10,32 @@
 > - **TeX**：`ToolText.tex` 是否非空（Flutter 用 `math_layout` 渲染；原生接 `ui/TexView.kt`）
 > - **原生现状**：批次 9d 之后 `native/.../ToolsActivity.kt` 的实际行为
 >
-> 缺口计数：本矩阵共 **73 项缺口**，批次 9d 补掉 **30 项**（统计 7 工具），剩余 **43 项** 留给 9e。
+> 缺口计数：本矩阵共 **73 项缺口**，批次 9d 补掉 **30 项**（统计 7 工具），批次 9e 补掉 **43 项**
+> （剩余 10 工具 + 统计图表雷达提示），**剩余 0 项**。
 > 统计 7 工具：`histogram` / `regression` / `chi_square` / `mixed_variance` / `statistical_charts` /
 > `binomial_distribution` / `hypergeometric_distribution`。
 
 ## 汇总表
 
-| # | 工具（Dart 类） | 输入项 | 输出行 | 精确+近似 | Dart TeX | 图表 | 9d 后原生 | 剩余缺口 |
+| # | 工具（Dart 类） | 输入项 | 输出行 | 精确+近似 | Dart TeX | 图表 | 9e 后原生 | 剩余缺口 |
 |---|----------------|--------|--------|-----------|----------|------|-----------|----------|
-| 1 | 错位相减法 `cuo_wei_xiang_jian` | 4 文本 | 5 行（Sₙ/A/A 近似/B/B 近似） | 手工近似行 | 3 行 | 无 | 仅 A/B 两行 | **5**（Sₙ 行、近似行、TeX、校验文案、输入校验） |
+| 1 | 错位相减法 `cuo_wei_xiang_jian` | 4 文本 | 5 行（Sₙ/A/A 近似/B/B 近似） | 手工近似行 | 3 行 | 无 | ✅ 对齐（`ToolPageLogic.computeCuoWeiRows`） | 0 |
 | 2 | 二项分布 `binomial_distribution` | 2 文本 | EX、DX、P(X=i)×n、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 |
 | 3 | 超几何分布 `hypergeometric_distribution` | 3 文本 | EX、DX、P(X=k)×项、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 |
-| 4 | 卷积分布列 `convolution_calculator` | X/Y 逐行（取值+概率，可增删） | X+Y=k 各行、概率总和 | `withApprox` | 无 | 无 | 4 个空格分隔栏 + 柱图 | **6**（逐行增删、编号标签、withApprox、去掉柱图、空栏文案、概率和文案） |
+| 4 | 卷积分布列 `convolution_calculator` | X/Y 逐行（取值+概率，可增删） | X+Y=k 各行、概率总和 | `withApprox` | 无 | 无 | ✅ 对齐（逐行增删/编号/无柱图） | 0 |
 | 5 | 卡方检验 `chi_square` | a/b/c/d（两两并排） | K²（+近似） | `exactAndApprox` | K² | 各组比例堆积条 | ✅ 对齐 | 0 |
 | 6 | 线性回归 `regression` | x值/y值 | 10 个统计量（固定顺序） | `N[...,10]` 数值 | 无 | 散点+回归直线 | ✅ 对齐 | 0 |
 | 7 | 混合方差 `mixed_variance` | nᵢ/mᵢ/vᵢ | 总均值 μ、混合方差（各+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐 | 0 |
 | 8 | 直方图统计 `histogram` | a/d/f/百分位数 | 均值、方差、中位数、{p} 百分位数 | `exactAndApprox` | 有 | 直方图 | ✅ 对齐 | 0 |
-| 9 | 统计图表 `statistical_charts` | 逐行标签/数值（可增删，5 行默认） | 无文字行，仅图表 | 无 | 无 | 柱/折/饼/雷达 | ✅ 对齐（雷达 <3 提示缺第二行） | **1**（雷达提示文案） |
-| 10 | 分组分配 `group_allocation` | n/k | 方案数、斯特林数 | `exactAndApprox`（方案数） | 有 | 无 | 核心 Long 数值两行 | **3**（精确/近似、TeX、Stirling 走 Symja 原文） |
-| 11 | n 边形染色 `cycle_coloring` | n/k | 染色方案数（+近似） | `exactAndApprox` | 有 | 无 | 单个 Long | **3**（精确/近似、TeX、公式口径） |
-| 12 | 对称变换 `symmetry` | 3 模式 × 5/5/6 字段 | 模式0 对称点；模式1/2 对称直线方程（+近似） | 手工 `withApprox` / 精确+近似 | 模式1/2 | 无 | 3 个模式 + 分量行 | **4**（输出 label、合并点对、直线方程 TeX、校验文案） |
-| 13 | 圆的方程 `circle_equation` | 6（两两并排） | 圆的一般方程、D/E/F、圆心、半径 | 手工 `withApprox` | 一般方程 | 无 | D/E/F/圆心/半径 | **4**（一般方程行、withApprox、TeX、共线分支） |
-| 14 | 三点法向量 `vector_normal` | 9（每点 3 并排） | 法向量 AB × AC、说明 | 无 | 法向量 | 无 | 法向量元组 | **3**（Symja 原文+TeX、说明行、空输入按 0） |
-| 15 | 二分法求根 `bisection_method` | 5（f(x)/a/b/tol/迭代） | 近似解、迭代次数、最终误差、迭代过程 | 无（`_fmt6`） | 无 | 无 | 多项式系数 + 3 行 | **5**（任意表达式、autoRun、迭代过程、_fmt6、校验文案） |
-| 16 | 函数图像绘制 `function_plotter` | 1–5 个函数 + 横/纵轴滑条 | 圆像（chart） | 无 | 无 | 多曲线 | 单函数 + 5 输入 | **5**（多函数增删、滑条、chart label、失败说明行、autoRun） |
-| 17 | 参数方程绘图 `parametric_plotter` | 5 固定 + 4 个预设 chip | 参数方程图像（chart）、方程 | 无 | 无 | 等比例折线 | 5 输入 + 元信息行 | **4**（预设 chip、方程行格式、chart label、图内控件） |
+| 9 | 统计图表 `statistical_charts` | 逐行标签/数值（可增删，5 行默认） | 无文字行，仅图表 | 无 | 无 | 柱/折/饼/雷达 | ✅ 对齐（雷达 <3 两行提示） | 0 |
+| 10 | 分组分配 `group_allocation` | n/k | 方案数、斯特林数 | `exactAndApprox`（方案数） | 有 | 无 | ✅ 对齐（Symja 原文 + TeX） | 0 |
+| 11 | n 边形染色 `cycle_coloring` | n/k | 染色方案数（+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐（公式 + TeX） | 0 |
+| 12 | 对称变换 `symmetry` | 3 模式 × 5/5/6 字段 | 模式0 对称点；模式1/2 对称直线方程（+近似） | 手工 `withApprox` / 精确+近似 | 模式1/2 | 无 | ✅ 对齐（`对称点` / `对称直线方程` + TeX） | 0 |
+| 13 | 圆的方程 `circle_equation` | 6（两两并排） | 圆的一般方程、D/E/F、圆心、半径 | 手工 `withApprox` | 一般方程 | 无 | ✅ 对齐（含共线 `结果` 分支） | 0 |
+| 14 | 三点法向量 `vector_normal` | 9（每点 3 并排） | 法向量 AB × AC、说明 | 无 | 法向量 | 无 | ✅ 对齐（Symja 原文 + TeX + 说明） | 0 |
+| 15 | 二分法求根 `bisection_method` | 5（f(x)/a/b/tol/迭代） | 近似解、迭代次数、最终误差、迭代过程 | 无（`_fmt6`） | 无 | 无 | ✅ 对齐（任意表达式/autoRun/过程行） | 0 |
+| 16 | 函数图像绘制 `function_plotter` | 1–5 个函数 + 横/纵轴滑条 | 圆像（chart） | 无 | 无 | 多曲线 | ✅ 对齐（多函数增删/滑条/失败行/autoRun） | 0 |
+| 17 | 参数方程绘图 `parametric_plotter` | 5 固定 + 4 个预设 chip | 参数方程图像（chart）、方程 | 无 | 无 | 等比例折线 | ✅ 对齐（预设/方程行/chart label/autoRun） | 0 |
 
 ## 逐工具细节
 
@@ -42,6 +43,7 @@
 - 输入（4，无 autoRun）：`a (系数)` hint `输入分数如 1/2，或小数`；`b (常数)` 同 hint；`q (公比)` 同 hint；`m (指数偏移)` hint `整数，如 1`。每栏 `_need` → `请填写「$label」` / `「$label」只能填一个数`；额外 `「m (指数偏移)」必须是整数`；`q=1` → `公比 q 不能等于 1（公式要除以 q−1），现在是「$q」`。
 - 输出：`结果 Sₙ = (A·n + B)·qⁿ − B`（`plain`，`tex` 手工拼）；`A`（Symja 原文 + `tex`）；条件 `A（近似）`（无 tex）；`B`（+`tex`）；条件 `B（近似）`（无 tex）。
 - 原生缺口（5）：无 Sₙ 行、无两条近似行、无 TeX、q=1 文案无「现在是」、`m` 非法文案不同。
+  - **9e**：已补 Sₙ 行（`sFormula` 同文案/TeX）、条件近似行、A/B/结果 TeX、`_need` 校验与 q=1/m 文案。
 
 ### 2. 二项分布 `lib/tools/binomial_distribution.dart`
 - 输入（2）：`n (试验次数)` hint `整数，如 4`；`p (成功概率)` hint `分数或小数，如 1/3`。
@@ -60,6 +62,8 @@
 - 校验：`$name 的第 ${i+1} 行还有空栏，请把取值和概率都填上`；`$name 的概率之和必须为 1，当前为 $sum`。
 - 输出：合并后每个取值 `X + Y = $key`（`withApprox`），`概率总和`（`withApprox`）；无图表，无条数上限。
 - 原生缺口（6）：空格分隔四栏（非逐行增删）、无编号 label、无精确/近似、无 `概率总和` 精确化、错误文案不同、多画了柱图。
+  - **9e**：已改为 X/Y 逐行「取值/概率」+ 每组 `删除一行`/`添加一行`，编号 label、空栏/概率和文案、
+    `withApprox` 逐项与 `概率总和`，并去掉图表。
 
 ### 5. 卡方检验 `lib/tools/chi_square.dart`
 - 输入（4，两两并排）：`a`/`b`/`c`/`d`，hint `第一行左`…；`_need` 文案。
@@ -94,45 +98,55 @@
 - 输入（2）：`n (人数)` hint `正整数`；`k (组数)` hint `正整数`；校验 `n 要填一个正整数`、`k 要填一个正整数`。
 - 输出：`方案数 k!·S(n,k)`（`exactAndApprox`，TeX）；`斯特林数 S(n,k)`（Symja 原文，纯文本）。
 - 原生缺口（3）：核心直接 Long 结果、无精确/近似与 TeX；Stirling 未走 Symja 原文。
+  - **9e**：方案数走 Symja `Factorial[k]*StirlingS2[n,k]` + `exactAndApprox`（TeX），斯特林数走 Symja 原文，校验文案对齐。
 
 ### 11. n 边形染色 `lib/tools/cycle_coloring.dart`
 - 输入（2）：`n (边数)` hint `不小于 3 的整数`；`k (颜色数)` hint `正整数`；校验 `n 要填一个不小于 3 的整数`、`k 要填一个正整数`。
 - 输出：`染色方案数`（`exactAndApprox`，公式 `($k-1)^$n + ($k-1)*(-1)^$n`，TeX）。
 - 原生缺口（3）：单行 Long、无近似/TeX、错误文案不同。
+  - **9e**：`($k-1)^$n + ($k-1)*(-1)^$n` + `exactAndApprox`（TeX），校验文案对齐。
 
 ### 12. 对称变换 `lib/tools/symmetry.dart`
 - 输入：模式下拉 `点关于直线对称` / `直线关于点对称` / `直线关于直线对称`；字段与 hint 见上（`分数如 1/2，或小数`、`Ax + By + C = 0 的 A` 等）。
 - 校验：`请填写「$label」`、`「$label」只能填一个数`；`A 和 B 不能同时为 0（那不是一条直线），现在是 A=$a、B=$b`。
 - 输出：模式 0 单行 `对称点 = (x ≈ xN, y ≈ yN)`；模式 1/2 `对称直线方程`（`polyEqualsZero`，TeX）+ 条件 `对称直线方程（近似）`。
 - 原生缺口（4）：输出 label 不同（分量拆行）、模式 0 无 `精确 ≈ 近似`、直线方程无 TeX、退化文案无「现在是」。
+  - **9e**：输出改为 `对称点`（单行 `精确 ≈ 近似`）与 `对称直线方程`（`polyEqualsZero` + TeX，条件近似行），退化文案带当前 A/B。
 
 ### 13. 圆的方程 `lib/tools/circle_equation.dart`
 - 输入（6，两两并排）：`点1 x`…`点3 y`，hint `分数如 1/2，或小数`；`_need` 校验。
 - 输出：`圆的一般方程`（`polyEqualsZero`，TeX）；`D`/`E`/`F`（`withApprox`）；`圆心`、`半径`（`withApprox`）；三点共线分支 `结果`（Symja 说明）。
 - 原生缺口（4）：无一般方程行、D/E/F 无精确≈近似、无 TeX、共线分支文案。
+  - **9e**：补 `圆的一般方程`（TeX）、D/E/F/圆心/半径 `withApprox`、`结果` 共线分支与 `_need` 校验。
 
 ### 14. 三点法向量 `lib/tools/vector_normal.dart`
 - 输入（9，每点 3 并排）：`点 A 的 x` hint `例如 2/3、Sqrt[2]、Pi` …；空输入按 `0`（`_coord`）。
 - 输出：`法向量 AB × AC`（Symja 原文 + tex）；`说明` = `法向量由向量 AB 与向量 AC 的叉积计算得到。`
 - 原生缺口（3）：无 TeX、无说明行、空输入不按 0（原生要求每项都填）。
+  - **9e**：`Cross[AB, AC]` 走 Symja 原文 + TeX、补 `说明` 行、空输入按 `0`。
 
 ### 15. 二分法求根 `lib/tools/bisection_method.dart`
 - 输入（5，autoRun）：`函数 f(x)` hint `例如 x^3 - x - 2，变量用 x`（预填 `x^3 - x - 2`）、`区间左端点 a`（`1`）、`区间右端点 b`（`2`）、`精度 tolerance`（`0.0001`）、`最大迭代次数`（`100`）。
 - 校验：`请输入函数表达式 f(x)`、`请填写区间端点 a 和 b`、`最大迭代次数必须是正整数`、`无法计算区间端点处的函数值`、`函数在区间端点处无定义或不是实数，请检查表达式与区间`、`区间左端点必须小于右端点（a =…，b =…）`、`函数在区间两端点必须异号：f(a) =…，f(b) =…`、`二分法计算没有返回预期结果`。
 - 输出：`近似解`、`迭代次数`、`最终误差`、`迭代过程`（每行 `迭代 k: a=…, b=…, c=…, f(c)=…`，`_fmt6` 六位小数）。
 - 原生缺口（5）：只收多项式系数（非任意表达式）、无 autoRun、无迭代过程行、数值非 `_fmt6`、错误文案不同。
+  - **9e**：改收任意 `f(x)` 表达式 + 默认值 + autoRun，迭代过程行、`_fmt6` 六位小数与全套校验文案对齐。
 
 ### 16. 函数图像绘制 `lib/tools/function_plotter.dart`
 - 输入：`函数 1..5` hint `例如 x^2、Sin[x]、Sqrt[x]`（首项预填 `x^2`）；`添加函数`/`删除函数`；intro 两个滑条 `横轴范围`/`纵轴范围`（默认 -10~10，范围 -50~50）。autoRun，按钮文案 `绘制`。
 - 校验：`请至少填写一个函数表达式`；采样失败收进 `未能绘制的函数` 行（`$raw：$e`）。
 - 输出：`函数图像` 图（360 高）；条件 `未能绘制的函数`（纯文本）。
 - 原生缺口（5）：仅单函数、无滑条窗口、无 chart label、无失败说明行、无 autoRun/增删。
+  - **9e**：1–5 个函数增删（默认 `x^2`）、横/纵轴 RangeSlider（-50~50、默认 -10~10）、
+    `绘制` 按钮 + autoRun、chart label `函数图像`、`未能绘制的函数` 行；输出不再附带多余元信息行。
 
 ### 17. 参数方程绘图 `lib/tools/parametric_plotter.dart`
 - 输入（5，autoRun）：`x = f(t)`（`Cos[t]`）、`y = g(t)`（`Sin[t]`）、`t 最小值`（`0`）、`t 最大值`（`6.3`）、`步长`（`0.1`）；预设 chip `椭圆` / `螺旋线` / `抛物线` / `心形线`。
 - 校验：`请填写 x(t) 和 y(t) 表达式`、`请输入有效的 t 范围与步长`、`t 范围与步长必须是有限数`、`t 最小值必须小于 t 最大值`、`步长必须大于 0`、`采样失败：$e`。
 - 输出：`参数方程图像`（等比例）；`方程` = `x = …，y = …；t ∈ [a, b]，步长 s（共 n 个采样点）`。
 - 原生缺口（4）：无预设 chip、`方程` 行格式不同、无 chart label、无图内控件（原生图无控件）。
+  - **9e**：补 4 个预设按钮（椭圆/螺旋线/抛物线/心形线，点击重算）、`方程` 行按 Dart 格式、
+    chart label `参数方程图像`、hint/默认值/autoRun；曲线与断点处理保持原 PlotView/PlotCore 逻辑。
 
 ## 批次 9d 覆盖
 
@@ -141,4 +155,13 @@
 - 通用基建（17 个工具共享）：`ToolRow(label, text, tex)`；`ExactApproxFormatter.richRowsFor`（精确/近似 + TeX，
   相等只留一行）；`exactApproxList`（分布表逐项）；`withApprox`（一行内拼接）；`ToolsActivity` 结果区用 `TexView`
   （不缩字号、超宽横向滚，解析失败退回纯文本）；图表标题行；近似位数统一读 `AppSettings.approxDigits`。
-- 9e 范围：上表第 1、4、10–17 号工具（剩余 55 项），其中卷积/二分法/绘图三类是交互重构。
+- 9e 范围：上表第 1、4、10–17 号工具 + 第 9 号雷达提示（剩余 43 项），其中卷积/二分法/绘图三类是交互重构。
+
+## 批次 9e 收口
+
+- 剩余 43 项全部补齐（含统计图表雷达 <3 的第二行提示 `请添加更多数据`），剩余缺口 **0**。
+- 新增 `tools/ToolPageLogic.kt`（纯 Kotlin + Symja，无 Android 依赖）承载这 10 个工具的页面层
+  校验、表达式、精确/近似/TeX 与行文案；`ToolsActivity` 只做输入控件与渲染。
+- 新增测试 `ToolParityBatch9eTest`（19 条）：每工具输入校验/输出 label 顺序/精确+近似/TeX，
+  以及卷积逐项、分组分配、染色方案数与 Dart golden 对齐（卷积 golden 用例补了页面原始文本字段）。
+- 绘图工具仍复用既有 `PlotView` / `PlotCore` / `PlotSampler` 曲线与断点处理，只补输出 label 与输入控件。

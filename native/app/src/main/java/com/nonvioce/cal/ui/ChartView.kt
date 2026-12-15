@@ -379,7 +379,18 @@ class ChartView @JvmOverloads constructor(
 
     private fun drawRadar(canvas: Canvas, s: ChartSpec) {
         if (s.values.size < 3) {
-            drawCenteredText(canvas, "雷达图需要至少 3 个数据点", width / 2f, height / 2f)
+            drawCenteredText(
+                canvas,
+                "雷达图需要至少 3 个数据点",
+                width / 2f,
+                height / 2f - 9 * density,
+            )
+            drawCenteredText(
+                canvas,
+                "请添加更多数据",
+                width / 2f,
+                height / 2f + 9 * density,
+            )
             return
         }
         val n = s.values.size

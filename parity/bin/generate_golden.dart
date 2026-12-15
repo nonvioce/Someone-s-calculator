@@ -1173,6 +1173,12 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             'xProbabilities': <double>[0.5, 0.5],
             'yValues': <double>[0, 1, 2],
             'yProbabilities': <double>[1 / 3, 1 / 3, 1 / 3],
+            // 页面层（Symja 精确分数）逐行输入的原始文本；批次 9e 的
+            // ToolParityBatch9eTest 用它们重放卷积输出行并逐项与 result 对齐。
+            'xValuesRaw': <String>['0', '1'],
+            'xProbabilitiesRaw': <String>['1/2', '1/2'],
+            'yValuesRaw': <String>['0', '1', '2'],
+            'yProbabilitiesRaw': <String>['1/3', '1/3', '1/3'],
           },
           () => computeConvolution(
             xValues: const <double>[0, 1],
@@ -1188,6 +1194,10 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             'xProbabilities': <double>[1],
             'yValues': <double>[3],
             'yProbabilities': <double>[1],
+            'xValuesRaw': <String>['2'],
+            'xProbabilitiesRaw': <String>['1'],
+            'yValuesRaw': <String>['3'],
+            'yProbabilitiesRaw': <String>['1'],
           },
           () => computeConvolution(
             xValues: const <double>[2],
@@ -1203,6 +1213,10 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             'xProbabilities': <double>[0.5, 0.4],
             'yValues': <double>[0, 1],
             'yProbabilities': <double>[0.5, 0.5],
+            'xValuesRaw': <String>['0', '1'],
+            'xProbabilitiesRaw': <String>['1/2', '2/5'],
+            'yValuesRaw': <String>['0', '1'],
+            'yProbabilitiesRaw': <String>['1/2', '1/2'],
           },
           () => computeConvolution(
             xValues: const <double>[0, 1],
@@ -1218,6 +1232,10 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             'xProbabilities': <double>[-0.5, 1.5],
             'yValues': <double>[0, 1],
             'yProbabilities': <double>[0.5, 0.5],
+            'xValuesRaw': <String>['0', '1'],
+            'xProbabilitiesRaw': <String>['-1/2', '3/2'],
+            'yValuesRaw': <String>['0', '1'],
+            'yProbabilitiesRaw': <String>['1/2', '1/2'],
           },
           () => computeConvolution(
             xValues: const <double>[0, 1],

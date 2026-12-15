@@ -38,31 +38,34 @@ import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.buildParametricSeries
-import com.nonvioce.cal.tools.planExplicitCount
+import com.nonvioce.cal.tools.explicitSampleCount
 import com.nonvioce.cal.tools.planParametricRequest
-import com.nonvioce.cal.tools.computeBisection
 import com.nonvioce.cal.tools.computeBinomial
 import com.nonvioce.cal.tools.computeChiSquare
-import com.nonvioce.cal.tools.computeCircleEquation
-import com.nonvioce.cal.tools.computeConvolution
-import com.nonvioce.cal.tools.computeCuoWeiXiangJian
-import com.nonvioce.cal.tools.computeCycleColoring
-import com.nonvioce.cal.tools.computeGroupAllocation
 import com.nonvioce.cal.tools.computeHistogram
 import com.nonvioce.cal.tools.computeHypergeometric
-import com.nonvioce.cal.tools.computeLineAboutLine
-import com.nonvioce.cal.tools.computeLineAboutPoint
 import com.nonvioce.cal.tools.computeMixedVariance
-import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.computeRegression
 import com.nonvioce.cal.tools.computeStatisticalCharts
 import com.nonvioce.cal.tools.ExactApproxFormatter
-import com.nonvioce.cal.tools.computeVectorNormal
-import com.nonvioce.cal.tools.evalPolynomial
+import com.nonvioce.cal.tools.FUNCTION_PLOT_LABEL
+import com.nonvioce.cal.tools.PARAMETRIC_PLOT_LABEL
+import com.nonvioce.cal.tools.PARAMETRIC_PRESETS
+import com.nonvioce.cal.tools.computeBisectionRows
+import com.nonvioce.cal.tools.computeCircleEquationRows
+import com.nonvioce.cal.tools.computeConvolutionRowsFlat
+import com.nonvioce.cal.tools.computeCuoWeiRows
+import com.nonvioce.cal.tools.computeCycleColoringRows
+import com.nonvioce.cal.tools.computeGroupAllocationRows
+import com.nonvioce.cal.tools.computeSymmetryRows
+import com.nonvioce.cal.tools.computeVectorNormalRows
+import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.formatNumber
-import com.nonvioce.cal.tools.parseInteger
+import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.parseNumberList
+import com.nonvioce.cal.tools.requireAnyPlotted
+import com.google.android.material.slider.RangeSlider
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -89,6 +92,28 @@ class ToolsActivity : AppCompatActivity() {
     private lateinit var plotView: PlotView
     private val fields = mutableListOf<EditText>()
     private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private lateinit var contentRoot: LinearLayout
+    private lateinit var runButton: MaterialButton
+
+    // 卷积分布列：X/Y 两组逐行「取值 / 概率」输入（可增删）。
+    private data class ConvRowUi(
+        val rowView: LinearLayout,
+        val valueEdit: EditText,
+        val probEdit: EditText,
+    )
+    private val convXRows = mutableListOf<ConvRowUi>()
+    private val convYRows = mutableListOf<ConvRowUi>()
+    private lateinit var convXHost: LinearLayout
+    private lateinit var convYHost: LinearLayout
+
+    // 函数图像绘制：1–5 个函数表达式 + 横/纵轴范围滑条。
+    private val plotFnRows = mutableListOf<LinearLayout>()
+    private var plotXMin = -10.0
+    private var plotXMax = 10.0
+    private var plotYMin = -10.0
+    private var plotYMax = 10.0
+    private var plotXRangeText: TextView? = null
+    private var plotYRangeText: TextView? = null
 
     private var currentTool = 0
     private var currentType = 0
@@ -97,7 +122,7 @@ class ToolsActivity : AppCompatActivity() {
     /** 折线图曲线类型（对齐 Dart：默认光滑曲线）。 */
     private var lineCurved = true
 
-    private data class FieldSpec(val label: String, val hint: String)
+    private data class FieldSpec(val label: String, val hint: String = "")
 
     private data class ToolUiResult(
         val rows: List<ToolRow>,
@@ -149,9 +174,19 @@ class ToolsActivity : AppCompatActivity() {
     )
 
     private val plotDefaults = mapOf(
-        "函数图像绘制" to listOf("x^2", "-10", "10", "-10", "10", "60"),
+        "二分法求根" to listOf("x^3 - x - 2", "1", "2", "0.0001", "100"),
         "参数方程绘图" to listOf("Cos[t]", "Sin[t]", "0", "6.3", "0.1"),
     )
+
+    private val autoRunToolNames = setOf(
+        "统计图表",
+        "二分法求根",
+        "函数图像绘制",
+        "参数方程绘图",
+    )
+
+    private fun autoRuns(index: Int): Boolean =
+        tools.getOrNull(index)?.name in autoRunToolNames
 
     private val tools: List<ToolSpec> = listOf(
         ToolSpec(
@@ -407,165 +442,56 @@ class ToolsActivity : AppCompatActivity() {
         ToolSpec(
             "二分法求根",
             listOf(
-                FieldSpec("多项式系数（常数项起，空格分隔）", "如 -2 -1 0 1 表示 x^3-x-2"),
-                FieldSpec("区间左端点 a", "如 1"),
-                FieldSpec("区间右端点 b", "如 2"),
-                FieldSpec("精度 tolerance", "如 0.0001"),
-                FieldSpec("最大迭代次数", "如 100"),
+                FieldSpec("函数 f(x)", "例如 x^3 - x - 2，变量用 x"),
+                FieldSpec("区间左端点 a"),
+                FieldSpec("区间右端点 b"),
+                FieldSpec("精度 tolerance"),
+                FieldSpec("最大迭代次数"),
             ),
         ) { f, _ ->
-            val coeffs = parseNumberList(f[0], "多项式系数")
-            val a = parseNumber(f[1], "区间左端点 a")
-            val b = parseNumber(f[2], "区间右端点 b")
-            val tol = parseNumber(f[3], "精度 tolerance")
-            val maxIter = parseInteger(f[4], "最大迭代次数")
-            val r = computeBisection(a, b, tol, maxIter) { x ->
-                evalPolynomial(coeffs, x)
-            }
-            ToolUiResult(
-                rowsOf(
-                    "近似解" to formatNumber(r.root),
-                    "迭代次数" to r.iterations.toString(),
-                    "最终误差" to formatNumber(r.error),
-                ),
-                null,
-            )
+            ToolUiResult(computeBisectionRows(f), null)
         },
         ToolSpec(
             "三点法向量",
             listOf(
-                FieldSpec("点 A 的 x", "如 2/3、0.5"),
-                FieldSpec("点 A 的 y", "如 0"),
-                FieldSpec("点 A 的 z", "如 0"),
-                FieldSpec("点 B 的 x", "如 0"),
-                FieldSpec("点 B 的 y", "如 1"),
-                FieldSpec("点 B 的 z", "如 0"),
-                FieldSpec("点 C 的 x", "如 0"),
-                FieldSpec("点 C 的 y", "如 0"),
-                FieldSpec("点 C 的 z", "如 1"),
+                FieldSpec("点 A 的 x", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 A 的 y", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 A 的 z", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 B 的 x", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 B 的 y", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 B 的 z", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 C 的 x", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 C 的 y", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 C 的 z", "例如 2/3、Sqrt[2]、Pi"),
             ),
         ) { f, _ ->
-            val r = computeVectorNormal(
-                parseNumber(f[0], "点 A 的 x"), parseNumber(f[1], "点 A 的 y"), parseNumber(f[2], "点 A 的 z"),
-                parseNumber(f[3], "点 B 的 x"), parseNumber(f[4], "点 B 的 y"), parseNumber(f[5], "点 B 的 z"),
-                parseNumber(f[6], "点 C 的 x"), parseNumber(f[7], "点 C 的 y"), parseNumber(f[8], "点 C 的 z"),
-            )
-            ToolUiResult(
-                rowsOf(
-                    "法向量 AB × AC" to
-                        "(${formatNumber(r.x)}, ${formatNumber(r.y)}, ${formatNumber(r.z)})",
-                ),
-                null,
-            )
+            ToolUiResult(computeVectorNormalRows(f), null)
         },
         ToolSpec(
             "卷积分布列",
-            listOf(
-                FieldSpec("X 取值（空格分隔）", "如 0 1"),
-                FieldSpec("X 概率（空格分隔）", "和为 1，如 1/2 1/2"),
-                FieldSpec("Y 取值（空格分隔）", "如 0 1 2"),
-                FieldSpec("Y 概率（空格分隔）", "和为 1，如 1/3 1/3 1/3"),
-            ),
-        ) { f, _ ->
-            val r = computeConvolution(
-                parseNumberList(f[0], "X 取值"),
-                parseNumberList(f[1], "X 概率"),
-                parseNumberList(f[2], "Y 取值"),
-                parseNumberList(f[3], "Y 概率"),
-            )
-            val rows = mutableListOf<ToolRow>()
-            for (i in r.values.indices) {
-                rows.add(
-                    ToolRow(
-                        "X + Y = ${formatNumber(r.values[i])}",
-                        formatNumber(r.probabilities[i]),
-                    ),
-                )
-            }
-            rows.add(ToolRow("概率总和", formatNumber(r.total)))
-            ToolUiResult(
-                rows,
-                ChartSpec(
-                    kind = ChartKind.BAR,
-                    labels = r.values.map { formatNumber(it) },
-                    values = r.probabilities,
-                ),
-                chartLabel = "卷积分布",
-            )
+            emptyList(),
+        ) { _, _ ->
+            throw ToolInputException("卷积分布列使用逐行输入")
         },
         ToolSpec(
             "圆的方程",
             listOf(
-                FieldSpec("点1 x", "如 1/2 或 1"),
-                FieldSpec("点1 y", "如 0"),
-                FieldSpec("点2 x", "如 0"),
-                FieldSpec("点2 y", "如 1"),
-                FieldSpec("点3 x", "如 -1"),
-                FieldSpec("点3 y", "如 0"),
+                FieldSpec("点1 x", "分数如 1/2，或小数"),
+                FieldSpec("点1 y", "分数如 1/2，或小数"),
+                FieldSpec("点2 x", "分数如 1/2，或小数"),
+                FieldSpec("点2 y", "分数如 1/2，或小数"),
+                FieldSpec("点3 x", "分数如 1/2，或小数"),
+                FieldSpec("点3 y", "分数如 1/2，或小数"),
             ),
         ) { f, _ ->
-            val r = computeCircleEquation(
-                parseNumber(f[0], "点1 x"), parseNumber(f[1], "点1 y"),
-                parseNumber(f[2], "点2 x"), parseNumber(f[3], "点2 y"),
-                parseNumber(f[4], "点3 x"), parseNumber(f[5], "点3 y"),
-            )
-            ToolUiResult(
-                rowsOf(
-                    "D" to formatNumber(r.d),
-                    "E" to formatNumber(r.e),
-                    "F" to formatNumber(r.f),
-                    "圆心" to "(${formatNumber(r.centerX)}, ${formatNumber(r.centerY)})",
-                    "半径" to formatNumber(r.radius),
-                ),
-                null,
-            )
+            ToolUiResult(computeCircleEquationRows(f, approxDigits), null)
         },
         ToolSpec(
             "对称变换",
             symmetryModeFields[0],
             symmetryModeFields,
             { f, mode ->
-                val rows: List<ToolRow> = when (mode) {
-                    0 -> {
-                        val x = parseNumber(f[0], "点 x")
-                        val y = parseNumber(f[1], "点 y")
-                        val a = parseNumber(f[2], "直线 A")
-                        val b = parseNumber(f[3], "直线 B")
-                        val c = parseNumber(f[4], "直线 C")
-                        val r = computePointAboutLine(x, y, a, b, c)
-                        rowsOf("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
-                    }
-
-                    1 -> {
-                        val a = parseNumber(f[0], "直线 A")
-                        val b = parseNumber(f[1], "直线 B")
-                        val c = parseNumber(f[2], "直线 C")
-                        val x = parseNumber(f[3], "点 x")
-                        val y = parseNumber(f[4], "点 y")
-                        val r = computeLineAboutPoint(a, b, c, x, y)
-                        rowsOf(
-                            "直线 A" to formatNumber(r.a),
-                            "直线 B" to formatNumber(r.b),
-                            "直线 C" to formatNumber(r.c),
-                        )
-                    }
-
-                    else -> {
-                        val p = parseNumber(f[0], "原直线 A")
-                        val q = parseNumber(f[1], "原直线 B")
-                        val rr = parseNumber(f[2], "原直线 C")
-                        val a = parseNumber(f[3], "对称轴 A")
-                        val b = parseNumber(f[4], "对称轴 B")
-                        val c = parseNumber(f[5], "对称轴 C")
-                        val r = computeLineAboutLine(p, q, rr, a, b, c)
-                        rowsOf(
-                            "直线 A" to formatNumber(r.a),
-                            "直线 B" to formatNumber(r.b),
-                            "直线 C" to formatNumber(r.c),
-                        )
-                    }
-                }
-                ToolUiResult(rows, null)
+                ToolUiResult(computeSymmetryRows(f, mode, approxDigits), null)
             },
         ),
         ToolSpec(
@@ -575,11 +501,7 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("k (颜色数)", "正整数"),
             ),
         ) { f, _ ->
-            val r = computeCycleColoring(
-                parseInteger(f[0], "n (边数)"),
-                parseInteger(f[1], "k (颜色数)"),
-            )
-            ToolUiResult(rowsOf("染色方案数" to r.count.toString()), null)
+            ToolUiResult(computeCycleColoringRows(f, approxDigits), null)
         },
         ToolSpec(
             "分组分配",
@@ -588,66 +510,33 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("k (组数)", "正整数"),
             ),
         ) { f, _ ->
-            val n = parseInteger(f[0], "n (人数)")
-            val k = parseInteger(f[1], "k (组数)")
-            val r = computeGroupAllocation(n, k)
-            ToolUiResult(
-                rowsOf(
-                    "方案数 k!·S($n,$k)" to r.ways.toString(),
-                    "斯特林数 S($n,$k)" to r.stirling.toString(),
-                ),
-                null,
-            )
+            ToolUiResult(computeGroupAllocationRows(f, approxDigits), null)
         },
         ToolSpec(
             "错位相减法",
             listOf(
                 FieldSpec("a (系数)", "输入分数如 1/2，或小数"),
                 FieldSpec("b (常数)", "输入分数如 1/2，或小数"),
-                FieldSpec("q (公比)", "不能等于 1，如 2"),
+                FieldSpec("q (公比)", "输入分数如 1/2，或小数"),
                 FieldSpec("m (指数偏移)", "整数，如 1"),
             ),
         ) { f, _ ->
-            val r = computeCuoWeiXiangJian(
-                parseNumber(f[0], "a (系数)"),
-                parseNumber(f[1], "b (常数)"),
-                parseNumber(f[2], "q (公比)"),
-                parseInteger(f[3], "m (指数偏移)"),
-            )
-            val aRaw = f[0].trim()
-            val bRaw = f[1].trim()
-            val qRaw = f[2].trim()
-            val mRaw = f[3].trim()
-            val aExpr = "With[{va=$aRaw,vq=$qRaw,vm=$mRaw}, va*vq^(vm+1)/(vq-1)]"
-            val bExpr = "With[{va=$aRaw,vb=$bRaw,vq=$qRaw,vm=$mRaw}, " +
-                "(vb*vq^(vm+1)-(va*vq^(vm+1)/(vq-1)))/(vq-1)]"
-            val rows = mutableListOf<ToolRow>()
-            rows += exactRowsOr("A", aExpr, formatNumber(r.a))
-            rows += exactRowsOr("B", bExpr, formatNumber(r.b))
-            rows += ToolRow("q", formatNumber(r.q))
-            ToolUiResult(rows, null)
+            ToolUiResult(computeCuoWeiRows(f, approxDigits), null)
         },
         ToolSpec(
             "函数图像绘制",
-            listOf(
-                FieldSpec("函数表达式 y = f(x)", "Symja 写法，如 x^2、Sin[x]"),
-                FieldSpec("x 最小值", "如 -10"),
-                FieldSpec("x 最大值", "如 10"),
-                FieldSpec("y 最小值", "显示窗口，如 -10"),
-                FieldSpec("y 最大值", "显示窗口，如 10"),
-                FieldSpec("每单位采样点数（可选）", "默认 60"),
-            ),
+            emptyList(),
         ) { _, _ ->
             throw ToolInputException("函数图像绘制使用异步采样")
         },
         ToolSpec(
             "参数方程绘图",
             listOf(
-                FieldSpec("x = f(t)", "Symja 写法，如 Cos[t]"),
-                FieldSpec("y = g(t)", "Symja 写法，如 Sin[t]"),
-                FieldSpec("t 最小值", "如 0"),
-                FieldSpec("t 最大值", "如 6.3"),
-                FieldSpec("步长", "如 0.1"),
+                FieldSpec("x = f(t)", "例如 Cos[t]、t^2"),
+                FieldSpec("y = g(t)", "例如 Sin[t]、t^3"),
+                FieldSpec("t 最小值", "例如 0"),
+                FieldSpec("t 最大值", "例如 6.3"),
+                FieldSpec("步长", "例如 0.1"),
             ),
         ) { _, _ ->
             throw ToolInputException("参数方程绘图使用异步采样")
@@ -759,6 +648,7 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(24))
         }
+        contentRoot = content
         scroll.addView(content, android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
@@ -778,7 +668,7 @@ class ToolsActivity : AppCompatActivity() {
         fieldsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(fieldsHost)
 
-        val runButton = MaterialButton(this).apply {
+        runButton = MaterialButton(this).apply {
             text = "计算"
             setTextColor(colorOf(
                 com.google.android.material.R.attr.colorOnPrimary,
@@ -840,8 +730,8 @@ class ToolsActivity : AppCompatActivity() {
                 currentType = 0
                 updateModeSpinner()
                 rebuildFields()
-                // 统计图表是 autoRun：进来就画一次。
-                if (position == 4) run()
+                // 统计图表、二分法与绘图类工具默认带值：进来就跑一次。
+                if (autoRuns(position)) run()
             }
         }
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
@@ -875,8 +765,8 @@ class ToolsActivity : AppCompatActivity() {
         savedFields?.forEachIndexed { i, text ->
             fields.getOrNull(i)?.setText(text)
         }
-        // 统计图表 autoRun（恢复完输入再画，避免画出空默认值的图）。
-        if (currentTool == 4) run()
+        // 默认带输入的 autoRun 工具（恢复完输入再跑，避免算出空默认值）。
+        if (autoRuns(currentTool)) run()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -957,10 +847,26 @@ class ToolsActivity : AppCompatActivity() {
         curveSpinner.visibility = android.view.View.GONE
 
         val spec = tools[currentTool]
-        // 统计图表：逐行「标签 / 数值」+ 增删按钮（对齐 Dart 的列表型输入）。
-        if (spec.name == "统计图表") {
-            buildChartRows()
-            return
+        runButton.text = if (spec.name == "函数图像绘制" || spec.name == "参数方程绘图") {
+            "绘制"
+        } else {
+            "计算"
+        }
+        // 列表型输入：统计图表 / 卷积分布列 / 函数图像绘制各建各的控件。
+        when (spec.name) {
+            "统计图表" -> {
+                buildChartRows()
+                return
+            }
+            "卷积分布列" -> {
+                buildConvRows()
+                return
+            }
+            "函数图像绘制" -> {
+                buildFunctionPlotFields()
+                return
+            }
+            "参数方程绘图" -> addParametricPresetRow()
         }
         val fieldSpecs = spec.modeFields?.getOrNull(currentType) ?: spec.fields
         for ((index, field) in fieldSpecs.withIndex()) {
@@ -971,26 +877,254 @@ class ToolsActivity : AppCompatActivity() {
                 setPadding(0, dp(10), 0, dp(2))
             }
             fieldsHost.addView(label)
-            val edit = EditText(this).apply {
-                hint = field.hint
-                textSize = 15f
-                inputType = InputType.TYPE_CLASS_TEXT
-                setTextColor(colorOnSurface())
-                setHintTextColor(colorOnSurfaceVariant())
-                backgroundTintList = ColorStateList.valueOf(colorOf(
-                    com.google.android.material.R.attr.colorPrimary,
-                    com.google.android.material.R.attr.colorAccent,
-                    0xFF6750A4.toInt(),
-                ))
-                setSingleLine(true)
-                tag = "field_$index"
-            }
+            val edit = newFieldEdit(field.hint)
+            edit.tag = "field_$index"
             edit.setText(plotDefaults[spec.name]?.getOrNull(index) ?: "")
             fieldsHost.addView(edit, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
             fields.add(edit)
         }
+    }
+
+    private fun newFieldEdit(hint: String): EditText = EditText(this).apply {
+        this.hint = hint
+        textSize = 15f
+        inputType = InputType.TYPE_CLASS_TEXT
+        setTextColor(colorOnSurface())
+        setHintTextColor(colorOnSurfaceVariant())
+        backgroundTintList = ColorStateList.valueOf(colorOf(
+            com.google.android.material.R.attr.colorPrimary,
+            com.google.android.material.R.attr.colorAccent,
+            0xFF6750A4.toInt(),
+        ))
+        setSingleLine(true)
+    }
+
+    // ------------------------------------------------------------------ 参数方程：预设 chip
+
+    private fun addParametricPresetRow() {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        for (preset in PARAMETRIC_PRESETS) {
+            val button = MaterialButton(this).apply {
+                text = preset.name
+                minWidth = 0
+                textSize = 13f
+                setOnClickListener {
+                    if (fields.size >= 5) {
+                        fields[0].setText(preset.x)
+                        fields[1].setText(preset.y)
+                        fields[2].setText(preset.tMin)
+                        fields[3].setText(preset.tMax)
+                        fields[4].setText("0.1")
+                        if (tools.getOrNull(currentTool)?.name == "参数方程绘图") run()
+                    }
+                }
+            }
+            row.addView(button, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { leftMargin = if (row.childCount == 0) 0 else dp(6) })
+        }
+        val scroller = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
+        fieldsHost.addView(scroller, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+    }
+
+    // ------------------------------------------------------------------ 卷积分布列：逐行输入
+
+    private fun buildConvRows() {
+        convXRows.clear()
+        convYRows.clear()
+        convXHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        convYHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fieldsHost.addView(convGroupButtons("X", convXRows, convXHost, insertHost = false))
+        fieldsHost.addView(convXHost)
+        fieldsHost.addView(convGroupButtons("Y", convYRows, convYHost, insertHost = true))
+        fieldsHost.addView(convYHost)
+        addConvRow("X", convXRows, convXHost, "0", "1/2")
+        addConvRow("X", convXRows, convXHost, "1", "1/2")
+        addConvRow("Y", convYRows, convYHost, "0", "1/3")
+        addConvRow("Y", convYRows, convYHost, "1", "1/3")
+        addConvRow("Y", convYRows, convYHost, "2", "1/3")
+    }
+
+    private fun convGroupButtons(
+        name: String,
+        rows: MutableList<ConvRowUi>,
+        host: LinearLayout,
+        insertHost: Boolean,
+    ): LinearLayout {
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        buttons.addView(MaterialButton(this).apply {
+            text = "删除一行"
+            minWidth = 0
+            setOnClickListener {
+                if (rows.size > 1) {
+                    val last = rows.removeAt(rows.size - 1)
+                    host.removeView(last.rowView)
+                    clearOutputs()
+                }
+            }
+        })
+        buttons.addView(MaterialButton(this).apply {
+            text = "添加一行"
+            minWidth = 0
+            setOnClickListener {
+                addConvRow(name, rows, host, "", "")
+                clearOutputs()
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { leftMargin = dp(6) })
+        return buttons
+    }
+
+    private fun addConvRow(
+        name: String,
+        rows: MutableList<ConvRowUi>,
+        host: LinearLayout,
+        initialValue: String,
+        initialProb: String,
+    ) {
+        val index = rows.size + 1
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        fun column(label: String, hint: String, initial: String): EditText {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(colorOnSurfaceVariant())
+            })
+            val edit = newFieldEdit(hint)
+            edit.setText(initial)
+            col.addView(edit, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            return edit
+        }
+        val valueEdit = column("$name 取值 $index", "如 0", initialValue)
+        val probEdit = column("$name 概率 $index", "如 1/2", initialProb)
+        host.addView(row)
+        rows.add(ConvRowUi(row, valueEdit, probEdit))
+    }
+
+    // ------------------------------------------------------------------ 函数图像绘制：多函数 + 范围滑条
+
+    private fun buildFunctionPlotFields() {
+        plotFnRows.clear()
+        plotXMin = -10.0
+        plotXMax = 10.0
+        plotYMin = -10.0
+        plotYMax = 10.0
+        fieldsHost.addView(plotRangeRow("横轴范围", isX = true))
+        fieldsHost.addView(plotRangeRow("纵轴范围", isX = false))
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        buttons.addView(MaterialButton(this).apply {
+            text = "添加函数"
+            minWidth = 0
+            setOnClickListener {
+                if (fields.size >= 5) return@setOnClickListener
+                addFunctionPlotRow("函数 ${fields.size + 1}", "")
+                clearOutputs()
+            }
+        })
+        buttons.addView(MaterialButton(this).apply {
+            text = "删除函数"
+            minWidth = 0
+            setOnClickListener {
+                if (fields.size <= 1) return@setOnClickListener
+                val row = plotFnRows.removeAt(plotFnRows.size - 1)
+                fieldsHost.removeView(row)
+                fields.removeAt(fields.size - 1)
+                clearOutputs()
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { leftMargin = dp(6) })
+        fieldsHost.addView(buttons)
+        addFunctionPlotRow("函数 1", "x^2")
+    }
+
+    private fun plotRangeRow(label: String, isX: Boolean): LinearLayout {
+        val valueText = TextView(this).apply {
+            text = if (isX) "-10 ~ 10" else "-10 ~ 10"
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            setTextColor(colorOnSurfaceVariant())
+            gravity = android.view.Gravity.END
+        }
+        if (isX) plotXRangeText = valueText else plotYRangeText = valueText
+        val slider = RangeSlider(this).apply {
+            valueFrom = -50f
+            valueTo = 50f
+            stepSize = 1f
+            setValues(
+                if (isX) listOf(plotXMin.toFloat(), plotXMax.toFloat())
+                else listOf(plotYMin.toFloat(), plotYMax.toFloat()),
+            )
+            addOnChangeListener(object : RangeSlider.OnChangeListener {
+                override fun onValueChange(slider: RangeSlider, value: Float, fromUser: Boolean) {
+                    val values = slider.values
+                    if (values.size < 2) return
+                    val low = values[0].toDouble()
+                    val high = values[1].toDouble()
+                    if (isX) {
+                        plotXMin = low
+                        plotXMax = high
+                    } else {
+                        plotYMin = low
+                        plotYMax = high
+                    }
+                    valueText.text = "${low.toInt()} ~ ${high.toInt()}"
+                }
+            })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(TextView(this@ToolsActivity).apply {
+                text = label
+                textSize = 13f
+                setTextColor(colorOnSurfaceVariant())
+            }, LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(slider, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(valueText, LinearLayout.LayoutParams(dp(76), ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    private fun addFunctionPlotRow(label: String, initial: String) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        row.addView(TextView(this).apply {
+            text = label
+            textSize = 13f
+            setTextColor(colorOnSurfaceVariant())
+            setPadding(0, dp(10), 0, dp(2))
+        })
+        val edit = newFieldEdit("例如 x^2、Sin[x]、Sqrt[x]")
+        edit.setText(initial)
+        row.addView(edit, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        fieldsHost.addView(row)
+        plotFnRows.add(row)
+        fields.add(edit)
     }
 
     // ------------------------------------------------------------------ 统计图表：逐行输入
@@ -1074,21 +1208,53 @@ class ToolsActivity : AppCompatActivity() {
         fields.add(valueEdit)
     }
 
-    private fun run() {
-        val request = ++requestSeq
+    private fun collectValues(): List<String> {
+        if (tools.getOrNull(currentTool)?.name == "卷积分布列") {
+            val out = mutableListOf<String>()
+            for (row in convXRows) {
+                out.add(row.valueEdit.text.toString())
+                out.add(row.probEdit.text.toString())
+            }
+            for (row in convYRows) {
+                out.add(row.valueEdit.text.toString())
+                out.add(row.probEdit.text.toString())
+            }
+            return out
+        }
+        return fields.map { it.text.toString() }
+    }
+
+    private fun clearOutputs() {
+        requestSeq++
         resultsHost.removeAllViews()
+        chartLabel.text = ""
+        chartLabel.visibility = android.view.View.GONE
         chartView.visibility = android.view.View.GONE
         chartView.setChart(null, chartColors())
         if (::plotView.isInitialized) {
             plotView.visibility = android.view.View.GONE
             plotView.setPlot(null, chartColors())
         }
-        val values = fields.map { it.text.toString() }
-        if (currentTool >= tools.size - 2) {
-            runPlot(values, request)
+    }
+
+    private fun run() {
+        val request = ++requestSeq
+        resultsHost.removeAllViews()
+        chartLabel.text = ""
+        chartLabel.visibility = android.view.View.GONE
+        chartView.visibility = android.view.View.GONE
+        chartView.setChart(null, chartColors())
+        if (::plotView.isInitialized) {
+            plotView.visibility = android.view.View.GONE
+            plotView.setPlot(null, chartColors())
+        }
+        val values = collectValues()
+        val spec = tools[currentTool]
+        val toolName = spec.name
+        if (toolName == "函数图像绘制" || toolName == "参数方程绘图") {
+            runPlot(values, request, isExplicit = toolName == "函数图像绘制")
             return
         }
-        val spec = tools[currentTool]
         val type = currentType
         val loading = TextView(this).apply {
             text = "计算中…"
@@ -1097,8 +1263,14 @@ class ToolsActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(8))
         }
         resultsHost.addView(loading)
+        val computeAction: () -> ToolUiResult = if (toolName == "卷积分布列") {
+            val xCount = convXRows.size
+            { ToolUiResult(computeConvolutionRowsFlat(values, xCount, approxDigits), null) }
+        } else {
+            { spec.compute(values, type) }
+        }
         plotExecutor.execute {
-            val outcome = runCatching { spec.compute(values, type) }
+            val outcome = runCatching { computeAction() }
             runOnUiThread {
                 if (request != requestSeq || isFinishing || isDestroyed) return@runOnUiThread
                 resultsHost.removeAllViews()
@@ -1157,9 +1329,28 @@ class ToolsActivity : AppCompatActivity() {
             }
             resultsHost.addView(block)
         }
+        // 绘图工具按 Dart 输出顺序：先是图像（带 label），下面的文字行在图像之后。
+        if (::contentRoot.isInitialized) {
+            contentRoot.removeView(resultsHost)
+            val params = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            if (result.plot != null) {
+                contentRoot.addView(resultsHost, params)
+            } else {
+                val idx = contentRoot.indexOfChild(chartLabel)
+                if (idx >= 0) contentRoot.addView(resultsHost, idx, params)
+                else contentRoot.addView(resultsHost, params)
+            }
+        }
         chartLabel.text = result.chartLabel.orEmpty()
         chartLabel.visibility =
-            if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
+            if (result.chart == null && result.plot == null) {
+                android.view.View.GONE
+            } else {
+                android.view.View.VISIBLE
+            }
         chartView.visibility =
             if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
         chartView.setChart(result.chart, chartColors())
@@ -1170,7 +1361,7 @@ class ToolsActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 批次 4：绘图工具（Symja 采样走后台线程）
 
-    private fun runPlot(values: List<String>, request: Int) {
+    private fun runPlot(values: List<String>, request: Int, isExplicit: Boolean) {
         val loading = TextView(this).apply {
             text = "计算中…"
             textSize = 14f
@@ -1178,7 +1369,6 @@ class ToolsActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(8))
         }
         resultsHost.addView(loading)
-        val isExplicit = currentTool == tools.size - 2
         plotExecutor.execute {
             val outcome = runCatching {
                 if (isExplicit) computeExplicitPlot(values) else computeParametricPlot(values)
@@ -1196,64 +1386,70 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun computeExplicitPlot(f: List<String>): ToolUiResult {
-        val expr = f[0].trim()
-        val xMin = parseNumber(f[1], "x 最小值")
-        val xMax = parseNumber(f[2], "x 最大值")
-        val yMin = parseNumber(f[3], "y 最小值")
-        val yMax = parseNumber(f[4], "y 最大值")
-        val perUnit = if (f.size > 5 && f[5].isNotBlank()) {
-            parseNumber(f[5], "每单位采样点数")
-        } else {
-            60.0
+        val from = plotXMin
+        val to = plotXMax
+        val yMin = plotYMin
+        val yMax = plotYMax
+        val count = explicitSampleCount(from, to, perUnit = 60.0)
+        val curves = mutableListOf<PlotCurveData>()
+        val failed = mutableListOf<String>()
+        for ((i, raw) in f.withIndex()) {
+            val expr = raw.trim()
+            if (expr.isEmpty()) continue
+            try {
+                val ys = PlotSampler.sampleExplicit(expr, "x", from, to, count)
+                val built = buildExplicitSeries(ys, from, to)
+                curves.add(
+                    PlotCurveData(label = expr, colorIndex = i, segments = built.segments),
+                )
+            } catch (e: Throwable) {
+                failed.add("$expr：${e.message ?: e.toString()}")
+            }
         }
-        val count = planExplicitCount(expr, xMin, xMax, perUnit)
-        val ys = PlotSampler.sampleExplicit(expr, "x", xMin, xMax, count)
-        val built = buildExplicitSeries(ys, xMin, xMax, yMin, yMax)
-        if (built.points.none { it.isFinite }) {
-            throw ToolInputException("表达式无法解析或没有可绘制的有限点")
-        }
+        requireAnyPlotted(curves.size, failed.size)
         return ToolUiResult(
-            rows = rowsOf(
-                "函数" to expr,
-                "采样点数" to built.count.toString(),
-                "断点数" to built.breaks.size.toString(),
-                "曲线段数" to built.segments.size.toString(),
-                "x 范围" to "[${formatNumber(xMin)}, ${formatNumber(xMax)}]",
-                "y 范围" to "[${formatNumber(yMin)}, ${formatNumber(yMax)}]",
-            ),
+            rows = functionPlotFailureRows(failed),
             chart = null,
-            plot = PlotSpec(
-                curves = listOf(
-                    PlotCurveData(label = expr, colorIndex = 0, segments = built.segments),
-                ),
-                xMin = xMin,
-                xMax = xMax,
-                yMin = yMin,
-                yMax = yMax,
-            ),
+            plot = if (curves.isEmpty()) {
+                null
+            } else {
+                PlotSpec(
+                    curves = curves,
+                    xMin = from,
+                    xMax = to,
+                    yMin = yMin,
+                    yMax = yMax,
+                )
+            },
+            chartLabel = FUNCTION_PLOT_LABEL,
         )
     }
 
     private fun computeParametricPlot(f: List<String>): ToolUiResult {
-        val xExpr = f[0].trim()
-        val yExpr = f[1].trim()
-        val spec = planParametricRequest(xExpr, yExpr, f[2], f[3], f[4])
-        val xs = PlotSampler.sampleExplicit(xExpr, "t", spec.tMin, spec.tMax, spec.count)
-        val ys = PlotSampler.sampleExplicit(yExpr, "t", spec.tMin, spec.tMax, spec.count)
-        val built = buildParametricSeries(xs, ys)
-        if (built.points.none { it.isFinite }) {
-            throw ToolInputException("表达式无法解析或没有可绘制的有限点")
+        val xExpr = f.getOrElse(0) { "" }.trim()
+        val yExpr = f.getOrElse(1) { "" }.trim()
+        val tMinRaw = f.getOrElse(2) { "" }.trim()
+        val tMaxRaw = f.getOrElse(3) { "" }.trim()
+        val stepRaw = f.getOrElse(4) { "" }.trim()
+        val spec = planParametricRequest(xExpr, yExpr, tMinRaw, tMaxRaw, stepRaw)
+        val built = try {
+            val xs = PlotSampler.sampleExplicit(xExpr, "t", spec.tMin, spec.tMax, spec.count)
+            val ys = PlotSampler.sampleExplicit(yExpr, "t", spec.tMin, spec.tMax, spec.count)
+            buildParametricSeries(xs, ys)
+        } catch (e: ToolInputException) {
+            throw e
+        } catch (e: Throwable) {
+            throw ToolInputException("采样失败：${e.message ?: e.toString()}")
         }
         val win = autoPlotWindow(built.segments, equalAspect = true)
         return ToolUiResult(
-            rows = rowsOf(
-                "x(t)" to xExpr,
-                "y(t)" to yExpr,
-                "t 范围" to "[${f[2].trim()}, ${f[3].trim()}]",
-                "步长" to f[4].trim(),
-                "采样点数" to built.count.toString(),
-                "断点数" to built.breaks.size.toString(),
-                "闭合" to if (built.closed) "是" else "否",
+            rows = listOf(
+                ToolRow(
+                    "方程",
+                    parametricEquationText(
+                        xExpr, yExpr, tMinRaw, tMaxRaw, stepRaw, spec.count,
+                    ),
+                ),
             ),
             chart = null,
             plot = PlotSpec(
@@ -1270,6 +1466,7 @@ class ToolsActivity : AppCompatActivity() {
                 yMax = win.y1,
                 equalAspect = true,
             ),
+            chartLabel = PARAMETRIC_PLOT_LABEL,
         )
     }
 
