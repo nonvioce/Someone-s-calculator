@@ -704,3 +704,33 @@
     较上一批 8,460,713 字节 +10,024 字节；R8 + shrinkResources 生效；发布签名 SHA-256 与 key.jks 一致）；
   - debug APK：24,603,422 字节；versionCode 2019 / versionName 1.2.0-beta.11-native.1。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+## 2026-12-15 · 批次 11b：老板确认键位 + 近似模式 ln(9) 修复 + 1:1.6 布局
+
+### A. 键位（`keypad/CalcKeypad.kt`、`keypad/KeypadView.kt`）
+- 改为**单页科学键面**（`pages` 只有 `scientific`）：次级 3×5 + 主区 4×7，无分页、无 ⇧；
+  第二功能全部走长按。键位逐格按老板确认稿落地，未自行增删。
+- 删除：单位/前缀选择键（Giga/Ampere/Kilo/Meter…）、`E`、`)`、`%`、`_`、独立 `=`、`⇧`、`±`、`x⁻¹`、`!`。
+- 新增：`矩阵`（插入 `{{1,2},{3,4}}`，光标落在第一个元素）、`C`（长按 `P`，Binomial/FactorialPower）、
+  `←`/`→`、`ANS`（`KeyAction.ANS` 插入 `%`）、`∞` 保留；变量键长按循环 x→y→z。
+- 长按：sin/cos/tan→asin/acos/atan、ln→lg、√→ⁿ√(Surd)、π→e、Σ→∏、solve→==、/.→=、C→P。
+- 配色四层 `NUMBER/OPERATOR/FUNCTION/ACCENT` → MD3 语义角色；E-Ink 白底黑字 + 1dp 黑描边不变。
+- 键面布局：`KeypadView` 按可用高度均分所有键行（不再用 `aspectRatio` 推格高），
+  单页时标签条高度为 0，键面撑满父容器到屏幕底部。
+
+### B. 近似模式 bug（真机复现：ln(9) 不出小数）
+- 根因：`parity/SymjaMode.kt:29-35` 的 `isNumericResultText` 只接受纯数字字符；
+  `SymjaEngine.kt:112-114` 用它判断是否发起近似第二段。`ln(9)` 精确结果 `Log[9]`
+  （或 `2*Log[3]`）含字母，被误判成符号结果，第二段 `N[Round[...]]` 从未发起。
+- 修法：新增 `isApproximableResultText`（白名单数值函数/常量 + 数字/运算符，拒绝自由变量、
+  列表、`I`、`Infinity` 等）；两段式改用该判定，第二段结果再用纯数值校验兜底。
+- 断言：`SymjaModeTest` 增加白名单/符号拒绝/第二段触发；新增 `SymjaApproximationTest`
+  用真实 Symja 对照 `Log[9]`、`Sin[1]`、`Sqrt[2]`、`1/3`：精确模式保持符号/分数，
+  近似模式分别以 2.197224577 / 0.841470984 / 1.414213562 / 0.333333333 开头。
+
+### C. 布局（`ui/DisplaySpec.kt`、`res/layout/activity_calculator.xml`）
+- 显示区 : 键面权重 = 1 : 1.6（显示区约 38.5%）；表达式 28sp、结果 40sp；
+  结果仍不自动缩字号，横/纵滚动。`DisplaySpecTest` 同步断言占比、字号下限、键行无固定高度。
+
+### 待回填
+- 两个 workflow run 结果、JVM 测试数、release APK 字节数（本机无 SDK/设备，只认 CI）。
