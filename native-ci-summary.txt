@@ -1,0 +1,75 @@
+result=failure
+native_result=failure
+release_result=failure
+sha=859cbf72344a8aa30c1aa22a6d8188435ca48fbf
+run_id=49632751078
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=failure
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.14.4 (stable) (Tue Dec 15 00:00:34 2026 -0800) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- apk ---
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=23641260 (22.55 MB)
+  dex: 22545329 (21.50 MB)
+  other: 612558 (0.58 MB)
+  res: 311857 (0.30 MB)
+  assets: 5270 (0.01 MB)
+--- badging ---
+no badging.txt
+--- release apk ---
+no release apk-size.txt
+--- release badging (head) ---
+no release badging.txt
+--- release signing check ---
+no release signing-check.txt
+--- release tests ---
+tests=299 failures=2 errors=0 skipped=0
+--- release r8 mapping ---
+no release r8-mapping-info.txt
+--- golden ---
+version 2
+parse 35
+solutions 17
+valueTex 14
+exprDoc 63
+slotPath 2
