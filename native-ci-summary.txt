@@ -1,0 +1,218 @@
+result=success
+native_result=success
+release_result=success
+sha=613f7c0e919f2ce3a7f1eecbd583b580cecf08df
+run_id=49444749101
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=success
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.14.3 (stable) (Tue Dec 8 00:01:08 2026 -0800) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- apk ---
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=25770672 (24.58 MB)
+  dex: 22479043 (21.44 MB)
+  other: 1887068 (1.80 MB)
+  assets: 709060 (0.68 MB)
+  res: 312004 (0.30 MB)
+--- badging ---
+package: name='com.nonvioce.cal' versionCode='2019' versionName='1.2.0-beta.11-native.1-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='com.nonvioce.cal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'某人的计算器2'
+application-label-af:'某人的计算器2'
+application-label-am:'某人的计算器2'
+application-label-ar:'某人的计算器2'
+application-label-as:'某人的计算器2'
+application-label-az:'某人的计算器2'
+application-label-be:'某人的计算器2'
+application-label-bg:'某人的计算器2'
+application-label-bn:'某人的计算器2'
+application-label-bs:'某人的计算器2'
+application-label-ca:'某人的计算器2'
+application-label-cs:'某人的计算器2'
+application-label-da:'某人的计算器2'
+application-label-de:'某人的计算器2'
+application-label-el:'某人的计算器2'
+application-label-en-AU:'某人的计算器2'
+application-label-en-CA:'某人的计算器2'
+application-label-en-GB:'某人的计算器2'
+application-label-en-IN:'某人的计算器2'
+application-label-en-XC:'某人的计算器2'
+application-label-es:'某人的计算器2'
+application-label-es-419:'某人的计算器2'
+application-label-es-US:'某人的计算器2'
+application-label-et:'某人的计算器2'
+application-label-eu:'某人的计算器2'
+application-label-fa:'某人的计算器2'
+application-label-fi:'某人的计算器2'
+application-label-fr:'某人的计算器2'
+application-label-fr-CA:'某人的计算器2'
+application-label-gl:'某人的计算器2'
+application-label-gu:'某人的计算器2'
+application-label-hi:'某人的计算器2'
+application-label-hr:'某人的计算器2'
+application-label-hu:'某人的计算器2'
+application-label-hy:'某人的计算器2'
+application-label-in:'某人的计算器2'
+application-label-is:'某人的计算器2'
+application-label-it:'某人的计算器2'
+application-label-iw:'某人的计算器2'
+application-label-ja:'某人的计算器2'
+application-label-ka:'某人的计算器2'
+application-label-kk:'某人的计算器2'
+application-label-km:'某人的计算器2'
+application-label-kn:'某人的计算器2'
+application-label-ko:'某人的计算器2'
+application-label-ky:'某人的计算器2'
+application-label-lo:'某人的计算器2'
+application-label-lt:'某人的计算器2'
+application-label-lv:'某人的计算器2'
+application-label-mk:'某人的计算器2'
+application-label-ml:'某人的计算器2'
+application-label-mn:'某人的计算器2'
+application-label-mr:'某人的计算器2'
+application-label-ms:'某人的计算器2'
+application-label-my:'某人的计算器2'
+application-label-nb:'某人的计算器2'
+application-label-ne:'某人的计算器2'
+application-label-nl:'某人的计算器2'
+application-label-or:'某人的计算器2'
+application-label-pa:'某人的计算器2'
+application-label-pl:'某人的计算器2'
+application-label-pt:'某人的计算器2'
+application-label-pt-BR:'某人的计算器2'
+application-label-pt-PT:'某人的计算器2'
+application-label-ro:'某人的计算器2'
+application-label-ru:'某人的计算器2'
+application-label-si:'某人的计算器2'
+application-label-sk:'某人的计算器2'
+application-label-sl:'某人的计算器2'
+application-label-sq:'某人的计算器2'
+application-label-sr:'某人的计算器2'
+application-label-sr-Latn:'某人的计算器2'
+application-label-sv:'某人的计算器2'
+application-label-sw:'某人的计算器2'
+application-label-ta:'某人的计算器2'
+application-label-te:'某人的计算器2'
+application-label-th:'某人的计算器2'
+application-label-tl:'某人的计算器2'
+application-label-tr:'某人的计算器2'
+application-label-uk:'某人的计算器2'
+application-label-ur:'某人的计算器2'
+application-label-uz:'某人的计算器2'
+application-label-vi:'某人的计算器2'
+application-label-zh-CN:'某人的计算器2'
+application-label-zh-HK:'某人的计算器2'
+application-label-zh-TW:'某人的计算器2'
+application-label-zu:'某人的计算器2'
+application-icon-120:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-240:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-320:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-480:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-640:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='某人的计算器2' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+application-debuggable
+launchable-activity: name='com.nonvioce.cal.CalculatorActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+other-activities
+other-receivers
+other-services
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-419' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'
+densities: '120' '160' '240' '320' '480' '640' '65534'
+--- release apk ---
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=9355857 (9.36 MB decimal)
+compressed bytes by group:
+  dex: 6677147 (6.68 MB)
+  res: 230715 (0.23 MB)
+  assets: 710591 (0.71 MB)
+  other: 1420161 (1.42 MB)
+  lib: 0 (0.00 MB)
+top entries:
+     3505235 classes.dex
+     3091819 classes3.dex
+      692362 assets/org/hipparchus/random/new-joe-kuo-6.21201
+      583456 resources.arsc
+       80093 classes2.dex
+       14068 colors.txt
+        9832 doc/99-function-reference.md
+        6980 OSGI-OPT/src/org/kohsuke/args4j/CmdLineParser.java
+        5578 kotlin/kotlin.kotlin_builtins
+        5321 assets/org/hipparchus/exception/LocalizedCoreFormats_fr.utf8
+        4601 graphml.xsd
+        4524 assets/functions.json
+gate: PASS file-size=9355857 limit=10000000 delta=-644143
+--- release badging (head) ---
+package: name='com.nonvioce.cal' versionCode='2019' versionName='1.2.0-beta.11-native.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+--- release signing check ---
+signer_sha256=50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55
+keystore_sha256=50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55
+signer_dn=CN=nonvioce, OU=Unknown, O=Unknown, L=Unknown, ST=Unknown, C=CN
+match=true
+--- release tests ---
+tests=187 failures=0 errors=0 skipped=0
+--- release r8 mapping ---
+mapping_bytes=81675796
+--- golden ---
+version 2
+parse 35
+solutions 17
+valueTex 14
+exprDoc 63
+slotPath 2
