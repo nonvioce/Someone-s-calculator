@@ -1,0 +1,679 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Task :compileJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/main/java/AuditRoot.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processResources NO-SOURCE
+> Task :classes
+
+> Task :compileTestJava
+Note: /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/test/java/FunctionAuditTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :prepareShrinkInputs
+[shrink] 输入 jar 59 个：kryo-5.6.2.jar, log4j2-android-1.0.0.jar, univocity-parsers-2.9.1.jar, objenesis-3.4.jar, hipparchus-optim-4.0.3.jar, Paguro-3.10.3.jar, geodesy-1.1.3.jar, jackson-databind-2.21.3.jar, jakarta.annotation-api-3.0.0.jar, commons-csv-1.14.1.jar, commons-text-1.15.0.jar, ascii-table-1.9.0.jar, slf4j-api-2.0.17.jar, j2html-1.6.0.jar, jspecify-1.0.0.jar, commons-compiler-3.1.12.jar, jgrapht-core-1.5.3.jar, hipparchus-core-4.0.3.jar, minlog-1.3.1.jar, reflectasm-1.11.9.jar, j2objc-annotations-3.1.jar, fastutil-core-8.5.18.jar, logicng-2.6.0.jar, annotations-23.0.0.jar, janino-3.1.12.jar, hipparchus-ode-4.0.3.jar, pebble-4.1.1.jar, commons-codec-1.22.0.jar, hipparchus-geometry-4.0.3.jar, commons-io-2.22.0.jar, apfloat-1.16.0.jar, matheclipse-external-3.2.0.jar, hipparchus-fitting-4.0.3.jar, log4j-api-2.25.4.jar, automaton-1.11-8.jar, jgrapht-io-1.5.3.jar, unbescape-1.1.6.RELEASE.jar, hipparchus-stat-4.0.3.jar, matheclipse-core-3.2.0.jar, sizeof-0.4.3.jar, guava-33.5.0-jre.jar, error_prone_annotations-2.41.0.jar, jheaps-0.14.jar, trove4j-3.0.3.jar, mfl-core-0.5.15.jar, jackson-annotations-2.21.jar, choco-solver-5.0.1.jar, javapoet-1.13.0.jar, antlr4-runtime-4.13.2.jar, args4j-2.33.jar, hipparchus-clustering-4.0.3.jar, commons-lang3-3.20.0.jar, nanohttpd-2.3.1.jar, failureaccess-1.0.3.jar, matheclipse-parser-3.2.0.jar, AdaptiveQuadrature-1.0.2.jar, hipparchus-fft-4.0.3.jar, jackson-core-2.21.3.jar, listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+
+> Task :shrinkFineKeep
+ProGuard, version 7.4.2
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleBaseMath.class] unexpectedly contains class [org.apfloat.internal.DoubleBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleCRTMath.class] unexpectedly contains class [org.apfloat.internal.DoubleCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.DoubleElementaryModMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongBaseMath.class] unexpectedly contains class [org.apfloat.internal.LongBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongCRTMath.class] unexpectedly contains class [org.apfloat.internal.LongCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.LongElementaryModMath]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/BigSignificand.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.BigSignificand]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/Base64Util.class] unexpectedly contains class [org.apache.logging.log4j.util.Base64Util]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/ProcessIdUtil.class] unexpectedly contains class [org.apache.logging.log4j.util.ProcessIdUtil]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/StackLocator.class] unexpectedly contains class [org.apache.logging.log4j.util.StackLocator]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/internal/DefaultObjectInputFilter.class] unexpectedly contains class [org.apache.logging.log4j.util.internal.DefaultObjectInputFilter]
+Warning: there were 17 classes in incorrectly named files.
+         You should make sure all file names correspond to their class names.
+         The directory hierarchies must correspond to the package hierarchies.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unexpectedclass)
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find superclass or interface org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: com.google.common.hash.ChecksumHashFunction$ChecksumMethodHandles: can't find referenced method 'void invokeExact(java.util.zip.Checksum,java.nio.ByteBuffer)' in library class java.lang.invoke.MethodHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'long get(byte[],int)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'void set(byte[],int,long)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,java.lang.Thread)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFuture$Listener getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFutureState$Waiter getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,java.lang.Object,java.lang.Object)' in library class java.lang.invoke.VarHandle
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: org.apache.logging.log4j.message.ThreadDumpMessage: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Headers
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.EnvironmentPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.PropertiesUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.ProviderUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.SystemPropertiesPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File[] compileList' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File destDir' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileSourcepath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path src' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileClasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path extdirs' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path bootclasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.lang.String encoding' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean verbose' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean debug' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.taskdefs.Javac attributes' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: there were 69 unresolved references to classes or interfaces.
+         You may need to add missing library jars or update their versions.
+         If your code works fine without the missing classes, you can suppress
+         the warnings with '-dontwarn' options.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedclass)
+Warning: there were 11 unresolved references to program class members.
+         Your input classes appear to be inconsistent.
+         You may need to recompile the code.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedprogramclassmember)
+Warning: there were 10 unresolved references to library class members.
+         You probably need to update the library versions.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedlibraryclassmember)
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [viz.xsd] (Duplicate jar entry [viz.xsd])
+Warning: can't write resource [gexf.xsd] (Duplicate jar entry [gexf.xsd])
+Warning: can't write resource [graphml.xsd] (Duplicate jar entry [graphml.xsd])
+Warning: can't write resource [xlink.xsd] (Duplicate jar entry [xlink.xsd])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+[shrink] shrinkFineKeep -> /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/shrink/fine-keep.jar (13595735 bytes)
+
+> Task :shrinkFullKeep
+ProGuard, version 7.4.2
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleBaseMath.class] unexpectedly contains class [org.apfloat.internal.DoubleBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleCRTMath.class] unexpectedly contains class [org.apfloat.internal.DoubleCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/DoubleElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.DoubleElementaryModMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongBaseMath.class] unexpectedly contains class [org.apfloat.internal.LongBaseMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongCRTMath.class] unexpectedly contains class [org.apfloat.internal.LongCRTMath]
+Warning: class [META-INF/versions/9/org/apfloat/internal/LongElementaryModMath.class] unexpectedly contains class [org.apfloat.internal.LongElementaryModMath]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/BigSignificand.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.BigSignificand]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/11/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/17/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastDoubleSwar.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastDoubleSwar]
+Warning: class [META-INF/versions/21/com/fasterxml/jackson/core/internal/shaded/fdp/v2_21_3/FastIntegerMath.class] unexpectedly contains class [com.fasterxml.jackson.core.internal.shaded.fdp.v2_21_3.FastIntegerMath]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/Base64Util.class] unexpectedly contains class [org.apache.logging.log4j.util.Base64Util]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/ProcessIdUtil.class] unexpectedly contains class [org.apache.logging.log4j.util.ProcessIdUtil]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/StackLocator.class] unexpectedly contains class [org.apache.logging.log4j.util.StackLocator]
+Warning: class [META-INF/versions/9/org/apache/logging/log4j/util/internal/DefaultObjectInputFilter.class] unexpectedly contains class [org.apache.logging.log4j.util.internal.DefaultObjectInputFilter]
+Warning: there were 17 classes in incorrectly named files.
+         You should make sure all file names correspond to their class names.
+         The directory hierarchies must correspond to the package hierarchies.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unexpectedclass)
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find superclass or interface org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.celeral.android.logging.log4j.AndroidLogger: can't find referenced class android.util.Log
+Warning: com.google.common.hash.ChecksumHashFunction$ChecksumMethodHandles: can't find referenced method 'void invokeExact(java.util.zip.Checksum,java.nio.ByteBuffer)' in library class java.lang.invoke.MethodHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'long get(byte[],int)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.hash.LittleEndianByteArray$VarHandleLittleEndianBytes$1: can't find referenced method 'void set(byte[],int,long)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,java.lang.Thread)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'void setRelease(com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFuture$Listener getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFuture$Listener)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'com.google.common.util.concurrent.AbstractFutureState$Waiter getAndSet(com.google.common.util.concurrent.AbstractFutureState,com.google.common.util.concurrent.AbstractFutureState$Waiter)' in library class java.lang.invoke.VarHandle
+Warning: com.google.common.util.concurrent.AbstractFutureState$VarHandleAtomicHelper: can't find referenced method 'boolean compareAndSet(com.google.common.util.concurrent.AbstractFutureState,java.lang.Object,java.lang.Object)' in library class java.lang.invoke.VarHandle
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.tag.CaffeineTagCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Caffeine
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.cache.template.CaffeineTemplateCache: can't find referenced class com.github.benmanes.caffeine.cache.Cache
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.Servlet5Loader: can't find referenced class jakarta.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: io.pebbletemplates.pebble.loader.ServletLoader: can't find referenced class javax.servlet.ServletContext
+Warning: org.apache.logging.log4j.message.ThreadDumpMessage: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.message.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.simple.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.spi.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.status.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Headers
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.Activator: can't find referenced class org.osgi.annotation.bundle.Header
+Warning: org.apache.logging.log4j.util.EnvironmentPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.PropertiesUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.ProviderUtil: can't find referenced class aQute.bnd.annotation.spi.ServiceConsumer
+Warning: org.apache.logging.log4j.util.SystemPropertiesPropertySource: can't find referenced class aQute.bnd.annotation.spi.ServiceProvider
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.bundle.Export
+Warning: org.apache.logging.log4j.util.package-info: can't find referenced class org.osgi.annotation.versioning.Version
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File[] compileList' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.io.File destDir' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileSourcepath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path src' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path compileClasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path extdirs' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.types.Path bootclasspath' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'java.lang.String encoding' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean verbose' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'boolean debug' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced field 'org.apache.tools.ant.taskdefs.Javac attributes' in program class org.codehaus.janino.AntCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.compilers.DefaultCompilerAdapter
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.taskdefs.Javac
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: org.codehaus.janino.AntCompilerAdapter: can't find referenced class org.apache.tools.ant.types.Path
+Warning: there were 76 unresolved references to classes or interfaces.
+         You may need to add missing library jars or update their versions.
+         If your code works fine without the missing classes, you can suppress
+         the warnings with '-dontwarn' options.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedclass)
+Warning: there were 11 unresolved references to program class members.
+         Your input classes appear to be inconsistent.
+         You may need to recompile the code.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedprogramclassmember)
+Warning: there were 10 unresolved references to library class members.
+         You probably need to update the library versions.
+         (https://www.guardsquare.com/proguard/manual/troubleshooting#unresolvedlibraryclassmember)
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [viz.xsd] (Duplicate jar entry [viz.xsd])
+Warning: can't write resource [gexf.xsd] (Duplicate jar entry [gexf.xsd])
+Warning: can't write resource [graphml.xsd] (Duplicate jar entry [graphml.xsd])
+Warning: can't write resource [xlink.xsd] (Duplicate jar entry [xlink.xsd])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE] (Duplicate jar entry [META-INF/LICENSE])
+Warning: can't write resource [META-INF/NOTICE] (Duplicate jar entry [META-INF/NOTICE])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+Warning: can't write resource [META-INF/LICENSE.txt] (Duplicate jar entry [META-INF/LICENSE.txt])
+Warning: can't write resource [META-INF/NOTICE.txt] (Duplicate jar entry [META-INF/NOTICE.txt])
+Warning: can't write resource [META-INF/MANIFEST.MF] (Duplicate jar entry [META-INF/MANIFEST.MF])
+[shrink] shrinkFullKeep -> /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/shrink/full-keep.jar (16275969 bytes)
+
+> Task :sizeReport
+================ APK SHRINK SIZE REPORT ================
+proguard=7.4.2 jdk=17.0.21.1
+input-jars=59
+  - AdaptiveQuadrature-1.0.2.jar: 10,092
+  - Paguro-3.10.3.jar: 271,571
+  - annotations-23.0.0.jar: 29,371
+  - antlr4-runtime-4.13.2.jar: 326,307
+  - apfloat-1.16.0.jar: 738,551
+  - args4j-2.33.jar: 155,379
+  - ascii-table-1.9.0.jar: 26,442
+  - automaton-1.11-8.jar: 176,285
+  - choco-solver-5.0.1.jar: 2,177,610
+  - commons-codec-1.22.0.jar: 420,480
+  - commons-compiler-3.1.12.jar: 171,943
+  - commons-csv-1.14.1.jar: 60,964
+  - commons-io-2.22.0.jar: 609,182
+  - commons-lang3-3.20.0.jar: 713,862
+  - commons-text-1.15.0.jar: 264,873
+  - error_prone_annotations-2.41.0.jar: 20,389
+  - failureaccess-1.0.3.jar: 10,763
+  - fastutil-core-8.5.18.jar: 6,644,023
+  - geodesy-1.1.3.jar: 12,069
+  - guava-33.5.0-jre.jar: 3,017,283
+  - hipparchus-clustering-4.0.3.jar: 40,399
+  - hipparchus-core-4.0.3.jar: 1,959,795
+  - hipparchus-fft-4.0.3.jar: 29,476
+  - hipparchus-fitting-4.0.3.jar: 31,076
+  - hipparchus-geometry-4.0.3.jar: 276,264
+  - hipparchus-ode-4.0.3.jar: 282,008
+  - hipparchus-optim-4.0.3.jar: 228,802
+  - hipparchus-stat-4.0.3.jar: 222,980
+  - j2html-1.6.0.jar: 202,624
+  - j2objc-annotations-3.1.jar: 16,762
+  - jackson-annotations-2.21.jar: 82,104
+  - jackson-core-2.21.3.jar: 594,142
+  - jackson-databind-2.21.3.jar: 1,702,259
+  - jakarta.annotation-api-3.0.0.jar: 26,378
+  - janino-3.1.12.jar: 956,369
+  - javapoet-1.13.0.jar: 106,068
+  - jgrapht-core-1.5.3.jar: 1,307,308
+  - jgrapht-io-1.5.3.jar: 368,924
+  - jheaps-0.14.jar: 153,258
+  - jspecify-1.0.0.jar: 3,819
+  - kryo-5.6.2.jar: 373,885
+  - listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar: 2,199
+  - log4j-api-2.25.4.jar: 351,127
+  - log4j2-android-1.0.0.jar: 6,442
+  - logicng-2.6.0.jar: 799,503
+  - matheclipse-core-3.2.0.jar: 8,525,723
+  - matheclipse-external-3.2.0.jar: 2,824,484
+  - matheclipse-parser-3.2.0.jar: 224,334
+  - mfl-core-0.5.15.jar: 166,692
+  - minlog-1.3.1.jar: 5,923
+  - nanohttpd-2.3.1.jar: 51,211
+  - objenesis-3.4.jar: 49,076
+  - pebble-4.1.1.jar: 332,969
+  - reflectasm-1.11.9.jar: 72,265
+  - sizeof-0.4.3.jar: 75,210
+  - slf4j-api-2.0.17.jar: 69,908
+  - trove4j-3.0.3.jar: 2,523,218
+  - unbescape-1.1.6.RELEASE.jar: 173,935
+  - univocity-parsers-2.9.1.jar: 447,005
+raw-classpath: jar=41,523,363 (39.60 MB), class=89,012,048 (84.89 MB), classes=21289
+full-keep: jar=16,275,969 (15.52 MB), class=32,944,247 (31.42 MB), classes=10845
+fine-keep: jar=13,595,735 (12.97 MB), class=26,773,684 (25.53 MB), classes=9710
+fine vs full: class saved=6,170,563 (5.88 MB, 18.7%)
+fine vs raw:  class saved=62,238,364 (59.36 MB, 69.9%)
+---- fine-keep 里 class 字节最多的包（Top 25）----
+  3,850,765 ( 3.67 MB)  403 classes  org/matheclipse/core/l/a
+  3,398,800 ( 3.24 MB)  1410 classes  org/matheclipse/core/a
+  1,127,448 ( 1.08 MB)  140 classes  org/matheclipse/core/g
+   738,552 ( 0.70 MB)  153 classes  org/matheclipse/core/reflection/system
+   660,038 ( 0.63 MB)  305 classes  org/b/b
+   615,954 ( 0.59 MB)  278 classes  com/google/common/util/concurrent
+   598,381 ( 0.57 MB)  273 classes  org/apfloat/internal
+   518,321 ( 0.49 MB)  92 classes  com/fasterxml/jackson/databind/deser/std
+   470,923 ( 0.45 MB)  279 classes  com/google/common/c
+   438,192 ( 0.42 MB)  77 classes  com/fasterxml/jackson/databind
+   392,948 ( 0.37 MB)  100 classes  org/apfloat
+   379,769 ( 0.36 MB)  46 classes  com/fasterxml/jackson/databind/deser
+   354,476 ( 0.34 MB)  76 classes  com/fasterxml/jackson/databind/introspect
+   353,603 ( 0.34 MB)  79 classes  com/fasterxml/jackson/databind/ser/std
+   337,378 ( 0.32 MB)  155 classes  b/a/f
+   281,314 ( 0.27 MB)  36 classes  org/matheclipse/core/f
+   256,411 ( 0.24 MB)  55 classes  b/a/j
+   253,459 ( 0.24 MB)  169 classes  e/a/a/a/f
+   220,111 ( 0.21 MB)  68 classes  org/matheclipse/core/reflection/system/a
+   190,465 ( 0.18 MB)  39 classes  org/d/q
+   184,437 ( 0.18 MB)  68 classes  com/fasterxml/jackson/databind/util
+   184,064 ( 0.18 MB)  128 classes  e/a/a/a/h
+   183,006 ( 0.17 MB)  15 classes  com/fasterxml/jackson/core/json
+   178,322 ( 0.17 MB)  56 classes  com/fasterxml/jackson/databind/deser/impl
+   176,946 ( 0.17 MB)  25 classes  com/fasterxml/jackson/databind/ser
+========================================================
+
+
+> Task :processTestResources
+> Task :testClasses
+
+> Task :test FAILED
+
+Gradle Test Executor 1 FAILED
+    org.gradle.api.internal.tasks.testing.TestSuiteExecutionException: Could not complete execution for Gradle Test Executor 1.
+        at org.gradle.api.internal.tasks.testing.SuiteTestDefinitionProcessor.stop(SuiteTestDefinitionProcessor.java:65)
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+        at java.base@17.0.21.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+        at java.base@17.0.21.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+        at java.base@17.0.21.1/java.lang.reflect.Method.invoke(Method.java:569)
+        at org.gradle.internal.dispatch.MethodInvocation.invokeOn(MethodInvocation.java:77)
+        at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:28)
+        at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:19)
+        at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+        at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:88)
+        at jdk.proxy1/jdk.proxy1.$Proxy4.stop(Unknown Source)
+        at org.gradle.api.internal.tasks.testing.worker.TestWorker$3.run(TestWorker.java:195)
+        at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:126)
+        at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+        at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+        at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+        at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+        at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+        at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+        at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+
+        Caused by:
+        org.junit.platform.commons.JUnitException: TestEngine with ID 'junit-jupiter' failed to discover tests
+            at app//org.junit.platform.launcher.core.EngineDiscoveryOrchestrator.discoverEngineRoot(EngineDiscoveryOrchestrator.java:160)
+            at app//org.junit.platform.launcher.core.EngineDiscoveryOrchestrator.discoverSafely(EngineDiscoveryOrchestrator.java:132)
+            at app//org.junit.platform.launcher.core.EngineDiscoveryOrchestrator.discover(EngineDiscoveryOrchestrator.java:107)
+            at app//org.junit.platform.launcher.core.EngineDiscoveryOrchestrator.discover(EngineDiscoveryOrchestrator.java:78)
+            at app//org.junit.platform.launcher.core.DefaultLauncher.discover(DefaultLauncher.java:99)
+            at app//org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+            at app//org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+            at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.processAllTestDefinitions(JUnitPlatformTestDefinitionProcessor.java:203)
+            at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.access$000(JUnitPlatformTestDefinitionProcessor.java:121)
+            at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor.stop(JUnitPlatformTestDefinitionProcessor.java:115)
+            at org.gradle.api.internal.tasks.testing.SuiteTestDefinitionProcessor.stop(SuiteTestDefinitionProcessor.java:63)
+            ... 19 more
+
+            Caused by:
+            org.junit.platform.commons.JUnitException: ClassSelector [className = 'FunctionAuditTest', classLoader = jdk.internal.loader.ClassLoaders$AppClassLoader@30946e09] resolution failed
+                at app//org.junit.platform.launcher.listeners.discovery.AbortOnFailureLauncherDiscoveryListener.selectorProcessed(AbortOnFailureLauncherDiscoveryListener.java:39)
+                at app//org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.resolveCompletely(EngineDiscoveryRequestResolution.java:103)
+                at app//org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.run(EngineDiscoveryRequestResolution.java:83)
+                at app//org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolver.resolve(EngineDiscoveryRequestResolver.java:113)
+                at app//org.junit.jupiter.engine.discovery.DiscoverySelectorResolver.resolveSelectors(DiscoverySelectorResolver.java:46)
+                at app//org.junit.jupiter.engine.JupiterTestEngine.discover(JupiterTestEngine.java:69)
+                at app//org.junit.platform.launcher.core.EngineDiscoveryOrchestrator.discoverEngineRoot(EngineDiscoveryOrchestrator.java:152)
+                ... 29 more
+
+                Caused by:
+                java.lang.NoClassDefFoundError: org/matheclipse/core/eval/ExprEvaluator
+                    at java.base/java.lang.Class.getDeclaredMethods0(Native Method)
+                    at java.base/java.lang.Class.privateGetDeclaredMethods(Class.java:3404)
+                    at java.base/java.lang.Class.getDeclaredMethods(Class.java:2506)
+                    at org.junit.platform.commons.util.ReflectionUtils.getDeclaredMethods(ReflectionUtils.java:1568)
+                    at org.junit.platform.commons.util.ReflectionUtils.findMethod(ReflectionUtils.java:1408)
+                    at org.junit.platform.commons.util.ReflectionUtils.isMethodPresent(ReflectionUtils.java:1306)
+                    at org.junit.jupiter.engine.discovery.predicates.IsTestClassWithTests.hasTestOrTestFactoryOrTestTemplateMethods(IsTestClassWithTests.java:50)
+                    at org.junit.jupiter.engine.discovery.predicates.IsTestClassWithTests.test(IsTestClassWithTests.java:46)
+                    at org.junit.jupiter.engine.discovery.ClassSelectorResolver.resolve(ClassSelectorResolver.java:67)
+                    at org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.lambda$resolve$2(EngineDiscoveryRequestResolution.java:135)
+                    at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+                    at java.base/java.util.ArrayList$ArrayListSpliterator.tryAdvance(ArrayList.java:1602)
+                    at java.base/java.util.stream.ReferencePipeline.forEachWithCancel(ReferencePipeline.java:129)
+                    at java.base/java.util.stream.AbstractPipeline.copyIntoWithCancel(AbstractPipeline.java:527)
+                    at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:513)
+                    at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+                    at java.base/java.util.stream.FindOps$FindOp.evaluateSequential(FindOps.java:150)
+                    at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+                    at java.base/java.util.stream.ReferencePipeline.findFirst(ReferencePipeline.java:647)
+                    at org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.resolve(EngineDiscoveryRequestResolution.java:189)
+                    at org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.resolve(EngineDiscoveryRequestResolution.java:126)
+                    at org.junit.platform.engine.support.discovery.EngineDiscoveryRequestResolution.resolveCompletely(EngineDiscoveryRequestResolution.java:92)
+                    ... 34 more
+
+                    Caused by:
+                    java.lang.ClassNotFoundException: org.matheclipse.core.eval.ExprEvaluator
+                        at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)
+                        at java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188)
+                        at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+                        ... 56 more
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797353803252.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test' (registered by plugin 'org.gradle.jvm-test-suite').
+> Test process encountered an unexpected problem.
+   > Could not complete execution for Gradle Test Executor 1.
+      > TestEngine with ID 'junit-jupiter' failed to discover tests
+
+* Try:
+> Check common problems https://docs.gradle.org/9.9.3/userguide/java_testing.html#sec:java_testing_troubleshooting.
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 52s
+8 actionable tasks: 8 executed
