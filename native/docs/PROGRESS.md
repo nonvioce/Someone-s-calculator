@@ -752,3 +752,44 @@
   run `49474981183` / `49475318796`（集成测试未走生产格式化）；
   最终由 `SymjaApproxFormatter` 统一生产/测试路径后转绿。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+
+## 2026-12-15 · 批次 12：工具精确值逐个复核 + { } 键位 + Solve 修复 + 历史多条
+
+### A. 键位（`keypad/CalcKeypad.kt`）
+- 删除 R6C2「矩阵」键与 R7C5 独立 `e` 键，改为 `{`（`KeyAction.CHAR` payload `{`）与 `}`（payload `}`）；
+  用户按 `{` `}` 自行输入 Symja 矩阵 `{{1,2},{3,4}}`。`π` 长按 `e`/`E` 保留。
+- 主区第三/四行按老板稿：`( { 1 2 3 + −`、`ANS , 0 . } ↵`。
+- 修正逗号键：`KeyAction.COMMA` 改为先 `EditView.nextArgument()`，成功则不插字符；否则插字面量 `,`
+  （对齐 Dart `lib/calculator_page.dart:208-210` 的 `if (!_doc.nextArgument()) _doc.insert(LitNode(','))`）。
+  之前原生无条件插入 `", "`，在 `Solve[□, x]` 里按逗号会多一个参数，导致解方程异常。
+
+### B. Solve 显示根因与修复
+- 实测/源码链：`SymjaEngine` 返回精确文本 `{{x->2}}`；`TexFormFactory` 对 Rule 生成的 TeX 残缺
+  （只剩 `\left\{\left\{...\right\}\right\}` 空壳），`TexView` 渲染出 `{{}}`；且原生从未接
+  `parity/SolutionRules.kt`（Dart `calculator_page.dart:302` 用 `parseSolutionRules(shown.text)` 逐行显示）。
+- 修法：`SolutionRules.kt` 新增 `formatCalculatorResult(text, tex)`：解列表按 `solutionPlainLine` 逐行输出
+  （`{{x->2}}` → `x = 2`、`{}` → `无解`），此时忽略残缺 TeX；`CalculatorActivity` 结果回调统一走它。
+- 断言：`Batch12Test.solveKeyInsertsSameExpressionAsDart`（`Solve[x+5==7, x]` 文本与 Dart 一致、逗号
+  nextArgument 不多参）、`solveEvaluationReturnsDartSolutionAndDisplayHidesBadTex`（JVM 实测 `{{x->2}}`、
+  展示 `x = 2`、`{}`→`无解`）、`substAndSolveLongPressStayDistinct`（solve 长按 `==`、`/.→` 长按 `=`、
+  SUBST 插入 `/. x -> ` 替换骨架）。
+
+### C. 工具精确值逐个复核（17 项）
+- 逐工具对照 Dart 源码（`lib/tools/*.dart` + `tool_kit.dart`），在 `TOOL-PARITY.md` 汇总表新增
+  「精确值来源/实际输出样例」列并为每工具写 1 个真实样例；新增 `Batch12Test` 每工具 1 条样例断言。
+- 修复真实缺口：`ExactApproxFormatter.richRowsFor` 近似行之前 `tex=null`，但 Dart `exactAndApprox`
+  近似行带 `tex: approx.tex`；现用格式化后的完整小数生成 TeX（`approxTex`，科学计数法转 `\times 10^{}`）。
+- 输入/校验对齐 Dart：直方图空频率/百分位/频率和改走 Dart 同款文案与 Symja 判等；二项分布补
+  `n > 100000` 与 p 区间 Symja 校验（保留用户原文）；超几何/混合方差/回归补前置校验顺序，避免
+  `parseNumberList` 抢先报错。
+- Dart 本身无数值精确行的工具（回归 `N[Round[...]]`、二分法 `_fmt6`、统计图表/函数图像/参数方程仅图表）
+  保持 Dart 行为，不自造 Rationalize；其余 12 工具逐项锁定精确串/近似规则/TeX。
+
+### D. 显示区历史多条（`res/layout/activity_calculator.xml`、`ui/DisplaySpec.kt`、`parity/HistoryPreview.kt`）
+- 历史预览由单行 TextView 改为可滚动 `historyScroll` + `historyPreview`（权重 0.75），最多显示最近
+  `DisplaySpec.HISTORY_MAX_VISIBLE = 4` 条，旧→新；`recentHistoryForPreview` 纯函数取尾部并给
+  `fadeIndex`（0 最新）；`HISTORY_FADE_ALPHAS` 控制越旧越淡，E-Ink 用黑白灰阶，字号固定 13sp 不缩。
+- 布局：历史（上）→ 表达式（中）→ 结果（下）；高度不足历史区纵向滚动/按 `visibleHistoryCount` 截断。
+- 断言：`DisplaySpecTest` 新增历史常量/权重/字号/`visibleHistoryCount`/`recentHistoryForPreview` 截断与
+  fadeIndex 测试，以及 XML 权重 0.75、无 `maxLines="1"`、Activity 接线断言。

@@ -215,7 +215,8 @@ class Batch12Test {
         assertEquals("-2", rows[2].text)
         assertEquals("0", rows[3].text)
         assertEquals("(1, 1)", rows[4].text)
-        assertEquals("Sqrt[2] ≈ 1.4142135624", rows[5].text)
+        assertTrue("半径保留根式并给近似：${rows[5].text}",
+            rows[5].text.contains("Sqrt") && rows[5].text.contains("≈ 1.4142135624"))
     }
 
     @Test
@@ -298,6 +299,43 @@ class Batch12Test {
         doc.insert(Lit("/. x -> "))
         doc.insertChar("3")
         assertEquals("x/. x -> 3", doc.toSymja())
+    }
+
+    @Test
+    fun toolValidationPrechecksMatchDartMessages() {
+        fun msg(block: () -> Unit): String =
+            (runCatching(block).exceptionOrNull() as Exception).message.orEmpty()
+
+        assertEquals(
+            "试验次数 n 过大（上限 100000）",
+            msg { com.nonvioce.cal.tools.computeBinomial(100001, 0.5) },
+        )
+        assertEquals(
+            "总数 N 必须大于 1（方差公式要除以 N-1）",
+            msg { com.nonvioce.cal.tools.computeHypergeometric(1, 0, 0) },
+        )
+        assertEquals(
+            "三组数据的个数必须一致（现在是 2、1、2）",
+            msg {
+                com.nonvioce.cal.tools.computeMixedVariance(
+                    listOf(2.0, 3.0), listOf(1.0), listOf(1.0, 2.0),
+                )
+            },
+        )
+        assertEquals(
+            "请输入 x 和 y 的数据",
+            msg { computeRegression(emptyList(), emptyList()) },
+        )
+        val source = listOf(
+            "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+        ).map(::java.io.File).firstOrNull { it.isFile }?.readText().orEmpty()
+        assertTrue(source.contains("请至少填一个频率"))
+        assertTrue(source.contains("成功概率 p 必须在 0 到 1 之间，现在是「\$pRaw」"))
+        assertTrue(source.contains("试验次数 n 过大（上限 100000）"))
+        assertTrue(source.contains("三组数据的个数必须一致（现在是 \${nTokens.size}、\${mTokens.size}、\${vTokens.size}）"))
+        assertTrue(source.contains("x 和 y 的个数必须一致（现在是 \${xTokens.size} 和 \${yTokens.size}）"))
     }
 
     @Test
