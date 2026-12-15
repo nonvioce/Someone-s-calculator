@@ -71,6 +71,13 @@
 # 需要保留类本身与无参构造；其余成员允许收缩。
 -keep class org.apache.logging.log4j.util.EnvironmentPropertySource { public <init>(); }
 -keep class org.apache.logging.log4j.util.SystemPropertiesPropertySource { public <init>(); }
+# 枚举的 values()/valueOf() 被 JDK EnumSet/Class.getEnumConstants 按名反射：
+# 只留类名不够，须保留这两个编译器生成的方法（否则 StandardLevel.<clinit> 的
+# EnumSet.allOf 抛 "not an enum"，审计 run 49615453927 已实测）。
+-keepclassmembers enum org.apache.logging.log4j.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
 
 # ---- log4j 静默：删掉 debug / trace / info 调用（批次 22）----
 # Symja 的日志调用是 Logger 接口上的 debug(...) / trace(...) / info(...)；
@@ -101,6 +108,10 @@
 # META-INF/services 里按类名找的无参构造（ObjectCodec=ObjectMapper、JsonFactory）。
 -keep class com.fasterxml.jackson.core.JsonFactory { public <init>(); }
 -keep class com.fasterxml.jackson.databind.ObjectMapper { public <init>(); }
+-keepclassmembers enum com.fasterxml.jackson.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
 
 # ---- 不再整包 keep、交给 R8 可达性分析的包 ----
 # edu.jas.**      Symja 的 Factor / PolynomialGCD / FactorInteger 等直接引用具体类；
