@@ -73,6 +73,7 @@ dependencies {
     // 编译测试只需要 Symja 的类型；运行时只挂收缩后的 jar（见文件末尾 tasks.test），
     // 这样测试不可能悄悄回退到未收缩的 matheclipse-core。
     testCompileOnly("org.matheclipse:matheclipse-core:3.2.0")
+    compileOnly("org.matheclipse:matheclipse-core:3.2.0")
 }
 
 configurations.named("appRuntime") {
@@ -159,7 +160,7 @@ fun registerProguardTask(
 ): TaskProvider<JavaExec> = tasks.register<JavaExec>(taskName) {
     group = "size"
     description = "ProGuard 处理 App 同版本依赖（$taskName）"
-    dependsOn(prepareShrinkInputs)
+    dependsOn(prepareShrinkInputs, "classes")
     classpath = proguardCli
     mainClass.set("proguard.ProGuard")
     maxHeapSize = "3g"
@@ -211,6 +212,11 @@ fun registerProguardTask(
                         "!META-INF/*.EC,!META-INF/versions/**/module-info.class,!module-info.class)"
                     appendLine("-injars ${it.absolutePath}$filters")
                 }
+                // 把与 App 等价的入口类挂成根，让 ProGuard 能像 R8 一样从入口做可达性分析
+                // （否则只输入依赖 jar，细粒度 keep 下所有 Symja 类都会被当成不可达删掉）。
+                val rootClasses = layout.buildDirectory.dir("classes/java/main").get().asFile
+                check(rootClasses.isDirectory) { "找不到入口类目录：$rootClasses" }
+                appendLine("-injars ${rootClasses.absolutePath}(!META-INF/**,!**/module-info.class)")
 
                 appendLine("-outjars ${outFile.absolutePath}")
                 // 映射表：审计失败时能把 obfuscated 堆栈还原成原始类名。
@@ -238,7 +244,7 @@ val shrinkFineKeep = registerProguardTask(
     taskName = "shrinkFineKeep",
     // 关键：这里 include 的就是 App 构建实际使用的规则文件。
     // 审计通过 = 这套规则在 ProGuard 下成立，R8 构建才有依据打开。
-    keepRulesFile = project.file("../android/app/proguard-rules.pro"),
+    keepRulesFile = project.file("../native/app/proguard-rules.pro"),
     outJar = fineKeepJar,
 )
 

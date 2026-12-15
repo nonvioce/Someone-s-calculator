@@ -7,7 +7,8 @@
 #
 # 每条 keep 都写清楚「哪个类通过什么机制被反射 / ServiceLoader 加载」；
 # edu.jas / org.hipparchus 不再整包 keep —— 它们由 Symja 直接引用，
-# 交给可达性分析保留实际用到的类，这是本批次体积下降的主要来源。
+# 交给可达性分析保留实际用到的类。
+# 批次 17：org.matheclipse 也不再整包 keep，只保留反射入口（见上）。
 # ============================================================
 
 # ---- Android 上不存在的、被 log4j / Symja / Guava 引用的类 ----
@@ -35,11 +36,16 @@
 # 避免换 AGP 版本时默认规则变化影响 Symja 的注解/泛型签名读取。
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions
 
-# ---- Symja 本体：整体保留 ----
-# 依据：Symja 的函数注册表、表达式求值器和 AndroidLoggerFix 大量使用
-# 类名字符串/反射；本批次没有真机回归条件，保留 org.matheclipse.**
-# 是 218 函数审计能覆盖的边界。
--keep class org.matheclipse.** { *; }
+# ---- Symja 本体：按需 keep，其余交给 R8 收缩 ----
+# 依据：Symja 的 FunctionDefinitions$Initializer 直接引用全部 builtin /
+# reflection.system 顶层实现类，ExprEvaluator → EvalEngine → F/S 又静态串起
+# 求值内核；这些由可达性分析保留，不再整包 keep（整包 keep 会让每个类里
+# 未被调用的方法/字段全部留在 dex 里）。
+# 只保留真正按字符串/反射访问的入口：
+#  · AndroidLoggerFix 用 Class.forName / getDeclaredField 访问 log4j StackLocator；
+#  · Integrate 用 getDeclaredField 按字符串读写 INTEGRATE_RULES_* 静态字段。
+-keep class org.matheclipse.core.basic.AndroidLoggerFix { *; }
+-keep class org.matheclipse.core.reflection.system.Integrate { *; }
 
 # ---- apfloat：按 system property 里的类名字符串反射创建 ----
 # 依据：build.gradle.kts 记录的真机崩溃 —— org.apfloat.internal.LongBuilderFactory
