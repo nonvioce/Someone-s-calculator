@@ -156,6 +156,14 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")
+
+    // 批次 20：choco-solver 5.0.1 -> org.ehcache:sizeof:0.4.3 声明
+    // org.slf4j:slf4j-api:[1.7.32,1.7.9999) 动态版本区间，Gradle 需查
+    // maven-metadata.xml；阿里云 public 缺该元数据回落到 Maven Central 被 429。
+    // 钉死到 1.7.x 末版，避免再查元数据（choco-solver 自身用 slf4j-nop 1.7.36）。
+    constraints {
+        implementation("org.slf4j:slf4j-api:1.7.36")
+    }
 }
 
 configurations.all {
