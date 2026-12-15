@@ -625,3 +625,39 @@
 - **新增测试** `ToolParityBatch9dTest`（16 条）：7 个统计工具各自「精确 + 近似 + TeX」断言、
   逐项概率 `withApprox`、列表解析、golden 分布概率逐项在 [0,1]、UI 源码接线断言。
 - 本机无 Android SDK/设备：未本地构建/未目视；以下 CI 证据由 push 后回填。
+
+## 2026-12-15 · 批次 10：键位仿照 Qalculate 设计（自写实现）+ 体积再压缩
+
+### A. 键位设计（`keypad/CalcKeypad.kt` 纯 Kotlin 表 + `keypad/KeypadView.kt` 自绘 View）
+- **参考设计参数**（只读 `Keypads.kt`/`KeyLibrary.kt`/`Keypad.kt`/`GridLayout.kt`/`CalculatorKeyButton.kt`）：
+  三页键面：Basic（2×6 extended `aspectRatio=0.6` + 4×5 numpad `aspectRatio=0.8`）、
+  Advanced/Scientific（3×5 secondary `0.5` + 4×7 primary `0.9`）、Keyboard（4×7 primary `0.6`）。
+  行列、键坐标、`RETURN` 跨 2 列（基本页 `(3,3,1,2)`、primary `(3,5,1,2)`）、
+  `aspectRatio` 全部与参考一致；键帽圆角 6dp、间距 3dp（参考 Keypad/GridLayout 的 3dp）。
+- **动作映射**：`÷`→FRAC、`^`→POWER、`√`→SQRT、`E`→新增 `KeyAction.SCIENTIFIC`
+  （`ExprDoc.insertScientificMarker` 把 E 并入数字字面量，支持 `2E3`/`1.5E-4` 与退格）；
+  `↵`→COMMIT、`⌫`→BACKSPACE、`CLR`→CLEAR、sin/cos/tan/ln→FUNCTION、`∫/Σ`→BIG_OP、
+  `dx`→FUNCTION_PREFIXED(D)、`i`→I、`∞`→Infinity；变量/前缀/单位/复数键为候选选择键（长按列表），
+  sin/ln/π/%/Σ/∞ 等长按第二功能照参考保留。没有删任何设计里的键。
+- **自绘 View**：`KeypadView` 纯 Canvas 绘制 section 网格（格高=格宽×aspectRatio，跨列占多格）、
+  MD3 语义角色配色（NUMBER/OPERATOR/SYSTEM，取属性不取参考色值）、E-Ink 白底黑字+1dp 黑描边、
+  12% state layer 按下态；TabPanel/Switch 形态分页（当前页胶囊→点击展开全部页→选中收起）。
+- **共有键断言**：`sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages` 保留并更新。
+  参考 Basic（2×6+4×5）与 Advanced（3×5+4×7）本身网格不同；新结构在共享同一 primary section 的
+  科学页/键盘页上逐键断言 27 个共有键坐标完全一致，并校验基本/科学页共有键复用同一 key.id/动作。
+- **新增测试**：`CalcKeypadTest` 17 条（分区尺寸/比例/坐标/跨列/动作/候选/长按/分页/几何/共有键），
+  `ExprDocScientificTest` 3 条。
+
+### B. 体积压缩（release APK，CI `apk-size.txt` 实测）
+- A 键位提交后基线（`6b0d160`，run `49462619114`）：**9,358,369 字节**（tests=193）。
+- 第 1 刀 R8 full mode（`fa6e45c`，`android.enableR8.fullMode=true`，run `49463869770`）：
+  **9,358,369 字节（0 字节变化；配置保留，AGP 9/R8 已达等效激进裁剪）**。
+- 第 2/3 刀（`eab32d7`，run `49464753034`）：**8,460,713 字节**（-897,656 字节，8.46 MB decimal，
+  余量 1,539,287 字节；tests=193 failures=0）。拆分：
+  - 资源 locale 裁剪（`zh`/`en`）+ 删 16 条无引用旧字符串：`resources.arsc` 583,240 → 411,588
+    （-171,652 字节）；
+  - jar 元数据清理（`doc/**`、`OSGI-OPT/**`、`colors.txt`、`kotlin-tooling-metadata.json`、
+    `**/*.version`）：旧 APK 中 1,243 个条目压缩体积和 560,195 字节，加上 ZIP 目录/头缩减，合计
+    约 -725 KB；`META-INF/services`、log4j 配置、nanohttpd mimetypes、xsd 未排除。
+- 依赖评估方案见 `native/docs/SIZE-PLAN.md`（Material+AppCompat 估 0.9–1.3 MB，本批不改依赖）。
+- 未改功能/minSdk/versionCode（仍 2019）；本机无 SDK/设备，未本地构建/未真机目视。
