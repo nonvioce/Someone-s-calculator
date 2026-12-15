@@ -106,11 +106,11 @@ class SettingsActivity : AppCompatActivity() {
                                 .setAction(McpService.ACTION_START)
                                 .putExtra(McpService.EXTRA_PORT, parsed),
                         )
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        showMcpError("重启 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}")
                     }
                 }
             }
-            portLayout.setError(null)
         }
         super.onPause()
     }
@@ -135,6 +135,8 @@ class SettingsActivity : AppCompatActivity() {
             setTitleTextColor(primaryText())
             setBackgroundColor(pageBg())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setNavigationIconTint(primaryText())
+            navigationContentDescription = "返回"
             setNavigationOnClickListener { finish() }
         }
         root.addView(
@@ -193,6 +195,12 @@ class SettingsActivity : AppCompatActivity() {
             setHelperText(
                 "默认 ${AppSettings.DEFAULT_MCP_PORT}，仅监听 ${McpBindPolicy.BIND_ADDRESS}（仅本机可访问）。服务器正在运行时改端口会重启它。",
             )
+            if (eInk) {
+                setBoxBackgroundColor(Color.WHITE)
+                setBoxStrokeColor(Color.BLACK)
+                setHintTextColor(android.content.res.ColorStateList.valueOf(secondaryText()))
+                setHelperTextColor(android.content.res.ColorStateList.valueOf(secondaryText()))
+            }
         }
         portEdit = TextInputEditText(portLayout.context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER

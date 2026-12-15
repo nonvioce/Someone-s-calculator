@@ -48,9 +48,9 @@ public final class AuditRoot {
             ISymbol sym = (ISymbol) value;
             sym.clearValue();
         }
-        // ExactApproxFormatter / SymjaEngine 对 IExpr 调 evalf()。
-        IExpr evalf = value.evalf();
-        if (evalf != null) evalf.toString();
+        // ExactApproxFormatter 对 IExpr 调 evalf()（返回 double）。
+        double evalf = value.evalf();
+        if (Double.isNaN(evalf)) return "";
         // SymjaEngine.clearAllAsync / variablesAsync / globalSymbols 访问符号表。
         for (java.util.Map.Entry<?, ?> entry
                 : evaluator.getEvalEngine().getContext().entrySet()) {

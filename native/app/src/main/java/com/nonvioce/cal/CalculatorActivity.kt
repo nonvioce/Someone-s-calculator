@@ -217,6 +217,7 @@ class CalculatorActivity : AppCompatActivity() {
             )
             val titleId = resources.getIdentifier("alertTitle", "id", packageName)
             if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)

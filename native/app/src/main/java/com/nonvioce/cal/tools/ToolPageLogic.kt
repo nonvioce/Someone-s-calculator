@@ -376,7 +376,7 @@ fun computeCycleColoringRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val k = inputs.getOrElse(1) { "" }.trim().toIntOrNull()
     if (n == null || n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
-    if (n > 62) throw ToolInputException("n 过大（上限 62）")
+    if (k > 2 && n > 63) throw ToolInputException("n 过大（上限 63）")
     return ExactApproxFormatter.richRowsFor(
         "染色方案数",
         "($k-1)^$n + ($k-1)*(-1)^$n",
@@ -650,8 +650,9 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         "i=0, c=(aa+bb)/2, fa, fb, fc, out={}}, " +
         "fa=N[f/.x->aa]; fb=N[f/.x->bb]; " +
         "While[Abs[bb-aa]>tol && i<$maxIter, " +
-        "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; i++; " +
-        "Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; " +
+        "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; " +
+        "Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]; " +
+        "i++]; " +
         "{out, c, i, Abs[bb-aa]}]"
     val parsed = parseSymjaNested(SymjaToolEval.exact(expr).text)
     if (parsed.size < 4) throw ToolInputException("二分法计算没有返回预期结果")

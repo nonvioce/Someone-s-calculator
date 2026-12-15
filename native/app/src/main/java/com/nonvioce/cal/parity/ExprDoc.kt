@@ -177,7 +177,7 @@ class ExprDoc {
      */
     fun insertChar(ch: String) {
         val seq = current
-        if (cursor.offset > 0 && seq.children.isNotEmpty()) {
+        if (cursor.offset > 0 && cursor.offset <= seq.children.size) {
             val left = seq.children[cursor.offset - 1]
             if (left is Lit && NUMBER_TEXT.matches(left.text) && NUMBER_CHAR.matches(ch)) {
                 seq.children[cursor.offset - 1] = Lit(left.text + ch)
@@ -199,7 +199,7 @@ class ExprDoc {
      */
     fun insertScientificMarker() {
         val seq = current
-        if (cursor.offset > 0 && seq.children.isNotEmpty()) {
+        if (cursor.offset > 0 && cursor.offset <= seq.children.size) {
             val left = seq.children[cursor.offset - 1]
             if (left is Lit && NUMBER_TEXT.matches(left.text) && !left.text.contains('E')) {
                 seq.children[cursor.offset - 1] = Lit(left.text + "E")
@@ -330,6 +330,7 @@ class ExprDoc {
             target = node.args.size - 1
         }
         cursor = parent.push(here.child, target)
+        selection = null
         return true
     }
 
@@ -373,7 +374,7 @@ class ExprDoc {
 
         val seq = current
 
-        if (cursor.offset > 0 && seq.children.isNotEmpty()) {
+        if (cursor.offset > 0 && cursor.offset <= seq.children.size) {
             val node = seq.children[cursor.offset - 1]
 
             // 规则 1：数字字面量逐位删（含科学计数法 2E3）
@@ -423,11 +424,13 @@ class ExprDoc {
         root.children.clear()
         root.children.addAll(other.children)
         cursor = SlotPath(emptyList(), root.children.size)
+        selection = null
     }
 
     fun clear() {
         root.children.clear()
         cursor = SlotPath.ROOT
+        selection = null
     }
 
     // ------------------------------------------------------------------ 序列化
@@ -468,7 +471,11 @@ class ExprDoc {
             is Pow -> listOf(node.base, node.exp) // 0=底 1=指数
             is Group -> listOf(node.inner)
             is Brace -> listOf(node.inner)
-            is BigOp -> listOf(node.body, node.variable, node.lower, node.upper)
+            is BigOp -> if (node.needsUpper) {
+                listOf(node.body, node.variable, node.lower, node.upper)
+            } else {
+                listOf(node.body, node.variable, node.lower)
+            }
             is Postfix -> listOf(node.operand)
             is Lit -> emptyList()
         }

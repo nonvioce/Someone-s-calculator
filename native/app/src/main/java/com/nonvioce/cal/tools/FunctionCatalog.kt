@@ -60,6 +60,9 @@ class FunctionCatalog(
     }
 
     companion object {
+        @Volatile
+        private var cached: FunctionCatalog? = null
+
         fun parse(json: String): FunctionCatalog {
             val root = JSONObject(json)
             fun entry(obj: JSONObject, withGroup: Boolean): FunctionEntry =
@@ -96,10 +99,15 @@ class FunctionCatalog(
         }
 
         fun fromAssets(context: Context): FunctionCatalog {
-            val json = context.assets.open("functions.json")
-                .bufferedReader(Charsets.UTF_8)
-                .use { it.readText() }
-            return parse(json)
+            cached?.let { return it }
+            return synchronized(this) {
+                cached ?: run {
+                    val json = context.assets.open("functions.json")
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                    parse(json).also { cached = it }
+                }
+            }
         }
     }
 }

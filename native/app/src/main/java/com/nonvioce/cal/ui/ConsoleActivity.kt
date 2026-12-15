@@ -90,6 +90,7 @@ class ConsoleActivity : AppCompatActivity() {
     private val typed = mutableListOf<String>()
     private var recall = -1
     private var suggestions: List<ConsoleSuggestion> = emptyList()
+    private var activeDialog: androidx.appcompat.app.AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -687,6 +688,7 @@ class ConsoleActivity : AppCompatActivity() {
                         .setView(container)
                         .setPositiveButton("关闭", null)
                         .create()
+                    activeDialog = dialog
                     dialog.show()
                     styleDialog(dialog)
                     appendEntry(UiEntry(raw, text = plan.text))
@@ -965,6 +967,7 @@ class ConsoleActivity : AppCompatActivity() {
             .setMessage(content)
             .setPositiveButton("关闭", null)
             .create()
+        activeDialog = dialog
         dialog.show()
         if (eInk) {
             dialog.window?.setBackgroundDrawable(
@@ -981,6 +984,8 @@ class ConsoleActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        activeDialog?.dismiss()
+        activeDialog = null
         plotExecutor.shutdownNow()
         // 让已排队的历史保存跑完；recreate() 重建时不能丢掉刚记录的条目。
         historyExecutor.shutdown()

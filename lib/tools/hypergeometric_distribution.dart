@@ -12,6 +12,9 @@ import 'tool_kit.dart';
 ///   P(X = k) = C(M,k)·C(N-M,n-k) / C(N,n)，k = max(0, n-(N-M)) … min(n, M)
 ///
 /// Symja 里 `N` 是内置名（数值近似），所以表达式里的变量一律换成 nn/mm/kk。
+/// 精确分数列的最大总数 N：超过后跳过 Rationalize，避免超大分数串拖垮界面。
+const int kHypergeometricExactMaxN = 2000;
+
 class HypergeometricDistributionPage extends StatefulWidget {
   const HypergeometricDistributionPage({super.key});
 
@@ -80,21 +83,26 @@ class _HypergeometricDistributionPageState
       final shown = supportCount < kDistributionDisplayLimit
           ? supportCount
           : kDistributionDisplayLimit;
-      final exact = await session.compute(
-        '$wrap Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/'
-        'Binomial[nn,kk], {j, $start, ${start + shown - 1}}]]]',
-      );
+      final probs = total <= kHypergeometricExactMaxN
+          ? parseSymjaList((await session.compute(
+              '$wrap Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/'
+              'Binomial[nn,kk], {j, $start, ${start + shown - 1}}]]]',
+            )).text)
+          : const <String>[];
       final numeric = await session.compute(
         '$wrap N[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], '
         '{j, $start, ${start + shown - 1}}], ${session.approximateDigits}]]',
       );
-      final probs = parseSymjaList(exact.text);
       final nums = parseSymjaList(numeric.text);
-      for (var i = 0; i < shown && i < probs.length; i++) {
+      final itemCount = probs.isNotEmpty
+          ? (shown < probs.length ? shown : probs.length)
+          : (shown < nums.length ? shown : nums.length);
+      for (var i = 0; i < itemCount; i++) {
+        final exactText = i < probs.length ? '${probs[i]}' : '${nums[i]}';
         outputs.add(
           ToolText(
             'P(X = ${start + i})',
-            withApprox('${probs[i]}', i < nums.length ? '${nums[i]}' : ''),
+            withApprox(exactText, i < nums.length ? '${nums[i]}' : ''),
           ),
         );
       }

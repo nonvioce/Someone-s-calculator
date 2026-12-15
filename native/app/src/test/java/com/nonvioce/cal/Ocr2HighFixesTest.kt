@@ -199,9 +199,10 @@ class Ocr2HighFixesTest {
             expectInputError { computeGroupAllocationRows(listOf("5", "21"), 10) },
         )
         assertEquals(
-            "n 过大（上限 62）",
-            expectInputError { computeCycleColoringRows(listOf("63", "2"), 10) },
+            "n 过大（上限 63）",
+            expectInputError { computeCycleColoringRows(listOf("64", "3"), 10) },
         )
+        assertEquals("2", computeCycleColoringRows(listOf("64", "2"), 10)[0].text)
         val cuoWei = expectInputError { computeCuoWeiRows(listOf("1", "0", "2", "1024"), 6) }
         assertTrue("错位相减指数偏移上限：$cuoWei", cuoWei.contains("|m+1|"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")

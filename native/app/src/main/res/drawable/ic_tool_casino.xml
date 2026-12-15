@@ -4,5 +4,5 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="#FF000000" android:pathData="M5,3h14a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2H5a2,2 0 0,1 -2,-2V5a2,2 0 0,1 2,-2zM8,7h2v2H8V7zm6,0h2v2h-2V7zm-3,4h2v2h-2v-2zM8,14h2v2H8v-2zm6,0h2v2h-2v-2z" />
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M5,3h14a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2H5a2,2 0 0,1 -2,-2V5a2,2 0 0,1 2,-2zM8,7h2v2H8V7zm6,0h2v2h-2V7zm-3,4h2v2h-2v-2zM8,14h2v2H8v-2zm6,0h2v2h-2v-2z" />
 </vector>

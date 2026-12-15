@@ -134,7 +134,7 @@ class KeypadState(
     var pageIndex: Int = startPage.coerceIn(0, maxOf(0, pages.lastIndex))
         private set
 
-    val page: KeypadPage get() = pages[pageIndex]
+    val page: KeypadPage? get() = pages.getOrNull(pageIndex)
 
     fun selectPage(index: Int) {
         pageIndex = index.coerceIn(0, maxOf(0, pages.lastIndex))

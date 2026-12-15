@@ -55,9 +55,12 @@ class TexParser(private val src: String) {
                 return out
             }
             if (c == '}' || c == ']') {
-                // 组尾交给外层消费；这里只负责收尾。
-                if (stop != null) i++
-                return out
+                if (stop == c) {
+                    i++
+                    return out
+                }
+                // 顶层或错配的结束符：宁可抛出让 TexView 回退纯文本，也不静默截断。
+                throw UnsupportedOperationException("不匹配的结束符：$c")
             }
             when (c) {
                 '^', '_' -> attachScript(out, isSup = c == '^')

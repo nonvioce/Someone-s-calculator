@@ -16,7 +16,7 @@ CycleColoringResult computeCycleColoring({required int n, required int k}) {
     final count = k == 1 ? 0 : (n.isEven ? 2 : 0);
     return CycleColoringResult(count);
   }
-  if (n > 62) throw const ToolInputException('n 过大（上限 62）');
+  if (n > 63) throw const ToolInputException('n 过大（上限 63）');
   final base = BigInt.from(k - 1);
   final term = base.pow(n);
   final countBig = n.isEven ? term + base : term - base;

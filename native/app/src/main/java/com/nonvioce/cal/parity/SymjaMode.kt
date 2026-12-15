@@ -41,9 +41,10 @@ object SymjaMode {
     private val ALLOWED_IDENTIFIERS = setOf(
         "Pi", "E",
         "Sin", "Cos", "Tan", "Cot", "Sec", "Csc",
-        "ArcSin", "ArcCos", "ArcTan", "ArcCot",
-        "Sinh", "Cosh", "Tanh",
-        "Log", "Log10", "Exp", "Sqrt", "Abs",
+        "ArcSin", "ArcCos", "ArcTan", "ArcCot", "ArcSec", "ArcCsc",
+        "Sinh", "Cosh", "Tanh", "Coth", "Sech", "Csch",
+        "ArcSinh", "ArcCosh", "ArcTanh", "ArcCoth", "ArcSech", "ArcCsch",
+        "Log", "Log2", "Log10", "Exp", "Sqrt", "Abs",
         "Re", "Im", "Conjugate", "Sign",
         "Round", "Floor", "Ceiling", "FractionalPart",
         "Gamma", "Erf", "Erfc",
