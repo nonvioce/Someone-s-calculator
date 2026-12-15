@@ -422,6 +422,9 @@ jobs:
           for compressed, uncompressed, name in sorted(entries, reverse=True)[:12]:
               print(f"  {compressed:>10} {name}")
           print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
+          if not passed:
+              detail = " ".join(f"{k}={groups.get(k, 0)}" for k in ("dex", "res", "assets", "other", "lib"))
+              print(f"::error title=size-gate file-size={total} limit={limit} delta={total - limit:+d} {detail}")
           sys.exit(0 if passed else 1)
           PY
           rc=$?
