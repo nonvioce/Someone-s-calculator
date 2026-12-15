@@ -2,6 +2,7 @@ package com.nonvioce.cal
 
 import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
+import com.nonvioce.cal.tools.ExactApproxFormatter
 import org.matheclipse.core.basic.Config
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
@@ -116,6 +117,7 @@ object SymjaEngine {
             val second = try {
                 evalOnce(
                     SymjaMode.approximateResultExpr(exact.text.orEmpty(), approxDigits),
+                    approxDigits,
                 )
             } catch (t: Throwable) {
                 Log.w(TAG, "近似第二段失败，保留精确结果", t)
@@ -134,8 +136,13 @@ object SymjaEngine {
         return result.copy(elapsedMs = elapsed)
     }
 
-    /** 跑一次表达式，只算 Result（不更新 `%`、不计时）。 */
-    private fun evalOnce(command: String): Result {
+    /**
+     * 跑一次表达式，只算 Result（不更新 `%`、不计时）。
+     * [approxDigits] 非空时按该小数位格式化数值结果：Symja 的 `toString()` 只给
+     * 约 6 位有效数字（实测 `N[Round[Log[9], …]]` 显示 `2.19722`），近似模式必须
+     * 用 `INum.doubleValue()` 再按 `BigDecimal` 截位，才能兑现设置里的位数。
+     */
+    private fun evalOnce(command: String, approxDigits: Int? = null): Result {
         val value: IExpr? = evaluator.evaluateWithTimeout(
             command, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
         )
@@ -145,12 +152,28 @@ object SymjaEngine {
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
             )
         }
-        val text = value.toString()
+        val text = if (approxDigits != null) {
+            formatApprox(value, approxDigits) ?: value.toString()
+        } else {
+            value.toString()
+        }
         return Result(
             ok = true,
             text = text,
             tex = if (text.length <= TEX_MAX_TEXT) toTex(value) else null,
         )
+    }
+
+    /** 把近似第二段的数值表达式按 [digits] 位小数格式化成十进制串。 */
+    private fun formatApprox(value: IExpr, digits: Int): String? = try {
+        val d = when (value) {
+            is INum -> value.doubleValue()
+            else -> value.toString().trim().toDoubleOrNull()
+        }
+        if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
+    } catch (t: Throwable) {
+        Log.w(TAG, "近似值格式化失败，退回 Symja 文本", t)
+        null
     }
 
     /** 用 TeXFormFactory 直接转换，零副作用（不要用 evaluate(TeXForm[..])，会覆盖 `%`）。 */
