@@ -11,7 +11,7 @@ import java.io.File
  * 批次 16：图表专用数据也走 Symja（对齐 Dart 的图表表达式原文）。
  *
  * 直方图 densities/edges、回归散点与直线端点、卡方各组比例都与 Dart
- * `lib/tools/*.dart` 的 `session.compute(...)` 表达式逐字符一致，并用真实
+ * `lib/tools/` 下各 `.dart` 的 `session.compute(...)` 表达式逐字符一致，并用真实
  * Symja 求值核对数值。
  */
 class Batch16Test {
