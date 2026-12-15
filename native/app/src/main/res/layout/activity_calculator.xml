@@ -15,15 +15,13 @@
     android:orientation="vertical"
     tools:context=".CalculatorActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <!-- 顶栏图标条（批次 9c，对照 Flutter lib/nav_rail.dart）：无标题文字，44dp 一条；
+         收起只有一个菜单图标，展开向右长出一排图标，不挤键盘。 -->
+    <com.nonvioce.cal.ui.NavRailView
+        android:id="@+id/navRail"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
-        android:elevation="0dp"
-        app:title="@string/app_name"
-        app:titleTextColor="?attr/colorOnSurface"
-        xmlns:app="http://schemas.android.com/apk/res-auto" />
+        android:layout_height="44dp"
+        android:background="?attr/colorSurface" />
 
     <LinearLayout
         android:id="@+id/display"

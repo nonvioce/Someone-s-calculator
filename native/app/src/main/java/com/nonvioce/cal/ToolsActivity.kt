@@ -276,7 +276,7 @@ class ToolsActivity : AppCompatActivity() {
             ToolUiResult(rows, null)
         },
         ToolSpec(
-            "统计图表绘制",
+            "统计图表",
             listOf(
                 FieldSpec("标签（空格分隔）", "如 A B C"),
                 FieldSpec("数值（空格分隔）", "如 10 20 30"),
@@ -376,7 +376,7 @@ class ToolsActivity : AppCompatActivity() {
             )
         },
         ToolSpec(
-            "三点法向量计算",
+            "三点法向量",
             listOf(
                 FieldSpec("点 A 的 x", "如 2/3、0.5"),
                 FieldSpec("点 A 的 y", "如 0"),
@@ -720,7 +720,11 @@ class ToolsActivity : AppCompatActivity() {
         ).apply { topMargin = dp(12) })
 
         val savedFields = savedInstanceState?.getStringArrayList(KEY_FIELDS)
-        currentTool = (savedInstanceState?.getInt(KEY_TOOL, 0) ?: 0)
+        val requestedName = intent.getStringExtra(EXTRA_TOOL_NAME)
+        val requestedIndex = requestedName?.let { name ->
+            tools.indexOfFirst { it.name == name }.takeIf { it >= 0 }
+        } ?: 0
+        currentTool = (savedInstanceState?.getInt(KEY_TOOL, requestedIndex) ?: requestedIndex)
             .coerceIn(0, tools.lastIndex)
         val typeCount = modeLabels(currentTool)?.size ?: 1
         currentType = (savedInstanceState?.getInt(KEY_TYPE, 0) ?: 0)
@@ -1153,7 +1157,8 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private companion object {
+    companion object {
+        const val EXTRA_TOOL_NAME = "tools_extra_tool_name"
         const val MAX_RESULT_ROWS = 200
         const val KEY_TOOL = "tools_tool"
         const val KEY_TYPE = "tools_type"

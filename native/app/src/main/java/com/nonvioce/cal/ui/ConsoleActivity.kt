@@ -194,7 +194,23 @@ class ConsoleActivity : AppCompatActivity() {
             setTitleTextColor(if (eInk) Color.BLACK else colorOnSurface())
             setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setNavigationIconTint(if (eInk) Color.BLACK else colorOnSurface())
+            navigationContentDescription = "返回"
             setNavigationOnClickListener { finish() }
+            // 批次 9c：历史记录入口保留在控制台顶栏（图标 + 无障碍描述，无可见文字）。
+            val historyItem = menu.add(0, HISTORY_MENU_ID, 0, "历史记录").apply {
+                setIcon(R.drawable.ic_action_history)
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
+            historyItem.icon?.setTint(if (eInk) Color.BLACK else colorOnSurface())
+            setOnMenuItemClickListener { item ->
+                if (item.itemId == HISTORY_MENU_ID) {
+                    showHistoryDialog()
+                    true
+                } else {
+                    false
+                }
+            }
         }
         root.addView(
             toolbar,
@@ -929,6 +945,37 @@ class ConsoleActivity : AppCompatActivity() {
         const val STATE_RECALL = "console_recall"
         const val STATE_INPUT_TEXT = "console_input_text"
         const val STATE_ENTRIES = "console_entries"
+        const val HISTORY_MENU_ID = 0x6c616e67
+    }
+
+    private fun showHistoryDialog() {
+        val entries = historyStore.history()
+        val content = if (entries.isEmpty()) {
+            "（无历史）"
+        } else {
+            entries.takeLast(50).mapIndexed { i, e ->
+                val body = e.text?.let { "= $it" } ?: "（失败）"
+                "[${entries.size - entries.takeLast(50).size + i + 1}] ${e.input}  $body"
+            }.joinToString("\n")
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("历史记录")
+            .setMessage(content)
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.show()
+        if (eInk) {
+            dialog.window?.setBackgroundDrawable(
+                GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.BLACK)
+                    cornerRadius = dp(12).toFloat()
+                },
+            )
+            val titleId = resources.getIdentifier("alertTitle", "id", packageName)
+            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
+        }
     }
 
     override fun onDestroy() {

@@ -567,3 +567,23 @@
 - HiPER 自绘控件内部像素常量因 R8 混淆/字符串加密未能逐值提取；若需更精确复刻，可后续反混淆
   `cha.b.HiPER(dp)` 资源比例或真机截图测量后调 `DisplaySpec`/`KeypadSpec`。
 - 工具页 9a 遗留的分布表逐项概率、几何 withApprox 全量迁移仍留待后续批次。
+
+
+## 2026-12-15 · 批次 9c：顶栏图标条 + 键位去重/两页对齐 + 工具独立导航页
+
+### 已完成（待 CI 验证）
+- **除号/分数线去重**：基本页移除重复的 `/`（FRAC）键，两页只保留运算符列 `÷`（`KeyAction.FRAC`）；
+  `^`/`/` 表达式模型不变，分式结构化输入仍走 `÷`。`CalcKeypadTest` 新增唯一 FRAC 入口断言。
+- **两页共有键坐标一致**：基本/科学页共享数字 0–9、`.`、`±`、`(`、`)`、`√`、`^`、`÷ × − +`、`,`、`%`、
+  `⌫`、`CLR`、`✓`、`⇧`；科学页只在非共享格放 Σ/d/dx/lim/solve/sin/cos/tan/ln/C/|x|/Sinh/Cosh/Tanh/Exp。
+  新增 `sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages` 逐格按 key.id 比对坐标。
+- **顶栏图标条**：`activity_calculator.xml` 删 `app:title`，改用 `NavRailView`（44dp）；删除 `menu/calculator.xml`
+  与 `onCreateOptionsMenu/onPrepareOptionsMenu/onOptionsItemSelected`。收起只有一个菜单图标，展开向右
+  滚动出 5 图标（工具/控制台/MCP/设置/关于，顺序同 Flutter main.dart，contentDescription 无障碍）；
+  右侧纯图标精确/近似切换（"="/"≈" + secondaryContainer 激活态 + 无障碍描述）与函数面板图标。
+  MCP 入口弹状态/启停/进设置对话框；历史入口保留在控制台顶栏图标 + 主界面历史预览点击。
+- **工具独立导航页**：新增 `ToolCatalog`（17 项对齐 Dart `kTools` 名称/顺序/关键词）与 `ToolsHomeActivity`
+  （顶部搜索框支持拼音首字母 + 两列卡片 图标+名称 + 空态提示 + 点卡片按名称进 `ToolsActivity`）。
+  `ToolsActivity` 名称对齐 kTools（统计图表/三点法向量），支持 `EXTRA_TOOL_NAME` 定位工具。
+- **新增测试**：`CalcKeypadTest` +2、`ToolCatalogTest` 3、`TopBarToolsNavTest` 4；更新 `shiftLayerIsOneShot`
+  从按坐标取 sin 改为按标签定位（版式调整）。

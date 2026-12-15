@@ -144,9 +144,13 @@ object CalcKeypad {
     )
 
     /**
-     * 基本键面：左侧 4 列 = 编辑/变量/3×4 数字与小数点；右侧第 5 列 =
-     * 退格（R1）、清除（R2）、÷ × − +（R3–R6）、百分号（R7）、等号提交（R8）。
-     * 数字区保持 HiPER / 手机计算器的 7-8-9 / 4-5-6 / 1-2-3 / 0-. 排布。
+     * 基本键面（8 行 × 5 列）。
+     *
+     * 批次 9c：两页共享格固定 —— 数字 0–9、`.`、`±`、括号、`√`、`^`、`÷ × − +`、
+     * `,`、`%`、`⌫`、`CLR`、`✓` 在基本页与科学页坐标完全一致；科学页只替换
+     * 其余非共享格为科学专用键（见 [scientificRows]）。
+     * 重复的 `/` 分数线入口已移除：只保留运算符列的 `÷`（FRAC），分式结构化输入仍走
+     * [KeyAction.FRAC]；`^`/`/` 仍可由表达式模型接受。
      */
     val basicRows: List<List<CalcKey>> = listOf(
         // 1 顶部编辑区：⇧ + 括号 + ANS + 退格（右上角）
@@ -180,7 +184,7 @@ object CalcKeypad {
             ),
             k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION),
         ),
-        // 3 数字 7 8 9 + 根号 + 除
+        // 3 数字 7 8 9 + 根号 + 除号（唯一的分式入口）
         listOf(
             k("7", KeyAction.CHAR, payload = "7"),
             k("8", KeyAction.CHAR, payload = "8"),
@@ -199,12 +203,12 @@ object CalcKeypad {
             k("^", KeyAction.POWER, role = KeyRole.OPERATOR),
             k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR),
         ),
-        // 5 数字 1 2 3 + 分数 + 减
+        // 5 数字 1 2 3 + 正负号 + 减（原 `/` 分数线格替换为共享 ±，消除与 ÷ 的重复）
         listOf(
             k("1", KeyAction.CHAR, payload = "1"),
             k("2", KeyAction.CHAR, payload = "2"),
             k("3", KeyAction.CHAR, payload = "3"),
-            k("/", KeyAction.FRAC, role = KeyRole.OPERATOR),
+            k("±", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR),
             k("−", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR),
         ),
         // 6 数字 0 . + 常量 e（⇧ π）+ 变量 n（⇧ {）+ 加
@@ -240,11 +244,18 @@ object CalcKeypad {
     )
 
     /**
-     * 科学键面：大运算符 + 三角/反三角 + 双曲/指数/对数 + 组合数，
-     * 下方保留数字与右侧 ÷ × − + 列，切页后不需要来回切就能输入完整表达式。
+     * 科学键面：与基本页共享的键（数字、`.`、`±`、括号、`√`、`^`、`÷ × − +`、`,`、`%`、
+     * `⌫`、`CLR`、`✓`、`⇧`）坐标完全一致；只在非共享格替换为科学专用键
+     * （Σ / d/dx / lim / solve / sin / cos / tan / ln / C / |x| / 双曲 / Exp）。
      */
     val scientificRows: List<List<CalcKey>> = listOf(
         listOf(
+            k("⇧", KeyAction.SHIFT, role = KeyRole.FUNCTION),
+            k(
+                "(", KeyAction.GROUP,
+                shifted = k("{", KeyAction.BRACE, role = KeyRole.FUNCTION),
+            ),
+            k(")", KeyAction.CHAR, payload = ")"),
             k(
                 "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.FUNCTION,
                 prefill = listOf("n", "1", "Infinity"),
@@ -253,6 +264,9 @@ object CalcKeypad {
                     prefill = listOf("n", "1", "Infinity"),
                 ),
             ),
+            k("⌫", KeyAction.BACKSPACE, role = KeyRole.FUNCTION),
+        ),
+        listOf(
             k(
                 "d/dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.FUNCTION,
                 prefill = listOf("", "x"),
@@ -273,13 +287,39 @@ object CalcKeypad {
                     prefill = listOf("", "x"),
                 ),
             ),
-            k("⌫", KeyAction.BACKSPACE, role = KeyRole.FUNCTION),
-        ),
-        listOf(
             k(
                 "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.FUNCTION,
                 shifted = k("asin", KeyAction.FUNCTION, payload = "ArcSin", role = KeyRole.FUNCTION),
             ),
+            k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION),
+        ),
+        listOf(
+            k("7", KeyAction.CHAR, payload = "7"),
+            k("8", KeyAction.CHAR, payload = "8"),
+            k("9", KeyAction.CHAR, payload = "9"),
+            k(
+                "√", KeyAction.SQRT, role = KeyRole.FUNCTION,
+                shifted = k("|x|", KeyAction.FUNCTION, payload = "Abs", role = KeyRole.FUNCTION),
+            ),
+            k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR),
+        ),
+        listOf(
+            k("4", KeyAction.CHAR, payload = "4"),
+            k("5", KeyAction.CHAR, payload = "5"),
+            k("6", KeyAction.CHAR, payload = "6"),
+            k("^", KeyAction.POWER, role = KeyRole.OPERATOR),
+            k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR),
+        ),
+        listOf(
+            k("1", KeyAction.CHAR, payload = "1"),
+            k("2", KeyAction.CHAR, payload = "2"),
+            k("3", KeyAction.CHAR, payload = "3"),
+            k("±", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR),
+            k("−", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR),
+        ),
+        listOf(
+            k("0", KeyAction.CHAR, payload = "0"),
+            k(".", KeyAction.CHAR, payload = "."),
             k(
                 "cos", KeyAction.FUNCTION, payload = "Cos", role = KeyRole.FUNCTION,
                 shifted = k("acos", KeyAction.FUNCTION, payload = "ArcCos", role = KeyRole.FUNCTION),
@@ -288,13 +328,13 @@ object CalcKeypad {
                 "tan", KeyAction.FUNCTION, payload = "Tan", role = KeyRole.FUNCTION,
                 shifted = k("atan", KeyAction.FUNCTION, payload = "ArcTan", role = KeyRole.FUNCTION),
             ),
+            k("+", KeyAction.CHAR, payload = "+", role = KeyRole.OPERATOR),
+        ),
+        listOf(
             k(
                 "ln", KeyAction.FUNCTION, payload = "Log", role = KeyRole.FUNCTION,
                 shifted = k("lg", KeyAction.FUNCTION, payload = "Log10", role = KeyRole.FUNCTION),
             ),
-            k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION),
-        ),
-        listOf(
             k(
                 "C", KeyAction.FUNCTION_PREFIXED, payload = "Binomial", role = KeyRole.FUNCTION,
                 prefill = listOf("", ""),
@@ -306,47 +346,14 @@ object CalcKeypad {
             k(
                 "|x|", KeyAction.FUNCTION, payload = "Abs", role = KeyRole.FUNCTION,
             ),
-            k("^", KeyAction.POWER, role = KeyRole.OPERATOR),
-            k("√", KeyAction.SQRT, role = KeyRole.FUNCTION),
-            k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR),
+            k(",", KeyAction.COMMA),
+            k("%", KeyAction.CHAR, payload = "%", role = KeyRole.OPERATOR),
         ),
         listOf(
             k("Sinh", KeyAction.FUNCTION, payload = "Sinh", role = KeyRole.FUNCTION),
             k("Cosh", KeyAction.FUNCTION, payload = "Cosh", role = KeyRole.FUNCTION),
             k("Tanh", KeyAction.FUNCTION, payload = "Tanh", role = KeyRole.FUNCTION),
             k("Exp", KeyAction.FUNCTION, payload = "Exp", role = KeyRole.FUNCTION),
-            k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR),
-        ),
-        listOf(
-            k("7", KeyAction.CHAR, payload = "7"),
-            k("8", KeyAction.CHAR, payload = "8"),
-            k("9", KeyAction.CHAR, payload = "9"),
-            k("(", KeyAction.GROUP),
-            k("−", KeyAction.CHAR, payload = "-", role = KeyRole.OPERATOR),
-        ),
-        listOf(
-            k("4", KeyAction.CHAR, payload = "4"),
-            k("5", KeyAction.CHAR, payload = "5"),
-            k("6", KeyAction.CHAR, payload = "6"),
-            k(")", KeyAction.CHAR, payload = ")"),
-            k("+", KeyAction.CHAR, payload = "+", role = KeyRole.OPERATOR),
-        ),
-        listOf(
-            k("1", KeyAction.CHAR, payload = "1"),
-            k("2", KeyAction.CHAR, payload = "2"),
-            k("3", KeyAction.CHAR, payload = "3"),
-            k(",", KeyAction.COMMA),
-            k(
-                "ANS", KeyAction.CHAR, payload = "%", role = KeyRole.FUNCTION,
-                display = "ANS",
-                shifted = k("%", KeyAction.CHAR, payload = "%", role = KeyRole.OPERATOR),
-            ),
-        ),
-        listOf(
-            k("0", KeyAction.CHAR, payload = "0"),
-            k(".", KeyAction.CHAR, payload = "."),
-            k("←", KeyAction.LEFT, role = KeyRole.FUNCTION),
-            k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION),
             k("✓", KeyAction.COMMIT, role = KeyRole.ACCENT),
         ),
     )

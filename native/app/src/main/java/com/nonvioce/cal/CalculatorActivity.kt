@@ -6,18 +6,17 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nonvioce.cal.keypad.CalcKey
@@ -30,6 +29,7 @@ import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.DisplaySpec
 import com.nonvioce.cal.ui.EditView
 import com.nonvioce.cal.ui.MathPalette
+import com.nonvioce.cal.ui.NavRailView
 import com.nonvioce.cal.ui.TexView
 
 /**
@@ -50,7 +50,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private lateinit var root: LinearLayout
     private lateinit var display: LinearLayout
-    private lateinit var toolbar: MaterialToolbar
+    private lateinit var navRail: NavRailView
     private lateinit var input: EditView
     private lateinit var historyPreview: TextView
     private lateinit var result: TexView
@@ -76,7 +76,7 @@ class CalculatorActivity : AppCompatActivity() {
 
         root = findViewById(R.id.root)
         display = findViewById(R.id.display)
-        toolbar = findViewById(R.id.toolbar)
+        navRail = findViewById(R.id.navRail)
         input = findViewById(R.id.input)
         historyPreview = findViewById(R.id.historyPreview)
         result = findViewById(R.id.result)
@@ -86,12 +86,13 @@ class CalculatorActivity : AppCompatActivity() {
         input.fontSizePx = DisplaySpec.EXPRESSION_SP * resources.displayMetrics.scaledDensity
         result.fontSizePx = DisplaySpec.RESULT_SP * resources.displayMetrics.scaledDensity
 
-        setSupportActionBar(toolbar)
+        setupNavRail()
         applyInsets()
         applyEInk()
         setupInput()
         setupKeypad()
         updateHistoryPreview()
+        historyPreview.setOnClickListener { showHistoryDialog() }
 
         savedInstanceState?.getString(STATE_INPUT)?.let { input.restoreState(it) }
         // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
@@ -124,74 +125,95 @@ class CalculatorActivity : AppCompatActivity() {
         }
     }
 
-    // ------------------------------------------------------------------ 菜单
+    // ------------------------------------------------------------------ 顶栏图标条
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.calculator, menu)
-        return true
+    private fun setupNavRail() {
+        navRail.setApproximate(approximate)
+        navRail.setEInk(eInk)
+        navRail.setCallbacks(
+            onToggle = { /* 展开/收起只占顶栏一条，不挤压键盘 */ },
+            onTools = { startActivity(Intent(this, ToolsHomeActivity::class.java)) },
+            onConsole = { startActivity(Intent(this, ConsoleActivity::class.java)) },
+            onMcp = { showMcpDialog() },
+            onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+            onAbout = { startActivity(Intent(this, AboutActivity::class.java)) },
+            onApproxToggle = { toggleApproximate() },
+            onFunctions = { showFunctionPalette() },
+        )
     }
 
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(R.id.action_approximate)?.title =
-            getString(if (approximate) R.string.menu_approximate else R.string.menu_approximate_exact)
-        menu.findItem(R.id.action_eink)?.title =
-            getString(if (eInk) R.string.menu_eink_on else R.string.menu_eink_off)
-        return super.onPrepareOptionsMenu(menu)
+    private fun toggleApproximate() {
+        approximate = !approximate
+        prefs.edit().putBoolean(AppSettings.KEY_APPROXIMATE, approximate).apply()
+        navRail.setApproximate(approximate)
+        evaluate(preview = true)
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_approximate -> {
-            approximate = !approximate
-            prefs.edit().putBoolean(AppSettings.KEY_APPROXIMATE, approximate).apply()
-            invalidateOptionsMenu()
-            evaluate(preview = true)
-            true
-        }
-
-        R.id.action_functions -> {
-            FunctionPaletteDialog.show(this, eInk) { name, kind ->
-                when (kind) {
-                    FunctionPaletteDialog.PickKind.FUNCTION -> input.makeFunction(name)
-                    FunctionPaletteDialog.PickKind.CONSTANT -> input.insertLiteral(name)
-                }
-                schedulePreview()
+    private fun showFunctionPalette() {
+        FunctionPaletteDialog.show(this, eInk) { name, kind ->
+            when (kind) {
+                FunctionPaletteDialog.PickKind.FUNCTION -> input.makeFunction(name)
+                FunctionPaletteDialog.PickKind.CONSTANT -> input.insertLiteral(name)
             }
-            true
+            schedulePreview()
         }
+    }
 
-        R.id.action_tools -> {
-            startActivity(Intent(this, ToolsActivity::class.java))
-            true
+    private fun showMcpDialog() {
+        val running = McpService.isRunning()
+        val port = if (running && McpService.getPort() > 0) McpService.getPort() else AppSettings.mcpPort(this)
+        val status = if (running) {
+            "运行中 · 端口 $port · 仅本机可访问（127.0.0.1）"
+        } else {
+            "未运行 · 端口 $port · 仅本机可访问（127.0.0.1）"
         }
-
-        R.id.action_console -> {
-            startActivity(Intent(this, ConsoleActivity::class.java))
-            true
+        val err = McpService.getLastError()
+        val message = if (!running && err != null) "$status\n$err" else status
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("MCP 服务器")
+            .setMessage(message)
+            .setPositiveButton(if (running) "停止" else "启动") { _, _ ->
+                try {
+                    if (running) {
+                        startService(
+                            Intent(this, McpService::class.java).setAction(McpService.ACTION_STOP),
+                        )
+                    } else {
+                        ContextCompat.startForegroundService(
+                            this,
+                            Intent(this, McpService::class.java)
+                                .setAction(McpService.ACTION_START)
+                                .putExtra(McpService.EXTRA_PORT, AppSettings.mcpPort(this)),
+                        )
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        "MCP 操作失败：${e.javaClass.simpleName}: ${e.message}",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            .setNeutralButton("设置") { _, _ ->
+                startActivity(Intent(this, SettingsActivity::class.java))
+            }
+            .setNegativeButton("关闭", null)
+            .create()
+        dialog.show()
+        if (eInk) {
+            dialog.window?.setBackgroundDrawable(
+                android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.BLACK)
+                    cornerRadius = dp(12).toFloat()
+                },
+            )
+            val titleId = resources.getIdentifier("alertTitle", "id", packageName)
+            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.BLACK)
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)
         }
-
-        R.id.action_history -> {
-            showHistoryDialog()
-            true
-        }
-
-        R.id.action_eink -> {
-            eInk = !eInk
-            AppSettings.setEInk(this, eInk)
-            recreate()
-            true
-        }
-
-        R.id.action_settings -> {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            true
-        }
-
-        R.id.action_about -> {
-            startActivity(Intent(this, AboutActivity::class.java))
-            true
-        }
-
-        else -> super.onOptionsItemSelected(item)
     }
 
     // ------------------------------------------------------------------ 输入
@@ -372,14 +394,14 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun applyEInk() {
         applyMathColors()
+        navRail.setEInk(eInk)
         if (!eInk) return
         val white = Color.WHITE
         val black = Color.BLACK
         window.setBackgroundDrawable(ColorDrawable(white))
         root.setBackgroundColor(white)
         display.setBackgroundColor(white)
-        toolbar.setBackgroundColor(white)
-        toolbar.setTitleTextColor(black)
+        navRail.setEInk(true)
         historyPreview.setTextColor(black)
     }
 

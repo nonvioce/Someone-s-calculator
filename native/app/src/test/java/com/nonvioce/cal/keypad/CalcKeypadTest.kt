@@ -129,7 +129,7 @@ class CalcKeypadTest {
     @Test
     fun shiftLayerIsOneShot() {
         val state = KeypadState(CalcKeypad.pages)
-        val sin = CalcKeypad.scientificRows[1][0]
+        val sin = CalcKeypad.scientificRows.flatten().first { it.label == "sin" }
         assertEquals("sin", state.effective(sin).label)
         state.toggleShift()
         assertTrue(state.shiftOn)
@@ -163,5 +163,46 @@ class CalcKeypadTest {
         assertEquals(6, KeypadSpec.KEY_GAP_DP)
         assertEquals(5, KeypadSpec.COLUMNS)
         assertEquals(8, KeypadSpec.ROWS)
+    }
+
+    @Test
+    fun sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages() {
+        val basic = CalcKeypad.basicRows
+        val scientific = CalcKeypad.scientificRows
+        val scientificPos = mutableMapOf<String, Pair<Int, Int>>()
+        for ((r, row) in scientific.withIndex()) {
+            for ((c, key) in row.withIndex()) scientificPos[key.id] = r to c
+        }
+        val shared = mutableListOf<String>()
+        for ((r, row) in basic.withIndex()) {
+            for ((c, key) in row.withIndex()) {
+                val other = scientificPos[key.id] ?: continue
+                shared += key.label
+                assertEquals(
+                    "两页共有键「${key.label}」坐标必须一致：基本=($r,$c) 科学=$other",
+                    r to c,
+                    other,
+                )
+            }
+        }
+        // 老板点名的共有键集合必须全部参与坐标比对（不能靠少放键绕过断言）。
+        for (label in listOf(
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".",
+            "±", "(", ")", "÷", "×", "−", "+", "%", "⌫", "CLR", "✓",
+        )) {
+            assertTrue("基本/科学两页都应包含共有键 $label", shared.contains(label))
+        }
+    }
+
+    @Test
+    fun divisionIsSingleFractionEntryAndNoDuplicateSlashKey() {
+        for (page in CalcKeypad.pages) {
+            val fracKeys = page.rows.flatten().filter { it.action == KeyAction.FRAC }
+            assertEquals("页 ${page.id} 只能有一个分式/除号入口", 1, fracKeys.size)
+            assertEquals("页 ${page.id} 唯一入口应为 ÷", "÷", fracKeys.single().label)
+            val slashKeys = page.rows.flatten().filter { it.label == "/" || it.label == "分数" || it.label == "分数线" }
+            assertTrue("页 ${page.id} 不应保留重复的分数线键：${slashKeys.map { it.label }}",
+                slashKeys.isEmpty())
+        }
     }
 }
