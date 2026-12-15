@@ -75,7 +75,7 @@ fun asNumberText(item: Any?): Double? {
 
 fun texNum(v: String): String {
     val t = v.trim()
-    val m = Regex("^(-?)(\\d+)/(\\d+)$").firstMatch(t) ?: return t
+    val m = Regex("^(-?)(\\d+)/(\\d+)$").matchEntire(t) ?: return t
     return m.groupValues[1] + "\\frac{" + m.groupValues[2] + "}{" + m.groupValues[3] + "}"
 }
 

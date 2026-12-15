@@ -162,6 +162,6 @@
 - 剩余 43 项全部补齐（含统计图表雷达 <3 的第二行提示 `请添加更多数据`），剩余缺口 **0**。
 - 新增 `tools/ToolPageLogic.kt`（纯 Kotlin + Symja，无 Android 依赖）承载这 10 个工具的页面层
   校验、表达式、精确/近似/TeX 与行文案；`ToolsActivity` 只做输入控件与渲染。
-- 新增测试 `ToolParityBatch9eTest`（19 条）：每工具输入校验/输出 label 顺序/精确+近似/TeX，
+- 新增测试 `ToolParityBatch9eTest`（21 条）：每工具输入校验/输出 label 顺序/精确+近似/TeX，
   以及卷积逐项、分组分配、染色方案数与 Dart golden 对齐（卷积 golden 用例补了页面原始文本字段）。
 - 绘图工具仍复用既有 `PlotView` / `PlotCore` / `PlotSampler` 曲线与断点处理，只补输出 label 与输入控件。

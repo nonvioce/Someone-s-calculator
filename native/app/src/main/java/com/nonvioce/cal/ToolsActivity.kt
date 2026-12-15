@@ -443,10 +443,10 @@ class ToolsActivity : AppCompatActivity() {
             "二分法求根",
             listOf(
                 FieldSpec("函数 f(x)", "例如 x^3 - x - 2，变量用 x"),
-                FieldSpec("区间左端点 a"),
-                FieldSpec("区间右端点 b"),
-                FieldSpec("精度 tolerance"),
-                FieldSpec("最大迭代次数"),
+                FieldSpec("区间左端点 a", "输入分数如 1/2，或多个值用空格分隔"),
+                FieldSpec("区间右端点 b", "输入分数如 1/2，或多个值用空格分隔"),
+                FieldSpec("精度 tolerance", "输入分数如 1/2，或多个值用空格分隔"),
+                FieldSpec("最大迭代次数", "输入分数如 1/2，或多个值用空格分隔"),
             ),
         ) { f, _ ->
             ToolUiResult(computeBisectionRows(f), null)
@@ -709,7 +709,7 @@ class ToolsActivity : AppCompatActivity() {
         plotView = PlotView(this)
         plotView.visibility = android.view.View.GONE
         content.addView(plotView, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(320),
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(360),
         ).apply { topMargin = dp(12) })
 
         val savedFields = savedInstanceState?.getStringArrayList(KEY_FIELDS)
