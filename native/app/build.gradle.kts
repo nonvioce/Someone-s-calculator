@@ -39,6 +39,9 @@ android {
 
         // Symja 约 42k 方法，必须 multiDex。
         multiDexEnabled = true
+
+        // 批次 10：只保留中文/英文资源，裁掉 Material/AppCompat 的其他语言翻译。
+        resourceConfigurations += listOf("zh", "en")
     }
 
     signingConfigs {
@@ -98,6 +101,13 @@ android {
                 "META-INF/*.version",
                 "META-INF/*.md",
                 "**/module-info.class",
+                // 批次 10：清 jar 里的文档/OSGi 源码/无运行时用途的元数据；
+                // 保留 META-INF/services、Log4j2/charsets 配置与 xsd（ServiceLoader/资源加载不受影响）。
+                "doc/**",
+                "OSGI-OPT/**",
+                "colors.txt",
+                "kotlin-tooling-metadata.json",
+                "**/*.version",
                 // log4j2 的插件描述文件由 log4j2-android 提供，合并多个 jar 会冲突。
                 "Log4j2Plugins.dat",
             )
