@@ -1,0 +1,27 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Task :compileJava FAILED
+/home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/main/java/AuditRoot.java:52: error: incompatible types: double cannot be converted to IExpr
+        IExpr evalf = value.evalf();
+                                 ^
+1 error
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797364432484.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/Someone-s-calculator/Someone-s-calculator/symja-audit/src/main/java/AuditRoot.java:52: error: incompatible types: double cannot be converted to IExpr
+          IExpr evalf = value.evalf();
+                                   ^
+  1 error
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 18s
+1 actionable task: 1 executed
