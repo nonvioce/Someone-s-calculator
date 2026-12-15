@@ -793,3 +793,19 @@
 - 布局：历史（上）→ 表达式（中）→ 结果（下）；高度不足历史区纵向滚动/按 `visibleHistoryCount` 截断。
 - 断言：`DisplaySpecTest` 新增历史常量/权重/字号/`visibleHistoryCount`/`recentHistoryForPreview` 截断与
   fadeIndex 测试，以及 XML 权重 0.75、无 `maxLines="1"`、Activity 接线断言。
+
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终代码提交 `d4bf722`；`Native (Android) CI` run **49519736724** success：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  JVM 单测 **tests=244 failures=0 errors=0 skipped=0**（原 219 + 本批 25：Batch12Test 22、CalcKeypadTest +1、DisplaySpecTest +2）。
+- release APK：**8,472,729 字节**（8.47 MB decimal，<10,000,000，余量 1,527,271 字节；R8 + shrinkResources 生效；
+  比批次 11b 的 8,470,281 字节 +2,448 字节）；发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致，
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- `Analyze & Test` run **49519736753**：Success（Dart 侧未改）。
+- 中间红灯与修复：run `49516611986` 在 Gradle 解析 Kotlin 插件 2.4.20 阶段失败（仓库/网络瞬时，未编译）；
+  run `49517910558` 为 `Batch12Test` 的 `::java.io.File` 非法构造器引用（主代码已编译过）；
+  run `49518693323` 244 测仅 1 条自写断言失败（SUBST 测试漏了先按 x，按 Dart `widget_test` 修正）；
+  run `49519736724` 全绿。17 个工具样例与 Solve JVM 实测断言在本批均已通过。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49519736724`）。已本地清理临时 JRE/.tmp，不提交任何构建产物。
