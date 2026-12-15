@@ -1,0 +1,1036 @@
+
+Welcome to Gradle 9.5.0!
+
+Here are the highlights of this release:
+ - Task provenance in reports and failure messages
+ - Type-safe accessors for precompiled Kotlin Settings plugins
+
+For more details see https://docs.gradle.org/9.5.0/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:18:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:44:9: 'val resourceConfigurations: MutableSet<String>' is deprecated. Support for resource configurations will be removed. For language resource configurations in applications, use androidResources.localeFilters.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugRFile
+> Task :app:compileDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugResources
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:processDebugResources
+> Task :app:generateDebugGlobalSynthetics
+> Task :app:compileDebugKotlin
+> Task :app:checkDebugDuplicateClasses
+> Task :app:desugarDebugFileDependencies
+> Task :app:l8DexDesugarLibDebug
+> Task :app:mergeExtDexDebug
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:91:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:92:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:308:80 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:212:26 'constructor(p0: Context!): Notification.Builder' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/McpService.kt:241:21 'fun addAction(p0: Int, p1: CharSequence!, p2: PendingIntent!): Notification.Builder!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/SymjaEngine.kt:222:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt:1270:50 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:79:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:633:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:70:35 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:84:31 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:120:29 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:125:48 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:139:41 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ExactApproxFormatter.kt:162:23 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:46:32 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:76:41 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/ToolPageLogic.kt:24:32 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/parity/SymjaApproximationTest.kt:20:56 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/parity/SymjaApproximationTest.kt:24:31 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/parity/SymjaApproximationTest.kt:84:31 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/Batch14ProbeTest.kt:13:29 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/Batch14ProbeTest.kt:28:24 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/Batch14ProbeTest.kt:31:38 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/PlotSamplerTest.kt:24:30 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/tools/PlotSamplerTest.kt:28:30 'fun evaluate(p0: String!): IExpr!' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+AboutInfoTest > settingsDefaultsMatchDart PASSED
+
+AboutInfoTest > versionLineUsesPassedVersionAndIsNotHardcoded PASSED
+
+AboutInfoTest > aboutListsRequiredLicenses PASSED
+
+AboutInfoTest > aboutVersionMatchesVersionName PASSED
+
+SettingsActivityLayoutTest > portFieldChildUsesLinearLayoutLayoutParams PASSED
+
+TopBarToolsNavTest > toolsHomePageIsIndependentSearchGridNav PASSED
+
+TopBarToolsNavTest > navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y PASSED
+
+TopBarToolsNavTest > mainTopBarHasNoTitleTextAndUses44dpIconRail PASSED
+
+TopBarToolsNavTest > calculatorActivityRemovesOptionsMenuAndWiresIconRail PASSED
+
+CalcKeypadTest > primarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > variableKeyCyclesXToYToZ PASSED
+
+CalcKeypadTest > removedKeysAreGone PASSED
+
+CalcKeypadTest > keypadMetricsMatchSpec PASSED
+
+CalcKeypadTest > singleScientificPageWithoutPaginationOrShift PASSED
+
+CalcKeypadTest > braceAndCommaSwappedPositions PASSED
+
+CalcKeypadTest > matrixAndStandaloneEKeysRemovedBracesAdded PASSED
+
+CalcKeypadTest > actionPayloadMappingMatchesDesign PASSED
+
+CalcKeypadTest > validateHasNoProblems PASSED
+
+CalcKeypadTest > divisionIsSingleFractionEntry PASSED
+
+CalcKeypadTest > newKeysAndLongPressTableMatchBossDesign PASSED
+
+CalcKeypadTest > eachPageHasUniqueKeyIdsAndAllFourRoles PASSED
+
+CalcKeypadTest > secondarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > returnSpansColumnsSixAndSeven PASSED
+
+CalcKeypadTest > everySectionCoversItsWholeGridExactlyOnce PASSED
+
+Batch12Test > tool10GroupAllocationExactTex PASSED
+
+Batch12Test > tool13CircleEquationExactApproxTex PASSED
+
+Batch12Test > substAndSolveLongPressStayDistinct PASSED
+
+Batch12Test > tool11CycleColoringExactTex PASSED
+
+Batch12Test > tool04ConvolutionExactApprox PASSED
+
+Batch12Test > tool03HypergeometricExactApproxTex PASSED
+
+Batch12Test > tool06RegressionNumericRuleMatchesDart PASSED
+
+Batch12Test > tool16FunctionPlotterOnlyChartAndFailureRows PASSED
+
+Batch12Test > tool02BinomialExactApproxTex PASSED
+
+Batch12Test > solveEvaluationReturnsDartSolutionAndDisplayHidesBadTex PASSED
+
+Batch12Test > solveKeyInsertsSameExpressionAsDart PASSED
+
+Batch12Test > tool12SymmetryExactApproxTex PASSED
+
+Batch12Test > tool17ParametricPlotterEquationAndPresets PASSED
+
+Batch12Test > toolValidationPrechecksMatchDartMessages PASSED
+
+Batch12Test > tool14VectorNormalExactTex PASSED
+
+Batch12Test > tool05ChiSquareExactApproxTex PASSED
+
+Batch12Test > historyPreviewTruncatesToRecentAndFadesOldest PASSED
+
+Batch12Test > tool08HistogramExactApproxTex PASSED
+
+Batch12Test > tool01CuoWeiExactApproxTex PASSED
+
+Batch12Test > tool07MixedVarianceExactApproxTex PASSED
+
+Batch12Test > tool09StatisticalChartsOnlyChartLikeDart PASSED
+
+Batch12Test > tool15BisectionNumericRuleMatchesDart PASSED
+
+Batch13Test > histogramRowsUseDartExpressionsAndExactFractions PASSED
+
+Batch13Test > displayStackHasNoSlackBetweenInputAndResult PASSED
+
+Batch13Test > braceAndCommaSwappedInKeypadTable PASSED
+
+Batch13Test > inputAndResultUseMinimalMd3SpacingNotHalfScreenWeights PASSED
+
+Batch13Test > chiSquareAndMixedVarianceRowsExact PASSED
+
+Batch13Test > binomialDecimalInputStillExactFractionFromSymja PASSED
+
+Batch13Test > all17ToolsStillProduceExpectedRows PASSED
+
+Batch13Test > hypergeometricExactFractions PASSED
+
+Batch13Test > binomialTruncatesAt200LikeDart PASSED
+
+Batch13Test > regressionRowsComeFromDartSymjaExpression PASSED
+
+Batch13Test > exactSymjaProbeSanityUsesSameEngine PASSED
+
+Batch13Test > historyPreviewRowsRenderWithTexViewAndFadeAlpha PASSED
+
+Batch13Test > historyPreviewCarriesTexAndFallsBackToPlainText PASSED
+
+Batch13Test > toolExpressionsMirrorDartSymjaSource PASSED
+
+Batch13Test > binomialExactFractionsForOneThird PASSED
+
+Batch13Test > historyStorePersistsOptionalTexWithoutBreakingOldSchema PASSED
+
+ExprDocCodecTest > roundTripsTreeCursorAndSelection PASSED
+
+ExprDocGoldenTest > slotPathSemanticsMatchDart PASSED
+
+ExprDocGoldenTest > exprDocMatchesDart PASSED
+
+ExprDocScientificTest > scientificMarkerWithoutNumberStandsAlone PASSED
+
+ExprDocScientificTest > negativeExponentAndBackspaceStayInLiteral PASSED
+
+ExprDocScientificTest > matrixKeyInsertsTwoByTwoTemplateAtFirstElement PASSED
+
+ExprDocScientificTest > scientificMarkerJoinsNumberLiteral PASSED
+
+MathLayoutTest > radicalMetricsCoverContent PASSED
+
+MathLayoutTest > flowUsesCommonBaselineAndRaise PASSED
+
+MathLayoutTest > hitTestMapsNodeHalvesToCursor PASSED
+
+MathLayoutTest > atomSpacingFollowsTexRules PASSED
+
+MathLayoutTest > slotHitPutsCursorAtSlotEnd PASSED
+
+MathLayoutTest > leadingBinaryOperatorBecomesUnary PASSED
+
+MathLayoutTest > delimitersStretchAboveThreshold PASSED
+
+MathLayoutTest > emptyFocusedSlotKeepsTapTarget PASSED
+
+MathLayoutTest > fractionBarSitsOnMathAxis PASSED
+
+MathLayoutTest > caretIsTransparentToSpacing PASSED
+
+MathLayoutTest > nestedFractionLaysOutWithoutCrash PASSED
+
+ParityGoldenTest > valueToTexMatchesDart PASSED
+
+ParityGoldenTest > solutionRulesMatchDart PASSED
+
+ParityGoldenTest > parseRoundTripMatchesDart PASSED
+
+ParityGoldenTest > goldenIsVersioned PASSED
+
+SessionHistoryStoreTest > onlySuccessfulEntriesArePersisted PASSED
+
+SessionHistoryStoreTest > overLimitEvictsOldestInMemoryAndOnDisk PASSED
+
+SessionHistoryStoreTest > restoringOversizedHistoryTrimsToLast200 PASSED
+
+SessionHistoryStoreTest > corruptedFileFallsBackToEmptyAndCanBeOverwritten PASSED
+
+SessionHistoryStoreTest > malformedHistoryEntriesAreSkipped PASSED
+
+SessionHistoryStoreTest > writeThenReadBackAcrossFreshInstance PASSED
+
+SessionHistoryStoreTest > versionMismatchFallsBackToEmpty PASSED
+
+SessionHistoryStoreTest > clearHistoryPersistsEmptyList PASSED
+
+SessionStoreTest > corruptedFileFallsBackToNull PASSED
+
+SessionStoreTest > concurrentSavesStayValidAndOrderedPerCall PASSED
+
+SessionStoreTest > missingFileReturnsNull PASSED
+
+SessionStoreTest > laterSaveWins PASSED
+
+SessionStoreTest > singleSaveRoundTrips PASSED
+
+SessionStoreTest > noTemporaryFilesRemain PASSED
+
+SessionStoreTest > versionMismatchFallsBackToNull PASSED
+
+SymjaApproximationTest > oneThirdApproximatesButExactModeKeepsRational PASSED
+
+SymjaApproximationTest > sqrtTwoApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > sinOneApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > lnNineApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > formatterHonorsApproxDigitsOnRealSymjaValue PASSED
+
+SymjaApproximationTest > symbolicExpressionNeverApproximated PASSED
+
+SymjaModeTest > secondStageSuccessWins PASSED
+
+SymjaModeTest > equationsAreNotMistakenForAssignments PASSED
+
+SymjaModeTest > onlyNumericResultsAreApproximated PASSED
+
+SymjaModeTest > symbolicResultDoesNotTriggerSecondStage PASSED
+
+SymjaModeTest > secondStageFailureKeepsExactResult PASSED
+
+SymjaModeTest > approximateWrapperUsesRoundNotN PASSED
+
+SymjaModeTest > numericFunctionResultTriggersSecondStage PASSED
+
+SymjaModeTest > assignmentExpressionsSkipApproximation PASSED
+
+SymjaModeTest > numericFunctionResultsAreApproximable PASSED
+
+SymjaModeTest > exactModeNeverCallsSecondStage PASSED
+
+SymjaModeTest > secondStageSymbolicResultStillKeepsExact PASSED
+
+TexParserTest > mergesSubAndSuperscript PASSED
+
+TexParserTest > parsesStretchableDelimiters PASSED
+
+TexParserTest > matrixEnvironmentIsRejected PASSED
+
+TexParserTest > mapsSymbolsAndFunctions PASSED
+
+TexParserTest > parsesSumWithLimits PASSED
+
+TexParserTest > parsesIntegralWithLimits PASSED
+
+TexParserTest > parsesSuperscript PASSED
+
+TexParserTest > unknownCommandFallsBackToUprightText PASSED
+
+TexParserTest > parsesFraction PASSED
+
+TexParserTest > integralLaysOutWithLimits PASSED
+
+TexParserTest > fractionLaysOutWithPositiveMetrics PASSED
+
+TexParserTest > parsesNthRoot PASSED
+
+TexParserTest > tallFractionStretchesParentheses PASSED
+
+UpdateCoreTest > jsonNullFieldsAreNotStringNull PASSED
+
+UpdateCoreTest > notNewerMeansUpToDate PASSED
+
+UpdateCoreTest > prereleaseDoesNotUpgradeStable PASSED
+
+UpdateCoreTest > coreSegmentsUse64BitRange PASSED
+
+UpdateCoreTest > networkTimeoutFailsWithoutThrowing PASSED
+
+UpdateCoreTest > http500Fails PASSED
+
+UpdateCoreTest > allDraftsMeansNoRelease PASSED
+
+UpdateCoreTest > invalidJsonFailsWithoutThrowing PASSED
+
+UpdateCoreTest > topLevelNonArrayJsonMeansNoRelease PASSED
+
+UpdateCoreTest > noApkFallsBackToReleasePage PASSED
+
+UpdateCoreTest > rateLimit403And429HaveExplicitMessage PASSED
+
+UpdateCoreTest > notFoundMeansNoRelease PASSED
+
+UpdateCoreTest > draftReleasesAreSkipped PASSED
+
+UpdateCoreTest > releasesAddressesMatchDartAndTask PASSED
+
+UpdateCoreTest > availableWithApkAsset PASSED
+
+UpdateCoreTest > emptyListMeansNoRelease PASSED
+
+UpdateCoreTest > compareVersionsMatchesDart PASSED
+
+UpdateCoreTest > picksHighestVersionNotFirst PASSED
+
+UpdateCoreTest > nonStringInterpolatedFieldsAreNotDropped PASSED
+
+Batch14ProbeTest > probeDump FAILED
+    java.lang.AssertionError: BATCH14PROBE-BEGIN
+    RAW|Rationalize[With[{n=4,p=1/3}, n*p]] => 4/3
+    RAW|N[Round[Rationalize[With[{n=4,p=1/3}, n*p]], 1/10^10]] => 1.33333
+    RAW|Rationalize[With[{n=4,p=1/3}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]] => {16/81,32/81,8/27,8/81,1/81}
+    RAW|With[{n=4,p=1/3}, N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}], 10]] => {0.1975308642,0.3950617284,0.2962962963,0.0987654321,0.01234567901}
+    RAW|With[{nn=10,mm=4,kk=3}, N[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], {j, 0, 3}], 10]] => {0.1666666667,0.5,0.3,0.03333333333}
+    RAW|N[Round[Rationalize[Total[{1/6, 1/6}]], 1/10^10]] => 0.333333
+    RAW|N[Rationalize[Total[{1/3}]] , 10] => 0.333333
+    RAW|N[Rationalize[Total[{1}]] , 10] => 1.0
+    RAW|TeXForm[1/3 + x^2] => \frac{1}{3} + {x}^{2}
+    RAW|TeXForm[x^3 - x - 2] => -2 - x + {x}^{3}
+    RAW|Rationalize[1/3] => 1/3
+    TEXFACTORY|2/3+Sqrt[2] => \frac{2}{3} + \sqrt{2}
+    TEXFORM|1/3+2 => \frac{7}{3}
+    == 01cuowei-1 ==
+      结果 Sₙ = (A·n + B)·qⁿ − B | S(n) = (3/2·n - 3/4)·3^n + 3/4 | tex=S_{n} = (\frac{3}{2}\cdot n - \frac{3}{4})\cdot {3}^{n} + \frac{3}{4}
+      A | 3/2 | tex=\frac{3}{2}
+      A（近似） | 1.5 | tex=null
+      B | -3/4 | tex=-\frac{3}{4}
+      B（近似） | -0.75 | tex=null
+    == 01cuowei-2 ==
+      结果 Sₙ = (A·n + B)·qⁿ − B | S(n) = (8·n - 4)·2^n + 4 | tex=S_{n} = (8\cdot n - 4)\cdot {2}^{n} + 4
+      A | 8 | tex=8
+      B | -4 | tex=-4
+    == 02binom-1 ==
+      期望 EX | 4/3 | tex=\frac{4}{3}
+      期望 EX（近似） | 1.3333333333 | tex=1.3333333333
+      方差 DX | 8/9 | tex=\frac{8}{9}
+      方差 DX（近似） | 0.8888888889 | tex=0.8888888889
+      P(X = 0) | 16/81 ≈ 0.1975308642 | tex=null
+      P(X = 1) | 32/81 ≈ 0.3950617284 | tex=null
+      P(X = 2) | 8/27 ≈ 0.2962962963 | tex=null
+      P(X = 3) | 8/81 ≈ 0.0987654321 | tex=null
+      P(X = 4) | 1/81 ≈ 0.012345679 | tex=null
+    == 02binom-2 ==
+      期望 EX | 5/2 | tex=\frac{5}{2}
+      期望 EX（近似） | 2.5 | tex=2.5
+      方差 DX | 5/4 | tex=\frac{5}{4}
+      方差 DX（近似） | 1.25 | tex=1.25
+      P(X = 0) | 1/32 ≈ 0.03125 | tex=null
+      P(X = 1) | 5/32 ≈ 0.15625 | tex=null
+      P(X = 2) | 5/16 ≈ 0.3125 | tex=null
+      P(X = 3) | 5/16 ≈ 0.3125 | tex=null
+      P(X = 4) | 5/32 ≈ 0.15625 | tex=null
+      P(X = 5) | 1/32 ≈ 0.03125 | tex=null
+    == 03hyper-1 ==
+      期望 EX | 6/5 | tex=\frac{6}{5}
+      期望 EX（近似） | 1.2 | tex=1.2
+      方差 DX | 14/25 | tex=\frac{14}{25}
+      方差 DX（近似） | 0.56 | tex=0.56
+      P(X = 0) | 1/6 ≈ 0.1666666667 | tex=null
+      P(X = 1) | 1/2 ≈ 0.5 | tex=null
+      P(X = 2) | 3/10 ≈ 0.3 | tex=null
+      P(X = 3) | 1/30 ≈ 0.0333333333 | tex=null
+    == 03hyper-2 ==
+      期望 EX | 3/4 | tex=\frac{3}{4}
+      期望 EX（近似） | 0.75 | tex=0.75
+      方差 DX | 45/112 | tex=\frac{45}{112}
+      方差 DX（近似） | 0.4017857143 | tex=0.4017857143
+      P(X = 0) | 5/14 ≈ 0.3571428571 | tex=null
+      P(X = 1) | 15/28 ≈ 0.5357142857 | tex=null
+      P(X = 2) | 3/28 ≈ 0.1071428571 | tex=null
+    == 04conv-1 ==
+      X + Y = 0 | 1/6 ≈ 0.1666666667 | tex=null
+      X + Y = 1 | 1/3 ≈ 0.3333333333 | tex=null
+      X + Y = 2 | 1/3 ≈ 0.3333333333 | tex=null
+      X + Y = 3 | 1/6 ≈ 0.1666666667 | tex=null
+      概率总和 | 1 | tex=null
+    == 04conv-2 ==
+      X + Y = 0 | 1/8 ≈ 0.125 | tex=null
+      X + Y = 1 | 3/8 ≈ 0.375 | tex=null
+      X + Y = 2 | 3/8 ≈ 0.375 | tex=null
+      X + Y = 3 | 1/8 ≈ 0.125 | tex=null
+      概率总和 | 1 | tex=null
+    == 05chi-1 ==
+      K² | 50/63 | tex=\frac{50}{63}
+      K²（近似） | 0.7936507937 | tex=0.7936507937
+    == 05chi-2 ==
+      K² | 216/143 | tex=\frac{216}{143}
+      K²（近似） | 1.5104895105 | tex=1.5104895105
+    == 06reg-1 ==
+      x 均值 x̄ | 2.0 | tex=null
+      y 均值 ȳ | 4.0 | tex=null
+      Σ(x−x̄)² | 2.0 | tex=null
+      Σ(y−ȳ)² | 8.0 | tex=null
+      Σ(x−x̄)(y−ȳ) | 4.0 | tex=null
+      相关系数 r | 1.0 | tex=null
+      斜率 b | 2.0 | tex=null
+      截距 a | 0.0 | tex=null
+      残差平方和 | 0.0 | tex=null
+      决定系数 R² | 1.0 | tex=null
+    == 06reg-2 ==
+      x 均值 x̄ | 2.5 | tex=null
+      y 均值 ȳ | 4.5 | tex=null
+      Σ(x−x̄)² | 5.0 | tex=null
+      Σ(y−ȳ)² | 21.0 | tex=null
+      Σ(x−x̄)(y−ȳ) | 10.0 | tex=null
+      相关系数 r | 0.9759 | tex=null
+      斜率 b | 2.0 | tex=null
+      截距 a | -0.5 | tex=null
+      残差平方和 | 1.0 | tex=null
+      决定系数 R² | 0.952381 | tex=null
+    == 07mix-1 ==
+      总均值 μ | 11/10 | tex=\frac{11}{10}
+      总均值 μ（近似） | 1.1 | tex=1.1
+      混合方差 | 31/25 | tex=\frac{31}{25}
+      混合方差（近似） | 1.24 | tex=1.24
+    == 07mix-2 ==
+      总均值 μ | 4/3 | tex=\frac{4}{3}
+      总均值 μ（近似） | 1.3333333333 | tex=1.3333333333
+      混合方差 | 35/9 | tex=\frac{35}{9}
+      混合方差（近似） | 3.8888888889 | tex=3.8888888889
+    == 08hist-1 ==
+      均值 | 7/6 | tex=\frac{7}{6}
+      均值（近似） | 1.1666666667 | tex=1.1666666667
+      方差 | 5/9 | tex=\frac{5}{9}
+      方差（近似） | 0.5555555556 | tex=0.5555555556
+      中位数 | 1 | tex=1
+    == 08hist-2 ==
+      均值 | 7/6 | tex=\frac{7}{6}
+      均值（近似） | 1.1666666667 | tex=1.1666666667
+      方差 | 5/9 | tex=\frac{5}{9}
+      方差（近似） | 0.5555555556 | tex=0.5555555556
+      中位数 | 1 | tex=1
+      3/4 百分位数 | 7/4 | tex=\frac{7}{4}
+      3/4 百分位数（近似） | 1.75 | tex=1.75
+    == 09charts-1 == labels=[A, B] values=[0.5, 2.0]
+    == 09charts-2 == labels=[A, B] values=[10.0, 30.0] pct=[25.0, 75.0]
+    == 10group-1 ==
+      方案数 k!·S(5,3) | 150 | tex=150
+      斯特林数 S(5,3) | 25 | tex=null
+    == 10group-2 ==
+      方案数 k!·S(4,2) | 14 | tex=14
+      斯特林数 S(4,2) | 7 | tex=null
+    == 11cycle-1 ==
+      染色方案数 | 30 | tex=30
+    == 11cycle-2 ==
+      染色方案数 | 2 | tex=2
+    == 12sym-1m0 ==
+      对称点 | (-7/5 ≈ -1.4, -1/5 ≈ -0.2) | tex=null
+    == 12sym-2m2 ==
+      对称直线方程 | x = 0 | tex=x = 0
+    == 12sym-3m1 ==
+      对称直线方程 | x - 4 = 0 | tex=x - 4 = 0
+    == 13circle-1 ==
+      圆的一般方程 | x^2 + y^2 - 2·x - 2·y = 0 | tex=x^{2} + y^{2} - 2 \cdot x - 2 \cdot y = 0
+      D | -2 | tex=null
+      E | -2 | tex=null
+      F | 0 | tex=null
+      圆心 | (1, 1) | tex=null
+      半径 | Sqrt(2) ≈ 1.4142135624 | tex=null
+    == 13circle-2 ==
+      圆的一般方程 | x^2 + y^2 - 1 = 0 | tex=x^{2} + y^{2} - 1 = 0
+      D | 0 | tex=null
+      E | 0 | tex=null
+      F | -1 | tex=null
+      圆心 | (0, 0) | tex=null
+      半径 | 1 | tex=null
+    == 14vec-1 ==
+      法向量 AB × AC | {0,0,1} | tex=\{0,0,1\}
+      说明 | 法向量由向量 AB 与向量 AC 的叉积计算得到。 | tex=null
+    == 14vec-2 ==
+      法向量 AB × AC | {0,0,2/3} | tex=\{0,0,\frac{2}{3}\}
+      说明 | 法向量由向量 AB 与向量 AC 的叉积计算得到。 | tex=null
+    == 15bis-1 ==
+      近似解 | 1.521420 | tex=null
+      迭代次数 | 14 | tex=null
+      最终误差 | 0.000061 | tex=null
+      迭代过程 | 迭代 1: a=1.000000, b=2.000000, c=1.500000, f(c)=-0.125000
+    迭代 2: a=1.500000, b=2.000000, c=1.750000, f(c)=1.609380
+    迭代 3: a=1.500000, b=1.750000, c=1.625000, f(c)=0.666016
+    迭代 4: a=1.500000, b=1.625000, c=1.562500, f(c)=0.252197
+    迭代 5: a=1.500000, b=1.562500, c=1.531250, f(c)=0.059113
+    迭代 6: a=1.500000, b=1.531250, c=1.515620, f(c)=-0.034054
+    迭代 7: a=1.515620, b=1.531250, c=1.523440, f(c)=0.012250
+    迭代 8: a=1.515620, b=1.523440, c=1.519530, f(c)=-0.010971
+    迭代 9: a=1.519530, b=1.523440, c=1.521480, f(c)=0.000622
+    迭代 10: a=1.519530, b=1.521480, c=1.520510, f(c)=-0.005179
+    迭代 11: a=1.520510, b=1.521480, c=1.521000, f(c)=-0.002279
+    迭代 12: a=1.521000, b=1.521480, c=1.521240, f(c)=-0.000829
+    迭代 13: a=1.521240, b=1.521480, c=1.521360, f(c)=-0.000103
+    迭代 14: a=1.521360, b=1.521480, c=1.521420, f(c)=0.000259 | tex=null
+    == 15bis-2 ==
+      近似解 | 1.414180 | tex=null
+      迭代次数 | 12 | tex=null
+      最终误差 | 0.000244 | tex=null
+      迭代过程 | 迭代 1: a=1.000000, b=2.000000, c=1.500000, f(c)=0.250000
+    迭代 2: a=1.000000, b=1.500000, c=1.250000, f(c)=-0.437500
+    迭代 3: a=1.250000, b=1.500000, c=1.375000, f(c)=-0.109375
+    迭代 4: a=1.375000, b=1.500000, c=1.437500, f(c)=0.066406
+    迭代 5: a=1.375000, b=1.437500, c=1.406250, f(c)=-0.022461
+    迭代 6: a=1.406250, b=1.437500, c=1.421880, f(c)=0.021729
+    迭代 7: a=1.406250, b=1.421880, c=1.414060, f(c)=-0.000427
+    迭代 8: a=1.414060, b=1.421880, c=1.417970, f(c)=0.010635
+    迭代 9: a=1.414060, b=1.417970, c=1.416020, f(c)=0.005100
+    迭代 10: a=1.414060, b=1.416020, c=1.415040, f(c)=0.002336
+    迭代 11: a=1.414060, b=1.415040, c=1.414550, f(c)=0.000954
+    迭代 12: a=1.414060, b=1.414550, c=1.414310, f(c)=0.000263
+    迭代 13: a=1.414060, b=1.414310, c=1.414180, f(c)=-0.000082 | tex=null
+    == 16plot-1 ==
+      未能绘制的函数 | bad：x | tex=null
+    == 16plot-2 ==
+    == 17param-1 == x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）
+    == 17param-2 == x = 2*Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）
+
+    BATCH14PROBE-END
+        at com.nonvioce.cal.tools.Batch14ProbeTest.probeDump(Batch14ProbeTest.kt:74)
+
+ConsoleCoreTest > commandPlansMatchDart PASSED
+
+ConsoleCoreTest > commandsMatchDart PASSED
+
+ConsoleCoreTest > normalizeFunctionCaseMatchesDart PASSED
+
+ConsoleCoreTest > nArgsCoverAllDartCases PASSED
+
+ConsoleCoreTest > suggestionsMatchDart PASSED
+
+ConsoleCoreTest > helpSectionsMatchDart PASSED
+
+ConsoleCoreTest > picksMatchDart PASSED
+
+ExactApproxRegressionTest > rowsForIntegerResultOnlyOneLine PASSED
+
+ExactApproxRegressionTest > rowsForOneThirdGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > rowsForSqrtTwoOverTwoGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > oneThirdGivesExactAndApprox PASSED
+
+ExactApproxRegressionTest > sqrtTwoOverTwoGivesExactAndApprox PASSED
+
+FunctionCatalogTest > countsMatchDart PASSED
+
+FunctionCatalogTest > constantsMatchDart PASSED
+
+FunctionCatalogTest > groupsMatchDart PASSED
+
+FunctionCatalogTest > searchMatchesNameAndChineseHelp PASSED
+
+FunctionCatalogTest > namesAndHelpSetsAreExactlyEqual PASSED
+
+IconAssetsTest > legacyFallbackIsVectorWithRoundedSquare PASSED
+
+IconAssetsTest > foregroundKeysFitSafeZone PASSED
+
+IconAssetsTest > adaptiveMonochromeAndLegacyFallbackExist PASSED
+
+IconAssetsTest > manifestPointsToMipmapLauncher PASSED
+
+IconAssetsTest > adaptiveXmlReferencesAllLayers PASSED
+
+McpBindPolicyTest > serverSourceBindsLoopbackAndNoWildcardCors PASSED
+
+McpBindPolicyTest > corsOriginOnlyAllowsLocalOrigins PASSED
+
+McpBindPolicyTest > bindAddressIsLoopbackOnly PASSED
+
+McpProtocolTest > invalidJsonReturnsParseErrorMinus32700 PASSED
+
+McpProtocolTest > numericPrecisionRejectsMalformedAndOutOfRangeValues PASSED
+
+McpProtocolTest > plotToolsReturnImageBlockWhenRendererSucceeds PASSED
+
+McpProtocolTest > initializedNotificationHasNoResponseAndSetsHealthFlag PASSED
+
+McpProtocolTest > toolsCallUnknownToolReturnsInvalidParams PASSED
+
+McpProtocolTest > toolsCallEvaluateReturnsTextContent PASSED
+
+McpProtocolTest > invalidRequestReturnsMinus32600 PASSED
+
+McpProtocolTest > toolsListCountAndNamesMatchFlutterSourceGolden PASSED
+
+McpProtocolTest > initializeReturnsProtocolVersionAndServerInfo PASSED
+
+McpProtocolTest > plotRendererFailureAndErrorPrefixAreHandled PASSED
+
+McpProtocolTest > historyEntriesTruncateLongExpressionAndResult PASSED
+
+McpProtocolTest > portPolicyRejectsInvalidPortsWithClearMessage PASSED
+
+McpProtocolTest > resourcesListAndReadMatchFlutterSemantics PASSED
+
+McpProtocolTest > toolCommandsMatchFlutterSemantics PASSED
+
+McpProtocolTest > toolsCallMissingArgumentsReturnInvalidParams PASSED
+
+McpProtocolTest > unknownMethodReturnsMethodNotFoundMinus32601 PASSED
+
+PlotSamplerTest > sampleAtEvaluatesExplicitPoints PASSED
+
+PlotSamplerTest > listResultRequiresListHeadAndExactSize PASSED
+
+ToolCatalogTest > catalogMatchesDartKToolsNamesAndKeywords PASSED
+
+ToolCatalogTest > catalogHasSeventeenUniqueEntriesWithDrawableIcons PASSED
+
+ToolCatalogTest > searchMatchesNameAndPinyinInitialsCaseInsensitively PASSED
+
+ToolGoldenTest > mixedVarianceMatchesDart PASSED
+
+ToolGoldenTest > circleEquationMatchesDart PASSED
+
+ToolGoldenTest > plotGoldenHasAllGroups PASSED
+
+ToolGoldenTest > statisticalChartsMatchesDart PASSED
+
+ToolGoldenTest > hypergeometricMatchesDart PASSED
+
+ToolGoldenTest > vectorNormalMatchesDart PASSED
+
+ToolGoldenTest > cuoWeiXiangJianMatchesDart PASSED
+
+ToolGoldenTest > plotPlanParametricMatchesDart PASSED
+
+ToolGoldenTest > plotPlanExplicitMatchesDart PASSED
+
+ToolGoldenTest > regressionMatchesDart PASSED
+
+ToolGoldenTest > plotExplicitMatchesDart PASSED
+
+ToolGoldenTest > everyToolHasAtLeastThreeCases PASSED
+
+ToolGoldenTest > convolutionMatchesDart PASSED
+
+ToolGoldenTest > groupAllocationMatchesDart PASSED
+
+ToolGoldenTest > plotSamplerUsesSymjaAndMatchesCore PASSED
+
+ToolGoldenTest > symmetryMatchesDart PASSED
+
+ToolGoldenTest > binomialMatchesDart PASSED
+
+ToolGoldenTest > chiSquareMatchesDart PASSED
+
+ToolGoldenTest > cycleColoringMatchesDart PASSED
+
+ToolGoldenTest > bisectionMatchesDart PASSED
+
+ToolGoldenTest > plotParametricMatchesDart PASSED
+
+ToolGoldenTest > histogramMatchesDart PASSED
+
+ToolParityBatch9dTest > sameValueKeepsSingleRow PASSED
+
+ToolParityBatch9dTest > binomialEveryTermIsExactWithApprox PASSED
+
+ToolParityBatch9dTest > richRowsCarryTexAndApproximation PASSED
+
+ToolParityBatch9dTest > hypergeometricEveryTermIsExactWithApprox PASSED
+
+ToolParityBatch9dTest > regressionStatsExpressionHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > chiSquareHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > histogramMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > hypergeometricMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > distributionTruncationMessageMatchesDart PASSED
+
+ToolParityBatch9dTest > toolsActivityRendersTexAndSeedRows PASSED
+
+ToolParityBatch9dTest > mixedVarianceHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > listParserHandlesNestedAndFlatLists PASSED
+
+ToolParityBatch9dTest > statisticalChartsStillExactApproxCapableForValues PASSED
+
+ToolParityBatch9dTest > withApproxMatchesDartRule PASSED
+
+ToolParityBatch9dTest > goldenDistributionsCarryEveryTermProbability PASSED
+
+ToolParityBatch9dTest > binomialMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > convolutionValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > groupAllocationRowsHaveExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > circleEquationCollinearAndValidation PASSED
+
+ToolParityBatch9eTest > cycleColoringRowsAlignWithGolden PASSED
+
+ToolParityBatch9eTest > convolutionRowsAlignWithGoldenPerTerm PASSED
+
+ToolParityBatch9eTest > cuoWeiFormulaMatchesDart PASSED
+
+ToolParityBatch9eTest > groupAllocationRowsAlignWithGolden PASSED
+
+ToolParityBatch9eTest > bisectionDefaultRowsMatchDartFormat PASSED
+
+ToolParityBatch9eTest > toolsActivityWiresBatch9eInputsAndOutputs PASSED
+
+ToolParityBatch9eTest > cuoWeiRowsMatchDartOrderAndApprox PASSED
+
+ToolParityBatch9eTest > circleEquationRowsMatchDartOrderAndTex PASSED
+
+ToolParityBatch9eTest > bisectionEndpointRootAndValidationMessages PASSED
+
+ToolParityBatch9eTest > radarHintHasSecondLine PASSED
+
+ToolParityBatch9eTest > cuoWeiValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > vectorNormalRowsUseSymjaAndExplain PASSED
+
+ToolParityBatch9eTest > symmetryRowsMatchDartLabelsAndTex PASSED
+
+ToolParityBatch9eTest > parametricEquationLineAndPresetsMatchDart PASSED
+
+ToolParityBatch9eTest > cycleColoringRowsHaveExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > functionPlotRowsAndValidationMatchDart PASSED
+
+ToolParityBatch9eTest > symmetryValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > convolutionRowsMatchDartDistribution PASSED
+
+DisplaySpecTest > keypadViewUsesStateLayerAndTouchTargetMetrics PASSED
+
+DisplaySpecTest > layoutKeepsHiperLayersAndBothScrollAxes PASSED
+
+DisplaySpecTest > displayShareStaysInHiperPortraitRange PASSED
+
+DisplaySpecTest > typographyHierarchyMatchesHiperInputOutputLevels PASSED
+
+DisplaySpecTest > viewportMinimumsAndPaddingArePositive PASSED
+
+DisplaySpecTest > historyPreviewTakesRecentEntriesOldToNewWithCappedCount PASSED
+
+DisplaySpecTest > historyRegionHasMultiLineConstantsAndCountClamp PASSED
+
+DisplaySpecTest > activityWiresDisplaySpecFontsAndKeypadPages PASSED
+
+262 tests completed, 1 failed
+
+> Task :app:testDebugUnitTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797338935987.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:testDebugUnitTest'.
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build/reports/tests/testDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:615)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:759)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:203)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:99)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+
+
+BUILD FAILED in 3m 58s
+43 actionable tasks: 43 executed
