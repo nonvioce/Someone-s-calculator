@@ -109,7 +109,7 @@ class Batch14Test {
         assertNotNull(rows[0].tex)
         val second = computeCuoWeiRows(listOf("2", "1", "2", "1"), 10)
         assertEquals("8", second[1].text)
-        assertEquals("-4", second[3].text)
+        assertEquals("-4", second.first { it.label == "B" }.text)
         assertEquals("S(n) = (8·n - 4)·2^n + 4", second[0].text)
     }
 
