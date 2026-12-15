@@ -480,3 +480,90 @@
 
 ### 未完成 / 下一批
 - 9b：键位与显示区按参考仓库重做；工具逐项概率与几何 withApprox 全量对齐；CI 结果回填。
+
+## 2026-12-15 · 批次 9b：修红 McpBindPolicyTest + 主界面键位/显示区重做
+
+### 修红（先于正题）
+- 根因：`McpBindPolicyTest.kt` 用了 `map(::java.io.File)`（Kotlin 不支持全限定构造引用，
+  引发级联重载歧义/未解析引用）。改为 `import java.io.File` + `.map { File(it) }`，
+  断言内容不变。`4d79108`：
+  - `Native (Android) CI` run `49424534067` success；`Analyze & Test` run `49424534165` success。
+
+### 参考来源 → 学什么（只读结构，未复制 GPL 代码/布局/drawable/字符串）
+- **HiPER 10.3.3 反编译**（`REPORT.md`、`messages.properties/zh`、`res/layout/activity_calculator.xml`、
+  `android_os/*` 自绘控件）：
+  - 真界面是自绘（activity_calculator.xml 仅空壳；自绘类在 android_os，尺寸常量混淆在 `cha.b.HiPER(dp)` 中）；
+  - 功能分区从 `command.group.*` / `command.name.*` / `buttonGroup.*` 取：第二功能 `SECOND_FUNCTION`、
+    `CLEAR`/`BACKSPACE`/`CHAR_LEFT`/`CHAR_RIGHT`/`RESULT`/`HISTORY`/`ANSWER`、数字/四则/括号/幂与对数/
+    三角/组合/变量与存储/微积分与极限等分组；
+  - 键位结构：8 行 × 5 列格；顶部编辑控制（⇧、⌫、CLR），右侧运算符列，右下 ✓；
+  - 显示区输入/输出两级层级（表达式行在上、结果行在下，结果字号显著更大）。
+  - 说明：反编译资源里 `colors/styles/dimens.xml` 基本是 AppCompat 默认，没有可读的 HiPER 品牌尺寸；
+    尺寸按结构比例与参考仓库公开常量定值。
+- **qalculate-android**（GPL-2.0，只读）：
+  - `KeypadDefinition.kt` / `Keypads.kt`：多 `KeypadSection` + 分页（Basic / Advanced），键位按行列网格排列；
+  - `CalculatorKeyButton.kt`：键帽按角色取色（NUMBER / OPERATOR / SYSTEM），
+    `KeyDefaults.Shape = RoundedCornerShape(6.dp)`，行间距 `6.dp`（preview Row spacing）；
+  - `CalculatorScreen.kt`：`TabPanel` 切换键面 + 顶部 `AuxiliaryBar` 光标左右/历史前后。
+- **Calculator-You**（GPL-3.0，只读）：
+  - `fragment_calculator.xml`：右侧运算符列 ÷ × − + =、`ViewPager2` 分页、单位外边距 6sdp、
+    science 切换按钮 48dp、backspace 在等号旁；`colors.xml` 每套主题一组 MD3 角色（仅确认角色命名，不取色值）。
+
+### A. 显示区（`activity_calculator.xml` + `CalculatorActivity.kt` + `DisplaySpec.kt`）
+- 三层结构（HiPER 输入/输出层级）：`historyPreview`（上一结果/历史，13sp、右对齐单行、有历史才显示，
+  无历史时 GONE，原因：尚无已提交记录）→ 表达式行（自绘 `EditView`/ExprDoc，24sp，右对齐 + 外层
+  横/纵 ScrollView）→ 结果行（自绘 `TexView`/TeX，34sp，横 + 纵双向 ScrollView，不缩字号）。
+- 不再包 `EditText`、移除旧的 `sourceLine` 调试行（已无引用）。
+- 字号依据：表达式 24sp 在要求 22–28sp 区间内；结果 34sp ≥32sp，结果/表达式 ≈1.42，
+  对应 HiPER「结果明显大于输入」的层级；历史预览 13sp 作弱化辅助行。
+- 纵向比例：显示区 `weight=1`、键面 `weight=2.6`（显示占 27.8%，在 HiPER 竖屏约 1/4–1/3 区间；
+  `DisplaySpec.displayHeightShare` 纯函数可测）。输入/结果视口 `minHeight=72dp` 仍可滚动。
+- 配色：XML 全用 `?attr/colorSurfaceVariant` / `colorOnSurfaceVariant`，结果用 `MathPalette` 语义角色
+  （onSurface/primary/outlineVariant/surface）；E-Ink 由 `applyEInk` 覆盖白底黑字，`historyPreview` 黑字，
+  系统栏仍走 `WindowAppearance.applySystemBars`。
+
+### B. 键位（`keypad/CalcKeypad.kt` + `keypad/KeypadView.kt`）
+- 两页分面（`CalcKeypad.pages`）：基本（`basic`）与科学（`scientific`），页内均 8 行 × 5 列；
+  `CalcKeypad.rows` 保留为基本页别名以兼容既有调用。
+- 基本页：左侧 0..2 列为 7-8-9 / 4-5-6 / 1-2-3 数字区，底行 0/.；0..3 列含括号、变量 x/y/a/t/n、
+  常量 e(⇧π)、π/∞/i、√(⇧|x|)、^、/、!、逗号、方向键、ANS、⇧；右侧第 5 列：
+  R1 ⌫、R2 CLR、R3 ÷、R4 ×、R5 −、R6 +、R7 %、R8 ✓（右下角提交，唯一 ACCENT）。
+- 科学页：Σ(⇧∏)、d/dx(⇧∫)、lim、solve(⇧nsolve)、sin/cos/tan(⇧asin/acos/atan)、ln(⇧lg)、
+  C(⇧P)、|x|、√、^、Sinh/Cosh/Tanh/Exp、数字与括号、右侧 ÷×−+ 与 ✓；函数集对照
+  `lib/symja_functions.dart` 与 Flutter `lib/calculator_page.dart`，未自造函数。
+- ⇧ 第二功能层：`KeypadState` 纯状态机，一次生效（`effective()` 后 `consumeShift()`），切页自动清零；
+  `KeypadView` 用同一状态机渲染。
+- 键帽/交互：圆角 6dp（qalculate KeyDefaults.Shape）、间距 6dp（qalculate Row spacing / Md3Space.space75）、
+  外边距 6dp（Calculator-You 6sdp 比例）、最小高度 48dp（MD3 触控目标；分页标签条高 48dp）；
+  按下态 `setRippleColor` 用前景色 12% MD3 state layer；⌫ 长按连删 400ms/55ms 保留。
+- 配色仍四层语义角色（NUMBER/OPERATOR/FUNCTION/ACCENT → surfaceContainerLow/surfaceContainerHigh/
+  secondaryContainer/primary 对应前景色），无字面 hex；E-Ink 白底黑字 + 统一 1dp 黑描边，
+  仅强调键与激活 ⇧ 黑底白字。
+
+### C. 改动文件 / 断言
+- 改：`CalculatorActivity.kt`、`keypad/CalcKeypad.kt`、`keypad/KeypadView.kt`、
+  `res/layout/activity_calculator.xml`、`test/.../keypad/CalcKeypadTest.kt`；
+  新增：`ui/DisplaySpec.kt`、`test/.../ui/DisplaySpecTest.kt`。
+- `CalcKeypadTest`：保留原 5 条断言（按新结构扩展覆盖所有页并更新注释说明）；
+  新增 8 条（分页非空、每页 8×5/id 唯一、每页唯一 ✓ 强调、基本页数字区与右侧运算符列、
+  科学页函数集、⇧ 一次生效、切页清 ⇧/索引钳制、6dp 圆角/间距与 48dp 触控目标）。
+- `DisplaySpecTest` 新增 6 条（字号层级与比例、显示区占比 22–33%、视口/内边距为正、
+  布局 XML 三层与双向滚动/无自动缩字号、Activity 接入 DisplaySpec/分页/历史预览、
+  KeypadView state layer/48dp/无 hex 契约）。
+- 本批新增 14 条 JVM 断言；全量 JVM 单测 162 条（failures=0 errors=0 skipped=0）。
+
+### CI 证据 / 体积（`bb7296e`）
+- `Native (Android) CI` run `49426080631` success（native + release + handoff/report 全绿）；
+  `Analyze & Test` run `49426080554` success（Dart 未改）。
+- JVM 单测：tests=162 failures=0 errors=0 skipped=0。
+- debug APK：**25,728,202 字节**（24.54 MB dex 22,453,825 / res / assets / other；`native-apk` 已更新）。
+- release APK：**9,323,283 字节**（9.32 MB decimal，<10,000,000，余量 676,717 字节；R8 + shrinkResources
+  生效；`apk-size.txt` 分项 dex 6,659,680 / res 220,671 等；发布签名 SHA-256
+  `50fb4b76…a64c55` 与 key.jks 一致；versionCode 2019）。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上体积/测试/签名均来自 CI 产物分支。
+
+### 未完成 / 下一轮接法
+- 真机目视待老板验证：键帽视觉比例、显示区/键面上下占比、分页标签触感、E-Ink 实际观感。
+- HiPER 自绘控件内部像素常量因 R8 混淆/字符串加密未能逐值提取；若需更精确复刻，可后续反混淆
+  `cha.b.HiPER(dp)` 资源比例或真机截图测量后调 `DisplaySpec`/`KeypadSpec`。
+- 工具页 9a 遗留的分布表逐项概率、几何 withApprox 全量迁移仍留待后续批次。
