@@ -295,8 +295,9 @@ class Batch12Test {
     fun substAndSolveLongPressStayDistinct() {
         assertEquals("==", CalcKeypad.SOLVE.longPress?.payload)
         assertEquals("=", CalcKeypad.SUBST.longPress?.payload)
-        // SUBST 插入的是替换规则骨架，不是等号。
+        // SUBST 插入的是替换规则骨架，不是等号（Dart widget_test 同款：先 x 再按 /.→ 再 3）。
         val doc = ExprDoc()
+        doc.insertChar("x")
         doc.insert(Lit("/. x -> "))
         doc.insertChar("3")
         assertEquals("x/. x -> 3", doc.toSymja())
