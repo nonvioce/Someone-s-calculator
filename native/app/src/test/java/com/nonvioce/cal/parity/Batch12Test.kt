@@ -22,6 +22,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * 批次 12：老板「很多工具没有精确值」+ 键位 { } + Solve 无结果回归。
@@ -330,7 +331,7 @@ class Batch12Test {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
-        ).map(::java.io.File).firstOrNull { it.isFile }?.readText().orEmpty()
+        ).map(::File).firstOrNull { it.isFile }?.readText().orEmpty()
         assertTrue(source.contains("请至少填一个频率"))
         assertTrue(source.contains("成功概率 p 必须在 0 到 1 之间，现在是「\$pRaw」"))
         assertTrue(source.contains("试验次数 n 过大（上限 100000）"))
