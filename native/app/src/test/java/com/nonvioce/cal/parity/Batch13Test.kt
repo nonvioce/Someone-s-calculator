@@ -267,10 +267,12 @@ class Batch13Test {
     @Test
     fun histogramRowsUseDartExpressionsAndExactFractions() {
         val r = computeHistogramRows(listOf("0", "1", "1/2 1/3 1/6", ""), 10)
-        assertEquals(listOf("均值", "均值（近似）", "方差", "方差（近似）", "中位数", "中位数（近似）"),
+        // 中位数 = 1（精确与近似同值，按 Dart exactAndApprox 只留一行）
+        assertEquals(listOf("均值", "均值（近似）", "方差", "方差（近似）", "中位数"),
             r.rows.map { it.label })
         assertEquals("7/6", r.rows[0].text)
         assertEquals("1.1666666667", r.rows[1].text)
+        assertEquals("1", r.rows[4].text)
         assertNotNull(r.rows[0].tex)
         assertEquals("边界标签用 Symja 原文", listOf("0", "1", "2", "3"), r.edgeLabels)
         val pct = computeHistogramRows(listOf("0", "1", "1/2 1/3 1/6", "3/4"), 10)
@@ -342,7 +344,7 @@ class Batch13Test {
             "Rationalize[With[{n=4,p=1/3}, " +
                 "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]]",
         )
-        assertEquals("{16/81, 32/81, 8/27, 8/81, 1/81}", raw.text)
+        assertEquals("{16/81,32/81,8/27,8/81,1/81}", raw.text)
         val ex = ExactApproxFormatter.exactApproxListOf(
             binomialExactTableExpr("4", "1/3", 5), 10,
         )
