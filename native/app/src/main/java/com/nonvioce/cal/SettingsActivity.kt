@@ -526,16 +526,16 @@ class SettingsActivity : AppCompatActivity() {
         }
         val ids = mutableListOf<Pair<Int, AppTheme>>()
         for (t in AppTheme.entries) {
-            val id = View.generateViewId()
+            val rbId = View.generateViewId()
             val rb = RadioButton(this).apply {
-                this.id = id
+                id = rbId
                 text = t.label
                 textSize = 14f
                 setTextColor(primaryText())
                 buttonTintList = ColorStateList.valueOf(accent)
                 isChecked = t == appTheme
             }
-            ids.add(id to t)
+            ids.add(rbId to t)
             group.addView(
                 rb,
                 LinearLayout.LayoutParams(

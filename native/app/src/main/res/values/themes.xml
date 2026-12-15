@@ -36,16 +36,12 @@
         <item name="colorErrorContainer">@color/sakura_error_container</item>
         <item name="colorOnErrorContainer">@color/sakura_on_error_container</item>
         <item name="android:colorBackground">@color/sakura_background</item>
-        <item name="colorOnBackground">@color/sakura_on_background</item>
         <item name="colorSurface">@color/sakura_surface</item>
         <item name="colorOnSurface">@color/sakura_on_surface</item>
         <item name="colorSurfaceVariant">@color/sakura_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/sakura_on_surface_variant</item>
         <item name="colorOutline">@color/sakura_outline</item>
         <item name="colorOutlineVariant">@color/sakura_outline_variant</item>
-        <item name="colorSurfaceContainerLowest">@color/sakura_surface_container_lowest</item>
-        <item name="colorSurfaceContainerLow">@color/sakura_surface_container_low</item>
-        <item name="colorSurfaceContainer">@color/sakura_surface_container</item>
         <item name="colorSurfaceContainerHigh">@color/sakura_surface_container_high</item>
         <item name="colorSurfaceContainerHighest">@color/sakura_surface_container_highest</item>
     </style>
