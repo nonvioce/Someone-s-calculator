@@ -15,6 +15,9 @@ import org.json.JSONObject
  *  · 未知方法 → -32601（Flutter 版抛 JSONException 被外层兜成 -32603）；
  *  · 未知工具 / 缺参数 / 未知资源 URI → -32602（Flutter 版同样是 -32603）。
  * 这样契约测试能按规范断言错误码，客户端也能区分「方法不支持」与「参数错」。
+ *
+ * 参数类型按 schema 严格校验：字符串参数必须是 JSON String、precision 必须是 1..1000
+ * 的整数（与 schema 一致，见 McpProtocolTest.numericPrecisionRejectsMalformed...）。
  */
 
 /**
@@ -28,6 +31,22 @@ object McpBindPolicy {
     fun isLoopbackHost(host: String?): Boolean {
         val h = host?.trim()?.lowercase() ?: return false
         return h == "127.0.0.1" || h == "localhost" || h == "::1" || h == "[::1]"
+    }
+
+    /** Host 头必须是回环地址（含端口），防 DNS rebinding / 非本机虚拟主机访问。 */
+    fun isAllowedHost(hostHeader: String?): Boolean {
+        val raw = hostHeader?.trim()?.lowercase() ?: return false
+        if (raw.isEmpty()) return false
+        val host = when {
+            raw.startsWith("[") -> {
+                val end = raw.indexOf(']')
+                if (end < 0) return false
+                raw.substring(0, end + 1)
+            }
+            raw.count { it == ':' } == 1 -> raw.substringBefore(':')
+            else -> raw
+        }
+        return isLoopbackHost(host)
     }
 
     /** 仅当 Origin 是本机 http(s) 来源时返回该 Origin；否则返回 null（不下发 CORS 允许头）。 */
@@ -47,7 +66,8 @@ object McpBindPolicy {
 }
 
 /** 设置页 / 服务统一复用的端口口径，与 Dart `lib/settings.dart` 一致。 */
-object McpPortPolicy {    const val DEFAULT_PORT = 8734
+object McpPortPolicy {
+    const val DEFAULT_PORT = 8734
     const val MIN_PORT = 1024
     const val MAX_PORT = 65535
     const val RANGE_MESSAGE = "端口要在 $MIN_PORT~$MAX_PORT 之间"
@@ -98,6 +118,8 @@ class McpProtocol(
     private val backend: McpBackend,
     private val imageRenderer: (plotJson: String, width: Int, height: Int) -> String? =
         { _, _, _ -> null },
+    /** 生产（HTTP 服务）开启：tools/call 必须先完成 initialize 握手；协议单测默认关闭保持旧契约。 */
+    private val requireInitialized: Boolean = false,
 ) {
     constructor(eval: EvalFn) : this(object : McpBackend {
         override fun evaluate(expression: String): String = eval.eval(expression)
@@ -152,6 +174,9 @@ class McpProtocol(
                 return McpHttpResponse(204, null)
             }
 
+            if (requireInitialized && method == "tools/call" && !initialized) {
+                throw McpInvalidParamsException("Invalid Request: server not initialized")
+            }
             val params = request.optJSONObject("params") ?: JSONObject()
             val result = dispatch(method, params)
             return jsonResponse(id, result)

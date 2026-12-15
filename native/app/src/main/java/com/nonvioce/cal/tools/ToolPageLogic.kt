@@ -6,6 +6,7 @@ import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IAST
 import org.matheclipse.core.interfaces.IExpr
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * 批次 9e：剩余 10 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
@@ -209,6 +210,9 @@ fun computeCuoWeiRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val q = needScalar("q (公比)", inputs.getOrElse(2) { "" })
     val mRaw = needScalar("m (指数偏移)", inputs.getOrElse(3) { "" })
     val m = mRaw.toIntOrNull() ?: throw ToolInputException("「m (指数偏移)」必须是整数")
+    if (abs(m + 1) > 1024) {
+        throw ToolInputException("指数偏移 m 过大（|m+1| 不能超过 1024）")
+    }
 
     val isOne = SymjaToolEval.exact("With[{vq=$q}, Equal[vq,1]]").text
     if (isOne == "True") {
@@ -348,6 +352,8 @@ fun computeGroupAllocationRows(inputs: List<String>, digits: Int): List<ToolRow>
     val k = inputs.getOrElse(1) { "" }.trim().toIntOrNull()
     if (n == null || n < 1) throw ToolInputException("n 要填一个正整数")
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
+    if (n > 20) throw ToolInputException("n 过大（上限 20）")
+    if (k > 20) throw ToolInputException("k 过大（上限 20）")
     val rows = mutableListOf<ToolRow>()
     rows += ExactApproxFormatter.richRowsFor(
         "方案数 k!·S($n,$k)",
@@ -370,6 +376,7 @@ fun computeCycleColoringRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val k = inputs.getOrElse(1) { "" }.trim().toIntOrNull()
     if (n == null || n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
+    if (k > 2 && n > 63) throw ToolInputException("n 过大（上限 63）")
     return ExactApproxFormatter.richRowsFor(
         "染色方案数",
         "($k-1)^$n + ($k-1)*(-1)^$n",
@@ -404,11 +411,14 @@ private fun symmetryLineRows(
     exact: List<Any>,
     approx: List<Any>,
 ): List<ToolRow> {
+    if (exact.size < 3) {
+        return listOf(ToolRow("对称直线方程", exact.joinToString(", ")))
+    }
     fun eq(coeffs: List<Any>): Pair<String, String> = polyEqualsZero(
         listOf(
-            Triple(coeffs[0].toString(), "x", "x"),
-            Triple(coeffs[1].toString(), "y", "y"),
-            Triple(coeffs[2].toString(), "", ""),
+            Triple(coeffs.getOrElse(0) { "" }.toString(), "x", "x"),
+            Triple(coeffs.getOrElse(1) { "" }.toString(), "y", "y"),
+            Triple(coeffs.getOrElse(2) { "" }.toString(), "", ""),
         ),
     )
 
@@ -426,7 +436,8 @@ fun computeSymmetryRows(
     mode: Int,
     digits: Int,
 ): List<ToolRow> {
-    val labels = SYMMETRY_FIELD_LABELS.getOrElse(mode) { SYMMETRY_FIELD_LABELS[0] }
+    val labels = SYMMETRY_FIELD_LABELS.getOrNull(mode)
+        ?: throw ToolInputException("未知对称变换模式：$mode")
     val v = labels.mapIndexed { i, label ->
         needScalar(label, inputs.getOrElse(i) { "" })
     }
@@ -592,6 +603,11 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     if (aRaw.isEmpty() || bRaw.isEmpty()) throw ToolInputException("请填写区间端点 a 和 b")
     val maxIter = maxIterRaw.toIntOrNull()
     if (maxIter == null || maxIter <= 0) throw ToolInputException("最大迭代次数必须是正整数")
+    if (maxIter > 100000) throw ToolInputException("最大迭代次数过大（上限 100000）")
+    val tol = tolRaw.toDoubleOrNull()
+    if (tol == null || !tol.isFinite() || tol <= 0.0) {
+        throw ToolInputException("精度 tolerance 必须大于 0")
+    }
 
     val ra = realLiteral(aRaw)
     val rb = realLiteral(bRaw)
@@ -629,8 +645,9 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         )
     }
 
-    val expr = "Module[{f=$f, aa=$ra, bb=$rb, tol=$tolRaw, " +
-        "i=0, c, fa, fb, fc, out={}}, " +
+    val tolLiteral = realLiteral(tolRaw)
+    val expr = "Module[{f=$f, aa=$ra, bb=$rb, tol=$tolLiteral, " +
+        "i=0, c=(aa+bb)/2, fa, fb, fc, out={}}, " +
         "fa=N[f/.x->aa]; fb=N[f/.x->bb]; " +
         "While[Abs[bb-aa]>tol && i<$maxIter, " +
         "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; " +

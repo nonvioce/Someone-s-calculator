@@ -15,10 +15,10 @@ data class ToolCatalogEntry(
 ) {
     /** 与 Dart `ToolPlugin.matches` 同口径：名称或关键词（含拼音首字母）大小写不敏感包含。 */
     fun matches(query: String): Boolean {
-        val q = query.trim().lowercase()
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
         if (q.isEmpty()) return true
-        if (name.lowercase().contains(q)) return true
-        return keywords.any { it.lowercase().contains(q) }
+        if (name.lowercase(java.util.Locale.ROOT).contains(q)) return true
+        return keywords.any { it.lowercase(java.util.Locale.ROOT).contains(q) }
     }
 }
 

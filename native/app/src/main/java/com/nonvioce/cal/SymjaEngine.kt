@@ -3,7 +3,6 @@ package com.nonvioce.cal
 import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
 import com.nonvioce.cal.parity.SymjaApproxFormatter
-import org.matheclipse.core.basic.Config
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IAST
@@ -39,14 +38,23 @@ object SymjaEngine {
     /** 近似位数默认值与 Dart `AppSettings.defaultApproxDigits` 一致（10）。 */
     private const val APPROX_DIGITS = AppSettings.DEFAULT_APPROX_DIGITS
 
-    init {
-        Config.FILESYSTEM_ENABLED = true
-    }
-
     private val worker: ExecutorService =
         Executors.newSingleThreadExecutor { r -> Thread(r, "symja-worker") }
 
-    private val evaluator: ExprEvaluator by lazy { ExprEvaluator(false, 100.toShort()) }
+    /**
+     * 求值器只在 worker 线程访问。超时后旧求值可能仍占着脏状态，[evalOnce] 会把它置空，
+     * 下一次访问重建一个干净的 ExprEvaluator，保证后续任务不会叠在超时计算上。
+     */
+    @Volatile
+    private var evaluatorRef: ExprEvaluator? = null
+    private fun evaluator(): ExprEvaluator =
+        evaluatorRef ?: ExprEvaluator(false, 100.toShort()).also { evaluatorRef = it }
+    private fun resetEvaluator() {
+        evaluatorRef = null
+        Thread.interrupted()
+    }
+
+    private val integerLiteral = Regex("^-?\\d+$")
     private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
 
     /** 上一次「用户可见」的求值结果，供 `%`（ANS）使用。只在 worker 线程读写。 */
@@ -74,6 +82,7 @@ object SymjaEngine {
         callback: (Result) -> Unit,
     ) {
         worker.execute {
+            Thread.interrupted()
             val result = try {
                 evaluateBlocking(expr, approximate, preview, approxDigits)
             } catch (t: Throwable) {
@@ -112,7 +121,8 @@ object SymjaEngine {
         var result = exact
         if (exact.ok &&
             SymjaMode.shouldApplyApproximation(prepared, approximate) &&
-            SymjaMode.isApproximableResultText(exact.text.orEmpty())
+            SymjaMode.isApproximableResultText(exact.text.orEmpty()) &&
+            !integerLiteral.matches(exact.text.orEmpty().trim())
         ) {
             val second = try {
                 evalOnce(
@@ -143,10 +153,12 @@ object SymjaEngine {
      * 用 `INum.doubleValue()` 再按 `BigDecimal` 截位，才能兑现设置里的位数。
      */
     private fun evalOnce(command: String, approxDigits: Int? = null): Result {
-        val value: IExpr? = evaluator.evaluateWithTimeout(
+        val value: IExpr? = evaluator().evaluateWithTimeout(
             command, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
         )
         if (value == null) {
+            // 超时/取消后旧引擎可能仍在变异共享状态，重建求值器并清掉中断标记。
+            resetEvaluator()
             return Result(
                 ok = false,
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
@@ -197,6 +209,7 @@ object SymjaEngine {
     /** 删除单个变量（`Clear[name]`）。同样在 worker 线程串行执行。 */
     fun clearVariableAsync(name: String, callback: (Result) -> Unit) {
         worker.execute {
+            Thread.interrupted()
             val result = try {
                 val r = evaluateBlocking("Clear[$name]", approximate = false, preview = true)
                 if (r.ok) Result(ok = true, text = null, tex = null, elapsedMs = r.elapsedMs) else r
@@ -210,17 +223,18 @@ object SymjaEngine {
     /** 清空全部用户变量 + 重置 `%`（控制台 reset）。 */
     fun clearAllAsync(callback: (Result) -> Unit) {
         worker.execute {
+            Thread.interrupted()
             val result = try {
-                // 真机上 ClearAll["Global`*"] 会报参数不是 symbol；逐个用户符号 Clear[name]，
-                // 这样 OwnValue、DownValues（f(x_):=x^2）、Up/SubValues 都会一起清掉。
-                val ctx = evaluator.evalEngine.context
+                // 真机上 ClearAll["Global`*"] 会报参数不是 symbol；只清有赋值的用户符号
+                // （过滤掉符号表里没有值的占位符号与内置符号），逐个 Clear[name]。
+                val ctx = evaluator().evalEngine.context
                 val symbols = ctx.entrySet()
-                    .filter { !it.key.startsWith("$") }
+                    .filter { !it.key.startsWith("$") && it.value.hasAssignedSymbolValue() }
                     .map { it.key to it.value }
                 for ((name, sym) in symbols) {
                     try {
-                        evaluator.evaluate("Clear[$name]")
                         sym.clearValue()
+                        evaluator().evaluate("Clear[$name]")
                     } catch (t: Throwable) {
                         Log.w(TAG, "清除符号 $name 失败", t)
                     }
@@ -241,6 +255,7 @@ object SymjaEngine {
      */
     fun variablesAsync(callback: (List<Pair<String, String>>) -> Unit) {
         worker.execute {
+            Thread.interrupted()
             val out = try {
                 // 与 variablesSync / Flutter SymjaBridge.variables 同源：枚举符号表。
                 // Names["Global`*"] 在真机上原样返回未求值，不能用。
@@ -264,11 +279,13 @@ object SymjaEngine {
      */
     fun evaluateSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String {
         val f = worker.submit<String> {
+            Thread.interrupted()
             try {
-                val r = evaluator.evaluateWithTimeout(
+                val r = evaluator().evaluateWithTimeout(
                     expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
+                    resetEvaluator()
                     "Error: 求值超时（${timeoutMs}ms）或被取消"
                 } else {
                     r.toString()
@@ -280,7 +297,7 @@ object SymjaEngine {
         return try {
             f.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
-            f.cancel(true)
+            // 不中断共享 worker：内层 evaluateWithTimeout 已限时，中断会污染后续求值。
             "Error: " + t.javaClass.simpleName
         }
     }
@@ -292,11 +309,13 @@ object SymjaEngine {
      */
     fun plotSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String {
         val f = worker.submit<String> {
+            Thread.interrupted()
             try {
-                val r = evaluator.evaluateWithTimeout(
+                val r = evaluator().evaluateWithTimeout(
                     expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
+                    resetEvaluator()
                     "Error: 绘图超时（${timeoutMs}ms）或被取消"
                 } else {
                     graphicsToJson(r) ?: r.toString()
@@ -308,7 +327,6 @@ object SymjaEngine {
         return try {
             f.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
-            f.cancel(true)
             "Error: " + t.javaClass.simpleName
         }
     }
@@ -316,6 +334,7 @@ object SymjaEngine {
     /** 同步取当前全局变量文本，一行一个 `名字 = 值`。 */
     fun variablesSync(): String {
         val f = worker.submit<String> {
+            Thread.interrupted()
             try {
                 globalSymbols().joinToString("\n") { (n, s) -> "$n = ${s.assignedValue()}" }
             } catch (t: Throwable) {
@@ -325,7 +344,6 @@ object SymjaEngine {
         return try {
             f.get(10, TimeUnit.SECONDS)
         } catch (t: Throwable) {
-            f.cancel(true)
             "Error: " + t.javaClass.simpleName
         }
     }
@@ -337,7 +355,7 @@ object SymjaEngine {
      */
     private fun globalSymbols(): List<Pair<String, ISymbol>> {
         val out = ArrayList<Pair<String, ISymbol>>()
-        val ctx = evaluator.evalEngine.context
+        val ctx = evaluator().evalEngine.context
         for (entry in ctx.entrySet()) {
             val name = entry.key
             if (name.startsWith("$")) continue

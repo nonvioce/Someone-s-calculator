@@ -155,9 +155,19 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
     // 直接用 Symja 的 toString 会把 0.9759000729 截成 0.9759（批次 14 实测）。
     val stats = SymjaToolEval.formattedList(statsExpr, digits)
     if (stats.size < 10) throw ToolInputException("回归计算没有返回预期结果")
-    // Dart 守卫：Σ(x−x̄)² 为 0 说明 x 全相同，拟合无意义。
-    if (asNumberText(stats[2]) == 0.0) {
+    // 守卫必须用未截断的 Symja 精确表达式：stats 已按 approxDigits Round，
+    // 低位数会把有效数据的 sxx/syy 截成 0（误报）或放过近似 0。
+    val xAllSame = SymjaToolEval.exact(
+        "With[{x=$xList}, Total[(x-Mean[x])^2] == 0]",
+    ).text
+    if (xAllSame == "True") {
         throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
+    }
+    val yAllSame = SymjaToolEval.exact(
+        "With[{y=$yList}, Total[(y-Mean[y])^2] == 0]",
+    ).text
+    if (yAllSame == "True") {
+        throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
     }
     return REGRESSION_LABELS.mapIndexed { i, label -> ToolRow(label, stats[i]) }
 }
@@ -174,6 +184,15 @@ fun computeChiSquareRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val labels = listOf("a", "b", "c", "d")
     val v = labels.mapIndexed { i, label ->
         needScalar(label, inputs.getOrElse(i) { "" })
+    }
+    val check = SymjaToolEval.exact(
+        "With[{a=${v[0]},b=${v[1]},c=${v[2]},d=${v[3]}}, " +
+            "If[Or[Less[a,0],Less[b,0],Less[c,0],Less[d,0]], -1, " +
+            "If[Or[Equal[a+b,0],Equal[c+d,0],Equal[a+c,0],Equal[b+d,0]], -2, 0]]]",
+    ).text.trim()
+    if (check == "-1") throw ToolInputException("列联表计数不能为负数")
+    if (check == "-2") {
+        throw ToolInputException("列联表的行和与列和都不能为 0（无法计算卡方检验）")
     }
     val expr = computeChiSquareK2Expr(v[0], v[1], v[2], v[3])
     return ExactApproxFormatter.richRowsFor("K²", expr, digits)
@@ -221,6 +240,12 @@ data class DistributionPageResult(
 
 /** 与 Dart `kDistributionDisplayLimit` 一致：分布明细/表格最多 200 项。 */
 const val DISTRIBUTION_DISPLAY_LIMIT = 200
+
+/** 与 Dart `kBinomialExactMaxN` 一致：超过后跳过精确分数列，只保留数值列。 */
+const val BINOMIAL_EXACT_MAX_N = 2000
+
+/** 与 Dart `kHypergeometricExactMaxN` 一致：超过后跳过精确分数列。 */
+const val HYPERGEOMETRIC_EXACT_MAX_N = 2000
 
 fun binomialExactTableExpr(nRaw: String, pRaw: String, shown: Int): String =
     "Rationalize[With[{n=$nRaw,p=$pRaw}, " +
@@ -273,16 +298,27 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     val shown = minOf(totalCount, DISTRIBUTION_DISPLAY_LIMIT)
     // 照 Dart 原文各跑一次：精确列 Rationalize[Table[...]]、数值列 N[Table[..., digits]]；
     // 近似串直接取 Symja 返回的列表项（10 位有效数字，与 Dart 输出逐字一致）。
-    val probs = exactListText(binomialExactTableExpr(nExpr, pRaw, shown))
+    val probs = if (n <= BINOMIAL_EXACT_MAX_N) {
+        exactListText(binomialExactTableExpr(nExpr, pRaw, shown))
+    } else {
+        emptyList()
+    }
     val nums = SymjaToolEval.formattedList(
         binomialNumericTableExpr(nExpr, pRaw, shown, digits),
         digits,
     )
-    for (i in 0 until minOf(shown, probs.size)) {
-        rows += ToolRow(
-            "P(X = $i)",
-            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" }),
-        )
+    val itemCount = if (probs.isNotEmpty()) {
+        minOf(shown, probs.size)
+    } else {
+        minOf(shown, nums.size)
+    }
+    for (i in 0 until itemCount) {
+        val text = if (probs.isNotEmpty()) {
+            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" })
+        } else {
+            nums[i]
+        }
+        rows += ToolRow("P(X = $i)", text)
     }
     if (totalCount > shown) {
         rows += ToolRow(
@@ -361,20 +397,29 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
     val supportEnd = minOf(draw, good)
     val supportCount = supportEnd - start + 1
     val shown = minOf(supportCount, DISTRIBUTION_DISPLAY_LIMIT)
-    val probs = exactListText(
-        hypergeometricExactTableExpr(total.toString(), good.toString(), draw.toString(), start, shown),
-    )
+    val probs = if (total <= HYPERGEOMETRIC_EXACT_MAX_N) {
+        exactListText(
+            hypergeometricExactTableExpr(
+                total.toString(), good.toString(), draw.toString(), start, shown,
+            ),
+        )
+    } else {
+        emptyList()
+    }
     val nums = SymjaToolEval.formattedList(
         hypergeometricNumericTableExpr(
             total.toString(), good.toString(), draw.toString(), start, shown, digits,
         ),
         digits,
     )
-    for (i in 0 until minOf(shown, probs.size)) {
-        rows += ToolRow(
-            "P(X = ${start + i})",
-            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" }),
-        )
+    val itemCount = if (probs.isNotEmpty()) minOf(shown, probs.size) else minOf(shown, nums.size)
+    for (i in 0 until itemCount) {
+        val text = if (probs.isNotEmpty()) {
+            ExactApproxFormatter.withApprox(probs[i], nums.getOrElse(i) { "" })
+        } else {
+            nums[i]
+        }
+        rows += ToolRow("P(X = ${start + i})", text)
     }
     if (supportCount > shown) {
         rows += ToolRow(

@@ -72,9 +72,8 @@ class CalculatorActivity : AppCompatActivity() {
         approximate = prefs.getBoolean(AppSettings.KEY_APPROXIMATE, false)
         eInk = AppSettings.eInk(this)
         approxDigits = AppSettings.approxDigits(this)
-        historyStore = SessionHistoryStore(SessionStore(filesDir, "session.json"))
-        // 启动恢复：与 Dart console Page 共用 session.json。
-        historyStore.load()
+        // 与控制台共用同一个进程级 store（同一 session.json），避免各自快照互相覆盖。
+        historyStore = SessionHistoryStore.shared(filesDir)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_calculator)
@@ -118,6 +117,8 @@ class CalculatorActivity : AppCompatActivity() {
      */
     override fun onResume() {
         super.onResume()
+        // 共享 store 已在控制台记录新条目；返回主页面时刷新历史预览。
+        updateHistoryPreview()
         val latestEInk = AppSettings.eInk(this)
         if (latestEInk != eInk) {
             eInk = latestEInk
@@ -216,6 +217,7 @@ class CalculatorActivity : AppCompatActivity() {
             )
             val titleId = resources.getIdentifier("alertTitle", "id", packageName)
             if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
+            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.BLACK)
             dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)

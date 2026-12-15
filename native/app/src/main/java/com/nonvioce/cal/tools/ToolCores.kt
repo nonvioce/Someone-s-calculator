@@ -879,7 +879,7 @@ fun computeCycleColoring(n: Int, k: Int): CycleColoringResult {
         val count = if (k == 1) 0L else if (n % 2 == 0) 2L else 0L
         return CycleColoringResult(count)
     }
-    if (n > 62) throw ToolInputException("n 过大（上限 62）")
+    if (n > 63) throw ToolInputException("n 过大（上限 63）")
     val base = BigInteger.valueOf((k - 1).toLong())
     val term = base.pow(n)
     val count = if (n % 2 == 0) term.add(base) else term.subtract(base)

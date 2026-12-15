@@ -3,6 +3,7 @@ package com.nonvioce.cal.tools
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
+import java.util.concurrent.TimeUnit
 
 /**
  * 绘图采样：走 Symja 求值，采样点序列与 [PlotCore.plotXAt] 完全一致。
@@ -19,6 +20,8 @@ import java.math.BigDecimal
 object PlotSampler {
 
     private val evaluator: ExprEvaluator by lazy { ExprEvaluator(false, 100.toShort()) }
+    private val timeoutMs = 15_000L
+    private val pointPatterns = HashMap<String, Regex>()
 
     @Synchronized
     fun sampleExplicit(
@@ -36,24 +39,48 @@ object PlotSampler {
     @Synchronized
     fun sampleAt(expr: String, variable: String, xs: List<Double>): List<Double> {
         if (xs.isEmpty()) return emptyList()
-        val viaTable = tryTable(expr, variable, xs)
+        if (!xs.all { it.isFinite() }) {
+            throw ToolInputException("采样点必须是有限数")
+        }
+        var tableError: Exception? = null
+        val viaTable = try {
+            tryTable(expr, variable, xs)
+        } catch (e: ToolInputException) {
+            // 超时不能再退回 2000 次逐点求值（会把单线程求值器拖得更久）。
+            if (e.message == "采样超时") throw e
+            tableError = e
+            null
+        } catch (e: Exception) {
+            tableError = e
+            null
+        }
         if (viaTable != null) return viaTable
-        return evaluatePointwise(expr, variable, xs)
+        var pointError: Exception? = null
+        val ys = evaluatePointwise(expr, variable, xs) { pointError = it }
+        if (ys.all { it.isNaN() } && (pointError != null || tableError != null)) {
+            val err = pointError ?: tableError
+            throw ToolInputException("采样失败：${err?.message ?: err?.javaClass?.simpleName ?: "无法求值"}")
+        }
+        return ys
     }
 
-    private fun tryTable(expr: String, variable: String, xs: List<Double>): List<Double>? = try {
+    private fun tryTable(expr: String, variable: String, xs: List<Double>): List<Double>? {
         val list = xs.joinToString(",") { fmtLiteral(it) }
-        val result = evaluator.evaluate("Table[N[$expr], {$variable, {$list}}]")
+        val result = evaluator.evaluateWithTimeout(
+            "Table[N[$expr], {$variable, {$list}}]",
+            timeoutMs,
+            TimeUnit.MILLISECONDS,
+            true,
+            null,
+        ) ?: throw ToolInputException("采样超时")
         // IAST.size() 含 head：Table 返回 List[...] 的 size = 元素数 + 1，元素从 get(1) 起。
         // 还必须确认 head 是 List：未求值的 Table[...] 自身也可能凑巧 size == xs.size + 1。
-        if (isListResult(result, xs.size)) {
+        return if (isListResult(result, xs.size)) {
             val ast = result as org.matheclipse.core.interfaces.IAST
             List(xs.size) { i -> toDoubleOrNaN(ast.get(i + 1)) }
         } else {
             null
         }
-    } catch (t: Throwable) {
-        null
     }
 
     /** 判断结果是不是含 [elementCount] 个元素的 `List[...]`（排除未求值的 Table/其它 head）。 */
@@ -66,15 +93,17 @@ object PlotSampler {
         expr: String,
         variable: String,
         xs: List<Double>,
+        onError: (Exception) -> Unit = {},
     ): List<Double> {
-        val pattern = Regex(
-            "(?<![A-Za-z0-9_])" + Regex.escape(variable) + "(?![A-Za-z0-9_])",
-        )
+        val pattern = pointPatterns.getOrPut(variable) {
+            Regex("(?<![A-Za-z0-9_])" + Regex.escape(variable) + "(?![A-Za-z0-9_])")
+        }
         return xs.map { x ->
-            val src = pattern.replace(expr, "(${fmtLiteral(x)})")
             try {
+                val src = pattern.replace(expr, "(${fmtLiteral(x)})")
                 toDoubleOrNaN(evaluator.evaluate("N[$src]"))
-            } catch (t: Throwable) {
+            } catch (e: Exception) {
+                onError(e)
                 Double.NaN
             }
         }

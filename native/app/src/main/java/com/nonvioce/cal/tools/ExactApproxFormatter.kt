@@ -5,6 +5,7 @@ import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.concurrent.TimeUnit
 
 /**
  * 精确值 + 近似值双输出（批次 3 回归修复；批次 9d 补 TeX）。
@@ -25,6 +26,11 @@ data class ExactApprox(val exact: String, val approx: String, val tex: String? =
 object ExactApproxFormatter {
     /** 与 `SymjaEngine` 同一上限：超长 TeX 不生成，避免结果区排版爆炸。 */
     private const val TEX_MAX_TEXT = 2000
+    private const val TIMEOUT_MS = 15_000L
+
+    private fun boundedEval(evaluator: ExprEvaluator, expr: String): IExpr =
+        evaluator.evaluateWithTimeout(expr, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null)
+            ?: throw IllegalStateException("求值超时（${TIMEOUT_MS}ms）")
 
     private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
 
@@ -67,13 +73,13 @@ object ExactApproxFormatter {
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val evaluator = ExprEvaluator(false, 100.toShort())
-        val exactExpr = evaluator.evaluate("Rationalize[$expr]")
+        val exactExpr = boundedEval(evaluator, "Rationalize[$expr]")
         val exact = exactExpr.toString().trim()
 
         val approx = runCatching {
             // 照 Dart `exactAndApprox` 的原文：N[Round[Rationalize[expr], 1/10^digits]]；
             // 取 Symja 数值对象再按设置位数格式化（Symja 文本常截成 6 位）。
-            val rounded = evaluator.evaluate("N[Round[Rationalize[$expr], 1/10^$digits]]")
+            val rounded = boundedEval(evaluator, "N[Round[Rationalize[$expr], 1/10^$digits]]")
             formatDecimal(rounded.evalf(), digits)
         }.getOrNull() ?: runCatching {
             // 极少数 evalf 失败的表达式退回文本候选，取位数最长的一条。
@@ -84,7 +90,7 @@ object ExactApproxFormatter {
                 "N[Round[Rationalize[$expr], 1/10^$digits]]",
             ).mapNotNull { command ->
                 runCatching {
-                    evaluator.evaluate(command).toString().substringBefore('`').trim()
+                    boundedEval(evaluator, command).toString().substringBefore('`').trim()
                 }.getOrNull()
             }.toMutableList()
             rationalDecimal(exact, digits)?.let { candidates.add(it) }
@@ -120,12 +126,12 @@ object ExactApproxFormatter {
      */
     fun exactApproxListOf(exactExpr: String, digits: Int = 15): List<ExactApprox> {
         val evaluator = ExprEvaluator(false, 100.toShort())
-        val raw = evaluator.evaluate(exactExpr).toString().trim()
+        val raw = boundedEval(evaluator, exactExpr).toString().trim()
         val exactText = if (isSymjaList(raw)) {
             raw
         } else {
             val listExpr = unwrapRationalize(exactExpr)
-            val list = runCatching { evaluator.evaluate(listExpr).toString().trim() }.getOrNull()
+            val list = runCatching { boundedEval(evaluator, listExpr).toString().trim() }.getOrNull()
             if (list != null && isSymjaList(list)) {
                 val rationalized = parseTopLevelList(list).map { item ->
                     rationalizeItem(evaluator, item)
@@ -139,7 +145,7 @@ object ExactApproxFormatter {
         return items.map { rawItem ->
             val item = rationalizeItem(evaluator, rawItem)
             val approx = runCatching {
-                formatDecimal(evaluator.evaluate(item).evalf(), digits)
+                formatDecimal(boundedEval(evaluator, item).evalf(), digits)
             }.getOrNull() ?: rationalDecimal(item, digits) ?: item
             ExactApprox(item, approx)
         }
@@ -162,7 +168,7 @@ object ExactApproxFormatter {
         if (item.isEmpty()) return item
         if (Regex("^-?\\d+(/\\d+)?$").matches(item)) return item
         return runCatching {
-            evaluator.evaluate("Rationalize[$item]").toString().trim().substringBefore('`').trim()
+            boundedEval(evaluator, "Rationalize[$item]").toString().trim().substringBefore('`').trim()
         }.getOrDefault(item)
     }
 
@@ -224,7 +230,8 @@ object ExactApproxFormatter {
     }
 
     /** 纯数值结果（Dart `N[..., digits]` 的口径）：截到 digits 位小数并去掉尾零。 */
-    fun decimal(value: Double, digits: Int): String = formatDecimal(value, digits)
+    fun decimal(value: Double, digits: Int): String =
+        if (value.isFinite()) formatDecimal(value, digits) else value.toString()
 
     private fun formatDecimal(value: Double, digits: Int): String {
         require(value.isFinite()) { "数值不是有限实数" }

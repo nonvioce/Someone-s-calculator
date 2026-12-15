@@ -167,6 +167,8 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
           );
         } on SymjaException catch (e) {
           failed.add('$raw：$e');
+        } on ToolInputException catch (e) {
+          failed.add('$raw：${e.message}');
         }
       }
       if (series.isEmpty && failed.isEmpty) {

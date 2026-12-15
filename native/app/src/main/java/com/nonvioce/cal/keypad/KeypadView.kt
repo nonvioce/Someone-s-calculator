@@ -5,15 +5,20 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import com.google.android.material.color.MaterialColors
+import com.nonvioce.cal.R
 import kotlin.math.roundToInt
 
 /**
@@ -51,6 +56,7 @@ class KeypadView @JvmOverloads constructor(
 
     private var activeHit: KeyHit? = null
     private var activeKey: CalcKey? = null
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
     private var downTabIndex: Int? = null
     private var longPressFired = false
     private var pendingLongKey: CalcKey? = null
@@ -86,7 +92,76 @@ class KeypadView @JvmOverloads constructor(
     init {
         isClickable = true
         isFocusable = true
-        contentDescription = "计算器键面"
+        contentDescription = context.getString(R.string.keypad_content_description)
+    }
+
+    // ------------------------------------------------------------------ 无障碍虚拟节点
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.className = "android.view.ViewGroup"
+        for (i in keyHits.indices) {
+            info.addChild(this, i + 1)
+        }
+    }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = accessibilityProvider
+
+    private val accessibilityProvider = object : AccessibilityNodeProvider() {
+        override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
+            if (virtualViewId == AccessibilityNodeProvider.HOST_VIEW_ID) {
+                val info = AccessibilityNodeInfo.obtain(this@KeypadView)
+                onInitializeAccessibilityNodeInfo(info)
+                info.setSource(this@KeypadView)
+                return info
+            }
+            val hit = keyHits.getOrNull(virtualViewId - 1) ?: return null
+            val key = hit.key
+            val selectedChoice = key.choices.getOrNull(selectedChoices[key.id] ?: 0)
+            val label = selectedChoice?.label ?: key.label
+            val info = AccessibilityNodeInfo.obtain()
+            info.setSource(this@KeypadView, virtualViewId)
+            info.packageName = context.packageName
+            info.className = "android.widget.Button"
+            info.isEnabled = true
+            info.isClickable = true
+            info.isFocusable = true
+            info.isVisibleToUser = true
+            info.text = label
+            val desc = buildString {
+                append(label)
+                key.longPress?.label?.takeIf { it.isNotBlank() }?.let {
+                    append("，长按 ").append(it)
+                }
+                if (key.choices.isNotEmpty()) append("，长按切换候选")
+            }
+            info.contentDescription = desc
+            val loc = IntArray(2)
+            getLocationOnScreen(loc)
+            info.setBoundsInScreen(
+                Rect(
+                    loc[0] + hit.rect.left.roundToInt(),
+                    loc[1] + hit.rect.top.roundToInt(),
+                    loc[0] + hit.rect.right.roundToInt(),
+                    loc[1] + hit.rect.bottom.roundToInt(),
+                ),
+            )
+            info.setParent(this@KeypadView)
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+            return info
+        }
+
+        override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
+            if (virtualViewId == AccessibilityNodeProvider.HOST_VIEW_ID) {
+                return this@KeypadView.performAccessibilityAction(action, arguments)
+            }
+            if (action == AccessibilityNodeInfo.ACTION_CLICK) {
+                val hit = keyHits.getOrNull(virtualViewId - 1) ?: return false
+                dispatchTap(hit.key)
+                return true
+            }
+            return false
+        }
     }
 
     fun setPages(
@@ -101,6 +176,8 @@ class KeypadView @JvmOverloads constructor(
         this.onKey = onKey
         tabsExpanded = false
         layoutWidth = -1
+        cancelTouch()
+        selectedChoices.clear()
         requestLayout()
         invalidate()
     }
@@ -380,9 +457,44 @@ class KeypadView @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> handleDown(event.x, event.y)
-            MotionEvent.ACTION_UP -> handleUp(event.x, event.y)
-            MotionEvent.ACTION_CANCEL -> cancelTouch()
+            MotionEvent.ACTION_DOWN -> {
+                activePointerId = event.getPointerId(event.actionIndex)
+                handleDown(event.x, event.y)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                // 多指：取消当前手势，避免丢键或残留连删/长按。
+                cancelTouch()
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val index = event.findPointerIndex(activePointerId)
+                val hit = activeHit
+                if (index >= 0 && hit != null && !hit.rect.contains(event.getX(index), event.getY(index))) {
+                    repeatHandler.removeCallbacks(longPressRunnable)
+                    stopRepeat()
+                    pendingLongKey = null
+                    activeHit = null
+                    activeKey = null
+                    invalidate()
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                val index = event.findPointerIndex(activePointerId)
+                if (index >= 0) {
+                    handleUp(event.getX(index), event.getY(index))
+                }
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (event.getPointerId(event.actionIndex) == activePointerId) {
+                    cancelTouch()
+                    activePointerId = MotionEvent.INVALID_POINTER_ID
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                cancelTouch()
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+            }
         }
         return true
     }
@@ -445,6 +557,7 @@ class KeypadView @JvmOverloads constructor(
         activeKey = null
         if (hit != null && key != null && hit.rect.contains(x, y) && !longPressFired) {
             if (key.action != KeyAction.BACKSPACE) dispatchTap(key)
+            performClick()
         }
         invalidate()
     }
@@ -456,7 +569,13 @@ class KeypadView @JvmOverloads constructor(
         downTabIndex = null
         activeHit = null
         activeKey = null
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         invalidate()
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     private fun dispatchTap(key: CalcKey) {

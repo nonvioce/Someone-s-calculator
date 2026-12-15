@@ -1,6 +1,7 @@
 package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.tools.ExactApproxFormatter
+import org.matheclipse.core.interfaces.IComplex
 import org.matheclipse.core.interfaces.INum
 import org.matheclipse.core.interfaces.IExpr
 
@@ -15,10 +16,17 @@ import org.matheclipse.core.interfaces.IExpr
  */
 object SymjaApproxFormatter {
 
+    private val INTEGER_LITERAL = Regex("^-?\\d+$")
+
     fun format(value: IExpr, digits: Int): String? = try {
+        val raw = value.toString().trim()
+        // 整数文本已经是精确值：再折成 double 会把 2^60 这类大整数的低位抹掉。
+        if (INTEGER_LITERAL.matches(raw)) return raw
+        // 复数只有实部会被 doubleValue() 默默丢掉，交回精确结果。
+        if (value is IComplex) return null
         val d = when (value) {
             is INum -> value.doubleValue()
-            else -> value.toString().trim().toDoubleOrNull()
+            else -> raw.toDoubleOrNull()
         }
         if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
     } catch (t: Throwable) {

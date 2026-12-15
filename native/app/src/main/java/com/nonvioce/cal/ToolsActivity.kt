@@ -600,6 +600,8 @@ class ToolsActivity : AppCompatActivity() {
             setTitleTextColor(colorOnSurface())
             setBackgroundColor(colorSurface())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setNavigationIconTint(colorOnSurface())
+            navigationContentDescription = "返回"
             setNavigationOnClickListener { finish() }
         }
         root.addView(toolbar, LinearLayout.LayoutParams(
@@ -625,6 +627,7 @@ class ToolsActivity : AppCompatActivity() {
 
         // 折线图的曲线类型（对应 Dart 的「直线 / 光滑曲线」ChoiceChip）。
         curveSpinner = makeSpinner(listOf("直线", "光滑曲线"))
+        curveSpinner.setSelection(1)
         curveSpinner.visibility = android.view.View.GONE
         content.addView(curveSpinner)
 
@@ -703,6 +706,8 @@ class ToolsActivity : AppCompatActivity() {
                 if (currentTool == 4 && fields.isNotEmpty()) run()
             }
         }
+        lineCurved = savedInstanceState?.getBoolean(KEY_CURVED, true) ?: true
+        curveSpinner.setSelection(if (lineCurved) 1 else 0)
 
         applyInsets()
         updateModeSpinner()
@@ -718,6 +723,7 @@ class ToolsActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TYPE, currentType)
+        outState.putBoolean(KEY_CURVED, lineCurved)
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
 
@@ -801,6 +807,11 @@ class ToolsActivity : AppCompatActivity() {
         when (spec.name) {
             "统计图表" -> {
                 buildChartRows()
+                curveSpinner.visibility = if (currentType == 1) {
+                    android.view.View.VISIBLE
+                } else {
+                    android.view.View.GONE
+                }
                 return
             }
             "卷积分布列" -> {
@@ -1220,8 +1231,7 @@ class ToolsActivity : AppCompatActivity() {
                 if (request != requestSeq || isFinishing || isDestroyed) return@runOnUiThread
                 resultsHost.removeAllViews()
                 outcome.onSuccess { renderResult(it) }.onFailure { e ->
-                    if (e is ToolInputException) showError(e.message ?: "输入不合法")
-                    else showError(e.message ?: "计算出错")
+                    showToolFailure(e)
                 }
             }
         }
@@ -1322,8 +1332,7 @@ class ToolsActivity : AppCompatActivity() {
                 if (request == requestSeq && !isFinishing && !isDestroyed) {
                     resultsHost.removeAllViews()
                     outcome.onSuccess { renderResult(it) }.onFailure { e ->
-                        if (e is ToolInputException) showError(e.message ?: "输入不合法")
-                        else showError(e.message ?: "计算出错")
+                        showToolFailure(e)
                     }
                 }
             }
@@ -1413,6 +1422,15 @@ class ToolsActivity : AppCompatActivity() {
             ),
             chartLabel = PARAMETRIC_PLOT_LABEL,
         )
+    }
+
+    private fun showToolFailure(e: Throwable) {
+        if (e is ToolInputException) {
+            showError(e.message ?: "输入不合法")
+        } else {
+            android.util.Log.e("ToolsActivity", "工具计算出错", e)
+            showError("计算出错")
+        }
     }
 
     private fun showError(message: String) {
@@ -1581,6 +1599,7 @@ class ToolsActivity : AppCompatActivity() {
         const val MAX_RESULT_ROWS = 200
         const val KEY_TYPE = "tools_type"
         const val KEY_FIELDS = "tools_fields"
+        const val KEY_CURVED = "tools_curved"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
     }
 }
