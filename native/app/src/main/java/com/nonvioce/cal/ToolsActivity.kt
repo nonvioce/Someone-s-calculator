@@ -37,18 +37,17 @@ import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.SymjaToolEval
+import com.nonvioce.cal.tools.ToolChartData
 import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.buildParametricSeries
 import com.nonvioce.cal.tools.explicitSampleCount
 import com.nonvioce.cal.tools.planParametricRequest
 import com.nonvioce.cal.tools.computeBinomialRows
-import com.nonvioce.cal.tools.computeChiSquare
 import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHistogram
 import com.nonvioce.cal.tools.computeHistogramRows
 import com.nonvioce.cal.tools.computeHypergeometricRows
 import com.nonvioce.cal.tools.computeMixedVarianceRows
-import com.nonvioce.cal.tools.computeRegression
 import com.nonvioce.cal.tools.computeRegressionRows
 import com.nonvioce.cal.tools.computeStatisticalCharts
 import com.nonvioce.cal.tools.ExactApproxFormatter
@@ -67,7 +66,6 @@ import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.formatNumber
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
-import com.nonvioce.cal.tools.parseNumberList
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
 import java.util.concurrent.ExecutorService
@@ -242,13 +240,18 @@ class ToolsActivity : AppCompatActivity() {
                 ExactApproxFormatter.exactApproxList(edgeExpr).map { it.exact }
             }.getOrNull()?.takeIf { it.size == r.edges.size }
                 ?: r.edges.map { formatNumber(it) }
+            // 批次 16：密度与数值边界照 Dart 两条 Symja 表达式取数；
+            // Kotlin computeHistogram 的结果仅作为解析失败时的兜底。
+            val chartData = ToolChartData.histogramChartData(
+                aRaw, dRaw, fExpr, r.edges, r.heights,
+            )
             ToolUiResult(
                 page.rows,
                 ChartSpec(
                     kind = ChartKind.HISTOGRAM,
                     labels = edgeLabels,
-                    edges = r.edges,
-                    heights = r.heights,
+                    edges = chartData.edges,
+                    heights = chartData.heights,
                 ),
                 chartLabel = "直方图",
             )
@@ -271,17 +274,19 @@ class ToolsActivity : AppCompatActivity() {
                     "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
                 )
             }
-            // 10 个统计量走 Dart 同款 Symja 表达式；double 只用于散点/直线绘图。
+            // 10 个统计量走 Dart 同款 Symja 表达式；批次 16 起散点 `{N[x], N[y]}`
+            // 与回归直线两端点 `N[Round[...]]` 也走 Dart 同款 Symja 表达式。
             val rows = computeRegressionRows(f, approxDigits)
+            val xList = "{" + xTokens.joinToString(", ") + "}"
+            val yList = "{" + yTokens.joinToString(", ") + "}"
             val chart = runCatching {
-                val x = parseNumberList(f[0], "x值")
-                val y = parseNumberList(f[1], "y值")
-                val r = computeRegression(x, y)
-                ChartSpec(
-                    kind = ChartKind.SCATTER,
-                    points = r.points.map { it.x to it.y },
-                    line = listOf(r.minX to r.lineStartY, r.maxX to r.lineEndY),
-                )
+                ToolChartData.regressionChartData(xList, yList, approxDigits)?.let { data ->
+                    ChartSpec(
+                        kind = ChartKind.SCATTER,
+                        points = data.points,
+                        line = data.line,
+                    )
+                }
             }.getOrNull()
             ToolUiResult(
                 rows,
@@ -305,16 +310,14 @@ class ToolsActivity : AppCompatActivity() {
                 if (count > 1) throw ToolInputException("「$label」只能填一个数")
             }
             val rows = computeChiSquareRows(f, approxDigits)
+            // 批次 16：各组比例照 Dart 的 `N[{a/(a+b), ...}]` 从 Symja 取数。
             val chart = runCatching {
-                val r = computeChiSquare(
-                    parseNumber(f[0], "a"),
-                    parseNumber(f[1], "b"),
-                    parseNumber(f[2], "c"),
-                    parseNumber(f[3], "d"),
-                )
+                val proportions = ToolChartData.chiSquareProportions(
+                    f[0].trim(), f[1].trim(), f[2].trim(), f[3].trim(),
+                ) ?: return@runCatching null
                 ChartSpec(
                     kind = ChartKind.STACKED,
-                    proportions = r.proportions,
+                    proportions = proportions,
                 )
             }.getOrNull()
             ToolUiResult(rows, chart, chartLabel = "各组比例")
