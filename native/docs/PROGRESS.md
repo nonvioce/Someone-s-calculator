@@ -724,6 +724,14 @@
   （或 `2*Log[3]`）含字母，被误判成符号结果，第二段 `N[Round[...]]` 从未发起。
 - 修法：新增 `isApproximableResultText`（白名单数值函数/常量 + 数字/运算符，拒绝自由变量、
   列表、`I`、`Infinity` 等）；两段式改用该判定，第二段结果再用纯数值校验兜底。
+- 第二层根因（CI run `49474131372` 实测）：门禁放开后 `N[Round[Log[9],…]]` 的
+  `toString()` 只有 6 位有效数字（`2.19722` / `0.841471` / `1.41421` / `0.333333`）。
+  近似第二段改为 `SymjaApproxFormatter`（`INum.doubleValue()` +
+  `ExactApproxFormatter.decimal(approxDigits)`），按设置位数格式化，不再吃 Symja 的短文本；
+  同时关闭近似结果的 TeX 渲染，避免 TeX 里的短数字盖掉完整小数。
+- 测试修正：`SymjaApproximationTest` 起初只测 `twoStage` 原始文本，未覆盖格式化；
+  CI run `49474981183` / `49475318796` 仍红。现已改为走生产同款 `SymjaApproxFormatter`，
+  并新增真实 Symja 值的格式化断言。当前 JVM 单测共 **219** 条（待最终 CI 回填）。
 - 断言：`SymjaModeTest` 增加白名单/符号拒绝/第二段触发；新增 `SymjaApproximationTest`
   用真实 Symja 对照 `Log[9]`、`Sin[1]`、`Sqrt[2]`、`1/3`：精确模式保持符号/分数，
   近似模式分别以 2.197224577 / 0.841470984 / 1.414213562 / 0.333333333 开头。
@@ -732,5 +740,15 @@
 - 显示区 : 键面权重 = 1 : 1.6（显示区约 38.5%）；表达式 28sp、结果 40sp；
   结果仍不自动缩字号，横/纵滚动。`DisplaySpecTest` 同步断言占比、字号下限、键行无固定高度。
 
-### 待回填
-- 两个 workflow run 结果、JVM 测试数、release APK 字节数（本机无 SDK/设备，只认 CI）。
+### CI 证据（2026-12-15）
+- 最终提交 `6bb208d`；`Native (Android) CI` run **49476007749**：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  `BUILD SUCCESSFUL in 3m 53s`，JVM 单测 **tests=219 failures=0 errors=0 skipped=0**。
+- release APK：**8,470,281 字节**（8.47 MB decimal，<10,000,000，余量 1,529,719 字节；
+  R8 + shrinkResources 生效；发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致）。
+- `Analyze & Test`：本机无 GitHub token，拿不到 run 号；已确认没有新的 `ci-log-*`
+  失败日志分支（本批只改 `native/**`，Dart 侧未改）。
+- 中间红灯与修复：run `49474131372`（近似结果只有 6 位有效数字）、
+  run `49474981183` / `49475318796`（集成测试未走生产格式化）；
+  最终由 `SymjaApproxFormatter` 统一生产/测试路径后转绿。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
