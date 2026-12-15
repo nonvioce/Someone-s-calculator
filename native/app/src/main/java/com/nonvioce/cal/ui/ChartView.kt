@@ -46,6 +46,8 @@ data class ChartSpec(
     val line: List<Pair<Double, Double>> = emptyList(),
     /** 堆积条：组1 A、组1 B、组2 A、组2 B（比例 0..1）。 */
     val proportions: List<Double> = emptyList(),
+    /** 折线图是否用光滑曲线（对齐 Dart 统计图表的「光滑曲线」选项）。 */
+    val curved: Boolean = false,
 )
 
 class ChartView @JvmOverloads constructor(
@@ -215,10 +217,19 @@ class ChartView @JvmOverloads constructor(
         fun sx(i: Int): Float =
             if (n <= 1) plot.centerX() else plot.left + plot.width() * i / (n - 1)
         val path = Path()
-        for (i in 0 until n) {
-            val px = sx(i)
-            val py = sy(s.values[i])
-            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        path.moveTo(sx(0), sy(s.values[0]))
+        for (i in 0 until n - 1) {
+            val x0 = sx(i)
+            val y0 = sy(s.values[i])
+            val x1 = sx(i + 1)
+            val y1 = sy(s.values[i + 1])
+            if (s.curved) {
+                // 水平控制点落在两点的中线：单调、不越界，接近 Dart fl_chart 的 isCurved。
+                val cx = (x0 + x1) / 2f
+                path.cubicTo(cx, y0, cx, y1, x1, y1)
+            } else {
+                path.lineTo(x1, y1)
+            }
         }
         val line = linePaint.apply {
             color = colors.seriesAt(0)

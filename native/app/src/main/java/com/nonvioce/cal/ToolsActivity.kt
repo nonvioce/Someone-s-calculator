@@ -10,6 +10,7 @@ import android.util.TypedValue
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -25,12 +26,16 @@ import com.nonvioce.cal.ui.ChartColors
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
 import com.nonvioce.cal.ui.ChartView
+import com.nonvioce.cal.parity.MathColors
+import com.nonvioce.cal.ui.MathPalette
 import com.nonvioce.cal.ui.PlotCurveData
 import com.nonvioce.cal.ui.PlotSpec
 import com.nonvioce.cal.ui.PlotView
+import com.nonvioce.cal.ui.TexView
 import com.nonvioce.cal.ui.autoPlotWindow
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
+import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.buildParametricSeries
 import com.nonvioce.cal.tools.planExplicitCount
@@ -77,6 +82,8 @@ class ToolsActivity : AppCompatActivity() {
     private lateinit var typeSpinner: Spinner
     private lateinit var fieldsHost: LinearLayout
     private lateinit var resultsHost: LinearLayout
+    private lateinit var chartLabel: TextView
+    private val chartRowViews = mutableListOf<LinearLayout>()
     private lateinit var chartView: ChartView
     private lateinit var plotView: PlotView
     private val fields = mutableListOf<EditText>()
@@ -86,12 +93,17 @@ class ToolsActivity : AppCompatActivity() {
     private var currentType = 0
     private var requestSeq = 0
 
+    /** 折线图曲线类型（对齐 Dart：默认光滑曲线）。 */
+    private var lineCurved = true
+
     private data class FieldSpec(val label: String, val hint: String)
 
     private data class ToolUiResult(
-        val rows: List<Pair<String, String>>,
+        val rows: List<ToolRow>,
         val chart: ChartSpec?,
         val plot: PlotSpec? = null,
+        /** 图表卡片标题（Dart `ToolChart` 的 label）。 */
+        val chartLabel: String? = null,
     )
 
     private data class ToolSpec(
@@ -146,10 +158,22 @@ class ToolsActivity : AppCompatActivity() {
             listOf(
                 FieldSpec("左端点 a", "如 0"),
                 FieldSpec("组距 d", "如 1"),
-                FieldSpec("各组频率（空格分隔）", "和为 1，如 0.2 0.5 0.3"),
-                FieldSpec("百分位数（可选）", "如 3/4 或 0.75，留空不算"),
+                FieldSpec("各组频率（用空格分隔）", "用空格分隔多个值，和为 1"),
+                FieldSpec("百分位数（可选）", "留空则不算，如 3/4 或 0.75"),
             ),
         ) { f, _ ->
+            // 文案与 Dart 页面一致：缺 a/d 时先拦，再进 core 的具体校验。
+            if (f[0].isBlank() || f[1].isBlank()) {
+                throw ToolInputException("请填写左端点 a 和组距 d")
+            }
+            if (f[3].isNotBlank()) {
+                val pctRaw = parseNumber(f[3], "百分位数")
+                if (!(pctRaw > 0 && pctRaw < 1)) {
+                    throw ToolInputException(
+                        "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「${f[3].trim()}」",
+                    )
+                }
+            }
             val a = parseNumber(f[0], "左端点 a")
             val d = parseNumber(f[1], "组距 d")
             val freq = parseNumberList(f[2], "各组频率")
@@ -170,7 +194,7 @@ class ToolsActivity : AppCompatActivity() {
                 "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
                     "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, " +
                     "Total[(mid-Total[mid*f])^2*f]]]"
-            val rows = mutableListOf<Pair<String, String>>()
+            val rows = mutableListOf<ToolRow>()
             rows += exactRowsOr("均值", meanExpr, formatNumber(r.mean))
             rows += exactRowsOr("方差", varianceExpr, formatNumber(r.variance))
             rows += exactRowsOr("中位数", quantileExpr("1/2"), formatNumber(r.median))
@@ -181,14 +205,23 @@ class ToolsActivity : AppCompatActivity() {
                     formatNumber(it),
                 )
             }
+            // 边界标签用 Symja 原文（1/2 就写 1/2），与 Dart 一致。
+            val edgeExpr =
+                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
+                    "Table[a+i*d,{i,0,Length[f]}]]"
+            val edgeLabels = runCatching {
+                ExactApproxFormatter.exactApproxList(edgeExpr).map { it.exact }
+            }.getOrNull()?.takeIf { it.size == r.edges.size }
+                ?: r.edges.map { formatNumber(it) }
             ToolUiResult(
                 rows,
                 ChartSpec(
                     kind = ChartKind.HISTOGRAM,
-                    labels = r.edges.map { formatNumber(it) },
+                    labels = edgeLabels,
                     edges = r.edges,
                     heights = r.heights,
                 ),
+                chartLabel = "直方图",
             )
         },
         ToolSpec(
@@ -201,24 +234,26 @@ class ToolsActivity : AppCompatActivity() {
             val x = parseNumberList(f[0], "x值")
             val y = parseNumberList(f[1], "y值")
             val r = computeRegression(x, y)
+            fun n(v: Double) = ExactApproxFormatter.decimal(v, approxDigits)
             ToolUiResult(
                 listOf(
-                    "x 均值 x̄" to formatNumber(r.xMean),
-                    "y 均值 ȳ" to formatNumber(r.yMean),
-                    "Σ(x−x̄)²" to formatNumber(r.sxx),
-                    "Σ(y−ȳ)²" to formatNumber(r.syy),
-                    "Σ(x−x̄)(y−ȳ)" to formatNumber(r.sxy),
-                    "相关系数 r" to formatNumber(r.r),
-                    "斜率 b" to formatNumber(r.slope),
-                    "截距 a" to formatNumber(r.intercept),
-                    "残差平方和" to formatNumber(r.sse),
-                    "决定系数 R²" to formatNumber(r.r2),
+                    ToolRow("x 均值 x̄", n(r.xMean)),
+                    ToolRow("y 均值 ȳ", n(r.yMean)),
+                    ToolRow("Σ(x−x̄)²", n(r.sxx)),
+                    ToolRow("Σ(y−ȳ)²", n(r.syy)),
+                    ToolRow("Σ(x−x̄)(y−ȳ)", n(r.sxy)),
+                    ToolRow("相关系数 r", n(r.r)),
+                    ToolRow("斜率 b", n(r.slope)),
+                    ToolRow("截距 a", n(r.intercept)),
+                    ToolRow("残差平方和", n(r.sse)),
+                    ToolRow("决定系数 R²", n(r.r2)),
                 ),
                 ChartSpec(
                     kind = ChartKind.SCATTER,
                     points = r.points.map { it.x to it.y },
                     line = listOf(r.minX to r.lineStartY, r.maxX to r.lineEndY),
                 ),
+                chartLabel = "散点与回归直线",
             )
         },
         ToolSpec(
@@ -230,6 +265,12 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("d", "第二行右"),
             ),
         ) { f, _ ->
+            // 对齐 Dart `_need`：空着或填了多个值都直接报中文错。
+            for ((index, label) in listOf("a", "b", "c", "d").withIndex()) {
+                val count = splitTokens(f[index]).size
+                if (count == 0) throw ToolInputException("请填写「$label」")
+                if (count > 1) throw ToolInputException("「$label」只能填一个数")
+            }
             val r = computeChiSquare(
                 parseNumber(f[0], "a"),
                 parseNumber(f[1], "b"),
@@ -247,6 +288,7 @@ class ToolsActivity : AppCompatActivity() {
                     kind = ChartKind.STACKED,
                     proportions = r.proportions,
                 ),
+                chartLabel = "各组比例",
             )
         },
         ToolSpec(
@@ -270,42 +312,38 @@ class ToolsActivity : AppCompatActivity() {
             val v = "{" + splitTokens(f[2]).joinToString(",") + "}"
             val muExpr = "Total[$n*$m]/Total[$n]"
             val mixedExpr = "Total[$n*($v+($m-($muExpr))^2)]/Total[$n]"
-            val rows = mutableListOf<Pair<String, String>>()
+            val rows = mutableListOf<ToolRow>()
             rows += exactRowsOr("总均值 μ", muExpr, formatNumber(r.mean))
             rows += exactRowsOr("混合方差", mixedExpr, formatNumber(r.variance))
             ToolUiResult(rows, null)
         },
         ToolSpec(
+            // 输入是逐行的「标签 / 数值」，由 rebuildChartRows 现场建（对齐 Dart 的增删行）。
             "统计图表",
-            listOf(
-                FieldSpec("标签（空格分隔）", "如 A B C"),
-                FieldSpec("数值（空格分隔）", "如 10 20 30"),
-            ),
+            emptyList(),
         ) { f, typeIndex ->
-            val labelsRaw = splitTokens(f[0])
-            val valueTokens = splitTokens(f[1])
+            if (f.size % 2 != 0) throw ToolInputException("数据行不完整，请重试")
+            val rows = f.chunked(2).map { pair ->
+                listOf(pair.getOrElse(0) { "" }, pair.getOrElse(1) { "" })
+            }
             val type = chartTypes[typeIndex]
-            val r = computeStatisticalCharts(
-                type,
-                List(valueTokens.size) { i ->
-                    listOf(labelsRaw.getOrNull(i) ?: "", valueTokens[i])
-                },
-            )
+            val r = computeStatisticalCharts(type, rows)
             val kind = when (type) {
                 "line" -> ChartKind.LINE
                 "pie" -> ChartKind.PIE
                 "radar" -> ChartKind.RADAR
                 else -> ChartKind.BAR
             }
+            // Dart 这一页只有图表（没有文字结果行）。
             ToolUiResult(
-                r.values.indices.map { i ->
-                    r.labels[i] to formatNumber(r.values[i])
-                },
+                emptyList(),
                 ChartSpec(
                     kind = kind,
                     labels = r.labels,
                     values = r.values,
+                    curved = type == "line" && lineCurved,
                 ),
+                chartLabel = chartTypeNames[typeIndex],
             )
         },
         ToolSpec(
@@ -315,16 +353,24 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("p (成功概率)", "分数或小数，如 1/3"),
             ),
         ) { f, _ ->
-            val r = computeBinomial(
-                parseInteger(f[0], "n (试验次数)"),
-                parseNumber(f[1], "p (成功概率)"),
-            )
-            val nRaw = f[0].trim()
+            val nText = f[0].trim()
+            val n = nText.toIntOrNull()
+            if (n == null || n < 0) {
+                throw ToolInputException("试验次数 n 必须是非负整数，现在是「$nText」")
+            }
+            if (f[1].isBlank()) throw ToolInputException("请填写成功概率 p")
+            val r = computeBinomial(n, parseNumber(f[1], "p (成功概率)"))
+            val nRaw = nText
             val pRaw = f[1].trim()
-            binomialLikeResult(
+            val shown = minOf(n + 1, MAX_RESULT_ROWS)
+            val table =
+                "With[{n=$nRaw,p=$pRaw}, " +
+                    "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,${shown - 1}}]]"
+            distributionResult(
                 r,
                 "With[{n=$nRaw,p=$pRaw}, n*p]",
                 "With[{n=$nRaw,p=$pRaw}, n*p*(1-p)]",
+                table,
             )
         },
         ToolSpec(
@@ -335,17 +381,26 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("抽取数 n", "整数，如 3"),
             ),
         ) { f, _ ->
-            val r = computeHypergeometric(
-                parseInteger(f[0], "总数 N"),
-                parseInteger(f[1], "满足条件数 M"),
-                parseInteger(f[2], "抽取数 n"),
-            )
-            val wrap =
-                "With[{nn=${f[0].trim()},mm=${f[1].trim()},kk=${f[2].trim()}},"
-            binomialLikeResult(
+            val totalText = f[0].trim()
+            val goodText = f[1].trim()
+            val drawText = f[2].trim()
+            val total = totalText.toIntOrNull()
+            val good = goodText.toIntOrNull()
+            val draw = drawText.toIntOrNull()
+            if (total == null || good == null || draw == null) {
+                throw ToolInputException("总数 N、满足条件数 M、抽取数 n 都必须是整数")
+            }
+            val r = computeHypergeometric(total, good, draw)
+            val wrap = "With[{nn=$totalText,mm=$goodText,kk=$drawText},"
+            val shown = minOf(r.probabilities.size, MAX_RESULT_ROWS)
+            val table =
+                "$wrap Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/" +
+                    "Binomial[nn,kk], {j, ${r.start}, ${r.start + shown - 1}}]]"
+            distributionResult(
                 r,
                 "$wrap kk*mm/nn]",
                 "$wrap kk*mm*(nn-mm)*(nn-kk)/(nn^2*(nn-1))]",
+                table,
             )
         },
         ToolSpec(
@@ -367,7 +422,7 @@ class ToolsActivity : AppCompatActivity() {
                 evalPolynomial(coeffs, x)
             }
             ToolUiResult(
-                listOf(
+                rows(
                     "近似解" to formatNumber(r.root),
                     "迭代次数" to r.iterations.toString(),
                     "最终误差" to formatNumber(r.error),
@@ -395,7 +450,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[6], "点 C 的 x"), parseNumber(f[7], "点 C 的 y"), parseNumber(f[8], "点 C 的 z"),
             )
             ToolUiResult(
-                listOf(
+                rows(
                     "法向量 AB × AC" to
                         "(${formatNumber(r.x)}, ${formatNumber(r.y)}, ${formatNumber(r.z)})",
                 ),
@@ -417,11 +472,16 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumberList(f[2], "Y 取值"),
                 parseNumberList(f[3], "Y 概率"),
             )
-            val rows = mutableListOf<Pair<String, String>>()
+            val rows = mutableListOf<ToolRow>()
             for (i in r.values.indices) {
-                rows.add("X + Y = ${formatNumber(r.values[i])}" to formatNumber(r.probabilities[i]))
+                rows.add(
+                    ToolRow(
+                        "X + Y = ${formatNumber(r.values[i])}",
+                        formatNumber(r.probabilities[i]),
+                    ),
+                )
             }
-            rows.add("概率总和" to formatNumber(r.total))
+            rows.add(ToolRow("概率总和", formatNumber(r.total)))
             ToolUiResult(
                 rows,
                 ChartSpec(
@@ -429,6 +489,7 @@ class ToolsActivity : AppCompatActivity() {
                     labels = r.values.map { formatNumber(it) },
                     values = r.probabilities,
                 ),
+                chartLabel = "卷积分布",
             )
         },
         ToolSpec(
@@ -448,7 +509,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseNumber(f[4], "点3 x"), parseNumber(f[5], "点3 y"),
             )
             ToolUiResult(
-                listOf(
+                rows(
                     "D" to formatNumber(r.d),
                     "E" to formatNumber(r.e),
                     "F" to formatNumber(r.f),
@@ -463,7 +524,7 @@ class ToolsActivity : AppCompatActivity() {
             symmetryModeFields[0],
             symmetryModeFields,
             { f, mode ->
-                val rows: List<Pair<String, String>> = when (mode) {
+                val rows: List<ToolRow> = when (mode) {
                     0 -> {
                         val x = parseNumber(f[0], "点 x")
                         val y = parseNumber(f[1], "点 y")
@@ -471,7 +532,7 @@ class ToolsActivity : AppCompatActivity() {
                         val b = parseNumber(f[3], "直线 B")
                         val c = parseNumber(f[4], "直线 C")
                         val r = computePointAboutLine(x, y, a, b, c)
-                        listOf("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
+                        rows("对称点 x" to formatNumber(r.x), "对称点 y" to formatNumber(r.y))
                     }
 
                     1 -> {
@@ -481,7 +542,7 @@ class ToolsActivity : AppCompatActivity() {
                         val x = parseNumber(f[3], "点 x")
                         val y = parseNumber(f[4], "点 y")
                         val r = computeLineAboutPoint(a, b, c, x, y)
-                        listOf(
+                        rows(
                             "直线 A" to formatNumber(r.a),
                             "直线 B" to formatNumber(r.b),
                             "直线 C" to formatNumber(r.c),
@@ -496,7 +557,7 @@ class ToolsActivity : AppCompatActivity() {
                         val b = parseNumber(f[4], "对称轴 B")
                         val c = parseNumber(f[5], "对称轴 C")
                         val r = computeLineAboutLine(p, q, rr, a, b, c)
-                        listOf(
+                        rows(
                             "直线 A" to formatNumber(r.a),
                             "直线 B" to formatNumber(r.b),
                             "直线 C" to formatNumber(r.c),
@@ -517,7 +578,7 @@ class ToolsActivity : AppCompatActivity() {
                 parseInteger(f[0], "n (边数)"),
                 parseInteger(f[1], "k (颜色数)"),
             )
-            ToolUiResult(listOf("染色方案数" to r.count.toString()), null)
+            ToolUiResult(rows("染色方案数" to r.count.toString()), null)
         },
         ToolSpec(
             "分组分配",
@@ -530,7 +591,7 @@ class ToolsActivity : AppCompatActivity() {
             val k = parseInteger(f[1], "k (组数)")
             val r = computeGroupAllocation(n, k)
             ToolUiResult(
-                listOf(
+                rows(
                     "方案数 k!·S($n,$k)" to r.ways.toString(),
                     "斯特林数 S($n,$k)" to r.stirling.toString(),
                 ),
@@ -559,10 +620,10 @@ class ToolsActivity : AppCompatActivity() {
             val aExpr = "With[{va=$aRaw,vq=$qRaw,vm=$mRaw}, va*vq^(vm+1)/(vq-1)]"
             val bExpr = "With[{va=$aRaw,vb=$bRaw,vq=$qRaw,vm=$mRaw}, " +
                 "(vb*vq^(vm+1)-(va*vq^(vm+1)/(vq-1)))/(vq-1)]"
-            val rows = mutableListOf<Pair<String, String>>()
+            val rows = mutableListOf<ToolRow>()
             rows += exactRowsOr("A", aExpr, formatNumber(r.a))
             rows += exactRowsOr("B", bExpr, formatNumber(r.b))
-            rows += "q" to formatNumber(r.q)
+            rows += ToolRow("q", formatNumber(r.q))
             ToolUiResult(rows, null)
         },
         ToolSpec(
@@ -592,48 +653,76 @@ class ToolsActivity : AppCompatActivity() {
         },
     )
 
-    private fun binomialLikeResult(
+    /**
+     * 二项 / 超几何的公共结果（对齐 Dart 页面）：
+     *  · 期望 / 方差走 `exactAndApprox`（精确行带 TeX）；
+     *  · 逐项概率是「精确 ≈ 近似」一行（Dart `withApprox`，不带 TeX）；
+     *  · 只展示前 [MAX_RESULT_ROWS] 项，截断时不给图表并补「概率明细」说明。
+     */
+    private fun distributionResult(
         r: com.nonvioce.cal.tools.DiscreteDistributionResult,
         meanExpr: String,
         varianceExpr: String,
+        exactTableExpr: String,
     ): ToolUiResult {
-        val rows = mutableListOf<Pair<String, String>>()
+        val rows = mutableListOf<ToolRow>()
         rows += exactRowsOr("期望 EX", meanExpr, formatNumber(r.mean))
         rows += exactRowsOr("方差 DX", varianceExpr, formatNumber(r.variance))
-        val shown = minOf(r.probabilities.size, MAX_RESULT_ROWS)
+        val total = r.probabilities.size
+        val shown = minOf(total, MAX_RESULT_ROWS)
+        val exact = runCatching {
+            ExactApproxFormatter.exactApproxList(exactTableExpr, approxDigits)
+        }.getOrNull()
         for (i in 0 until shown) {
-            rows.add("P(X = ${r.start + i})" to formatNumber(r.probabilities[i]))
+            val item = exact?.getOrNull(i)
+            val exactText = item?.exact ?: formatNumber(r.probabilities[i])
+            val approxText = item?.approx
+                ?: ExactApproxFormatter.decimal(r.probabilities[i], approxDigits)
+            rows += ToolRow(
+                "P(X = ${r.start + i})",
+                ExactApproxFormatter.withApprox(exactText, approxText),
+            )
         }
-        if (r.probabilities.size > shown) {
-            rows.add(
-                "概率明细" to "共 ${r.probabilities.size} 项，仅显示前 $shown 项" +
+        if (total > shown) {
+            rows += ToolRow(
+                "概率明细",
+                "共 $total 项，仅显示前 $shown 项" +
                     "（P(X = ${r.start}) … P(X = ${r.start + shown - 1})）",
             )
         }
         return ToolUiResult(
             rows,
-            ChartSpec(
-                kind = ChartKind.BAR,
-                labels = List(shown) { "${r.start + it}" },
-                values = r.probabilities.take(shown),
-            ),
+            // 截断时不给图表：拿前 200 项算峰值会把截断柱误当成峰。
+            if (total <= shown) {
+                ChartSpec(
+                    kind = ChartKind.BAR,
+                    labels = List(shown) { "${r.start + it}" },
+                    values = r.probabilities.take(shown),
+                )
+            } else {
+                null
+            },
+            chartLabel = "概率分布",
         )
     }
 
     private fun splitTokens(raw: String): List<String> =
         raw.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
 
-    /** 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`）。 */
-    private fun exactRows(label: String, expr: String): List<Pair<String, String>> =
-        ExactApproxFormatter.rowsFor(label, expr, approxDigits)
+    private fun rows(vararg pairs: Pair<String, String>): List<ToolRow> =
+        pairs.map { ToolRow(it.first, it.second) }
+
+    /** 精确值 + 近似值两行；数值相同只留一行（对应 Dart `exactAndApprox`，精确行带 TeX）。 */
+    private fun exactRows(label: String, expr: String): List<ToolRow> =
+        ExactApproxFormatter.richRowsFor(label, expr, approxDigits)
 
     /** Symja 精确路径异常时退回原有数值行，保证工具仍可用。 */
     private fun exactRowsOr(
         label: String,
         expr: String,
         fallback: String,
-    ): List<Pair<String, String>> =
-        runCatching { exactRows(label, expr) }.getOrElse { listOf(label to fallback) }
+    ): List<ToolRow> =
+        runCatching { exactRows(label, expr) }.getOrElse { listOf(ToolRow(label, fallback)) }
 
     // ------------------------------------------------------------------ 生命周期
 
@@ -680,6 +769,11 @@ class ToolsActivity : AppCompatActivity() {
         typeSpinner.visibility = android.view.View.GONE
         content.addView(typeSpinner)
 
+        // 折线图的曲线类型（对应 Dart 的「直线 / 光滑曲线」ChoiceChip）。
+        curveSpinner = makeSpinner(listOf("直线", "光滑曲线"))
+        curveSpinner.visibility = android.view.View.GONE
+        content.addView(curveSpinner)
+
         fieldsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(fieldsHost)
 
@@ -707,6 +801,14 @@ class ToolsActivity : AppCompatActivity() {
 
         resultsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(resultsHost)
+
+        chartLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(colorOnSurfaceVariant())
+            visibility = android.view.View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
+        content.addView(chartLabel)
 
         chartView = ChartView(this)
         content.addView(chartView, LinearLayout.LayoutParams(
@@ -737,6 +839,8 @@ class ToolsActivity : AppCompatActivity() {
                 currentType = 0
                 updateModeSpinner()
                 rebuildFields()
+                // 统计图表是 autoRun：进来就画一次。
+                if (position == 4) run()
             }
         }
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
@@ -744,6 +848,22 @@ class ToolsActivity : AppCompatActivity() {
                 currentType = position
                 requestSeq++
                 if (currentTool == 11) rebuildFields()
+                // 统计图表切类型要立即重画（对齐 Dart 的 autoRun + 换 key）。
+                if (currentTool == 4 && ::resultsHost.isInitialized && fields.isNotEmpty()) {
+                    curveSpinner.visibility = if (position == 1) {
+                        android.view.View.VISIBLE
+                    } else {
+                        android.view.View.GONE
+                    }
+                    run()
+                }
+            }
+        }
+        curveSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
+            val curved = position == 1
+            if (curved != lineCurved) {
+                lineCurved = curved
+                if (currentTool == 4 && fields.isNotEmpty()) run()
             }
         }
 
@@ -754,6 +874,8 @@ class ToolsActivity : AppCompatActivity() {
         savedFields?.forEachIndexed { i, text ->
             fields.getOrNull(i)?.setText(text)
         }
+        // 统计图表 autoRun（恢复完输入再画，避免画出空默认值的图）。
+        if (currentTool == 4) run()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -788,6 +910,12 @@ class ToolsActivity : AppCompatActivity() {
             ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
             typeSpinner.visibility = android.view.View.VISIBLE
         }
+        curveSpinner.visibility =
+            if (currentTool == 4 && currentType == 1) {
+                android.view.View.VISIBLE
+            } else {
+                android.view.View.GONE
+            }
     }
 
     private fun actionBarSize(): Int {
@@ -822,7 +950,17 @@ class ToolsActivity : AppCompatActivity() {
             plotView.setPlot(null, chartColors())
         }
 
+        chartRowViews.clear()
+        chartLabel.text = ""
+        chartLabel.visibility = android.view.View.GONE
+        curveSpinner.visibility = android.view.View.GONE
+
         val spec = tools[currentTool]
+        // 统计图表：逐行「标签 / 数值」+ 增删按钮（对齐 Dart 的列表型输入）。
+        if (spec.name == "统计图表") {
+            buildChartRows()
+            return
+        }
         val fieldSpecs = spec.modeFields?.getOrNull(currentType) ?: spec.fields
         for ((index, field) in fieldSpecs.withIndex()) {
             val label = TextView(this).apply {
@@ -852,6 +990,87 @@ class ToolsActivity : AppCompatActivity() {
             ))
             fields.add(edit)
         }
+    }
+
+    // ------------------------------------------------------------------ 统计图表：逐行输入
+
+    /** Dart `StatisticalChartsPage.initState`：默认 5 行「数据1..5」/ 10,20,…,50。 */
+    private fun buildChartRows() {
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        buttons.addView(MaterialButton(this).apply {
+            text = "添加数据"
+            minWidth = 0
+            setOnClickListener { onAddChartRow() }
+        })
+        buttons.addView(MaterialButton(this).apply {
+            text = "删除数据"
+            minWidth = 0
+            setOnClickListener { onRemoveChartRow() }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { leftMargin = dp(8) })
+        fieldsHost.addView(buttons)
+        for (i in 0 until 5) {
+            addChartRow(initialLabel = "数据${i + 1}", initialValue = "${(i + 1) * 10}")
+        }
+    }
+
+    private fun onAddChartRow() {
+        addChartRow()
+        run()
+    }
+
+    private fun onRemoveChartRow() {
+        if (fields.size / 2 <= 1) return
+        val row = chartRowViews.removeLastOrNull() ?: return
+        fieldsHost.removeView(row)
+        fields.removeRange(fields.size - 2, fields.size)
+        run()
+    }
+
+    /** 一行 = 标签 + 数值；编号按当前行数动态生成（对齐 Dart `_addRow`）。 */
+    private fun addChartRow(
+        initialLabel: String = "新数据",
+        initialValue: String = "0",
+    ) {
+        val n = fields.size / 2 + 1
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        fun column(label: String, hint: String, initial: String): EditText {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(colorOnSurfaceVariant())
+            })
+            val edit = EditText(this).apply {
+                this.hint = hint
+                textSize = 15f
+                inputType = InputType.TYPE_CLASS_TEXT
+                setTextColor(colorOnSurface())
+                setHintTextColor(colorOnSurfaceVariant())
+                setSingleLine(true)
+                setText(initial)
+            }
+            col.addView(edit, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            return edit
+        }
+        val labelEdit = column("第 $n 项标签", "数据名", initialLabel)
+        val valueEdit = column("第 $n 项数值", "例如 10", initialValue)
+        labelEdit.tag = "chart_field_${fields.size}"
+        valueEdit.tag = "chart_field_${fields.size + 1}"
+        fieldsHost.addView(row)
+        chartRowViews.add(row)
+        fields.add(labelEdit)
+        fields.add(valueEdit)
     }
 
     private fun run() {
@@ -890,18 +1109,56 @@ class ToolsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 结果区：每条 [ToolRow] 一张小卡（标签 + 值）。
+     * 有 TeX 用 [TexView] 排版（不缩字号、超宽横向滚），否则等宽纯文本；
+     * TeX 解析失败由 TexView 自己退回 [ToolRow.text]。
+     */
     private fun renderResult(result: ToolUiResult) {
-        for ((label, value) in result.rows) {
-            val isApprox = label.endsWith("（近似）")
-            val row = TextView(this).apply {
-                text = "$label = $value"
-                textSize = if (isApprox) 13f else 15f
-                typeface = Typeface.MONOSPACE
-                setTextColor(if (isApprox) colorOnSurfaceVariant() else colorOnSurface())
-                setPadding(0, dp(4), 0, dp(4))
+        for (row in result.rows) {
+            val block = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(6), 0, dp(6))
             }
-            resultsHost.addView(row)
+            block.addView(TextView(this).apply {
+                text = row.label
+                textSize = 12f
+                setTextColor(colorOnSurfaceVariant())
+            })
+            val tex = row.tex
+            if (tex.isNullOrBlank()) {
+                block.addView(TextView(this).apply {
+                    text = row.text
+                    textSize = if (row.isApproximate) 13f else 15f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(
+                        if (row.isApproximate) colorOnSurfaceVariant() else colorOnSurface(),
+                    )
+                })
+            } else {
+                val texView = TexView(this).apply {
+                    mathColors = mathColors()
+                    fontSizePx = (if (row.isApproximate) 16f else 20f) *
+                        resources.displayMetrics.scaledDensity
+                    errorTextColor = colorOnSurface()
+                    setResult(tex, row.text, false)
+                }
+                block.addView(
+                    HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(texView)
+                    },
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
+            }
+            resultsHost.addView(block)
         }
+        chartLabel.text = result.chartLabel.orEmpty()
+        chartLabel.visibility =
+            if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
         chartView.visibility =
             if (result.chart == null) android.view.View.GONE else android.view.View.VISIBLE
         chartView.setChart(result.chart, chartColors())
@@ -955,7 +1212,7 @@ class ToolsActivity : AppCompatActivity() {
             throw ToolInputException("表达式无法解析或没有可绘制的有限点")
         }
         return ToolUiResult(
-            rows = listOf(
+            rows = rows(
                 "函数" to expr,
                 "采样点数" to built.count.toString(),
                 "断点数" to built.breaks.size.toString(),
@@ -988,7 +1245,7 @@ class ToolsActivity : AppCompatActivity() {
         }
         val win = autoPlotWindow(built.segments, equalAspect = true)
         return ToolUiResult(
-            rows = listOf(
+            rows = rows(
                 "x(t)" to xExpr,
                 "y(t)" to yExpr,
                 "t 范围" to "[${f[2].trim()}, ${f[3].trim()}]",
@@ -1092,6 +1349,25 @@ class ToolsActivity : AppCompatActivity() {
             com.google.android.material.R.attr.colorOnSurface,
             0xFF49454F.toInt(),
         )
+
+    /** 结果区 TexView 的配色：E-Ink 用灰阶，普通模式跟随主题角色。 */
+    private fun mathColors(): MathColors {
+        if (eInk) return MathPalette.eInk()
+        return MathPalette.themed(
+            onSurface = colorOnSurface(),
+            primary = colorOf(
+                com.google.android.material.R.attr.colorPrimary,
+                com.google.android.material.R.attr.colorAccent,
+                0xFF6750A4.toInt(),
+            ),
+            outline = colorOf(
+                com.google.android.material.R.attr.colorOutlineVariant,
+                com.google.android.material.R.attr.colorOutline,
+                0xFFCAC4D0.toInt(),
+            ),
+            surface = colorSurface(),
+        )
+    }
 
     private fun chartColors(): ChartColors {
         if (eInk) {

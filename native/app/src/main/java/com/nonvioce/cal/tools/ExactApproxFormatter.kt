@@ -1,11 +1,13 @@
 package com.nonvioce.cal.tools
 
 import org.matheclipse.core.eval.ExprEvaluator
+import org.matheclipse.core.form.tex.TeXFormFactory
+import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * 精确值 + 近似值双输出（批次 3 回归修复）。
+ * 精确值 + 近似值双输出（批次 3 回归修复；批次 9d 补 TeX）。
  *
  * Dart 侧工具页用 `exactAndApprox` 向 Symja 要 `Rationalize[expr]` 与近似串；
  * 原生侧直连 Symja，用同样的两条语义产出 [ExactApprox]，不把精确表示折成 double。
@@ -13,10 +15,19 @@ import java.math.RoundingMode
  * Symja 的文本求值路径（`N[...]` / `1.0*...`）固定只把数值打印成 6 位有效数字
  * （实测 0.333333 / 0.707107），所以近似串不走文本输出：对 `Rationalize[expr]`
  * 的 IExpr 直接 `evalf()` 取双精度，再用 BigDecimal 截到 digits 位小数。
+ *
+ * TeX（批次 9d）：Dart 的 `ToolText` 带 Symja 给的 `tex`，Flutter 用 math_layout
+ * 渲染；这里用同一套 `TeXFormFactory` 生成，交给 `ui/TexView`。生成失败/过长时
+ * 保持 null，结果区退回纯文本 —— 绝不画一半。
  */
-data class ExactApprox(val exact: String, val approx: String)
+data class ExactApprox(val exact: String, val approx: String, val tex: String? = null)
 
 object ExactApproxFormatter {
+    /** 与 `SymjaEngine` 同一上限：超长 TeX 不生成，避免结果区排版爆炸。 */
+    private const val TEX_MAX_TEXT = 2000
+
+    private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
+
     /**
      * 两个显示串是不是同一个数（与 Dart `_sameValue` 同口径）。
      * 都解析得出数字时按 1e-9 相对容差比较；否则退回字符串相等。
@@ -34,15 +45,23 @@ object ExactApproxFormatter {
     /**
      * 工具结果的行：精确一行；与近似数值不同时再补一行 `标签（近似）`。
      * 对应 Dart `exactAndApprox` 的 ToolText 标签文案与「相等只留一行」的规则。
+     * 精确行带 TeX（与 Dart `ToolText(label, exact.text, tex: exact.tex)` 对齐）。
      */
-    fun rowsFor(label: String, expr: String, digits: Int = 15): List<Pair<String, String>> {
+    fun richRowsFor(label: String, expr: String, digits: Int = 15): List<ToolRow> {
         val r = evaluate(expr, digits)
         return if (sameValue(r.exact, r.approx)) {
-            listOf(label to r.exact)
+            listOf(ToolRow(label, r.exact, r.tex))
         } else {
-            listOf(label to r.exact, "$label（近似）" to r.approx)
+            listOf(
+                ToolRow(label, r.exact, r.tex),
+                ToolRow("$label（近似）", r.approx, null),
+            )
         }
     }
+
+    /** 旧接口：只要「标签 to 文本」的行（批 9d 前的调用点与单测保留）。 */
+    fun rowsFor(label: String, expr: String, digits: Int = 15): List<Pair<String, String>> =
+        richRowsFor(label, expr, digits).map { it.label to it.text }
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val evaluator = ExprEvaluator(false, 100.toShort())
@@ -73,8 +92,76 @@ object ExactApproxFormatter {
         }.getOrNull()
             ?: throw IllegalStateException("无法对 $expr 求近似值")
 
-        return ExactApprox(exact, approx)
+        return ExactApprox(exact, approx, toTex(exactExpr))
     }
+
+    /**
+     * 列表型求值（分布表的逐项概率）：`expr` 必须是 Symja 列表。
+     *
+     * 对应 Dart 的「整列 `Rationalize[Table[...]]` + 整列 `N[...]`」两步，但近似
+     * 逐项走 `evalf()` + BigDecimal（理由同 [evaluate]：文本 N[] 只有 6 位）。
+     * 返回顺序与输入列表一致；解析失败时抛异常，调用方退回数值行。
+     */
+    fun exactApproxList(expr: String, digits: Int = 15): List<ExactApprox> {
+        val evaluator = ExprEvaluator(false, 100.toShort())
+        val exactText = evaluator.evaluate("Rationalize[$expr]").toString().trim()
+        val items = parseTopLevelList(exactText)
+        return items.map { item ->
+            val approx = runCatching {
+                formatDecimal(evaluator.evaluate(item).evalf(), digits)
+            }.getOrNull() ?: rationalDecimal(item, digits) ?: item
+            ExactApprox(item, approx)
+        }
+    }
+
+    /**
+     * 把精确/近似缀成一行，规则照 Dart `withApprox`：
+     * 近似为空或与精确同值时只留精确，否则 `精确 ≈ 近似`。
+     */
+    fun withApprox(exact: String, approx: String): String {
+        val a = approx.trim()
+        if (a.isEmpty()) return exact
+        return if (sameValue(exact.trim(), a)) exact else "$exact ≈ $a"
+    }
+
+    private fun toTex(expr: IExpr): String? = try {
+        val text = expr.toString()
+        if (text.length > TEX_MAX_TEXT) {
+            null
+        } else {
+            val sb = StringBuilder()
+            if (texFactory.convert(sb, expr)) sb.toString().ifBlank { null } else null
+        }
+    } catch (t: Throwable) {
+        null
+    }
+
+    /** `{a, b, {c, d}}` → `["a", "b", "{c, d}"]`（只拆顶层，嵌套整段保留）。 */
+    fun parseTopLevelList(raw: String): List<String> {
+        val t = raw.trim()
+        if (!t.startsWith("{") || !t.endsWith("}")) return listOf(t)
+        val out = mutableListOf<String>()
+        val buf = StringBuilder()
+        var depth = 0
+        for (i in 1 until t.length - 1) {
+            val c = t[i]
+            when (c) {
+                '{', '[', '(' -> depth++
+                '}', ']', ')' -> depth--
+            }
+            if (c == ',' && depth == 0) {
+                out.add(buf.toString().trim())
+                buf.setLength(0)
+                continue
+            }
+            buf.append(c)
+        }
+        if (buf.isNotEmpty()) out.add(buf.toString().trim())
+        return out
+    }
+
+    /** 纯数值结果（Dart `N[..., digits]` 的口径）：截到 digits 位小数并去掉尾零。 */
+    fun decimal(value: Double, digits: Int): String = formatDecimal(value, digits)
 
     private fun formatDecimal(value: Double, digits: Int): String {
         require(value.isFinite()) { "数值不是有限实数" }

@@ -607,3 +607,21 @@
   （9.35 MB decimal，<10,000,000，余量 647,435 字节；R8 + shrinkResources 生效）；
   versionCode 2019 / versionName 1.2.0-beta.11-native.1；发布签名 SHA-256 `50fb4b76…a64c55` 校验一致。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+## 2026-12-15 · 批次 9d：工具全量对齐（一）— parity 矩阵 + 通用基建 + 统计 7 工具收口
+
+### 已完成（待 CI 验证）
+- **`native/docs/TOOL-PARITY.md`**：17 个工具逐条从 Dart 源码核出的输入/输出/精确近似/TeX/图表矩阵；
+  共记缺口 86 项，本批补 31 项，余 55 项列明给 9e（卷积/二分法/绘图三类的交互重构是大头）。
+- **通用基建**：新增 `tools/ToolRow.kt`（label + text + tex，对齐 Dart `ToolText`）；
+  `ExactApproxFormatter` 增加 `richRowsFor`（精确行带 TeX，近似行无 TeX，相等只留一行）、
+  `exactApproxList`（分布表逐项 `精确 ≈ 近似`）、`withApprox`、`decimal`（按 `approxDigits` 截位）。
+- **结果区 TeX**：`ToolsActivity` 每条结果 = 标签 + 值；有 TeX 用 `ui/TexView`（不缩字号、超宽横向滚，
+  解析失败退回纯文本），图表补卡片标题行。
+- **统计 7 工具**：直方图（误差文案带当前值、边界标签取 Symja 原文、`请填写左端点 a 和组距 d`）、
+  回归（10 行数值按约定位数截位）、卡方（`_need` 文案 + TeX + 图表标题）、混合方差（TeX）、
+  统计图表（逐行增删：默认 5 行 `数据1..5`=10..50、`添加数据`/`删除数据`、仅图表输出、折线 `直线/光滑曲线`）、
+  二项/超几何（EX/DX 带 TeX；逐项 `P(X = k)` 用 `withApprox`；截断 200 项文案 + 截断不给图）。
+- **新增测试** `ToolParityBatch9dTest`（14 条）：7 个统计工具各自「精确 + 近似 + TeX」断言、
+  逐项概率 `withApprox`、列表解析、golden 分布概率逐项在 [0,1]、UI 源码接线断言。
+- 本机无 Android SDK/设备：未本地构建/未目视；以下 CI 证据由 push 后回填。
