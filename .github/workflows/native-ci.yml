@@ -381,7 +381,13 @@ jobs:
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
           if [ -z "$apk" ]; then
-            echo "release APK 不存在"
+            {
+              echo "apk=missing"
+              echo "file-size=unknown"
+              echo "gate: FAIL apk=missing limit=6750000"
+            } > apk-size.txt
+            cat apk-size.txt
+            echo "::error title=size-gate release APK 不存在，无法测量体积"
             exit 1
           fi
           echo "$apk" > apk-path.txt
@@ -738,24 +744,14 @@ jobs:
             fi
           } > native-ci-summary.txt
 
-      - name: 回传体积摘要（小分支，含 release apk-size）
-        if: always()
-        continue-on-error: true
-        run: |
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan "native-size-${{ github.run_id }}"
-          git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f apk-size.txt release-apk-size.txt native-ci-summary.txt 2>/dev/null || true
-          git commit -q -m "ci: size for ${{ github.sha }}" || true
-          git push -qf origin "HEAD:refs/heads/native-size-${{ github.run_id }}"
-
       - name: 回传输出
+        if: always()
         continue-on-error: true
         env:
           NATIVE_RESULT: ${{ needs.native.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
         run: |
+          set -x
           if [ "$NATIVE_RESULT" = "success" ] && [ "$RELEASE_RESULT" = "success" ]; then
             result=success
           else
@@ -774,14 +770,17 @@ jobs:
           fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git checkout --orphan "native-${result}-${{ github.run_id }}"
+          # 批次 22：不再先推一个 native-size 孤儿分支（那次 push 失败会中断后续）；
+          # 这里一次 orphan 提交，逐文件 add，失败信息直接进日志。
+          git checkout -f --orphan "native-${result}-${{ github.run_id }}"
           git rm -rf --cached . >/dev/null 2>&1 || true
           for f in native-ci-summary.txt native-env.txt native-build.log sdkmanager.log parity/golden.log \
             apk-size.txt badging.txt release-apk-size.txt release-badging.txt release-signing.txt \
             release-signing-check.txt release-test-summary.txt release-r8-mapping-info.txt \
             release-build.log release-sdkmanager.log release-golden.log \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
-            git add -f "$f" 2>/dev/null || true
+            if [ -f "$f" ]; then git add -f "$f"; fi
           done
-          git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
-          git push -qf origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
+          git status --short | head -n 30
+          git commit -q -m "ci: native ${result} for ${{ github.sha }}"
+          git push -f origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"

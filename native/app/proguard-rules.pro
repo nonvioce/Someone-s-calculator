@@ -59,14 +59,28 @@
 # R8 看不到引用关系，改名后运行时 ClassNotFoundException。
 -keep class com.celeral.android.logging.log4j.** { *; }
 
-# ---- log4j：provider / lookup / context factory 按字符串 / ServiceLoader 加载 ----
-# log4j-api 通过 ServiceLoader 找 org.apache.logging.log4j.spi.Provider，
-# 插件（Lookup / Appender / LoggerContextFactory）也按类名加载。
-# 整个 logging 包体积很小，整包 keep 换确定性。
--keep class org.apache.logging.log4j.** { *; }
-
-# ---- log4j 的 StackLocator：CalApplication 里的 AndroidLoggerFix 会去 patch 它 ----
+# ---- log4j：保留类名（按名加载），成员与未用类交给可达性收缩（批次 22）----
+# 依据：Symja 只引用 Logger / LogManager / Level，log4j2-android 用
+# log4j2.component.properties 里的类名实例化 AndroidLoggerContextFactory。
+# 类名仍全部保留（ServiceLoader / Class.forName 不会因改名失败），但不再
+# 整包保留成员：未引用的 log4j-api 类/方法可被 R8 裁掉（约 27% class 字节）。
+-keepnames class org.apache.logging.log4j.**
+# 反射补丁入口（AndroidLoggerFix 用 getDeclaredField/getDeclaredMethod 访问）。
 -keep class org.apache.logging.log4j.util.StackLocator { *; }
+# PropertySource 由 ServiceLoader 按 META-INF/services 里的类名实例化，
+# 需要保留类本身与无参构造；其余成员允许收缩。
+-keep class org.apache.logging.log4j.util.EnvironmentPropertySource { public <init>(); }
+-keep class org.apache.logging.log4j.util.SystemPropertiesPropertySource { public <init>(); }
+
+# ---- log4j 静默：删掉 debug / trace / info 调用（批次 22）----
+# Symja 的日志调用是 Logger 接口上的 debug(...) / trace(...) / info(...)；
+# 这些方法只写日志、不影响求值结果。保守起见不删 error/warn，也不删
+# 通用 log(Level, ...)（大量调用带 Level 参数，无法静态区分级别）。
+-assumenosideeffects class org.apache.logging.log4j.Logger {
+    public void debug(...);
+    public void trace(...);
+    public void info(...);
+}
 
 # ---- Guava 并发实现类：PartitionsP 触发 AbstractFuture 加载时会链接到它 ----
 # 依据：细粒度收缩后 PartitionsP[5] 抛
@@ -75,15 +89,27 @@
 # keepnames 与实际链接之间的缝隙（Guava 其他包仍允许收缩）。
 -keep class com.google.common.util.concurrent.** { *; }
 
-# ---- Jackson：Symja 的 GraphicsOptions 静态初始化会用它解析内置 JSON ----
-# 依据：细粒度收缩后，F.<clinit> -> GraphicsOptions.<clinit> 抛
-# ExceptionInInitializerError，根因在 Jackson 的 <clinit>（NPE）。
-# Jackson 通过 ServiceLoader / 反射加载 Module、AnnotationIntrospector，
-# 允许混淆会在类初始化阶段失败；整包 keep 是 218 函数审计的硬前提。
--keep class com.fasterxml.jackson.** { *; }
+# ---- Jackson：保留类名（ServiceLoader / 反射按名加载），允许收缩未用类 ----
+# 依据：旧版 [[batch 17]] 细粒度收缩在 F.<clinit> -> GraphicsOptions.<clinit>
+# 失败，因为 Jackson 通过 ServiceLoader / 反射按【类名】加载 Module 与
+# AnnotationIntrospector；允许改名后 <clinit> 抛 ExceptionInInitializerError。
+# 批次 22 改为只保类名（不改名），成员与未可达类交给 R8 收缩：Symja 实际只
+# 直接引用 19 个 tree-model 类（ObjectMapper / JsonNode / *Node），整包保留
+# 813 个 databind 类 + 221 个 core 类属于巨额浪费。218 函数审计直接覆盖
+# GraphicsOptions.<clinit> 的 ObjectMapper 初始化与 JSON 解析。
+-keepnames class com.fasterxml.jackson.**
+# META-INF/services 里按类名找的无参构造（ObjectCodec=ObjectMapper、JsonFactory）。
+-keep class com.fasterxml.jackson.core.JsonFactory { public <init>(); }
+-keep class com.fasterxml.jackson.databind.ObjectMapper { public <init>(); }
 
 # ---- 不再整包 keep、交给 R8 可达性分析的包 ----
 # edu.jas.**      Symja 的 Factor / PolynomialGCD / FactorInteger 等直接引用具体类；
 # org.hipparchus.** Symja 的 Eigenvalues / SVD / Bessel / Erf 等直接引用具体类；
 # com.google.guava / org.nanohttpd 同理。
 # 这些包的实际使用路径由 symja-audit 的 218 函数审计覆盖。
+
+# ---- 混淆命名压缩（批次 22）----
+# 把未显式 keep 类名的类统一放进短包名，缩短 dex 字符串池里的类型描述符；
+# 只影响可读性，不影响行为。keepnames 的类（Symja 审计侧、Jackson、log4j、
+# apfloat、AndroidLoggerFix/Integrate 等反射入口）保持原包名。
+-repackageclasses 'x'

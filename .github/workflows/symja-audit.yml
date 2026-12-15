@@ -17,6 +17,9 @@ on:
       - 'symja-audit-log-*'
     paths:
       - 'symja-audit/**'
+      # 审计用 App 同一份 proguard-rules.pro（见 symja-audit/build.gradle.kts）；
+      # 改 keep 规则必须重跑 218 函数审计，否则 R8 裁剪改动没有审计证据。
+      - 'native/app/proguard-rules.pro'
       - 'android/**'
       - 'lib/symja_functions.dart'
       # 把本文件自己也算进触发路径：否则改审计工作流（比如调 paths、加步骤）

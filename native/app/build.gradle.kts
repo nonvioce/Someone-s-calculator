@@ -124,7 +124,13 @@ android {
                 "tech.tablesaw/**",
                 "uk/ac/ed/ph/snuggletex/**",
                 "uk.ac.ed.ph.snuggletex/**",
-                "org/apache/commons/codec/language/bm/**",
+                // 批次 22：commons-codec bm 目录已删，父目录 dmrules.txt 同属未使用语言包。
+                "org/apache/commons/codec/language/**",
+                // 批次 22：kotlinx-coroutines 调试探针 + jar 内的 LICENSE/NOTICE 文本
+                // （运行时不需要；项目根 LICENSES/ 保留完整第三方许可）。
+                "DebugProbesKt.bin",
+                "META-INF/*LICENSE*",
+                "META-INF/*NOTICE*",
                 "jp/ac/kobe_u/cs/cream/**",
                 "jp.ac.kobe_u.cs.cream/**",
                 "org/kohsuke/args4j/**",
