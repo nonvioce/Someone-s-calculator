@@ -236,15 +236,25 @@ object SymjaBridge {
         }, done)
 
     /**
-     * 清空所有全局变量。
+     * 清空所有全局变量与函数定义。
      *
      * 注意 `ClearAll["Global`*"]` **不能用** —— 实测报
      * "ClearAll: Argument Global`* at position 1 is expected to be a symbol"。
-     * 改为直接对符号调 clearValue()。
+     * 改为遍历符号表对每个用户符号执行 `Clear[name]`（同时清 OwnValue/DownValues 等），
+     * 再调 clearValue() 兜底。
      */
     fun clearAll(taskId: Long, done: (Map<String, Any?>) -> Unit) = dispatch(taskId, {
-        for ((_, sym) in globalSymbols()) {
-            sym.clearValue()
+        val ctx = evaluator.evalEngine.context
+        val symbols = ctx.entrySet()
+            .filter { !it.key.startsWith("$") }
+            .map { it.key to it.value }
+        for ((name, sym) in symbols) {
+            try {
+                evaluator.evaluate("Clear[$name]")
+                sym.clearValue()
+            } catch (t: Throwable) {
+                Log.w("SymjaBridge", "清除符号 $name 失败", t)
+            }
         }
         lastOutput = null
         mapOf("ok" to true)

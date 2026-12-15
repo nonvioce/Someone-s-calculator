@@ -1,0 +1,115 @@
+package com.nonvioce.cal.parity
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** 一条会话历史：成功有 [text]（近似/精确结果），失败条目 [text] 为 null；[tex] 可选（批次 13 历史 LaTeX）。 */
+data class SessionHistoryEntry(
+    val input: String,
+    val text: String?,
+    val ms: Long = 0,
+    val tex: String? = null,
+) {
+    val ok: Boolean get() = text != null
+}
+
+/**
+ * 会话历史存档（批次 5 接线）。
+ *
+ * 口径照 Dart 版：
+ *  · 存档文件仍是 `session.json`（[SessionStore] 原子临时文件 + 改名）；
+ *  · 历史最多 [maxHistory] 条，超出从最旧开始淘汰（SymjaSession.maxHistory = 200）；
+ *  · 落盘只写有结果的条目，字段 `input / text / ms`，外加 `defs` 列表
+ *    （对应 console_page.dart `_persist`）；
+ *  · 启动恢复时把存档历史读回，并再次按上限裁剪；损坏/版本不符的文件按空存档处理。
+ */
+class SessionHistoryStore(
+    private val store: SessionStore,
+    val maxHistory: Int = MAX_HISTORY,
+) {
+    private val entries = mutableListOf<SessionHistoryEntry>()
+    private val writeLock = Any()
+
+    @Synchronized
+    fun history(): List<SessionHistoryEntry> = entries.toList()
+
+    /** 读存档恢复历史。任何损坏都当作空历史，不抛异常。 */
+    @Synchronized
+    fun load(): List<SessionHistoryEntry> {
+        entries.clear()
+        val data = store.load()
+        if (data != null) {
+            val arr = data.optJSONArray("history") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (!o.has("input") || o.isNull("input")) continue
+                val text = if (o.has("text") && !o.isNull("text")) {
+                    o.optString("text")
+                } else {
+                    null
+                }
+                if (text == null) continue
+                val input = o.optString("input")
+                if (input.isEmpty()) continue
+                val tex = if (o.has("tex") && !o.isNull("tex")) {
+                    o.optString("tex").takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+                entries.add(SessionHistoryEntry(input, text, o.optLong("ms", 0L), tex))
+            }
+        }
+        trim()
+        return history()
+    }
+
+    /** 追加一条历史（不立即落盘；由调用方在命令结束后统一 [save]）。 */
+    @Synchronized
+    fun record(input: String, text: String?, ms: Long = 0, tex: String? = null) {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return
+        entries.add(SessionHistoryEntry(trimmed, text, ms, tex))
+        trim()
+    }
+
+    @Synchronized
+    fun clearHistory() {
+        entries.clear()
+    }
+
+    /** 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。 */
+    fun save(defs: List<String> = emptyList()) {
+        val payload = synchronized(this) {
+            trim()
+            val history = JSONArray()
+            for (e in entries) {
+                if (e.text == null) continue
+                val obj = JSONObject()
+                    .put("input", e.input)
+                    .put("text", e.text)
+                    .put("ms", e.ms)
+                // 旧存档保持 {input,text,ms} 三键；有 TeX 时追加可选 tex 字段。
+                e.tex?.takeIf { it.isNotEmpty() }?.let { obj.put("tex", it) }
+                history.put(obj)
+            }
+            JSONObject()
+                .put("defs", JSONArray(defs))
+                .put("history", history)
+        }
+        // 快照在内存锁内构建；JSON 序列化 + 写盘 + fsync 移到锁外，
+        // UI 线程上的 history()/record() 不会再被慢速存储卡住。
+        // 磁盘写入用独立锁串行化，避免并发 save 用旧快照覆盖新快照。
+        synchronized(writeLock) {
+            store.save(payload)
+        }
+    }
+
+    @Synchronized
+    private fun trim() {
+        while (entries.size > maxHistory) entries.removeAt(0)
+    }
+
+    companion object {
+        const val MAX_HISTORY = 200
+    }
+}

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主计算页版式（批次 9b，学 HiPER 层级）：
+  · 上：显示区（历史预览 / 表达式输入行 / 大号结果行），权重 1；
+  · 下：单页科学键面（次级 3×5 + 主区 4×7，见 KeypadView 与 CalcKeypad），权重 1.6。
+  显示区占比 = 1 / (1 + 1.6) ≈ 38.5%，见 DisplaySpec.displayHeightShare。
+  配色全部走 MD3 语义角色，不写字面色值。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical"
+    tools:context=".CalculatorActivity">
+
+    <!-- 顶栏图标条（批次 9c，对照 Flutter lib/nav_rail.dart）：无标题文字，44dp 一条；
+         收起只有一个菜单图标，展开向右长出一排图标，不挤键盘。 -->
+    <com.nonvioce.cal.ui.NavRailView
+        android:id="@+id/navRail"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="?attr/colorSurface" />
+
+    <LinearLayout
+        android:id="@+id/display"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="?attr/colorSurfaceVariant"
+        android:minHeight="160dp"
+        android:orientation="vertical"
+        android:paddingLeft="12dp"
+        android:paddingTop="8dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="8dp">
+
+        <!-- 历史预览（批次 13）：最近 3–5 条，旧→新，越旧越淡；结果用 TexView 渲染
+             （TeX 解析失败退回纯文本），空间不够纵向滚动。字号固定 13sp，不缩字号；
+             E-Ink 白底黑字 + 灰阶。权重 0.75 仍是唯一带权重的子项：历史区吃掉剩余高度，
+             把表达式行/结果行顶到底部相邻（批次 13 修掉中间空档）。 -->
+        <ScrollView
+            android:id="@+id/historyScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.75"
+            android:layout_marginBottom="4dp"
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:scrollbars="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/historyPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="vertical"
+                android:visibility="gone" />
+        </ScrollView>
+
+        <!-- 表达式输入行：右对齐、横向滚动；自绘 ExprDoc（EditView），字体由 DisplaySpec 设定。
+             批次 13：去掉 layout_weight / minHeight——高度贴合单行内容，与结果行相邻。 -->
+        <ScrollView
+            android:id="@+id/inputVerticalScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:scrollbars="vertical">
+
+            <HorizontalScrollView
+                android:id="@+id/inputScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <com.nonvioce.cal.ui.EditView
+                    android:id="@+id/input"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/hint_input" />
+            </HorizontalScrollView>
+        </ScrollView>
+
+        <!-- 结果行：大号字、横向 + 纵向滚动、绝不缩字号（TexView 自绘 TeX）。
+             批次 13：与表达式行只留 MD3 最小间距档位 4dp（space50），不再各占半屏。 -->
+        <ScrollView
+            android:id="@+id/resultVerticalScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:scrollbars="vertical">
+
+            <HorizontalScrollView
+                android:id="@+id/resultScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="horizontal">
+
+                <com.nonvioce.cal.ui.TexView
+                    android:id="@+id/result"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </HorizontalScrollView>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- 键面由 KeypadView 按可用高度均分生成（单页无分页）；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。 -->
+    <FrameLayout
+        android:id="@+id/keypadHost"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.6"
+        android:padding="6dp" />
+</LinearLayout>

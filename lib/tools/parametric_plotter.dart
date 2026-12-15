@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../curve_plot.dart';
 import '../symja.dart';
 import '../theme/md3_tokens.dart';
+import 'plot_sample_core.dart';
 import 'tool_kit.dart';
 
 class ParametricPlotterPage extends StatefulWidget {
@@ -111,28 +112,17 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
       final tMaxRaw = _tMax.text;
       final stepRaw = _step.text;
 
-      // 校验：都是格式检查，Dart 里做即可。
-      if (xRaw.isEmpty || yRaw.isEmpty) {
-        throw Exception('请填写 x(t) 和 y(t) 表达式');
-      }
-      final tMin = double.tryParse(tMinRaw);
-      final tMax = double.tryParse(tMaxRaw);
-      final step = double.tryParse(stepRaw);
-      if (tMin == null || tMax == null || step == null) {
-        throw Exception('请输入有效的 t 范围与步长');
-      }
-      if (!tMin.isFinite || !tMax.isFinite || !step.isFinite) {
-        throw Exception('t 范围与步长必须是有限数');
-      }
-      if (tMin >= tMax) {
-        throw Exception('t 最小值必须小于 t 最大值');
-      }
-      if (step <= 0) {
-        throw Exception('步长必须大于 0');
-      }
-
-      // 把用户给的步长换算成点数，再做上下限保护，避免点数过多拖垮求值。
-      final n = (((tMax - tMin) / step).round() + 1).clamp(2, 5000).toInt();
+      // 校验与点数换算统一走 plot_sample_core（错误文案与原生 golden 对齐）。
+      final spec = planParametricRequest(
+        xExpr: xRaw,
+        yExpr: yRaw,
+        tMinRaw: tMinRaw,
+        tMaxRaw: tMaxRaw,
+        stepRaw: stepRaw,
+      );
+      final tMin = spec.tMin;
+      final tMax = spec.tMax;
+      final n = spec.count;
 
       final List<CurveSeries> series;
       try {
@@ -151,14 +141,14 @@ class _ParametricPlotterPageState extends State<ParametricPlotterPage> {
           to: tMax,
           count: n,
         );
-        final m = xs.ys.length < ys.ys.length ? xs.ys.length : ys.ys.length;
+        final built = buildParametricSeries(xs: xs.ys, ys: ys.ys);
         series = <CurveSeries>[
           CurveSeries(
             label: 'x=$xRaw, y=$yRaw',
             color: palette.colorAt(0),
-            // NaN（极点/无定义点）照传，CurvePlot 会当成断点抬笔。
+            // NaN / ±Inf（极点/无定义点）照传，CurvePlot 会当成断点抬笔。
             points: <Offset>[
-              for (var i = 0; i < m; i++) Offset(xs.ys[i], ys.ys[i]),
+              for (final p in built.points) Offset(p.x, p.y),
             ],
           ),
         ];

@@ -1,0 +1,12 @@
+name: cal_parity
+description: >-
+  Flutter / 原生 Kotlin 一致性测试的 golden 生成器。
+  唯一实现源是仓库根目录的 lib/expr_node.dart、lib/expr_parse.dart、lib/solution_rules.dart，
+  本包不复制、不改写它们，只通过相对导入调用。
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  meta: ^1.19.0

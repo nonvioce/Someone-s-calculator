@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../curve_plot.dart';
 import '../symja.dart';
 import '../theme/md3_tokens.dart';
+import 'plot_sample_core.dart';
 import 'tool_kit.dart';
 
 class FunctionPlotterPage extends StatefulWidget {
@@ -136,7 +137,7 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
       final series = <CurveSeries>[];
       final failed = <String>[];
       final from = _xRange.start, to = _xRange.end;
-      final count = ((to - from) * _perUnit).round().clamp(200, 4000);
+      final count = explicitSampleCount(from, to, perUnit: _perUnit);
 
       // 逐条采样：一条失败只记下它自己，别的照画。
       for (var i = 0; i < _exprs.length; i++) {
@@ -151,14 +152,16 @@ class _FunctionPlotterPageState extends State<FunctionPlotterPage> {
             to: to,
             count: count,
           );
+          // 采样点列与断点口径统一走 plot_sample_core：
+          // 非有限值（极点处的 ComplexInfinity / NaN / ±Inf）原样保留，
+          // CurvePlot 会把它们当成抬笔断点。
+          final built = buildExplicitSeries(ys: s.ys, from: from, to: to);
           series.add(
             CurveSeries(
               label: raw,
               color: palette.colorAt(i),
-              // 非有限值（极点处的 ComplexInfinity 等）原样保留，
-              // CurvePlot 会把它们当成抬笔断点。
               points: <Offset>[
-                for (var k = 0; k < s.ys.length; k++) Offset(s.xAt(k), s.ys[k]),
+                for (final p in built.points) Offset(p.x, p.y),
               ],
             ),
           );

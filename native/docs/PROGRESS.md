@@ -1,0 +1,971 @@
+# 批次 1 进度（结构化编辑 / 自绘 TeX / 触控 / E-Ink / 会话存档）
+
+> 每 10–15 分钟追加一段。到点被杀时，下一轮从这里接。
+
+## 2026-12-14 · 第 1 段（起点 cf9c0da）
+
+### 已完成
+- `parity/ExprDoc.kt`：`lib/expr_node.dart` 的 Kotlin 对照实现（纯逻辑、无 Android 依赖）。
+  - 槽路径光标（SlotPath / SlotStep）、同一槽判定、插入/幂/分式/括号/花括号/函数模板/大运算符、
+    左右移动（深度优先枚举）、三级退格规则、选区/剪切/粘贴、上下限半成品检查、Symja 序列化
+    （复用 `SymjaSerializer`，不复制第二份序列化逻辑）。
+- `parity/bin/generate_golden.dart`：新增 `exprDoc`（操作脚本 + 每步快照）与 `slotPath`，
+  golden 版本升到 2。用例从 `test/expr_node_test.dart` 逐条搬，共 63 个场景。
+- `ExprDocGoldenTest.kt`：重放同一份脚本，逐步断言 symja / 光标 / 选区 / `incompleteBoundsError`
+  / `sameSlotAs`。`ParityGoldenTest.goldenIsVersioned` 同步改为 version 2。
+
+### 下一步
+1. 等 CI 结果修绿（本地没有 dart/gradle，只能靠 CI）。
+2. `ui/EditView.kt`：Canvas 渲染 + 命中测试 + 长按连删 + 拖动选择。
+3. `ui/MathLayout.kt`：结果区自绘 TeX（吃 Symja `TeXFormFactory` 输出，失败退回纯文本）。
+4. `SessionStore.kt` + golden；E-Ink 覆盖弹窗/工具栏/输入区/结果区。
+
+## 2026-12-14 · 第 2 段（桩在 8911059 / 853f331）
+
+### 已完成
+- 修 golden 生成器：选区操作路径没带 `offset`，`_pathOf` 硬转 int 崩溃（CI run 49290850100 抓到）。
+- `parity/SessionStore.kt` + `SessionStoreTest.kt`：临时文件+改名、串行保存、损坏/版本不符兜底。
+- `parity/SymjaMode.kt` + `SymjaModeTest.kt`：赋值排除、纯数值判定、`N[Round[...]]` 包装、
+  `twoStage` 第二段失败保留精确结果；`SymjaEngine` 已切到两段式。
+- `KeypadView`：⌫ 长按连删（按下即删，400ms 后每 55ms 重复，detach 停表）。
+- `FunctionPaletteDialog`：E-Ink 白底黑字、1dp 黑描边、黑分隔线；`CalculatorActivity` 传 `eInk`。
+- CI 摘要增加 exprDoc / slotPath 用例计数。
+
+### 未完成（下一轮接着做）
+1. **`ui/EditView.kt`：还没写。** 这是本批最大缺口：目前输入区仍是 `EditText`，
+   `ExprDoc` 只有模型层 + golden，没有 Canvas 渲染 / 命中测试 / 拖动选择。
+   下一轮直接照 `lib/expr_editor.dart` + `lib/math_layout.dart` 移植，
+   建议拆成：`ui/MathLayout.kt`（measure/flow/fraction/power/radical/delimiter/bigop）
+   → `ui/EditView.kt`（绘制、光标、点击、拖动选区）→ 替换 `CalculatorActivity.input`。
+2. 结果区自绘 TeX 未做（仍是 `TextView` 显示纯文本；`SymjaEngine` 已能产出 TeX 字符串）。
+3. 输入区 E-Ink（光标/槽底色）要等 `EditView` 落地后一起做。
+
+### 已知坑
+- `ExprDoc` 的 `Seq.children` 是 `MutableList<Node>`，Kotlin 泛型不变，构造时显式写
+  `mutableListOf<Node>(...)`，否则 `MutableList<Lit>` 编不过。
+- CI 只把 `PARITY_GOLDEN` 环境变量传给 Gradle（`build.gradle.kts` 里转成 system property）；
+  `ParityGoldenTest` 读的是 `parity.golden`。
+- 本机无 Android SDK / 无设备：不许声称装机验证，证据只认 GitHub Actions run。
+
+## 2026-12-14 · 第 3 段（批次 1b：渲染层）
+
+### 修红（先绿再动新代码）
+- 3 个编译错误：`SymjaEngine` 补 `SymjaMode` import；`ExprDoc.extendSelectionTo` 的 `SlotRange` 补 `path`；
+  `"${node.kind} 的${missing}还没填"` 明确插值边界。run 49293091231 编译已过。
+- CI 随后暴露既有 golden 测试 bug：`selectNodeAt` / `extendSelectionTo` 的 golden 路径没有 `offset`
+  （这两个 op 只用槽路径）。测试新增 `selectionPathOf` 补 0，`setCursor` 的 offset 断言保持严格。
+  **Native CI run 49295781127 全绿（26 tests）。**
+
+### 已完成（Native CI run 49297944335：编译 + 50 个 JVM 单测全绿，APK 已产出）
+> 首次提交渲染层时 CI 抓到两处编译错误：`mapOf` 里 `"le", "leq" to "≤"` 被拆成两个实参、
+> `dp()` 形参写成 Float 但调用传的是 Int；已修（提交 1d0b568）。
+- `parity/MathLayout.kt`：MathMetrics / 原子间距表 / flowOf（基线对齐）/ stack / axisStackedOf /
+  radical / 可伸缩定界符 / fraction（横线落数学轴）；`ExprLayout` 把 ExprDoc 排成带
+  SlotTag / NodeTag / CaretTag 的盒子，`flatten` 摊平成命中区，`applyHit` 是纯函数。
+- `parity/TexParser.kt` + `TexLayout.kt`：Symja TeX 子集 —— `\frac`、`\sqrt[n]`、`^`/`_`、
+  `\left…\right`、`\int`/`\sum`/`\prod`/`\lim`、希腊字母与常用符号。矩阵/分段环境**明确抛异常**，
+  由结果区退回纯文本，绝不画一半。
+- `ui/MathRender.kt`：`AndroidGlyphMeasurer`（Paint 度量，行高压成 1em，和 Dart 的 height:1.0 对齐）；
+  Canvas 渲染 Ink；主题色/E-Ink 灰阶调色。
+- `ui/EditView.kt`：ExprDoc 驱动绘制；点击节点左/右半边定光标、点槽空白落槽尾；
+  拖动跨节点形成选区；光标 520ms 闪烁；父容器双向滚动 + `requestRectangleOnScreen` 露出光标。
+- `ui/TexView.kt`：结果区优先画 TeX，解析/排版失败退回纯文本；按自然尺寸测量，不缩字号。
+- `CalculatorActivity` + 布局：输入 `EditText` → `EditView`，结果 `TextView` → `TexView`；
+  键面动作（字符/函数/上下限模板/分式/幂/括号/大运算符/退格/左右/清空）全部落到 ExprDoc。
+- 新增 JVM 单测：`MathLayoutTest`（11 条）、`TexParserTest`（13 条），不依赖 Android 框架。
+
+### 未完成 / 下一轮
+1. 矩阵与分段（`\begin{matrix}` / cases）未实现；parser 已明确拒绝，结果区显示纯文本。
+2. 真机目视未做（本机无 SDK/设备），证据只认 CI 编译 + JVM 单测。
+3. 输入区的 `requestRectangleOnScreen` 依赖父容器滚动，长表达式自动跟随效果需真机确认。
+4. 结果区已加「横向 + 纵向」双层滚动容器（宽了横滚、高了纵滚、不缩字号），需真机确认
+   ScrollView 嵌套的滚动分工。
+
+## 2026-12-14 · 第 4 段（批次 2：统计与分布 7 个工具）
+
+### 已完成
+- **flutter-free core 抽取**（一份实现，Widget 直接调用）：`lib/tools/`
+  `core_util.dart`、`histogram_core.dart`、`regression_core.dart`、`chi_square_core.dart`、
+  `mixed_variance_core.dart`、`statistical_charts_core.dart`、`discrete_distribution_core.dart`、
+  `binomial_distribution_core.dart`、`hypergeometric_distribution_core.dart`。
+  原 7 个 Widget 改为 import core；原有测试不改，`Analyze & Test` 保持全绿。
+- **golden**：`parity/bin/generate_golden.dart` 新增 `tools` 段，共 29 组用例
+  （histogram 4 / regression 4 / chiSquare 3 / mixedVariance 4 / statisticalCharts 4 /
+  binomial 5 / hypergeometric 5），覆盖正常值、边界（0/空/单点）、非法输入，
+  非法用例把中文错误文案一并锁定。
+- **Kotlin 实现**：`tools/ToolCores.kt`（纯 JVM，无 Android 依赖）+ `ToolGoldenTest.kt`，
+  浮点比较统一 `eps=1e-9`（绝对+相对；double 精度约 2.2e-16，跨求和顺序误差远小于此）。
+- **原生 UI**：`ToolsActivity.kt`（菜单「工具」进入，7 个工具动态表单 + 结果列表 + 错误卡）
+  + `ui/ChartView.kt`（Canvas 自绘直方图/柱状/折线/散点+回归线/饼图/堆积条/雷达）。
+  配色按 MD3 语义角色运行时解析 + 兜底；E-Ink 走灰阶 + 1dp 黑描边。
+- **CI 证据**：
+  - `Analyze & Test` run `49318885905`（HEAD `907dde4`）全绿；
+  - `Native (Android) CI` run `49318885830`（HEAD `907dde4`）全绿，58 个 JVM 单测
+    （原 50 + ToolGoldenTest 8），debug APK 24.33 MB；
+  - 提交：`0bb2981`（core/golden/Kotlin）、`0f53427`（UI + 注释修复）、`907dde4`（ToolsActivity 编译修复）。
+
+### 已知偏差 / 下一轮
+1. 这 7 个工具原实现走 Symja 输出「精确 + 近似」两行；抽成纯 Dart core 后统一输出
+   12 位有效数字的十进制约值（golden 口径）。若需恢复分数精确显示，需在 core 里加有理数层。
+2. 原生 UI 的统计图表用「标签（空格分隔）+ 数值（空格分隔）」两栏替代 Flutter 的
+   逐行增删输入；图表类型用 Spinner 切换。计算口径一致，交互形态简化。
+3. 真机目视未做（本机无 SDK/设备），图表布局/滚动需下轮真机确认。
+
+## 2026-12-14 · 第 5 段（批次 3：8 个数值与几何工具 + 精度回归 + 图标重画）
+
+### 第 0 项回归修复
+- 7 个统计 Widget（直方图/线性回归/卡方/混合方差/统计图表/二项/超几何）恢复 main 的
+  Symja `exactAndApprox` 双输出；`*_core.dart` 只保留数值与结构（不再把精确串吞成 double）。
+- Dart 回归断言：`test/exact_approx_regression_test.dart` 用 mock 通道钉住 `1/3`、`Sqrt[2]/2`
+  同时产出精确串与近似串。
+- Kotlin 对齐：`tools/ExactApproxFormatter.kt` 直连 Symja（`Rationalize` + `N[Round[...]]`），
+  `ExactApproxRegressionTest.kt` 双字段断言；纯数值仍走 `ToolCores.kt`。
+
+### 8 个新工具（core / golden / Kotlin / UI）
+- flutter-free core：`lib/tools/` 下 `bisection_core.dart`、`vector_normal_core.dart`、
+  `convolution_core.dart`、`circle_equation_core.dart`、`symmetry_core.dart`、
+  `cycle_coloring_core.dart`、`group_allocation_core.dart`、`cuo_wei_xiang_jian_core.dart`。
+- golden：`generate_golden.dart` 新增 8 个工具共 36 组用例（bisection 6 / vectorNormal 4 /
+  convolution 4 / circleEquation 4 / symmetry 4 / cycleColoring 5 / groupAllocation 5 /
+  cuoWeiXiangJian 4），覆盖正常、边界、非法输入；非法用例锁定中文错误文案。
+- Kotlin：`ToolCores.kt` 逐函数实现同名函数；`ToolGoldenTest` 增加 8 个 runCases 与
+  至少 3 组/非法用例检查。整数/有理数族：cycleColoring（Long）、groupAllocation（Long）、
+  vectorNormal/circleEquation/symmetry/cuoWeiXiangJian/convolution/bisection 走 double + eps=1e-9。
+- 原生 UI：`ToolsActivity` 追加 8 个工具表单（对称变换带模式 Spinner；卷积用 ChartView 画柱状图），
+  配色/键盘/加载沿用批次 2 模式。说明：Dart 8 个 Widget 保留 Symja 精确输出（不在本批改其
+  既有测试），core 作为数值/结构层与原生同口径对齐。
+- 已知简化：原生二分法输入多项式系数（常数项起）而非任意 Symja 函数表达式；原生工具结果区
+  暂未接 Symja 精确/近似双行（Kotlin 双字段由 ExactApproxFormatter + 测试覆盖）。
+
+### 图标（Calculator-You 风格、自写 vector）
+- `mipmap-anydpi-v26/ic_launcher.xml`：adaptive-icon（background/foreground/monochrome）。
+- `drawable/ic_launcher_foreground.xml`（108dp，键径 22、间距 4.8、整体 48.8≈安全区 74%，
+  留白 13%；四键均在 66/108 安全区 21..87 内；右下 `=` 用 primary+onPrimary 反转）。
+- `drawable/ic_launcher_monochrome.xml`（Android 13+ 主题图标，单色 alpha 轮廓）。
+- `mipmap-anydpi/ic_launcher.xml`：API 24–25 纯 vector 回退（圆角 20%、键径 33%、留白 14%），
+  理由：无需引入密度位图，体积小且任意密度清晰。
+- `drawable/ic_launcher.xml` 保留旧引用兼容；`values/colors.xml` 使用 MD3 baseline 语义角色色，
+  未搬 Calculator-You 色值/路径。整套图标 XML 约 8.9 KB（<20 KB）。
+- 校验：`IconAssetsTest` JVM 单测（文件齐全、XML 可解析、自适应层引用、安全区坐标、<20KB）；
+  aapt2 在 assembleDebug 中校验资源引用。真机遮罩目视待老板确认（无设备，不声称已目视）。
+
+### CI / 验证
+- `8c1568e` 上 `Native (Android) CI` run `49332945457`（#30）success，73 个 JVM 单测全绿；
+  `Analyze & Test` run `49332945595`（#110）success。
+- 精确/近似回归修复脉络：`6ae34f5` 近似串改 `N[Rationalize[expr]]` → `142a2b3` Symja `N` 默认只有
+  6 位、改多候选取最高精度串 → `8c1568e` 改走 `IExpr.evalf()` + `BigDecimal` 格式化，保留 1e-9 断言。
+- 批次 3 交付：8 个数值/几何工具（core + golden 36 组 + Kotlin + ToolsActivity）；图标重画为
+  adaptive/monochrome + API24 vector 回退（`IconAssetsTest` 5 条）。
+
+## 2026-12-15 · 第 6 段（批次 4：绘图三件）
+
+### 已完成（Native CI run `49341364257` #36 / Analyze & Test run `49341363945` #116 全绿）
+- `lib/tools/plot_sample_core.dart`（flutter-free）：
+  - 显函数：`planExplicitRequest` / `explicitSampleCount`（200..2000，对齐 SymjaBridge 有效上限）、
+    `plotXAt`、`buildExplicitSeries`（可选 y 窗口 Liang–Barsky 裁剪）；
+  - 参数方程：`planParametricRequest`（错误文案与 Dart Widget 逐字一致，点数 2..2000）、
+    `buildParametricSeries`、`isParametricClosed`（首尾有限 + 距离 ≤ 跨度*1e-9）；
+  - NaN / ±Inf 一律视为抬笔断点（`splitPlotSegments`），不连线也不当 0；JSON 用
+    `'NaN' / 'Infinity' / '-Infinity'` 编码。
+- golden：`generate_golden.dart` 新增顶层 `plot` 段 25 组（planExplicit 6 / explicit 6 /
+  planParametric 7 / parametric 6），覆盖正常显函数、正常参数方程（闭合圆）、
+  NaN 断点、±Inf 断点、极窄区间、矩形裁剪、空表达式/非法范围等非法输入。
+- Kotlin：`tools/PlotCore.kt` 逐函数对照；`tools/PlotSampler.kt` 走 Symja（显式点列表 Table，
+  失败退回逐点代入），非数值/复数/无穷 → NaN。`ToolGoldenTest` 新增 6 条绘图断言
+  （4 组 golden 重放 + 分组存在性检查 + Symja 采样点/断点位置/首尾点/闭合断言）。
+- UI：`ui/PlotView.kt` Canvas 自绘坐标轴/网格/刻度/曲线/图例，MD3 语义色 + E-Ink 灰阶，
+  拖动平移（双指缩放留后续）；`ToolsActivity` 末尾追加「函数图像绘制」「参数方程绘图」，
+  Symja 采样走单线程后台 executor，默认值 `x^2` / `Cos[t],Sin[t]`。
+- Dart Widget：function_plotter / parametric_plotter 改为调用 core 的校验与点列构建。
+
+### CI / 验证（批次 4）
+- `5673ab3`：`Native (Android) CI` run `49341364257`（#36）success，79 个 JVM 单测全绿（原 73 + 绘图 6）；
+  `Analyze & Test` run `49341363945`（#116）success（既有 Flutter 273 条测试全绿）。
+- 修红记录：`2cf8bb0` #32 首次编译通过、79 测中 1 失败（测试首点 x 断言写反，`9df534c` 修）；
+  #35 暴露真实问题：Symja 小实数输出 `*^` 科学计数导致 2π 端点 Sin 被判 NaN、圆不闭合，
+  `5673ab3` 在 `PlotSampler.toDoubleOrNaN` 兼容 `*^` 并保留复数/无穷 → NaN。
+
+### 下一轮接法 / 待办
+1. 双指缩放（PlotView 已消费 ACTION_POINTER_DOWN，留待实现）；多函数同屏（原生当前单表达式）。
+2. 真机目视未做（本机无 SDK/设备），证据只认 GitHub Actions。
+3. 后续可把 PlotView 的自动定界 `autoPlotWindow` 也补 golden（当前仅 Dart/Kotlin 手动同口径）。
+
+## 2026-12-15 · 第 7 段（批次 5：控制台页 + 函数面板全量 + 历史存档接线）
+
+### 已完成（待 CI 回填 run 号）
+- flutter-free core：新增 `lib/console_core.dart`，把 `console_page.dart` 的补全候选
+  （`ConsoleSuggestion` / `consoleQueryToken` / `consoleSuggestionsFor` / `applyConsoleSuggestion`）、
+  帮助结构（`kConsoleHelpSections` / `consoleHelpTemplate`）、命令解析
+  （`planConsoleCommand`、`parseNArgs` 复用 `console_commands.dart`、`consoleHistoryListing` /
+  `consoleVarsListing`）全部抽出；Widget 只渲染并调用 SymjaSession。
+- golden：`parity/bin/generate_golden.dart` 新增 `console` 段（命令表、补全 12 条、
+  点击回填 4 条、N 参数 12 条逐条搬自 `console_n_args_test.dart`、命令解析 22 条、
+  帮助结构 4 节、函数头大小写 8 条）与 `functions` 段（从 `lib/symja_functions.dart` 现场生成）。
+  说明：仓库中不存在 `test/console_commands*.dart`，命令清单与解析语义已由 `console` 段覆盖。
+- 函数面板全量：`parity/lib/function_catalog.dart` 定义 18 个分组并校验 218 个函数无漏无重；
+  `parity/bin/generate_functions.dart` 输出 `parity/build/functions.json` 与
+  `native/app/src/main/assets/functions.json`（27 KB）。Kotlin `tools/FunctionCatalog.kt` 读 assets；
+  `FunctionPaletteDialog` 改为分组 + 搜索（函数名大小写不敏感/中文说明）+ 点击插入当前槽位
+  （函数 `makeFunction`，常量 `insertLiteral`）。
+- 控制台 Kotlin：`tools/ConsoleCore.kt` 对照 Dart 全语义；`ui/ConsoleActivity.kt` 输入行、
+  可滚动输出区、历史回翻（↑/↓ 与硬件方向键）、自动补全下拉、help 结构化渲染、plot 弹窗，
+  MD3 语义色 + E-Ink 灰阶；主界面菜单新增「控制台」「历史记录」入口，Manifest 注册。
+- 历史存档接线：新增 `parity/SessionHistoryStore.kt`（`session.json`，上限 200 淘汰最旧，
+  只落盘成功条目 `{input,text,ms}` + `defs`，启动恢复）；`CalculatorActivity` 每次提交求值
+  落盘并在启动恢复（菜单可看历史），`ConsoleActivity` 控制台历史落盘/恢复/clear/reset 接线。
+- 测试：新增 `ConsoleCoreTest`（重放 console golden 全部段 + Dart 测试断言）、
+  `FunctionCatalogTest`（数量/名称集合/说明/分组与 Dart golden 全等 + 搜索）、
+  `SessionHistoryStoreTest`（写入读回、跨实例恢复、损坏/版本兜底、200 条淘汰、仅成功落盘）。
+
+### CI / 验证（批次 5）
+- `32d684a`：`Analyze & Test` run `49348947088` success（Flutter 273 条测试全绿，golden 生成
+  `golden=success`：console 段与 functions 段均产出）；`Native (Android) CI` run `49348947023`
+  failure：Kotlin 编译 4 处 —— `SessionStore(File(filesDir))` 多包一层 `File`（构造参数本就是
+  目录 `File`），以及 `TextView.apply { text = text }` 遮蔽局部 `val`；`eaa5b27` 修正。
+- `eaa5b27`：`Native (Android) CI` run `49350469429` success（`BUILD SUCCESSFUL in 4m 26s`），
+  99 个 JVM 单测全绿（原 79 + `ConsoleCoreTest` 7 + `FunctionCatalogTest` 5 +
+  `SessionHistoryStoreTest` 8，0 失败）；`Analyze & Test` run `49350469364` success（273 条 Flutter 测试）。
+- debug APK 24.43 MB（assets 0.68 MB，本次新增 `functions.json` 仅 27 KB，未新增依赖、未碰 R8）。
+
+### 下一轮接法 / 待办
+1. 控制台 `mcp`/`settings` 目前只给提示弹窗：MCP 面板/设置面板若迁移到原生，可把
+   `ConsoleOp.openMcp/openSettings` 的两个分支接到真实 Activity/Dialog。
+2. 控制台 `vars` 走 `Names["Global`*"]` + 逐符号求值；若真机仍与 Dart 记录同族失效，
+   改走 Symja 符号表 API（需在 CI 编译验证）或与 calculator 共用变量缓存。
+3. ConsoleActivity 输出目前只画纯文本（不引 Math 富文本/TeX 解析以控体积）；若要显示 TeX，
+   可复用现有 `TexView` 并把 `Result.tex` 存入 UI entry，持久化仍是 `{input,text,ms}` 口径不变。
+4. 真机目视未做（本机无 Android SDK/设备），证据只认 GitHub Actions；
+   release <10 MB 未在本轮触发打包（新增资产仅 27 KB）。
+
+## 2026-12-15 · 第 8 段（批次 6：设置 / 关于 / 更新检查）
+
+### 设置项逐项对照（Dart `lib/settings.dart` → 原生）
+> Dart 实际只有三项；没有「角度/弧度」设置，「精确/近似」也不是设置项
+> （它是主界面菜单的瞬时模式开关，原生保持原菜单项与 prefs 键 `approximate`）。
+
+| Dart 设置项 | 默认 / 范围 | 原生落点 |
+| --- | --- | --- |
+| `mcpPort` | 8734 / 1024..65535 | `AppSettings` + `SettingsActivity` 的 TextInputLayout，范围校验文案一致 |
+| `approxDigits` | 10 / 0..15 | 同上 + Material Slider；`SymjaEngine` 近似第二段改吃该值（原写死 15） |
+| `eInk` | false | SwitchMaterial；主界面 `onResume` 检测变化后 recreate |
+| （Dart 面板内）检查更新 | 仅手动 | SettingsActivity 按钮；无启动/定时检查 |
+
+持久化：`SharedPreferences("settings")`，键名与 Dart `settings.json` 字段一致。
+主界面即时生效：E-Ink 变化 → recreate；近似位数变化 → 更新并重新预览。
+
+### 关于页
+- 版本号 `BuildConfig.VERSION_NAME`（`build.gradle.kts` 显式打开 `buildConfig = true`），
+  显示串由 `AboutInfo.versionLine(versionName)` 唯一拼出，**无硬编码版本号**。
+- 作者 / MIT / 仓库链接点按复制（失败提示含完整地址）/ 第三方依赖（Symja LGPL-3.0 等）/
+  LGPL 说明与致谢照 Dart `about_page.dart` 与 NOTICE.md。
+
+### 更新检查
+- `lib/update_check_core.dart`：`compareVersions` 从 `lib/update_check.dart` 抽出（无 Flutter 依赖），
+  原文件改为静态委托，公开 API 与行为不变；golden `update` 段 26 条（含 Dart 测试 19 条原用例）。
+- `parity/UpdateCore.kt`：与 Dart 同语义的四态解析（noRelease / upToDate / available / failed）、
+  draft 过滤、SemVer 选最高、APK 资源优先 / release 页兜底、403/429 限流文案、异常不外抛。
+- `UpdateClient.kt`：`HttpURLConnection`，连接 8s / 读 10s，零新增依赖；只在按钮点击时后台调用。
+- 下载：`Intent.ACTION_VIEW` 交浏览器，不在 App 内自动安装；打不开时 Toast 指向 GitHub。
+
+### 入口
+- 主界面菜单新增「设置」「关于」；控制台 `settings` 命令改为打开真实 `SettingsActivity`。
+
+### 测试
+- `UpdateCoreTest`：golden 26 条版本比较逐条重放 + 四态 / 限流 / 网络超时 / 候选选择 / draft。
+- `AboutInfoTest`：版本串与 `BuildConfig.VERSION_NAME` 一致、设置默认值与 Dart 一致、Symja LGPL 声明。
+
+### 修红记录
+- run `49356090073`（sha `06e9d54`）：编译通过，118 个 JVM 测试中 1 失败 ——
+  golden 第 15 条 `1.0.0-beta` vs `1.0.0-rc.1` 期望 -1，Kotlin `String.compareTo`
+  返回码点差值 -16。`8393dc9` 增加 `compareStrings()` 归一化为 -1/0/1。
+- `ac47482` 同时把设置页 E-Ink 开关改为「标签 + MaterialSwitch」，
+  避免把文本 API 用在非 TextView 上。
+
+### CI / 验证（批次 6）
+- `8393dc9`：`Native (Android) CI` run `49358652723` success（`BUILD SUCCESSFUL in 4m 50s`），
+  118 个 JVM 单测全绿（原 99 + `UpdateCoreTest` 15 + `AboutInfoTest` 4，0 失败）；
+  debug APK 24.46 MB（未新增依赖，assets 0.68 MB 不变）。
+- `8393dc9`：`Analyze & Test` run `49358652763` success（Flutter 既有 273 条测试全绿，
+  golden 生成 `update` 段 26 条 compareVersions）。
+- 修红前两次失败 run：`49356090073`（`06e9d54`）与 `49358021352`（`ac47482`），
+  均为同一 golden 断言（Kotlin `String.compareTo` 返回码点差非 -1/0/1），`8393dc9` 修复后全绿。
+
+### 下一轮接法 / 待办
+1. 原生侧还没有 MCP 服务器：`mcpPort` 目前只做持久化与校验，接 MCP 服务后直接读 `AppSettings.mcpPort`。
+2. 真机目视未做（本机无 SDK/设备）；release <10 MB 需在打包 workflow 触发后复核。
+3. 更新检查的 UI 状态未做进程重建恢复（切 E-Ink recreate 会清掉本次检查结果），Dart 同样不记忆。
+
+## 2026-12-15 · 第 9 段（批次 7：MCP server + JSON-RPC 契约测试）
+
+### 移植清单（Flutter 侧 Java → native Kotlin/Java）
+- `McpServer.java` → `native/.../McpServer.kt`（NanoHTTPD 2.3.1）：
+  - JSON-RPC 处理抽到无 Android 依赖的 `tools/McpProtocol.kt`；HTTP 层只做路由、
+    CORS、`Mcp-Session-Id`、1 MiB 请求体上限与 Content-Length 校验。
+  - 路由保持 Flutter 语义：POST `/` `/mcp` `/mcp*`；DELETE `/mcp` 轮换会话；
+    GET `/mcp` 返回 `{"status":"ok"}`；GET `/` 与 `/health` 返回
+    `{"status":"ok","initialized":...}`（`/` 带上 initialized 为按本批需求显式补齐）。
+  - 求值接 `SymjaEngine.evaluateSync/plotSync/variablesSync`（worker 单线程、
+    不更新 lastOutput），绘图 PNG 走 `PlotImage`。
+- `McpService.java` → `native/.../McpService.kt`：
+  - 前台服务 + 通知渠道 `mcp_server_channel`（IMPORTANCE_LOW、不显示角标）；
+    通知文案资源化，小图标 `ic_stat_mcp`（单色 vector），强调色解析 MD3
+    `colorPrimary` / `colorError`；点击打开 `CalculatorActivity`，保留「停止」动作。
+  - 端口从 `AppSettings.mcpPort` 传入；已在跑且端口变化时先停后起。
+  - 端口非法 / `BindException` / 其它异常写 `lastError` 并显示状态区 + Toast；
+    由 `startForegroundService` 拉起失败时先 `startForeground` 再退出，避免 5s 超时崩溃。
+  - **有意差异**：`START_NOT_STICKY` + `onTaskRemoved` 停服（Flutter 为 START_STICKY），
+    满足「不自动启动 / 退出时释放端口」；不执行 ACTION_START 时不启动。
+- `PlotImage.java` → 原样复制 `native/.../PlotImage.java`（只改 javadoc 引用类名），
+  含位图尺寸/刻度/断点/NaN 防护，语义零改动。
+
+### 设置页
+- `SettingsActivity` 新增「MCP 服务器」区块：显示运行状态/端口（或失败原因），
+  启动/停止按钮；启动前校验端口并保存，异常 Toast + 状态区文案；onResume 刷新。
+
+### JSON-RPC 契约测试
+- `tools/McpProtocolTest.kt`（纯 JVM）：initialize、tools/list、tools/call 正常求值、
+  未知工具、缺参数、非法 JSON、notifications/initialized 无响应、-32700/-32601/-32602/
+  -32600、所有工具命令拼接、绘图 image 块、resources list/read、端口校验与冲突文案。
+- 工具清单由 `parity/bin/generate_golden.dart` 解析 Flutter 源码
+  （`McpServer.java` 的 `tools.put(tool(...))`，并与 `MainActivity.kt` 的
+  `MCP_TOOLS` 交叉校验）生成 golden `mcp` 段；Kotlin 断言数量与名称集合完全一致（11 个）。
+- **行为差异**：Flutter 版未知方法/未知工具/缺参数统一被 JSONException 兜成 -32603；
+  原生按 JSON-RPC 2.0 归到 -32601 / -32602（测试契约要求）。
+
+### 依赖
+- 仅新增 `org.nanohttpd:nanohttpd:2.3.1`（Flutter 侧已有同坐标）；jar 51,211 字节
+  （约 50 KB）。CI debug APK 实测：24.46 MB → 24.51 MB，总增量 58,672 字节
+  （dex +53,991、res +516、other +3,707，assets 不变），远低于 10 MB 硬指标。
+
+### 修红记录
+- `d22014e`：golden 生成器误用 Kotlin 的 `File.isFile`（Dart 为 `existsSync()`），
+  Native CI run `49366693415` 在 golden 步骤失败（`Analyze & Test` run `49366693399` 同样红）。
+- `373bc21` 修正后 golden 生成成功、Kotlin/Java 全部编译通过；Native CI run
+  `49367119110` 132 个单测中 3 个失败 —— `McpProtocolTest.call()` 辅助函数对预期
+  错误响应也硬断言 HTTP 200（错误码为 500）。`b06c9aa` 移除该断言后全绿。
+
+### CI / 验证
+- `b06c9aa`：`Native (Android) CI` run `49367953470` success（gradle 编译 + 单测 +
+  assembleDebug；132 个 JVM 单测全绿：原 118 + `McpProtocolTest` 14，0 失败）；
+  debug APK 24.51 MB（25703054 字节，较上批 +58,672 字节）。
+- `b06c9aa`：`Analyze & Test` run `49367953586` success（Flutter 273 条测试全绿；
+  golden 新增 `mcp` 段：11 个工具，来源 Flutter McpServer.java + MainActivity.kt）。
+- 证据来源：handoff 分支 `native-apk`（commit `b06c9aa`、run `49367953470`）与
+  失败报告分支 `native-failure-*`；本机无 Android SDK/设备，未做真机安装/目视确认。
+
+### 下一轮接法 / 待办
+1. 真机端到端 MCP 调用待验证（本机无 Android SDK/设备，仅 CI 编译 + JVM 契约测试）。
+2. 控制台 `mcp` 命令仍只给提示弹窗：可改为打开设置页并滚动到 MCP 区块或复用设置页。
+3. MCP 服务与设置页未做进程死亡后的状态持久化（与 Flutter 一致，静态状态随进程重置）。
+
+## 2026-12-15 · 批次 8a：OCR 评审 high 清零 + medium 收口
+
+来源：`/opt/data/cache/scratch/native-ocr/review-{A..E}.md`（221 条：high 27 / medium 104 / low 90）。
+
+### P0 high（27 条：已修 25，需老板拍板 2）
+- `UpdateCore.kt:82-84` JSON null 显式判 `isNull`（Android `optString` 不回落），补 `UpdateCoreTest` 2 条。
+- `McpService.kt:56-59` 非法端口先 `stopServer()` 再 `failStart()`。
+- `CalculatorActivity.kt:90-92` + `EditView.kt:33` 新增 `ExprDocCodec`，`onSaveInstanceState` 保存 AST/光标/选区并恢复求值；补 `ExprDocCodecTest`。
+- `SymjaEngine.kt:183-189,203` `ClearAll`/`Names` 改符号表枚举（照 Flutter `SymjaBridge`）；回调异常兜底；TeX 2000 字符上限。
+- `SettingsActivity.kt:245-249` + `themes.xml:14` 全局 `materialButtonStyle` 移出 Theme，改 `ThemeOverlay.Cal.Keypad` 只给 `KeypadView`。
+- `ToolsActivity.kt:771-772,555-557` 非绘图计算移后台单线程 + 请求序号；超几何 `N<=100000`、错位相减 `|m+1|<=1024`（Dart/Kotlin 同改）；二项/超几何结果前 200 项截断（Dart UI 与原生同口径）。
+- `ToolCores.kt:865-867,892-895` + Dart `cycle_coloring_core`/`group_allocation_core`：BigInt/BigInteger + 64 位溢出报错；golden 新增边界用例。
+- `KeypadView.kt:121-124` ⌫ 先挂连删任务再 `dispatch()`，runnable 校验按钮仍 attached。
+- `ConsoleActivity.kt:422-426` 控制台读取 `KEY_APPROXIMATE` / `approxDigits` 走近似语义。
+- `PlotSampler.kt:52-53` `IAST.size()` 含 head：`size == xs.size + 1`、`get(i+1)`。
+- `.github/workflows/native-ci.yml:219` handoff/report 加 `push|workflow_dispatch && refs/heads/rewrite/android-native` 守卫；report 加 `-f` 与 timeout。
+- `.github/workflows/native-ci.yml:100` 加 `--no-build-cache --rerun-tasks`，golden 声明为 test 输入，路径补 `lib/**`。
+- `AndroidManifest.xml:58` 保留与 Flutter 一致的 `dataSync`，`McpService` 重写 `onTimeout(int)`/`onTimeout(int,int)` 主动停服并写 `lastError`（6 小时上限说明），不静默被杀。
+- Dart high（D 报告 7 条）：`group_allocation` 乘法溢出；`discrete_distribution` 超几何上限与 double 运算；`cycle_coloring` k/n 溢出（k<=2 不再误拒 n>62）；`cuo_wei_xiang_jian` m 上限与零数列提前返回；`bisection` 收敛判据改区间宽度、符号直接比较、停步/上限保护。Dart/Kotlin 同改并重新生成 golden。
+- **需老板拍板（2 条 high 不修）**：`AndroidManifest.xml:5` + `McpProtocol.kt:222-224` MCP 全网卡绑定 `0.0.0.0` + CORS `*` + 无鉴权 + Symja 文件 IO 开启。Flutter `McpServer.java` 明确为局域网 AI 客户端设计（注释写明有意全网卡，另起 127.0.0.1 会破坏局域网发现），本轮未改行为。方案：默认绑定回环 + 设置页显式「允许局域网访问」开关 + 可选 session token；MCP 求值禁用 `Config.FILESYSTEM_ENABLED`/拦截 Import/Get/Put/Export；需产品确认后与 Flutter 同步。
+
+### P1 medium（修 42 条，含 5 条部分；low 不动）
+已修（按类别）：
+- bug（27）：UpdateCore 64 位版本段；UpdateClient 响应上限 2MiB/总时限 10s；McpService onTimeout 与 POST_NOTIFICATIONS 请求；McpServer Throwable 兜底 -32603；Settings 端口 onPause 落盘/运行中重启/外链 scheme；Calculator 请求序号+alpha+isDestroyed+去重历史（部分：load 仍主线程）；FunctionPalette E-Ink 弹窗标题按钮；About 导航图标着色/链接列权重/状态栏/横屏 insets/触控高度（部分：ripple 未加）；SessionHistoryStore 加锁；SessionStore fsync+原子替换不清旧档；Symja 回调异常兜底；Tools 根背景 E-Ink、绘图请求序号、旋转状态恢复；ToolCores 错位相减 m 溢出；Console E-Ink 重载、mcp 打开设置页、条目上限 200、状态保存（部分：错误条目不进 state）；workflow `lib/**` 路径、report 重跑覆盖；PlotCore/plot_sample 参数方程计数溢出；ChartView textSize 自赋值。
+- security（3）：Settings 外链仅 http/https；McpProtocol precision 1..1000；PlotSampler 去掉重复 `Config.FILESYSTEM_ENABLED`。
+- performance（9）：Calculator 历史保存后台；FunctionPalette 搜索防抖；Symja TeX 长度上限；ToolCores 二项/超几何大结果截断（Dart UI 同步）；McpProtocol 历史截断；Console 历史落盘后台（部分：load 仍主线程）、输出 entries 上限；PlotView 网格 Paint 复用（low 顺手）。
+- test/maintainability（3）：`build.gradle.kts` golden 作为 Test 输入；`native-ci` parity 强制重跑；report 分支 force push（部分：历史分支仍积累）。
+
+未修（留给 8b）：
+- MCP 安全两项（拍板）；McpServer 并发上限；PlotSampler 与 SymjaEngine 共用 evaluator + 超时；Console defs 恢复与 TeX 渲染；Calculator/Console 历史 load/FunctionCatalog 主线程；Console 条目增量渲染；EditView 选区清理/点击时机/nextArgument；Keypad display 透传、⌫ 无障碍点击、attrColor 缓存；MathRender/ChartView Paint 缓存；MathLayout 光栅抖动；TexParser 截断兜底；Dart core 的 mixed_variance/circle_equation/convolution/vector_normal/symmetry/regression 校验；formatNumber 12 位格式对齐；Settings 签名/备份规则；workflow action SHA pin / Dart 版本 pin / versionCode 动态化；build.gradle release keystore 缺失 fail-fast。
+
+### 断言 / golden
+- 新增 `UpdateCoreTest` 2 条（jsonNull 字段、64 位版本段）、`ExprDocCodecTest` 1 条。
+- golden 工具用例 +10（hypergeometric +2、bisection +3、cycleColoring +2、groupAllocation +1、cuoWeiXiangJian +2），总数 75；golden version 仍为 2。
+- 修改测试只新增，无放宽既有断言。
+
+### CI 证据
+- `f3a4eb0`：Native (Android) CI run `49393261872` success —— 135 个 JVM 单测全绿（0 failed），assembleDebug 24.52 MB（25,713,966 字节）。
+- `f3a4eb0`：Analyze & Test run `49393262885` success（Flutter 273 条测试 + golden 生成全绿）。
+- 修红：`ace5065` Native run `49390469830` 红（KeypadView R 引用未加包名，`0aa171d` 修）；`0aa171d` Native run `49391963869` 红（ConsoleActivity 漏 `persistHistory`/状态恢复方法，`f3a4eb0` 修）。
+- 本机无 Android SDK/设备：未做本地 gradle、未装机、未目视确认。
+
+### 下一批（8b）接法
+1. 先请老板拍板 MCP 绑定/鉴权（决定是否与 Flutter 同步改）；拍板前不改行为。
+2. 按上面「未修」清单逐项：先修 bug 类（Console defs、EditView 交互、PlotSampler 共用 evaluator、Dart core 校验），再性能（资源缓存、主线程 IO），最后 low。
+3. Release 证据缺口：assembleRelease + 体积/签名校验、workflow action SHA pin；本机继续只认 CI。
+
+## 2026-12-15 · 批次 8b：release 构建 + R8 + <10 MB 体积闸门 + 发布签名交接
+
+### release job（`.github/workflows/native-ci.yml`）
+- 触发：job 级 `if: (push || workflow_dispatch) && refs/heads/rewrite/android-native`；PR 不跑，不吃 Secrets。
+- 签名还原：与 `build-apk.yml` 同一组 Secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）。写 `native/app/key.jks` + `native/key.properties`（键名照 `build.gradle.kts`：`storeFile=app/key.jks`、`storePassword`、`keyAlias`、`keyPassword`；Gradle 的 `rootProject` 是 `native/`，`storeFile` 也走 `rootProject.file(...)`）。缺任一 Secret 直接失败，不回退 debug 签名。
+- JDK 21（不是 17）：AGP 9.3.1 的 `lintVitalAnalyzeRelease` 调 Java 21 的 `List.removeLast()`，JDK 17 下 `NoSuchMethodError`（run `49398603620`）。保留 lint 闸门而不是关 lint；`jvmTarget` 仍是 17。
+- 构建命令：`gradle --no-daemon -p native --no-build-cache --rerun-tasks -PenableR8=true :app:testDebugUnitTest :app:assembleRelease`（仓库没有 gradle wrapper，用 setup-gradle 提供的 gradle；等价于在 `native/` 下 `./gradlew assembleRelease -PenableR8=true --no-build-cache` 并同时跑 JVM 单测）。
+- 体积闸门：打印 `dex/res/assets/other/lib` 压缩后分项 + 大条目；`file-size >= 10,000,000` 时 Python `sys.exit(1)` 让 job 红。`badging` 校验 package / versionCode > 2018 / 非 debug / 非 debuggable；`apksigner verify --print-certs` 的 signer SHA-256 与 `key.jks` 比对。
+- 交接：成功后 `release-handoff` 把 `app-release.apk` + `apk-size.txt` + `badging.txt` + `README.txt` orphan force-push 到 `native-release`（不覆盖 `native-apk`；`native-apk` 仍只放 debug）。失败时 report job 推 `native-failure-<run>`。
+
+### 体积（实测，非估算）
+- 首轮 `-PenableR8=true`（`isMinifyEnabled` + `isShrinkResources` 生效）即过闸门；未再启用 R8 fullMode / 资源 locale 裁剪 / 依赖瘦身。
+- release APK：**9,318,723 字节**（9.32 MB decimal；`< 10,000,000`，余量 681,277 字节）。
+  - 分项（压缩后）：dex 6,655,268 / res 220,626 / assets 710,617 / other 1,417,559 / lib 0。
+  - 大条目：classes.dex 3,486,172；classes3.dex 3,089,005；classes2.dex 80,091；`assets/org/hipparchus/random/new-joe-kuo-6.21201` 692,362；`resources.arsc` 580,884。
+- 对照 debug APK（同批 native job）：25,713,966 字节（dex 22,439,733 / other 1,883,557 / assets 709,060 / res 301,920）。R8 + shrinkResources 相对 debug 净减 16,395,243 字节（-63.76%）。
+- 无 native `.so`（lib 0，通用单包，无 `--split-per-abi` 也可装 arm64）。
+- R8 生效证据：`mapping.txt` 81,167,680 字节（job 断言非空）。
+- `proguard-rules.pro` 零改动；218 函数审计基线不变；未新增依赖；Dart 侧零改动。
+- 未用手段（一次过闸门，按「先量后砍」停手）；后续若需再压：R8 fullMode（预计 0.3–0.6 MB）、`resourceConfigurations` 限 `zh`/`en`、`packaging.resources.excludes` 清 `doc/`、`OSGI-OPT/`、`colors.txt` 等 jar 元数据；AppCompat/Material → 纯 Activity 仅做方案不动。
+
+### 签名 / 覆盖安装
+- `apksigner verify --print-certs` 通过（v2 true；v1/v3 false 为当前配置）；签名证书 SHA-256 `50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55`，DN `CN=nonvioce, OU=Unknown, O=Unknown, L=Unknown, ST=Unknown, C=CN`。
+- 与 CI 还原的 `native/app/key.jks` SHA-256 完全一致（`match=true`）；与 `build-apk.yml` 共用同一组 Secrets，因此与 beta.10 为同一把发布 key。
+- badging：`com.nonvioce.cal`、versionCode 2019（>2018）、versionName `1.2.0-beta.11-native.1`、非 debuggable。
+- 结论：理论/口径上可覆盖安装 beta.10（同包名、同发布 key、versionCode 2019 > 2018）；本次未下载 beta.10 APK 做逐字节证书比对（NAS 无 GitHub token/无 apksigner），以同一组 Secrets + key.jks 比对为证据。
+
+### 218 函数审计
+- 未受影响：本批未改 `symja-audit/**`、`android/**`、`lib/symja_functions.dart`；最近一次 run `symja-audit-log-49226252582`，`AUDIT SUMMARY: fail=0/218`。
+
+### CI 证据
+- `6c1fdd6`：Native (Android) CI run `49402058000` success —— native job（debug）与 release job 均 success；两 job 各 135 个 JVM 单测全绿（0 failed/errors/skipped）；debug APK 25,713,966 字节；release APK 9,318,723 字节通过闸门 + 签名比对；`native-release` 交接分支已生成（commit `6c1fdd6`、run `49402058000`）。
+- 修红：run `49398603620`（`542ba27`）release 红 —— JDK 17 下 `lintVitalAnalyzeRelease` `NoSuchMethodError: java.util.List.removeLast()`；`84efb3a` 将 release job 改 JDK 21。run `49400170894`（`84efb3a`）build 成功、APK 9,318,723 字节已过闸门，但签名比对正则未匹配新版 apksigner 的 `V2 Signer: certificate SHA-256 digest` 误红；`6c1fdd6` 兼容后绿。
+- Analyze & Test：同 SHA 触发（Dart 未改，Flutter 273 基线不变）；成功不推日志分支，git-only 通道无法回传其 run 号。
+- 本机无 Android SDK/设备：未做本地 gradle，未真机安装/目视。
+
+### 下一轮接法
+1. 若要再压体积，按上面「未用手段」顺次开，每层复测并保留 218 audit + 135 JVM 证据。
+2. 真机安装 `native-release` 的 `app-release.apk` 覆盖 beta.10，确认启动/求值/退出正常。
+3. 其余 8a 未修清单（MCP 绑定/鉴权拍板、medium/low）继续。
+
+## 2026-12-15 · 批次 9a：设置闪退 + MCP 仅本机 + 工具精确/近似
+
+### P0 设置页闪退根因
+- 根因：`SettingsActivity.buildPortField()` 给 `TextInputLayout.addView` 传了裸 `ViewGroup.LayoutParams`。
+  Material 1.12.0 `TextInputLayout.addView` 把该 params 原样交给内部 `inputFrame`，随后
+  `updateInputLayoutMargins()` 强转成 `LinearLayout.LayoutParams`（继承自 LinearLayout 的嵌套类型），
+  运行即 `ClassCastException: ViewGroup$LayoutParams cannot be cast to LinearLayout$LayoutParams`。
+- 证据：Material 1.12.0 sources（updateInputLayoutMargins / addView）+ release APK dex 中
+  `onCreate` 确有 `new ViewGroup$LayoutParams; addView(View, LayoutParams)` 调用。
+- 修法：改传 `LinearLayout.LayoutParams`；新增 `SettingsActivityLayoutTest` 源码契约断言。
+- 全页自检：仅 SettingsActivity 使用 `TextInputLayout`；About/Tools/Console 的 MaterialToolbar /
+  MaterialButton / ScrollView / LinearLayout 无同类强转。
+
+### MCP 仅本机
+- `McpServer` 改 `NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port)`，`BIND_ADDRESS = 127.0.0.1`。
+- CORS 只回显本机 http(s) Origin（localhost / 127.0.0.1 / ::1），不再下发 `Access-Control-Allow-Origin: *`；
+  非本机来源不带该头。端口校验与 JSON-RPC 行为不变。
+- 设置页状态区与 helper 文案标注「仅本机可访问（127.0.0.1）」；`mcpPort` 逻辑不变。
+- 新增 `McpBindPolicyTest` 3 条（回环绑定、CORS 白名单/拒绝外网、源码不含通配头）。
+
+### 工具精确 + 近似
+- `ExactApproxFormatter` 新增 `sameValue`（对齐 Dart `_sameValue`，1e-9 容差）与
+  `rowsFor(label, expr, digits)`：精确一行，数值不同再出 `label（近似）` 一行。
+- `ToolsActivity` 结果区接通：标签含「（近似）」的行用 `colorOnSurfaceVariant()` + 13sp；
+  位数读 `AppSettings.approxDigits`。Symja 精确路径异常回退原数值行（exactRowsOr）。
+- 已接通（对照 Dart 标签）：直方图统计（均值/方差/中位数/百分位数）、卡方检验（K²）、
+  混合方差（总均值 μ/混合方差）、二项分布（期望 EX/方差 DX）、超几何分布（期望 EX/方差 DX）、
+  错位相减法（A/B 精确+近似）；分组分配标签顺序对齐 Dart（方案数 -> 斯特林数）；
+  整数结果（n 边形染色/分组分配）精确==近似只出一行；二分法/线性回归/绘图保持 Dart 口径。
+- 新增断言：`ExactApproxRegressionTest` 增 1/3、Sqrt[2]/2、整数结果单行共 3 条。
+- 说明：分布表逐项概率、圆的方程/对称变换/卷积分布的精确化本轮未全量迁移，留 9b。
+
+### 未完成 / 下一批
+- 9b：键位与显示区按参考仓库重做；工具逐项概率与几何 withApprox 全量对齐；CI 结果回填。
+
+## 2026-12-15 · 批次 9b：修红 McpBindPolicyTest + 主界面键位/显示区重做
+
+### 修红（先于正题）
+- 根因：`McpBindPolicyTest.kt` 用了 `map(::java.io.File)`（Kotlin 不支持全限定构造引用，
+  引发级联重载歧义/未解析引用）。改为 `import java.io.File` + `.map { File(it) }`，
+  断言内容不变。`4d79108`：
+  - `Native (Android) CI` run `49424534067` success；`Analyze & Test` run `49424534165` success。
+
+### 参考来源 → 学什么（只读结构，未复制 GPL 代码/布局/drawable/字符串）
+- **HiPER 10.3.3 反编译**（`REPORT.md`、`messages.properties/zh`、`res/layout/activity_calculator.xml`、
+  `android_os/*` 自绘控件）：
+  - 真界面是自绘（activity_calculator.xml 仅空壳；自绘类在 android_os，尺寸常量混淆在 `cha.b.HiPER(dp)` 中）；
+  - 功能分区从 `command.group.*` / `command.name.*` / `buttonGroup.*` 取：第二功能 `SECOND_FUNCTION`、
+    `CLEAR`/`BACKSPACE`/`CHAR_LEFT`/`CHAR_RIGHT`/`RESULT`/`HISTORY`/`ANSWER`、数字/四则/括号/幂与对数/
+    三角/组合/变量与存储/微积分与极限等分组；
+  - 键位结构：8 行 × 5 列格；顶部编辑控制（⇧、⌫、CLR），右侧运算符列，右下 ✓；
+  - 显示区输入/输出两级层级（表达式行在上、结果行在下，结果字号显著更大）。
+  - 说明：反编译资源里 `colors/styles/dimens.xml` 基本是 AppCompat 默认，没有可读的 HiPER 品牌尺寸；
+    尺寸按结构比例与参考仓库公开常量定值。
+- **qalculate-android**（GPL-2.0，只读）：
+  - `KeypadDefinition.kt` / `Keypads.kt`：多 `KeypadSection` + 分页（Basic / Advanced），键位按行列网格排列；
+  - `CalculatorKeyButton.kt`：键帽按角色取色（NUMBER / OPERATOR / SYSTEM），
+    `KeyDefaults.Shape = RoundedCornerShape(6.dp)`，行间距 `6.dp`（preview Row spacing）；
+  - `CalculatorScreen.kt`：`TabPanel` 切换键面 + 顶部 `AuxiliaryBar` 光标左右/历史前后。
+- **Calculator-You**（GPL-3.0，只读）：
+  - `fragment_calculator.xml`：右侧运算符列 ÷ × − + =、`ViewPager2` 分页、单位外边距 6sdp、
+    science 切换按钮 48dp、backspace 在等号旁；`colors.xml` 每套主题一组 MD3 角色（仅确认角色命名，不取色值）。
+
+### A. 显示区（`activity_calculator.xml` + `CalculatorActivity.kt` + `DisplaySpec.kt`）
+- 三层结构（HiPER 输入/输出层级）：`historyPreview`（上一结果/历史，13sp、右对齐单行、有历史才显示，
+  无历史时 GONE，原因：尚无已提交记录）→ 表达式行（自绘 `EditView`/ExprDoc，24sp，右对齐 + 外层
+  横/纵 ScrollView）→ 结果行（自绘 `TexView`/TeX，34sp，横 + 纵双向 ScrollView，不缩字号）。
+- 不再包 `EditText`、移除旧的 `sourceLine` 调试行（已无引用）。
+- 字号依据：表达式 24sp 在要求 22–28sp 区间内；结果 34sp ≥32sp，结果/表达式 ≈1.42，
+  对应 HiPER「结果明显大于输入」的层级；历史预览 13sp 作弱化辅助行。
+- 纵向比例：显示区 `weight=1`、键面 `weight=2.6`（显示占 27.8%，在 HiPER 竖屏约 1/4–1/3 区间；
+  `DisplaySpec.displayHeightShare` 纯函数可测）。输入/结果视口 `minHeight=72dp` 仍可滚动。
+- 配色：XML 全用 `?attr/colorSurfaceVariant` / `colorOnSurfaceVariant`，结果用 `MathPalette` 语义角色
+  （onSurface/primary/outlineVariant/surface）；E-Ink 由 `applyEInk` 覆盖白底黑字，`historyPreview` 黑字，
+  系统栏仍走 `WindowAppearance.applySystemBars`。
+
+### B. 键位（`keypad/CalcKeypad.kt` + `keypad/KeypadView.kt`）
+- 两页分面（`CalcKeypad.pages`）：基本（`basic`）与科学（`scientific`），页内均 8 行 × 5 列；
+  `CalcKeypad.rows` 保留为基本页别名以兼容既有调用。
+- 基本页：左侧 0..2 列为 7-8-9 / 4-5-6 / 1-2-3 数字区，底行 0/.；0..3 列含括号、变量 x/y/a/t/n、
+  常量 e(⇧π)、π/∞/i、√(⇧|x|)、^、/、!、逗号、方向键、ANS、⇧；右侧第 5 列：
+  R1 ⌫、R2 CLR、R3 ÷、R4 ×、R5 −、R6 +、R7 %、R8 ✓（右下角提交，唯一 ACCENT）。
+- 科学页：Σ(⇧∏)、d/dx(⇧∫)、lim、solve(⇧nsolve)、sin/cos/tan(⇧asin/acos/atan)、ln(⇧lg)、
+  C(⇧P)、|x|、√、^、Sinh/Cosh/Tanh/Exp、数字与括号、右侧 ÷×−+ 与 ✓；函数集对照
+  `lib/symja_functions.dart` 与 Flutter `lib/calculator_page.dart`，未自造函数。
+- ⇧ 第二功能层：`KeypadState` 纯状态机，一次生效（`effective()` 后 `consumeShift()`），切页自动清零；
+  `KeypadView` 用同一状态机渲染。
+- 键帽/交互：圆角 6dp（qalculate KeyDefaults.Shape）、间距 6dp（qalculate Row spacing / Md3Space.space75）、
+  外边距 6dp（Calculator-You 6sdp 比例）、最小高度 48dp（MD3 触控目标；分页标签条高 48dp）；
+  按下态 `setRippleColor` 用前景色 12% MD3 state layer；⌫ 长按连删 400ms/55ms 保留。
+- 配色仍四层语义角色（NUMBER/OPERATOR/FUNCTION/ACCENT → surfaceContainerLow/surfaceContainerHigh/
+  secondaryContainer/primary 对应前景色），无字面 hex；E-Ink 白底黑字 + 统一 1dp 黑描边，
+  仅强调键与激活 ⇧ 黑底白字。
+
+### C. 改动文件 / 断言
+- 改：`CalculatorActivity.kt`、`keypad/CalcKeypad.kt`、`keypad/KeypadView.kt`、
+  `res/layout/activity_calculator.xml`、`test/.../keypad/CalcKeypadTest.kt`；
+  新增：`ui/DisplaySpec.kt`、`test/.../ui/DisplaySpecTest.kt`。
+- `CalcKeypadTest`：保留原 5 条断言（按新结构扩展覆盖所有页并更新注释说明）；
+  新增 8 条（分页非空、每页 8×5/id 唯一、每页唯一 ✓ 强调、基本页数字区与右侧运算符列、
+  科学页函数集、⇧ 一次生效、切页清 ⇧/索引钳制、6dp 圆角/间距与 48dp 触控目标）。
+- `DisplaySpecTest` 新增 6 条（字号层级与比例、显示区占比 22–33%、视口/内边距为正、
+  布局 XML 三层与双向滚动/无自动缩字号、Activity 接入 DisplaySpec/分页/历史预览、
+  KeypadView state layer/48dp/无 hex 契约）。
+- 本批新增 14 条 JVM 断言；全量 JVM 单测 162 条（failures=0 errors=0 skipped=0）。
+
+### CI 证据 / 体积（`bb7296e`）
+- `Native (Android) CI` run `49426080631` success（native + release + handoff/report 全绿）；
+  `Analyze & Test` run `49426080554` success（Dart 未改）。
+- JVM 单测：tests=162 failures=0 errors=0 skipped=0。
+- debug APK：**25,728,202 字节**（24.54 MB dex 22,453,825 / res / assets / other；`native-apk` 已更新）。
+- release APK：**9,323,283 字节**（9.32 MB decimal，<10,000,000，余量 676,717 字节；R8 + shrinkResources
+  生效；`apk-size.txt` 分项 dex 6,659,680 / res 220,671 等；发布签名 SHA-256
+  `50fb4b76…a64c55` 与 key.jks 一致；versionCode 2019）。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上体积/测试/签名均来自 CI 产物分支。
+
+### 未完成 / 下一轮接法
+- 真机目视待老板验证：键帽视觉比例、显示区/键面上下占比、分页标签触感、E-Ink 实际观感。
+- HiPER 自绘控件内部像素常量因 R8 混淆/字符串加密未能逐值提取；若需更精确复刻，可后续反混淆
+  `cha.b.HiPER(dp)` 资源比例或真机截图测量后调 `DisplaySpec`/`KeypadSpec`。
+- 工具页 9a 遗留的分布表逐项概率、几何 withApprox 全量迁移仍留待后续批次。
+
+
+## 2026-12-15 · 批次 9c：顶栏图标条 + 键位去重/两页对齐 + 工具独立导航页
+
+### 已完成（待 CI 验证）
+- **除号/分数线去重**：基本页移除重复的 `/`（FRAC）键，两页只保留运算符列 `÷`（`KeyAction.FRAC`）；
+  `^`/`/` 表达式模型不变，分式结构化输入仍走 `÷`。`CalcKeypadTest` 新增唯一 FRAC 入口断言。
+- **两页共有键坐标一致**：基本/科学页共享数字 0–9、`.`、`±`、`(`、`)`、`√`、`^`、`÷ × − +`、`,`、`%`、
+  `⌫`、`CLR`、`✓`、`⇧`；科学页只在非共享格放 Σ/d/dx/lim/solve/sin/cos/tan/ln/C/|x|/Sinh/Cosh/Tanh/Exp。
+  新增 `sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages` 逐格按 key.id 比对坐标。
+- **顶栏图标条**：`activity_calculator.xml` 删 `app:title`，改用 `NavRailView`（44dp）；删除 `menu/calculator.xml`
+  与 `onCreateOptionsMenu/onPrepareOptionsMenu/onOptionsItemSelected`。收起只有一个菜单图标，展开向右
+  滚动出 5 图标（工具/控制台/MCP/设置/关于，顺序同 Flutter main.dart，contentDescription 无障碍）；
+  右侧纯图标精确/近似切换（"="/"≈" + secondaryContainer 激活态 + 无障碍描述）与函数面板图标。
+  MCP 入口弹状态/启停/进设置对话框；历史入口保留在控制台顶栏图标 + 主界面历史预览点击。
+- **工具独立导航页**：新增 `ToolCatalog`（17 项对齐 Dart `kTools` 名称/顺序/关键词）与 `ToolsHomeActivity`
+  （顶部搜索框支持拼音首字母 + 两列卡片 图标+名称 + 空态提示 + 点卡片按名称进 `ToolsActivity`）。
+  `ToolsActivity` 名称对齐 kTools（统计图表/三点法向量），支持 `EXTRA_TOOL_NAME` 定位工具。
+- **新增测试**：`CalcKeypadTest` +2、`ToolCatalogTest` 3、`TopBarToolsNavTest` 4；更新 `shiftLayerIsOneShot`
+  从按坐标取 sin 改为按标签定位（版式调整）。
+
+### 首轮 CI 修红（run 49434883772）
+- 编译 4 错已修：`Typeface.MEDIUM` 不存在（改 BOLD）；`ConsoleActivity` 缺 `com.nonvioce.cal.R` 导入；
+  `NavRailView` 的 `fillViewport` 改掉（默认 false）、`HorizontalScrollView.LayoutParams` 改 `FrameLayout.LayoutParams`。
+- 同时收口 UI：收起图标条时保留滚动容器占位，右侧两个动作仍钉最右；`ToolsActivity` 标题改「工具」。
+
+### 第二轮修红（run 49435991457）
+- 编译通过，171 个单测中仅 `TopBarToolsNavTest.mainTopBarHasNoTitleTextAndUses44dpIconRail` 红：
+  用 `mainFile()` 断言已删除的 `menu/calculator.xml`，helper 在文件不存在时抛错；改为可空查找 `findMainFile() == null`。
+- `CalcKeypadTest` 新增 2 条 + 原 13 条全绿；`ToolCatalogTest` 3 条全绿；其余 4 条 TopBar 断言绿。
+
+### CI 证据 / 体积（HEAD 26a3b2c，提交信息带 [skip ci] 仅为回填文档）
+- `Native (Android) CI` run `49436986947` success（native / release / handoff / release-handoff / report 全绿）；
+  `Analyze & Test` run `49436986880` success（Dart 未改）。
+- JVM 单测：**tests=171 failures=0 errors=0 skipped=0**（9b 基线 162 + 本批新增 9：
+  CalcKeypadTest +2、ToolCatalogTest 3、TopBarToolsNavTest 4；另更新 shiftLayerIsOneShot 取键方式）。
+- debug APK 来自 CI native 产物（体积可查 native-apk 分支）；release APK：**9,352,565 字节**
+  （9.35 MB decimal，<10,000,000，余量 647,435 字节；R8 + shrinkResources 生效）；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1；发布签名 SHA-256 `50fb4b76…a64c55` 校验一致。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+## 2026-12-15 · 批次 9d：工具全量对齐（一）— parity 矩阵 + 通用基建 + 统计 7 工具收口
+
+### 已完成（待 CI 验证）
+- **`native/docs/TOOL-PARITY.md`**：17 个工具逐条从 Dart 源码核出的输入/输出/精确近似/TeX/图表矩阵；
+  共记缺口 73 项，本批补 30 项，余 43 项列明给 9e（卷积/二分法/绘图三类的交互重构是大头）。
+- **通用基建**：新增 `tools/ToolRow.kt`（label + text + tex，对齐 Dart `ToolText`）；
+  `ExactApproxFormatter` 增加 `richRowsFor`（精确行带 TeX，近似行无 TeX，相等只留一行）、
+  `exactApproxList`（分布表逐项 `精确 ≈ 近似`）、`withApprox`、`decimal`（按 `approxDigits` 截位）。
+- **结果区 TeX**：`ToolsActivity` 每条结果 = 标签 + 值；有 TeX 用 `ui/TexView`（不缩字号、超宽横向滚，
+  解析失败退回纯文本），图表补卡片标题行。
+- **统计 7 工具**：直方图（误差文案带当前值、边界标签取 Symja 原文、`请填写左端点 a 和组距 d`）、
+  回归（10 行数值按约定位数截位）、卡方（`_need` 文案 + TeX + 图表标题）、混合方差（TeX）、
+  统计图表（逐行增删：默认 5 行 `数据1..5`=10..50、`添加数据`/`删除数据`、仅图表输出、折线 `直线/光滑曲线`）、
+  二项/超几何（EX/DX 带 TeX；逐项 `P(X = k)` 用 `withApprox`；截断 200 项文案 + 截断不给图）。
+- **新增测试** `ToolParityBatch9dTest`（16 条）：7 个统计工具各自「精确 + 近似 + TeX」断言、
+  逐项概率 `withApprox`、列表解析、golden 分布概率逐项在 [0,1]、UI 源码接线断言。
+- 本机无 Android SDK/设备：未本地构建/未目视；以下 CI 证据由 push 后回填。
+
+## 2026-12-15 · 批次 10：键位仿照 Qalculate 设计（自写实现）+ 体积再压缩
+
+### A. 键位设计（`keypad/CalcKeypad.kt` 纯 Kotlin 表 + `keypad/KeypadView.kt` 自绘 View）
+- **参考设计参数**（只读 `Keypads.kt`/`KeyLibrary.kt`/`Keypad.kt`/`GridLayout.kt`/`CalculatorKeyButton.kt`）：
+  三页键面：Basic（2×6 extended `aspectRatio=0.6` + 4×5 numpad `aspectRatio=0.8`）、
+  Advanced/Scientific（3×5 secondary `0.5` + 4×7 primary `0.9`）、Keyboard（4×7 primary `0.6`）。
+  行列、键坐标、`RETURN` 跨 2 列（基本页 `(3,3,1,2)`、primary `(3,5,1,2)`）、
+  `aspectRatio` 全部与参考一致；键帽圆角 6dp、间距 3dp（参考 Keypad/GridLayout 的 3dp）。
+- **动作映射**：`÷`→FRAC、`^`→POWER、`√`→SQRT、`E`→新增 `KeyAction.SCIENTIFIC`
+  （`ExprDoc.insertScientificMarker` 把 E 并入数字字面量，支持 `2E3`/`1.5E-4` 与退格）；
+  `↵`→COMMIT、`⌫`→BACKSPACE、`CLR`→CLEAR、sin/cos/tan/ln→FUNCTION、`∫/Σ`→BIG_OP、
+  `dx`→FUNCTION_PREFIXED(D)、`i`→I、`∞`→Infinity；变量/前缀/单位/复数键为候选选择键（长按列表），
+  sin/ln/π/%/Σ/∞ 等长按第二功能照参考保留。没有删任何设计里的键。
+- **自绘 View**：`KeypadView` 纯 Canvas 绘制 section 网格（格高=格宽×aspectRatio，跨列占多格）、
+  MD3 语义角色配色（NUMBER/OPERATOR/SYSTEM，取属性不取参考色值）、E-Ink 白底黑字+1dp 黑描边、
+  12% state layer 按下态；TabPanel/Switch 形态分页（当前页胶囊→点击展开全部页→选中收起）。
+- **共有键断言**：`sharedKeysKeepSameCoordinatesAcrossBasicAndScientificPages` 保留并更新。
+  参考 Basic（2×6+4×5）与 Advanced（3×5+4×7）本身网格不同；新结构在共享同一 primary section 的
+  科学页/键盘页上逐键断言 27 个共有键坐标完全一致，并校验基本/科学页共有键复用同一 key.id/动作。
+- **新增测试**：`CalcKeypadTest` 17 条（分区尺寸/比例/坐标/跨列/动作/候选/长按/分页/几何/共有键），
+  `ExprDocScientificTest` 3 条。
+
+### B. 体积压缩（release APK，CI `apk-size.txt` 实测）
+- A 键位提交后基线（`6b0d160`，run `49462619114`）：**9,358,369 字节**（tests=193）。
+- 第 1 刀 R8 full mode（`fa6e45c`，`android.enableR8.fullMode=true`，run `49463869770`）：
+  **9,358,369 字节（0 字节变化；配置保留，AGP 9/R8 已达等效激进裁剪）**。
+- 第 2/3 刀（`eab32d7`，run `49464753034`）：**8,460,713 字节**（-897,656 字节，8.46 MB decimal，
+  余量 1,539,287 字节；tests=193 failures=0）。拆分：
+  - 资源 locale 裁剪（`zh`/`en`）+ 删 16 条无引用旧字符串：`resources.arsc` 583,240 → 411,588
+    （-171,652 字节）；
+  - jar 元数据清理（`doc/**`、`OSGI-OPT/**`、`colors.txt`、`kotlin-tooling-metadata.json`、
+    `**/*.version`）：旧 APK 中 1,243 个条目压缩体积和 560,195 字节，加上 ZIP 目录/头缩减，合计
+    约 -725 KB；`META-INF/services`、log4j 配置、nanohttpd mimetypes、xsd 未排除。
+- 依赖评估方案见 `native/docs/SIZE-PLAN.md`（Material+AppCompat 估 0.9–1.3 MB，本批不改依赖）。
+- 未改功能/minSdk/versionCode（仍 2019）；本机无 SDK/设备，未本地构建/未真机目视。
+
+## 2026-12-15 · 批次 9e：工具全量对齐（二）— 剩余 10 工具 43 项缺口收口
+
+### 已完成
+- **`tools/ToolPageLogic.kt`**（新增，纯 Kotlin + Symja，无 Android 依赖）：
+  `computeCuoWeiRows` / `computeConvolutionRows` / `computeGroupAllocationRows` /
+  `computeCycleColoringRows` / `computeSymmetryRows` / `computeCircleEquationRows` /
+  `computeVectorNormalRows` / `computeBisectionRows`，以及 `polyEqualsZero` / `cuoWeiFormula` /
+  `parametricEquationText` / `PARAMETRIC_PRESETS` / `functionPlotFailureRows` 等页面层函数；
+  与 Dart 页面逐条对齐字段校验文案、Symja 表达式原文、输出 label 顺序、`exactAndApprox` /
+  `withApprox` 规则与 TeX。
+- **10 个工具**：
+  - 数值几何 8：错位相减法（Sₙ 公式行 + 条件近似行 + 3 处 TeX + `_need`/q=1/m 文案）、
+    卷积分布列（X/Y 逐行增删与编号 label、空栏/概率和文案、`withApprox` 逐项与概率总和、去掉柱图）、
+    分组分配与 n 边形染色（Symja 公式 `exactAndApprox` + TeX + 斯特林数原文）、
+    对称变换（`对称点` 单行、`对称直线方程` + TeX + 条件近似行、退化文案带当前 A/B）、
+    圆的方程（`圆的一般方程` + TeX、D/E/F/圆心/半径 `withApprox`、共线 `结果` 分支）、
+    三点法向量（`Cross[AB, AC]` 原文 + TeX + `说明` 行、空输入按 0）、
+    二分法求根（任意 `f(x)` + 默认值 + autoRun、迭代过程行、`_fmt6`、全套校验文案）。
+  - 绘图 2：函数图像绘制（1–5 个函数增删 + `RangeSlider` 横/纵轴范围 -50~50 默认 -10~10、
+    `绘制` 按钮 + autoRun、chart label `函数图像`、`未能绘制的函数` 行、去掉多余元信息行）；
+    参数方程绘图（4 个预设按钮 / `方程` 行格式 / chart label `参数方程图像` / hint+autoRun）；
+    曲线与断点仍走既有 `PlotView` / `PlotCore` / `PlotSampler`。
+  - 统计图表雷达 <3 的两行提示 `雷达图需要至少 3 个数据点` / `请添加更多数据`（ChartView 补第二行）。
+- **`native/docs/TOOL-PARITY.md`**：剩余缺口 43 → 0，逐工具记录 9e 补齐项。
+- **golden**：`parity/bin/generate_golden.dart` 的卷积用例补页面原始文本字段 `xValuesRaw` 等；
+  `ToolParityBatch9eTest` 读 golden 逐项校验卷积取值/概率/概率总和、分组分配 ways/Stirling、染色方案数。
+- **新增测试** `ToolParityBatch9eTest`（21 条）：覆盖 10 个工具的输入校验 / 输出 label 顺序 /
+  精确+近似 / TeX 非空，以及 UI 接线和雷达提示源码断言。
+- 首轮 CI 修红：run `49468920340`（`914cc19`）编译失败 —— `ToolPageLogic.texNum` 用了不存在的
+  `Regex.firstMatch`，改 `matchEntire`（`96a1a4f`）。
+- 第二轮 CI 修红：run `49469621135`（`96a1a4f`）编译通过、214 测试中仅
+  `cuoWeiRowsMatchDartOrderAndApprox` 红 —— 测试里把 `vb=0` 的 B 期望误写成 `0`，实际 Symja 算得
+  `B = -3/4`（公式 `(3/2·n - 3/4)·3^n + 3/4`），修正断言（`5716872`）。
+- CI 证据（`5716872`）：
+  - `Native (Android) CI` run `49470539806` success（native / release / handoff / release-handoff / report 全绿）；
+  - `Analyze & Test` run `49470539987` success（1m17s，Dart 仅改 parity 生成器用例字段）；
+  - JVM 单测：**tests=214 failures=0 errors=0 skipped=0**（9b 基线 193 + 本批 `ToolParityBatch9eTest` 21 条）；
+  - golden 生成成功（version 2；`parity/build/golden.json` 已随 report 分支回传）；
+  - release APK：**8,470,737 字节**（8.47 MB decimal，<10,000,000，余量 1,529,263 字节；
+    较上一批 8,460,713 字节 +10,024 字节；R8 + shrinkResources 生效；发布签名 SHA-256 与 key.jks 一致）；
+  - debug APK：24,603,422 字节；versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+## 2026-12-15 · 批次 11b：老板确认键位 + 近似模式 ln(9) 修复 + 1:1.6 布局
+
+### A. 键位（`keypad/CalcKeypad.kt`、`keypad/KeypadView.kt`）
+- 改为**单页科学键面**（`pages` 只有 `scientific`）：次级 3×5 + 主区 4×7，无分页、无 ⇧；
+  第二功能全部走长按。键位逐格按老板确认稿落地，未自行增删。
+- 删除：单位/前缀选择键（Giga/Ampere/Kilo/Meter…）、`E`、`)`、`%`、`_`、独立 `=`、`⇧`、`±`、`x⁻¹`、`!`。
+- 新增：`矩阵`（插入 `{{1,2},{3,4}}`，光标落在第一个元素）、`C`（长按 `P`，Binomial/FactorialPower）、
+  `←`/`→`、`ANS`（`KeyAction.ANS` 插入 `%`）、`∞` 保留；变量键长按循环 x→y→z。
+- 长按：sin/cos/tan→asin/acos/atan、ln→lg、√→ⁿ√(Surd)、π→e、Σ→∏、solve→==、/.→=、C→P。
+- 配色四层 `NUMBER/OPERATOR/FUNCTION/ACCENT` → MD3 语义角色；E-Ink 白底黑字 + 1dp 黑描边不变。
+- 键面布局：`KeypadView` 按可用高度均分所有键行（不再用 `aspectRatio` 推格高），
+  单页时标签条高度为 0，键面撑满父容器到屏幕底部。
+
+### B. 近似模式 bug（真机复现：ln(9) 不出小数）
+- 根因：`parity/SymjaMode.kt:29-35` 的 `isNumericResultText` 只接受纯数字字符；
+  `SymjaEngine.kt:112-114` 用它判断是否发起近似第二段。`ln(9)` 精确结果 `Log[9]`
+  （或 `2*Log[3]`）含字母，被误判成符号结果，第二段 `N[Round[...]]` 从未发起。
+- 修法：新增 `isApproximableResultText`（白名单数值函数/常量 + 数字/运算符，拒绝自由变量、
+  列表、`I`、`Infinity` 等）；两段式改用该判定，第二段结果再用纯数值校验兜底。
+- 第二层根因（CI run `49474131372` 实测）：门禁放开后 `N[Round[Log[9],…]]` 的
+  `toString()` 只有 6 位有效数字（`2.19722` / `0.841471` / `1.41421` / `0.333333`）。
+  近似第二段改为 `SymjaApproxFormatter`（`INum.doubleValue()` +
+  `ExactApproxFormatter.decimal(approxDigits)`），按设置位数格式化，不再吃 Symja 的短文本；
+  同时关闭近似结果的 TeX 渲染，避免 TeX 里的短数字盖掉完整小数。
+- 测试修正：`SymjaApproximationTest` 起初只测 `twoStage` 原始文本，未覆盖格式化；
+  CI run `49474981183` / `49475318796` 仍红。现已改为走生产同款 `SymjaApproxFormatter`，
+  并新增真实 Symja 值的格式化断言。当前 JVM 单测共 **219** 条（待最终 CI 回填）。
+- 断言：`SymjaModeTest` 增加白名单/符号拒绝/第二段触发；新增 `SymjaApproximationTest`
+  用真实 Symja 对照 `Log[9]`、`Sin[1]`、`Sqrt[2]`、`1/3`：精确模式保持符号/分数，
+  近似模式分别以 2.197224577 / 0.841470984 / 1.414213562 / 0.333333333 开头。
+
+### C. 布局（`ui/DisplaySpec.kt`、`res/layout/activity_calculator.xml`）
+- 显示区 : 键面权重 = 1 : 1.6（显示区约 38.5%）；表达式 28sp、结果 40sp；
+  结果仍不自动缩字号，横/纵滚动。`DisplaySpecTest` 同步断言占比、字号下限、键行无固定高度。
+
+### CI 证据（2026-12-15）
+- 最终提交 `6bb208d`；`Native (Android) CI` run **49476007749**：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  `BUILD SUCCESSFUL in 3m 53s`，JVM 单测 **tests=219 failures=0 errors=0 skipped=0**。
+- release APK：**8,470,281 字节**（8.47 MB decimal，<10,000,000，余量 1,529,719 字节；
+  R8 + shrinkResources 生效；发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致）。
+- `Analyze & Test`：本机无 GitHub token，拿不到 run 号；已确认没有新的 `ci-log-*`
+  失败日志分支（本批只改 `native/**`，Dart 侧未改）。
+- 中间红灯与修复：run `49474131372`（近似结果只有 6 位有效数字）、
+  run `49474981183` / `49475318796`（集成测试未走生产格式化）；
+  最终由 `SymjaApproxFormatter` 统一生产/测试路径后转绿。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
+
+
+## 2026-12-15 · 批次 12：工具精确值逐个复核 + { } 键位 + Solve 修复 + 历史多条
+
+### A. 键位（`keypad/CalcKeypad.kt`）
+- 删除 R6C2「矩阵」键与 R7C5 独立 `e` 键，改为 `{`（`KeyAction.CHAR` payload `{`）与 `}`（payload `}`）；
+  用户按 `{` `}` 自行输入 Symja 矩阵 `{{1,2},{3,4}}`。`π` 长按 `e`/`E` 保留。
+- 主区第三/四行按老板稿：`( { 1 2 3 + −`、`ANS , 0 . } ↵`。
+- 修正逗号键：`KeyAction.COMMA` 改为先 `EditView.nextArgument()`，成功则不插字符；否则插字面量 `,`
+  （对齐 Dart `lib/calculator_page.dart:208-210` 的 `if (!_doc.nextArgument()) _doc.insert(LitNode(','))`）。
+  之前原生无条件插入 `", "`，在 `Solve[□, x]` 里按逗号会多一个参数，导致解方程异常。
+
+### B. Solve 显示根因与修复
+- 实测/源码链：`SymjaEngine` 返回精确文本 `{{x->2}}`；`TexFormFactory` 对 Rule 生成的 TeX 残缺
+  （只剩 `\left\{\left\{...\right\}\right\}` 空壳），`TexView` 渲染出 `{{}}`；且原生从未接
+  `parity/SolutionRules.kt`（Dart `calculator_page.dart:302` 用 `parseSolutionRules(shown.text)` 逐行显示）。
+- 修法：`SolutionRules.kt` 新增 `formatCalculatorResult(text, tex)`：解列表按 `solutionPlainLine` 逐行输出
+  （`{{x->2}}` → `x = 2`、`{}` → `无解`），此时忽略残缺 TeX；`CalculatorActivity` 结果回调统一走它。
+- 断言：`Batch12Test.solveKeyInsertsSameExpressionAsDart`（`Solve[x+5==7, x]` 文本与 Dart 一致、逗号
+  nextArgument 不多参）、`solveEvaluationReturnsDartSolutionAndDisplayHidesBadTex`（JVM 实测 `{{x->2}}`、
+  展示 `x = 2`、`{}`→`无解`）、`substAndSolveLongPressStayDistinct`（solve 长按 `==`、`/.→` 长按 `=`、
+  SUBST 插入 `/. x -> ` 替换骨架）。
+
+### C. 工具精确值逐个复核（17 项）
+- 逐工具对照 Dart 源码（`lib/tools/*.dart` + `tool_kit.dart`），在 `TOOL-PARITY.md` 汇总表新增
+  「精确值来源/实际输出样例」列并为每工具写 1 个真实样例；新增 `Batch12Test` 每工具 1 条样例断言。
+- 修复真实缺口：`ExactApproxFormatter.richRowsFor` 近似行之前 `tex=null`，但 Dart `exactAndApprox`
+  近似行带 `tex: approx.tex`；现用格式化后的完整小数生成 TeX（`approxTex`，科学计数法转 `\times 10^{}`）。
+- 输入/校验对齐 Dart：直方图空频率/百分位/频率和改走 Dart 同款文案与 Symja 判等；二项分布补
+  `n > 100000` 与 p 区间 Symja 校验（保留用户原文）；超几何/混合方差/回归补前置校验顺序，避免
+  `parseNumberList` 抢先报错。
+- Dart 本身无数值精确行的工具（回归 `N[Round[...]]`、二分法 `_fmt6`、统计图表/函数图像/参数方程仅图表）
+  保持 Dart 行为，不自造 Rationalize；其余 12 工具逐项锁定精确串/近似规则/TeX。
+
+### D. 显示区历史多条（`res/layout/activity_calculator.xml`、`ui/DisplaySpec.kt`、`parity/HistoryPreview.kt`）
+- 历史预览由单行 TextView 改为可滚动 `historyScroll` + `historyPreview`（权重 0.75），最多显示最近
+  `DisplaySpec.HISTORY_MAX_VISIBLE = 4` 条，旧→新；`recentHistoryForPreview` 纯函数取尾部并给
+  `fadeIndex`（0 最新）；`HISTORY_FADE_ALPHAS` 控制越旧越淡，E-Ink 用黑白灰阶，字号固定 13sp 不缩。
+- 布局：历史（上）→ 表达式（中）→ 结果（下）；高度不足历史区纵向滚动/按 `visibleHistoryCount` 截断。
+- 断言：`DisplaySpecTest` 新增历史常量/权重/字号/`visibleHistoryCount`/`recentHistoryForPreview` 截断与
+  fadeIndex 测试，以及 XML 权重 0.75、无 `maxLines="1"`、Activity 接线断言。
+
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终代码提交 `d4bf722`；`Native (Android) CI` run **49519736724** success：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  JVM 单测 **tests=244 failures=0 errors=0 skipped=0**（原 219 + 本批 25：Batch12Test 22、CalcKeypadTest +1、DisplaySpecTest +2）。
+- release APK：**8,472,729 字节**（8.47 MB decimal，<10,000,000，余量 1,527,271 字节；R8 + shrinkResources 生效；
+  比批次 11b 的 8,470,281 字节 +2,448 字节）；发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致，
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- `Analyze & Test` run **49519736753**：Success（Dart 侧未改）。
+- 中间红灯与修复：run `49516611986` 在 Gradle 解析 Kotlin 插件 2.4.20 阶段失败（仓库/网络瞬时，未编译）；
+  run `49517910558` 为 `Batch12Test` 的 `::java.io.File` 非法构造器引用（主代码已编译过）；
+  run `49518693323` 244 测仅 1 条自写断言失败（SUBST 测试漏了先按 x，按 Dart `widget_test` 修正）；
+  run `49519736724` 全绿。17 个工具样例与 Solve JVM 实测断言在本批均已通过。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49519736724`）。已本地清理临时 JRE/.tmp，不提交任何构建产物。
+
+
+## 2026-12-15 · 批次 13：键位 }/, 换位 + 显示区贴合 + 历史 LaTeX + 工具精确值复核
+
+### A. 键位（`keypad/CalcKeypad.kt`）
+- 主区 R7C2 / R7C5 交换：`R7C2 = }`（`KeyAction.CHAR` payload `}`）、`R7C5 = ,`（`KeyAction.COMMA`）；
+  `R6C2 = {` 不变。`CalcKeypadTest` 网格断言与新增 `braceAndCommaSwappedPositions` 锁定坐标。
+
+### B. 显示区间隙根因与修复（`res/layout/activity_calculator.xml`、`ui/DisplaySpec.kt`）
+- 根因数据：显示区在 800dp 屏上约 290dp、扣 padding 后 274dp；旧 XML 给
+  `inputVerticalScroll` / `resultVerticalScroll` 各挂 `layout_weight=1.1/1.0` 且 `minHeight=72dp`。
+  历史条为空时历史区 `GONE`，两项分得 274dp 的 1.1/2.1≈143.5dp 与 1/1.0≈130.5dp；单行表达式约
+  35dp、结果约 50dp → 表达式视口下方空 **~108dp**，结果视口内垂直居中又空 ~40dp，输入/输出之间
+  合计约 **148dp** 空白。历史可见时 0.75/1.1/1.0 同权重仍各分走大量空视口。
+- 修法：表达式/结果 ScrollView 改 `layout_height="wrap_content"`，去掉 `layout_weight` 与
+  `minHeight=72dp`；`historyScroll` 保留 `layout_weight=0.75`（唯一带权重子项）吃满剩余高度并可滚，
+  把表达式/结果行顶到底部相邻；结果行只留 `layout_marginTop="4dp"`（MD3 最小档位 `space50`）。
+  无历史时 `historyScroll=INVISIBLE` 保留占位，不产生中间空档。
+- 纯函数 `DisplaySpec.stackHeights(availableDp, inputContentDp, resultContentDp)` + 常量
+  `MIN_MD3_SPACING_DP=4` / `INPUT_RESULT_GAP_DP=4`；`DisplaySpecTest` 新增
+  `displayStackHasNoSlackBetweenInputAndResult`（274=185+35+50+4 严丝合缝）与
+  `inputAndResultUseMinimalMd3SpacingNotHalfScreenWeights`。
+
+### C. 历史记录 LaTeX（`CalculatorActivity.kt`、`parity/HistoryPreview.kt`、`parity/SessionHistoryStore.kt`）
+- `SessionHistoryEntry` 增加可选 `tex`（存档仅在非空时追加 `tex` 字段，旧 `{input,text,ms}` 三键口径不变）；
+  `record` 记录 `formatCalculatorResult(...).second`（Solve 解列表无安全 TeX 时为 null，退回纯文本）。
+- `historyPreview` 由单 TextView 改为纵向 `LinearLayout`：每条历史 = 输入纯文本 + `=` + `TexView`
+  （同结果区 TeX/解析失败退回文本），按 `DisplaySpec.HISTORY_FADE_ALPHAS` 对行设置 alpha
+  （旧条目淡显；E-Ink 用 `MathPalette.eInk()` 黑白 + alpha 灰阶）。
+- 断言：`Batch13Test.historyPreviewCarriesTexAndFallsBackToPlainText`、
+  `historyStorePersistsOptionalTexWithoutBreakingOldSchema`、`historyPreviewRowsRenderWithTexViewAndFadeAlpha`。
+
+### D. 工具精确值（`tools/ToolPages.kt`、`tools/ExactApproxFormatter.kt`、`ToolsActivity.kt`）
+- 把统计/分布 7 工具页面层计算抽到 `ToolPages.kt`，照抄 Dart `lib/tools/*.dart` 的表达式：
+  - 二项分布 EX/DX `Rationalize[With[{n,p}, n*p] / n*p*(1-p)]`；逐项
+    `Rationalize[With[{n,p}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,shown-1}]]]`；
+    p 原样交 Symja 判 `[0,1]` 与计算（不先转 double）；截断 200 项；图表 double 来自近似串。
+  - 超几何 EX/DX 同 Dart；起点 `With[{nn,mm,kk}, Max[0,kk-(nn-mm)]]`；逐项
+    `With[{nn,mm,kk}, Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], {j,start,...}]]]`。
+  - 线性回归 10 行改走 Dart 同一条 `N[Round[With[{x,y}, Module[...]], 1/10^digits]]`（不再用 Kotlin
+    double 冒充页面输出；double 仅用于散点/回归线）。
+  - 直方图/卡方/混合方差全部 `exactAndApprox` 同款 Symja 表达式；删除 `exactRowsOr` / `distributionResult`
+    的 double 回退，精确行只可能是 Symja 返回串。
+  - `ExactApproxFormatter.exactApproxListOf` 直接执行 Dart 完整精确表达式；若 Symja 未把
+    `Rationalize[list]` 逐项展开，回退逐项 `Rationalize`（仍由 Symja 出分数，不退回 double）。
+- 二项 n=4,p=1/3 真实精确值：EX=`4/3`、DX=`8/9`；P(X=0..4)=
+  **16/81, 32/81, 8/27, 8/81, 1/81**（近似 0.1975308642 / 0.3950617284 / 0.2962962963 /
+  0.0987654321 / 0.012345679）。`TOOL-PARITY.md` 汇总表新增「精确值是否来自 Symja（表达式是什么）」列。
+- 新增测试 17 条：`Batch13Test` 16 + `CalcKeypadTest` 1；JVM 单测总数 **261**（原 244 + 17）。
+- 中间红灯：run `49528801501` 仅 2 条自写断言期望错（直方图中位数精确=近似同值按 Dart 只留一行；
+  Symja 列表输出无空格 `{16/81,32/81,...}`），修正后 run `49530186719` native job 261 测全绿；
+  同 run release job 因 maven.aliyun.com 返回 502 解析 `org.json:20240303` 失败（网络瞬时，未编译/未测），
+  重新触发 CI 后全绿（见下）。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `4fd7876`；`Native (Android) CI` run **49531587312** success：
+  `native_result=success`、`release_result=success`、handoff/release-handoff/report 全绿；
+  `BUILD SUCCESSFUL in 5m 51s`，JVM 单测 **tests=261 failures=0 errors=0 skipped=0**
+  （原 244 + 本批 17：Batch13Test 16、CalcKeypadTest 1）。
+- release APK：**8,474,501 字节**（8.47 MB decimal，<10,000,000，余量 1,525,499 字节；
+  R8 + shrinkResources 生效；比批次 12 的 8,472,729 字节 +1,772 字节）；
+  发布签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致，versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- `Analyze & Test` run **49531580381**：Success（只改 `native/**`，Dart 侧未改）。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49531587312`）。
+
+## 2026-12-15 · 批次 14：历史式子 LaTeX + 删工具切换下拉 + 17 工具逐项 Symja 实测
+
+### A. 历史条目的式子也走 LaTeX（`parity/HistoryPreview.kt`、`CalculatorActivity.kt`）
+- `HistoryPreviewLine` 新增 `inputTex`；`historyExprToTex(input)` 复用项目已有
+  `symjaValueToTex`（`solution_rules.dart` 同口径）把等号左边式子转 TeX（`1/3`→`\frac{1}{3}`、
+  `Sqrt[2]`→`\sqrt{2}`），失败（如 `bad[[`、`x==1`）返回 null 退回纯文本。
+- 历史预览每条改为两行：上一行式子 `TexView(line.inputTex, line.input)`、下一行 `= 结果`
+  `TexView(line.tex, line.resultText)`；两段共用 `historyFontPx = HISTORY_SP * scaledDensity`，
+  父行 alpha 淡显，E-Ink 走 `historyMathColors` 灰阶，`historyScroll` 纵向滚动不变。
+- 断言：`Batch14Test.historyExprConvertsToTexAndFallsBackToPlainText`、
+  `historyPreviewLineCarriesInputTexAndResultTex`、
+  `calculatorHistoryRendersBothExpressionAndResultWithTexView`。
+
+### B. 删掉工具页「切换工具」下拉（`ToolsActivity.kt`）
+- 删除 `toolSpinner`（字段、构造、`makeSpinner(tools.map...)`、listener、`KEY_TOOL`），
+  工具只从 `ToolsHomeActivity` 卡片 Intent `EXTRA_TOOL_NAME` 进入；顶栏标题显示当前工具名。
+- 保留工具内部模式选择：`typeSpinner`（统计图表条形/折线/饼/雷达 + 对称模式）与
+  `curveSpinner`（直线/光滑曲线）。
+- 断言：`Batch14Test.toolsActivityRemovesToolSwitcherSpinner`（源码契约：无 toolSpinner / 工具列表
+  Spinner；保留两个模式 Spinner）。
+
+### C. 17 工具逐项复核（Symja 表达式原文 + CI JVM 探针实测）
+- 探针实测（run `49543620257` 日志）17 工具 × 2 组，发现并修复：
+  1. **回归**：原直接取 Symja 文本，`N[Round[...,1/10^10]]` 的 `toString()` 把 r 截成 `0.9759`、
+     R² 截成 `0.952381`；改为 `SymjaToolEval.formattedList` 把 Symja 返回的数值对象按设置位数
+     格式化 → `0.9759000729` / `0.9523809524`，整数样本显示 `2` 而非 `2.0`。
+  2. **二项/超几何**：数值列改走 Dart 原文 `With[... N[Table[..., {..}], digits]]`（新增
+     `hypergeometricNumericTableExpr`），不再用 `ExactApproxFormatter.exactApproxListOf` 近似；
+     精确列仍走 `Rationalize[With[... Table[...]]]`。
+  3. **卷积**：逐项近似照 Dart `N[Round[Rationalize[Total[...]], 1/10^d]]`；概率总和照
+     `N[Rationalize[Total[...]], digits]`。
+  4. **错位/对称/圆**：近似改走 Dart `N[Round[Rationalize[expr], 1/10^d]]` 原文，Symja 数值对象
+     按位数格式化（`ExactApproxFormatter.evaluate` 同样改为先算该原文）。
+- 结果：17 工具所有展示行均来自 Symja 表达式；`Batch14Test` 每工具锁定 1–2 组真实输出，
+  `native/docs/TOOL-PARITY.md` 新增「批次 14 真实 Symja 对照表（17 工具 × 2 组）」。
+- 本机无 JDK/Gradle/Dart：JVM 实测与构建证据全部来自 GitHub Actions；未做本地构建、未真机目视。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `bcb7402`；`Native (Android) CI` run **49547076854** success
+  （native/release/handoff/release-handoff/report 全绿）；`Analyze & Test` run **49547076781** success。
+- JVM 单测 **tests=283 failures=0 errors=0 skipped=0**（261 + Batch14Test 22）。
+- release APK：**8,476,265 字节**（8.48 MB decimal，<10,000,000，余量 1,523,735 字节；较批次 13
+  8,474,501 字节 +1,764 字节）；签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 诊断探针提交 `b4ec892` 的 run `49543620257` 为故意失败（输出 17 工具真实 Symja 对照表），
+  已移除探针测试；最终绿 run 为上述 `49547076854`。
+
+## 2026-12-15 · 批次 15：历史条目「式子 = 结果」单行 + 条目间距 4dp
+
+### 改动
+- `parity/HistoryPreview.kt`：`HistoryPreviewLine.tex` 改为单行拼接 TeX `式子 = 结果`；
+  新增 `stripTexEnvironment` 剥离 Symja 的 `flalign`/`align` 等环境包壳、对齐符 `&` 与换行符，
+  `historyLineTex(inputTex, resultTex)` 任一段缺失/为空返回 null（失败条目退回文本）；
+  `inputTex`、`text`、`resultText`、`fadeIndex` 口径不变。
+- `CalculatorActivity.kt`：历史条目从上下两行 `TexView` 改为单行横向滚动
+  （`HorizontalScrollView` + 横向 `LinearLayout`，`line.tex` 交给 `TexView`），
+  不缩字号；父行继续按 `HISTORY_FADE_ALPHAS` alpha 淡显、E-Ink 走 `historyMathColors`；
+  横向滚动容器保留点击打开历史对话框。
+- `ui/DisplaySpec.kt`：新增 `HISTORY_ENTRY_GAP_DP = 4`（条目间纵向间距由 0dp 加大到 4dp）。
+- 断言更新（需求变更 3 条）：`Batch14Test.historyPreviewLineCarriesInputTexAndResultTex`
+  （断言单行拼接 TeX + 环境壳剥离）、`Batch14Test.calculatorHistoryRendersBothExpressionAndResultWithTexView`
+  （断言单行 TexView/横向滚动/间距常量）、`Batch13Test.historyPreviewCarriesTexAndFallsBackToPlainText`
+  （`lines[1].tex` 改为 `\frac{1}{3} = \frac{1}{3}`）。
+
+### CI 证据与 release 体积（2026-12-15）
+- 最终提交 `b48c5fb`；`Native (Android) CI` run **49560933029** success
+  （native/release/handoff/release-handoff/report 全绿）；`Analyze & Test` run **49560933000** success。
+- JVM 单测 **tests=283 failures=0 errors=0 skipped=0**（总数不变）。
+- release APK：**8,476,597 字节**（8.48 MB decimal，<10,000,000，余量 1,523,403 字节；较批次 14
+  8,476,265 字节 +332 字节）；签名 SHA-256 `50fb4b76…a64c55` 与 key.jks 一致；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
+  （`native-success-49560933029`）。
+
+## 2026-12-15 · 批次 16：图表专用数据也走 Symja（对齐 Dart 图表表达式）
+
+### 改动
+- 新增 `tools/ToolChartData.kt`（纯 JVM，无 Android 依赖）：照抄 Dart 图表数据表达式原文，
+  用 Symja 求值后取数值：
+  1. 直方图：密度 `With[{a=…,d=…,f=…}, N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]`、
+     边界 `With[{a=…,d=…,f=…}, N[Table[a+i*d, {i,0,Length[f]}], 8]]`；
+     Kotlin `computeHistogram` 结果仅作为解析失败兜底。
+  2. 线性回归：散点 `{N[x], N[y]}`、直线两端点 `N[Round[With[{x=…,y=…}, Module[...]], 1/10^d]]`；
+     不再调用 Kotlin `computeRegression` 出图。
+  3. 卡方检验：各组比例 `With[{a=…,b=…,c=…,d=…}, N[{a/(a+b), b/(a+b), c/(c+d), d/(c+d)}]]`；
+     不再调用 Kotlin `computeChiSquare` 出图。
+- `ToolsActivity.kt` 三个图表分支接入 `ToolChartData`；`ToolPages.kt` 文字结果行不动。
+- 全量扫其它图表：二项/超几何本就取 Symja `N[Table[...]]` 数值列；统计图表 Dart 本身不接 Symja
+  （double 解析输入）；函数图像/参数方程走 `PlotSampler`（Symja 采样），均无需改。
+- 新增 `Batch16Test`（3 条）：3 个工具各锁定表达式原文逐字符一致 + JVM 实测图表数值 +
+  `ToolsActivity` 接线断言；既有 283 条断言未改弱。
+
+### CI 证据与 release 体积（待回填）
+- 待推送后回填两个 workflow run 号、测试总数与 release 字节数。

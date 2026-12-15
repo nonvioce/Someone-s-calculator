@@ -6,6 +6,10 @@ import 'package:provider/provider.dart';
 import '../symja.dart';
 import '../theme/md3_tokens.dart';
 
+/// 分布类工具（二项 / 超几何）明细与图表最多展示的项数。
+/// 页面侧在交给 Symja 计算 Table 之前就用它裁范围，避免大 n 把整列算完。
+const int kDistributionDisplayLimit = 200;
+
 /// 工具页的公共外壳。
 ///
 /// 十五个工具原先各写各的：各自的 Scaffold、各自拼字符串、各自显示一个

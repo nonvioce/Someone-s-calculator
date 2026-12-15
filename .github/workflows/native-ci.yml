@@ -1,0 +1,771 @@
+name: Native (Android) CI
+
+# 只在本分支的 native/ parity/ 或本文件变化时触发。
+# main 的 Flutter 工作流（ci.yml / build-apk.yml）不改、不依赖本文件。
+on:
+  push:
+    branches:
+      - rewrite/android-native
+      # 合并到 main 后每次 push 只跑 native CI（Flutter 版已弃用，ci.yml 改为仅手动触发）。
+      - main
+    paths:
+      - 'native/**'
+      - 'parity/**'
+      - '.github/workflows/native-ci.yml'
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'parity/**'
+      - '.github/workflows/native-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 校验批次 8c 修复不变量
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          wf = Path('.github/workflows/native-ci.yml').read_text(encoding='utf-8')
+          release = wf.split('\n  release:\n', 1)[1].split('\n  release-handoff:\n', 1)[0]
+          assert 'concurrency:' in release and 'group: native-release' in release, 'release 缺 concurrency'
+          assert 'cancel-in-progress: false' in release, 'release concurrency 不应 cancel-in-progress'
+          handoff = wf.split('\n  release-handoff:\n', 1)[1].split('\n  handoff:\n', 1)[0]
+          assert 'needs: [native, release]' in handoff, 'release-handoff 缺 needs native'
+          assert "needs.native.result == 'success'" in handoff, 'release-handoff 未校验 native 成功'
+
+          base = Path('native/app/src/main/java/com/nonvioce/cal')
+          calc = (base / 'CalculatorActivity.kt').read_text(encoding='utf-8')
+          cons = (base / 'ui/ConsoleActivity.kt').read_text(encoding='utf-8')
+          assert 'historyExecutor.shutdown()' in calc and 'historyExecutor.shutdownNow()' not in calc
+          assert 'historyExecutor.shutdown()' in cons and 'historyExecutor.shutdownNow()' not in cons
+          assert 'STATE_ENTRIES' in cons, 'ConsoleActivity 未把 entries 存进 Bundle'
+          tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
+          assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
+          symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
+          assert 'Clear[$name]' in symja, 'SymjaEngine clearAll 未清函数定义'
+          for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
+                      'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
+              assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel
+          print('8c-invariants-ok')
+          PY
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 准备 Android SDK
+        id: sdk_packages
+        # ubuntu-latest 自带 Android SDK（ANDROID_HOME=/usr/local/lib/android/sdk）。
+        # 不再依赖 android-actions/setup-android（本 run 里它直接失败），缺的包用 sdkmanager 补；
+        # 补包失败不拦，交给 AGP 的 sdkDownload / 预装镜像兜底，并在诊断里暴露版本。
+        run: |
+          set +e
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+            echo "sdkmanager_exit=${PIPESTATUS[0]}"
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
+
+      - name: 安装 Dart（golden 生成器）
+        id: dart_setup
+        uses: dart-lang/setup-dart@v1
+        with:
+          # parity/pubspec.yaml 要求 ^3.13.5；stable 满足。
+          sdk: stable
+
+      - name: 生成 Dart golden
+        id: golden
+        working-directory: parity
+        run: |
+          set +e
+          dart pub get 2>&1 | tee golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          dart run bin/generate_golden.dart 2>&1 | tee -a golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          test -s build/golden.json || exit 1
+          python3 - <<'PY'
+          import json
+          d = json.load(open('build/golden.json'))
+          print('golden version:', d['version'])
+          print('parse cases:', len(d['parse']))
+          print('solution cases:', len(d['solutions']))
+          print('valueTex cases:', len(d['valueTex']))
+          print('exprDoc cases:', len(d['exprDoc']))
+          print('slotPath cases:', len(d['slotPath']))
+          PY
+
+      - name: 配置 Gradle
+        id: gradle_setup
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: 编译 + 单元测试
+        id: build
+        env:
+          PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
+        run: |
+          set +e
+          gradle --no-daemon -p native --no-build-cache --rerun-tasks \
+            :app:testDebugUnitTest \
+            :app:assembleDebug \
+            --stacktrace 2>&1 | tee native-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: 环境诊断（无论成败）
+        if: always()
+        run: |
+          {
+            echo "outcomes: sdk=${{ steps.sdk_packages.outcome }} dart=${{ steps.dart_setup.outcome }} golden=${{ steps.golden.outcome }} gradle=${{ steps.gradle_setup.outcome }} build=${{ steps.build.outcome }}"
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "--- java ---"
+            java -version 2>&1 | head -3
+            echo "--- dart ---"
+            dart --version 2>&1
+            echo "--- gradle ---"
+            gradle --version 2>&1 | head -8
+            echo "--- platforms ---"
+            ls "$ANDROID_HOME/platforms" 2>&1 || true
+            echo "--- build-tools ---"
+            ls "$ANDROID_HOME/build-tools" 2>&1 || true
+          } > native-env.txt
+
+      - name: 校验包名与 versionCode
+        run: |
+          apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          echo "apk=$apk"
+          test -n "$apk"
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -n 1)
+          echo "aapt2=$aapt2"
+          test -x "$aapt2"
+          "$aapt2" dump badging "$apk" | tee badging.txt
+          grep -q "package: name='com.nonvioce.cal" badging.txt
+          python3 - <<'PY'
+          import re
+          text = open('badging.txt', encoding='utf-8').read()
+          m = re.search(r"versionCode='(\d+)'", text)
+          assert m, 'versionCode not found'
+          code = int(m.group(1))
+          # debug 变体与 release 同一 applicationId，只有 versionName 带 -debug。
+          print('versionCode:', code)
+          assert code == 2020, f'expected 2020 (2000+build 20), got {code}'
+          PY
+
+      - name: 记录 APK 体积（压缩后条目分解）
+        if: always()
+        run: |
+          apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          if [ -n "$apk" ]; then
+            python3 -I - "$apk" > apk-size.txt <<'PY'
+          import collections
+          import os
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          groups = collections.Counter()
+          with zipfile.ZipFile(apk) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  if name.startswith("classes") and name.endswith(".dex"):
+                      groups["dex"] += info.compress_size
+                  elif name.startswith("lib/"):
+                      groups["lib"] += info.compress_size
+                  elif name.startswith("assets/"):
+                      groups["assets"] += info.compress_size
+                  elif name.startswith("res/"):
+                      groups["res"] += info.compress_size
+                  else:
+                      groups["other"] += info.compress_size
+          total = os.path.getsize(apk)
+          print(f"apk={apk}")
+          print(f"file-size={total} ({total / 1024 / 1024:.2f} MB)")
+          for key, value in groups.most_common():
+              print(f"  {key}: {value} ({value / 1024 / 1024:.2f} MB)")
+          PY
+            cat apk-size.txt
+          else
+            echo "APK 不存在" | tee apk-size.txt
+          fi
+
+      - name: 上传 golden（证据）
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-golden-${{ github.sha }}
+          path: parity/build/golden.json
+          if-no-files-found: error
+
+      - name: 上传 debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-debug-apk-${{ github.sha }}
+          path: native/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: 上传单测与体积报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-report-${{ github.sha }}
+          path: |
+            native-build.log
+            native-env.txt
+            sdkmanager.log
+            parity/golden.log
+            native/app/build/reports/tests/testDebugUnitTest/**
+            native/app/build/test-results/testDebugUnitTest/**
+            apk-size.txt
+            badging.txt
+            parity/build/golden.json
+          if-no-files-found: ignore
+
+  # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 10,000,000 字节）。
+  # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
+  # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
+  release:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
+    # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
+    concurrency:
+      group: native-release
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      # AGP 9.3.1 的 lintVitalAnalyzeRelease 走 Kotlin 2.4 分析器，会调用 Java 21 的
+      # List.removeLast()；JDK 17 下直接 NoSuchMethodError（run 49398603620 已实测）。
+      # release job 用 JDK 21 保住 lint 闸门，而不是关掉 lint；jvmTarget 仍是 17。
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 准备 Android SDK
+        id: sdk_packages
+        run: |
+          set +e
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+            echo "sdkmanager_exit=${PIPESTATUS[0]}"
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
+
+      - name: 安装 Dart（golden 生成器）
+        id: dart_setup
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: 生成 Dart golden
+        id: golden
+        working-directory: parity
+        run: |
+          set +e
+          dart pub get 2>&1 | tee golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          dart run bin/generate_golden.dart 2>&1 | tee -a golden.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then exit $rc; fi
+          test -s build/golden.json || exit 1
+
+      - name: 配置 Gradle
+        id: gradle_setup
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      # 与 build-apk.yml 同一组 Secrets、同一套 key.properties 键名（storeFile/storePassword/keyAlias/keyPassword）。
+      # native/app/build.gradle.kts 读的是 rootProject.file("key.properties")（rootProject = native/），
+      # 且 storeFile 也经 rootProject.file(...) 解析，所以写 native/key.properties + storeFile=app/key.jks。
+      # release job 必须真签名：缺任一 Secret 直接失败，不允许悄悄退回 debug 签名。
+      - name: 恢复发布签名凭据
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::发布签名 Secrets 未配齐（ANDROID_KEYSTORE_BASE64/PASSWORD/KEY_ALIAS/KEY_PASSWORD），release 拒绝回退 debug 签名"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > native/app/key.jks
+          chmod 600 native/app/key.jks
+          printf 'storeFile=app/key.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > native/key.properties
+          keytool -list -keystore native/app/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "已启用 release 签名（alias=$KEY_ALIAS）"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: 编译 + JVM 单测 + release（R8）
+        id: build
+        env:
+          PARITY_GOLDEN: ${{ github.workspace }}/parity/build/golden.json
+        run: |
+          set +e
+          gradle --no-daemon -p native --no-build-cache --rerun-tasks \
+            -PenableR8=true \
+            :app:testDebugUnitTest \
+            :app:assembleRelease \
+            --stacktrace 2>&1 | tee release-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: 汇总单测
+        if: always()
+        run: |
+          python3 -I - <<'PY' > test-summary.txt
+          import glob
+          import xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          for path in glob.glob('native/app/build/test-results/testDebugUnitTest/TEST-*.xml'):
+              root = ET.parse(path).getroot()
+              tests += int(root.get('tests', 0))
+              failures += int(root.get('failures', 0))
+              errors += int(root.get('errors', 0))
+              skipped += int(root.get('skipped', 0))
+          print(f'tests={tests} failures={failures} errors={errors} skipped={skipped}')
+          PY
+          cat test-summary.txt
+
+      - name: 确认 R8 生效（mapping.txt）
+        run: |
+          set -euo pipefail
+          mapping="native/app/build/outputs/mapping/release/mapping.txt"
+          test -s "$mapping"
+          bytes=$(wc -c < "$mapping")
+          echo "mapping=$mapping bytes=$bytes"
+          echo "mapping_bytes=$bytes" > r8-mapping-info.txt
+
+      - name: 体积闸门（硬指标 < 10,000,000 字节）
+        run: |
+          set +e
+          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          if [ -z "$apk" ]; then
+            echo "release APK 不存在"
+            exit 1
+          fi
+          echo "$apk" > apk-path.txt
+          python3 -I - "$apk" > apk-size.txt <<'PY'
+          import collections
+          import os
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          limit = 10_000_000
+          groups = collections.Counter()
+          entries = []
+          with zipfile.ZipFile(apk) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  if name.startswith("classes") and name.endswith(".dex"):
+                      key = "dex"
+                  elif name.startswith("lib/"):
+                      key = "lib"
+                  elif name.startswith("assets/"):
+                      key = "assets"
+                  elif name.startswith("res/"):
+                      key = "res"
+                  else:
+                      key = "other"
+                  groups[key] += info.compress_size
+                  entries.append((info.compress_size, info.file_size, name))
+          total = os.path.getsize(apk)
+          passed = total < limit
+          print(f"apk={apk}")
+          print(f"file-size={total} ({total / 1_000_000:.2f} MB decimal)")
+          print("compressed bytes by group:")
+          for key in ("dex", "res", "assets", "other", "lib"):
+              value = groups.get(key, 0)
+              print(f"  {key}: {value} ({value / 1_000_000:.2f} MB)")
+          print("top entries:")
+          for compressed, uncompressed, name in sorted(entries, reverse=True)[:12]:
+              print(f"  {compressed:>10} {name}")
+          print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
+          sys.exit(0 if passed else 1)
+          PY
+          rc=$?
+          cat apk-size.txt
+          exit $rc
+
+      - name: 校验包名 / versionCode / 非 debug
+        run: |
+          set -euo pipefail
+          apk=$(cat apk-path.txt)
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -n 1)
+          test -x "$aapt2"
+          "$aapt2" dump badging "$apk" > badging.txt
+          head -n 5 badging.txt
+          python3 -I - <<'PY'
+          import re
+          text = open('badging.txt', encoding='utf-8').read()
+          m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", text)
+          assert m, 'package/version line not found'
+          name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
+          assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
+          assert code == 2020, f'versionCode must be 2020, got {code}'
+          assert version_name == '1.2.0-beta.12', f'unexpected versionName: {version_name}'
+          assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
+          assert 'application-debuggable' not in text, 'release APK is debuggable'
+          print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')
+          PY
+
+      - name: 校验 release 签名（与 key.jks 比对）
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk=$(cat apk-path.txt)
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -n 1)
+          test -x "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee signing.txt
+          keytool -list -v -keystore native/app/key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > keystore-info.txt
+          python3 -I - <<'PY' | tee signing-check.txt
+          import re
+          apk = open('signing.txt', encoding='utf-8').read()
+          ks = open('keystore-info.txt', encoding='utf-8').read()
+          # apksigner 新版本输出 `V2 Signer: certificate SHA-256 digest: ...`；
+          # 旧格式是 `Signer #1 certificate SHA-256 digest: ...`，两种都兼容。
+          m = re.search(r'certificate SHA-256 digest:\s*([0-9a-fA-F]+)', apk)
+          assert m, 'apk signer SHA-256 not found'
+          apk_fp = m.group(1).lower()
+          m = re.search(r'SHA256:\s*([0-9A-Fa-f:]+)', ks)
+          assert m, 'keystore SHA-256 not found'
+          ks_fp = m.group(1).replace(':', '').lower()
+          assert apk_fp == ks_fp, f'signer mismatch: apk={apk_fp} keystore={ks_fp}'
+          m = re.search(r'certificate DN:\s*(.+)', apk)
+          dn = m.group(1).strip() if m else 'unknown'
+          print(f'signer_sha256={apk_fp}')
+          print(f'keystore_sha256={ks_fp}')
+          print(f'signer_dn={dn}')
+          print('match=true')
+          PY
+
+      - name: 上传 release APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-release-apk-${{ github.sha }}
+          path: native/app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+
+      - name: 上传 release 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-release-report-${{ github.sha }}
+          path: |
+            release-build.log
+            sdkmanager.log
+            parity/golden.log
+            apk-size.txt
+            badging.txt
+            signing.txt
+            signing-check.txt
+            test-summary.txt
+            r8-mapping-info.txt
+            native/app/build/reports/tests/testDebugUnitTest/**
+            native/app/build/test-results/testDebugUnitTest/**
+            native/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+
+  # release 成功后把签名 APK + 体积表 + badging + README 推到独立分支 native-release。
+  # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
+  release-handoff:
+    needs: [native, release]
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: native-release-handoff
+      cancel-in-progress: false
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回 release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: native-release-apk-${{ github.sha }}
+          path: downloaded-apk
+
+      - name: 取回体积表 / badging / 签名摘要
+        uses: actions/download-artifact@v4
+        with:
+          name: native-release-report-${{ github.sha }}
+          path: report
+
+      - name: 组装交接内容
+        run: |
+          set -euo pipefail
+          apk=$(find downloaded-apk -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" app-release.apk
+          cp report/badging.txt badging.txt
+          cp report/apk-size.txt apk-size.txt
+          size_line=$(grep '^file-size=' apk-size.txt | head -n 1 || true)
+          gate_line=$(grep '^gate:' apk-size.txt | head -n 1 || true)
+          version_line=$(head -n 1 badging.txt)
+          signer_line=$(grep '^signer_sha256=' report/signing-check.txt | head -n 1 || true)
+          dn_line=$(grep '^signer_dn=' report/signing-check.txt | head -n 1 || true)
+          test_line=$(cat report/test-summary.txt 2>/dev/null || echo 'tests=unknown')
+          {
+            echo "native-release — 私有可安装包（release，R8 + 发布签名）"
+            echo
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.run_id }}"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "size: ${size_line:-file-size=unknown}"
+            echo "${gate_line:-gate: unknown}"
+            echo "badging: ${version_line}"
+            echo "${signer_line:-signer_sha256=unknown}"
+            echo "${dn_line:-signer_dn=unknown}"
+            echo "tests: ${test_line}"
+            echo
+            echo "说明："
+            echo "  · release 变体（R8 开启、isShrinkResources 开启），applicationId=com.nonvioce.cal。"
+            echo "  · 使用与 build-apk.yml 相同的发布签名 Secrets 签名；cert SHA-256 已与 key.jks 比对一致。"
+            echo "  · 不是 GitHub Release，没有 tag，不参与 App 内更新检查。"
+            echo "  · 安装：adb install -r app-release.apk（与 beta.10 同包名同发布 key，versionCode 更高，理论可覆盖安装）"
+            echo "  · 本分支每次 CI 成功后被 force-push 覆盖，只保留最新一包。"
+          } > README.txt
+          cat README.txt
+          cat apk-size.txt
+
+      - name: 推送到 native-release（orphan，覆盖）
+        run: |
+          set -euo pipefail
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan native-release
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f app-release.apk badging.txt apk-size.txt README.txt
+          git commit -q -m "handoff: release apk for ${{ github.sha }}"
+          git push -f origin HEAD:refs/heads/native-release
+
+  # 成功时把可安装的 debug APK + badging + 体积表交接给没有 GitHub token 的 NAS：
+  # 固定分支 native-apk，orphan 提交，每次成功覆盖。绝不打 tag、不发 Release——
+  # App 的「检查更新」取 releases 里 SemVer 最高的一个，推 2.x 包会推送给所有 beta 用户。
+  # 失败时仍由下面的 report job 推 native-failure-<run>，本 job 不运行。
+  handoff:
+    needs: native
+    if: needs.native.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    # 两次成功的 run 若并发，旧的 force-push 可能覆盖新的；串行化交接。
+    concurrency:
+      group: native-apk-handoff
+      cancel-in-progress: false
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回 debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: native-debug-apk-${{ github.sha }}
+          path: downloaded-apk
+
+      - name: 取回 badging 与体积表
+        uses: actions/download-artifact@v4
+        with:
+          name: native-report-${{ github.sha }}
+          path: report
+
+      - name: 组装交接内容
+        run: |
+          set -euo pipefail
+          apk=$(find downloaded-apk -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" app-debug.apk
+          cp report/badging.txt badging.txt
+          cp report/apk-size.txt apk-size.txt
+          size_line=$(grep '^file-size=' apk-size.txt | head -n 1 || true)
+          version_line=$(head -n 1 badging.txt)
+          {
+            echo "native-apk — 私有可安装包（debug）"
+            echo
+            echo "commit: ${{ github.sha }}"
+            echo "run: ${{ github.run_id }}"
+            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "size: ${size_line:-file-size=unknown}"
+            echo "badging: ${version_line}"
+            echo
+            echo "说明："
+            echo "  · debug 变体（versionName 带 -debug），applicationId 与正式版一致。"
+            echo "  · 仅用于体积/安装验证；不是 GitHub Release，没有 tag，不参与 App 内更新检查。"
+            echo "  · 安装：adb install -r app-debug.apk"
+            echo "  · 本分支每次 CI 成功后被 force-push 覆盖，只保留最新一包。"
+          } > README.txt
+          cat README.txt
+          cat apk-size.txt
+
+      - name: 推送到 native-apk（orphan，覆盖）
+        run: |
+          set -euo pipefail
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan native-apk
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f app-debug.apk badging.txt apk-size.txt README.txt
+          git commit -q -m "handoff: debug apk for ${{ github.sha }}"
+          git push -f origin HEAD:refs/heads/native-apk
+
+  # 下载 Actions 日志需要仓库权限，NAS 上没有 token；无论成败都把结果摘要/日志
+  # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
+  report:
+    needs: [native, release]
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/rewrite/android-native'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 取回日志
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: native-report-${{ github.sha }}
+
+      - name: 取回 release 报告
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: native-release-report-${{ github.sha }}
+          path: release-report
+
+      - name: 生成结果摘要
+        if: always()
+        env:
+          NATIVE_RESULT: ${{ needs.native.result }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+        run: |
+          if [ "$NATIVE_RESULT" = "success" ] && [ "$RELEASE_RESULT" = "success" ]; then
+            overall=success
+          else
+            overall=failure
+          fi
+          {
+            echo "result=$overall"
+            echo "native_result=$NATIVE_RESULT"
+            echo "release_result=$RELEASE_RESULT"
+            echo "sha=${{ github.sha }}"
+            echo "run_id=${{ github.run_id }}"
+            echo "--- env / step outcomes ---"
+            test -f native-env.txt && cat native-env.txt || echo "no native-env.txt"
+            echo "--- apk ---"
+            test -f apk-size.txt && cat apk-size.txt || echo "no apk-size.txt"
+            echo "--- badging ---"
+            test -f badging.txt && cat badging.txt || echo "no badging.txt"
+            echo "--- release apk ---"
+            test -f release-report/apk-size.txt && cat release-report/apk-size.txt || echo "no release apk-size.txt"
+            echo "--- release badging (head) ---"
+            test -f release-report/badging.txt && head -n 5 release-report/badging.txt || echo "no release badging.txt"
+            echo "--- release signing check ---"
+            test -f release-report/signing-check.txt && cat release-report/signing-check.txt || echo "no release signing-check.txt"
+            echo "--- release tests ---"
+            test -f release-report/test-summary.txt && cat release-report/test-summary.txt || echo "no release test-summary.txt"
+            echo "--- release r8 mapping ---"
+            test -f release-report/r8-mapping-info.txt && cat release-report/r8-mapping-info.txt || echo "no release r8-mapping-info.txt"
+            echo "--- golden ---"
+            if [ -f parity/build/golden.json ]; then
+              python3 -I - <<'PY'
+          import json
+          d = json.load(open('parity/build/golden.json'))
+          print('version', d['version'])
+          print('parse', len(d['parse']))
+          print('solutions', len(d['solutions']))
+          print('valueTex', len(d['valueTex']))
+          print('exprDoc', len(d['exprDoc']))
+          print('slotPath', len(d['slotPath']))
+          PY
+            else
+              echo "no golden.json"
+            fi
+          } > native-ci-summary.txt
+
+      - name: 回传输出
+        continue-on-error: true
+        env:
+          NATIVE_RESULT: ${{ needs.native.result }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+        run: |
+          if [ "$NATIVE_RESULT" = "success" ] && [ "$RELEASE_RESULT" = "success" ]; then
+            result=success
+          else
+            result=failure
+          fi
+          if [ -d release-report ]; then
+            cp release-report/apk-size.txt release-apk-size.txt 2>/dev/null || true
+            cp release-report/badging.txt release-badging.txt 2>/dev/null || true
+            cp release-report/signing.txt release-signing.txt 2>/dev/null || true
+            cp release-report/signing-check.txt release-signing-check.txt 2>/dev/null || true
+            cp release-report/test-summary.txt release-test-summary.txt 2>/dev/null || true
+            cp release-report/r8-mapping-info.txt release-r8-mapping-info.txt 2>/dev/null || true
+            cp release-report/release-build.log release-build.log 2>/dev/null || true
+            cp release-report/sdkmanager.log release-sdkmanager.log 2>/dev/null || true
+            cp release-report/parity/golden.log release-golden.log 2>/dev/null || true
+          fi
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan "native-${result}-${{ github.run_id }}"
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          for f in native-ci-summary.txt native-env.txt native-build.log sdkmanager.log parity/golden.log \
+            apk-size.txt badging.txt release-apk-size.txt release-badging.txt release-signing.txt \
+            release-signing-check.txt release-test-summary.txt release-r8-mapping-info.txt \
+            release-build.log release-sdkmanager.log release-golden.log \
+            release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
+            git add -f "$f" 2>/dev/null || true
+          done
+          git commit -q -m "ci: native ${result} for ${{ github.sha }}" || true
+          git push -qf origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
