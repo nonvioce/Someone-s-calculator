@@ -152,15 +152,14 @@ object SymjaEngine {
                 error = "求值超时或被取消（${TIMEOUT_MS}ms）",
             )
         }
-        val text = if (approxDigits != null) {
-            formatApprox(value, approxDigits) ?: value.toString()
-        } else {
-            value.toString()
-        }
+        val formatted = if (approxDigits != null) formatApprox(value, approxDigits) else null
+        val text = formatted ?: value.toString()
         return Result(
             ok = true,
             text = text,
-            tex = if (text.length <= TEX_MAX_TEXT) toTex(value) else null,
+            // 近似结果用格式化后的文本展示：Symja 对同一 IExpr 生成的 TeX 仍是
+            // 6 位短文本，若继续渲染 TeX 会把已补足的小数位数盖掉。
+            tex = if (formatted != null || text.length > TEX_MAX_TEXT) null else toTex(value),
         )
     }
 
