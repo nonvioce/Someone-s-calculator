@@ -17,25 +17,25 @@
 
 ## 汇总表
 
-| # | 工具（Dart 类） | 输入项 | 输出行 | 精确+近似 | Dart TeX | 图表 | 9e 后原生 | 剩余缺口 | 精确值来源/实际输出样例 |
-|---|----------------|--------|--------|-----------|----------|------|-----------|----------|---|
-| 1 | 错位相减法 `cuo_wei_xiang_jian` | 4 文本 | 5 行（Sₙ/A/A 近似/B/B 近似） | 手工近似行 | 3 行 | 无 | ✅ 对齐（`ToolPageLogic.computeCuoWeiRows`） | 0 | `a=1,b=0,q=3,m=0` → 精确 A=`3/2` → 近似 A=`1.5` → TeX✓（结果/A/B）；近似行无 TeX 同 Dart |
-| 2 | 二项分布 `binomial_distribution` | 2 文本 | EX、DX、P(X=i)×n、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 | `n=4,p=1/3` → EX=`4/3` → `1.3333333333` → TeX✓（EX/DX；P项 withApprox 无 TeX） |
-| 3 | 超几何分布 `hypergeometric_distribution` | 3 文本 | EX、DX、P(X=k)×项、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 | `N=10,M=4,n=3` → EX=`6/5` → `1.2` → TeX✓（EX/DX） |
-| 4 | 卷积分布列 `convolution_calculator` | X/Y 逐行（取值+概率，可增删） | X+Y=k 各行、概率总和 | `withApprox` | 无 | 无 | ✅ 对齐（逐行增删/编号/无柱图） | 0 | `X:0,1/2;1,1/2 Y:0,1/3;1,1/3;2,1/3` → X+Y=0=`1/6` → `0.166667` → 无 TeX（Dart 无） |
-| 5 | 卡方检验 `chi_square` | a/b/c/d（两两并排） | K²（+近似） | `exactAndApprox` | K² | 各组比例堆积条 | ✅ 对齐 | 0 | `a=10,b=20,c=30,d=40` → K²=`50/63` → `0.7936507937` → TeX✓ |
-| 6 | 线性回归 `regression` | x值/y值 | 10 个统计量（固定顺序） | `N[...,10]` 数值 | 无 | 散点+回归直线 | ✅ 对齐 | 0 | `x=1 2 3,y=2 4 6` → Dart 仅 `N[Round[..]]`：x̄=`2` → 无精确行 → 无 TeX（Dart 无） |
-| 7 | 混合方差 `mixed_variance` | nᵢ/mᵢ/vᵢ | 总均值 μ、混合方差（各+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐 | 0 | `n=2 3,m=1/2 3/2,v=1 1` → μ=`11/10`，混合方差=`31/25` → `1.1`/`1.24` → TeX✓ |
-| 8 | 直方图统计 `histogram` | a/d/f/百分位数 | 均值、方差、中位数、{p} 百分位数 | `exactAndApprox` | 有 | 直方图 | ✅ 对齐 | 0 | `a=0,d=1,f=1/2 1/3 1/6` → 均值=`7/6` → `1.1666666667` → TeX✓ |
-| 9 | 统计图表 `statistical_charts` | 逐行标签/数值（可增删，5 行默认） | 无文字行，仅图表 | 无 | 无 | 柱/折/饼/雷达 | ✅ 对齐（雷达 <3 两行提示） | 0 | `A=0.5,B=2` → 仅 `ToolChart`，无文字行 → 无 → 无 TeX（Dart 无） |
-| 10 | 分组分配 `group_allocation` | n/k | 方案数、斯特林数 | `exactAndApprox`（方案数） | 有 | 无 | ✅ 对齐（Symja 原文 + TeX） | 0 | `n=5,k=3` → 方案数=`150`（与近似同值只一行） → 无近似行 → TeX✓；S(5,3)=`25` |
-| 11 | n 边形染色 `cycle_coloring` | n/k | 染色方案数（+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐（公式 + TeX） | 0 | `n=5,k=3` → 染色方案数=`30`（同值只一行） → 无近似行 → TeX✓ |
-| 12 | 对称变换 `symmetry` | 3 模式 × 5/5/6 字段 | 模式0 对称点；模式1/2 对称直线方程（+近似） | 手工 `withApprox` / 精确+近似 | 模式1/2 | 无 | ✅ 对齐（`对称点` / `对称直线方程` + TeX） | 0 | 点(1,1)关于`2x+y=0` → `(-7/5, -1/5)` → `(-1.4, -0.2)` → 直线方程 TeX✓；点模式 withApprox 无 TeX 同 Dart |
-| 13 | 圆的方程 `circle_equation` | 6（两两并排） | 圆的一般方程、D/E/F、圆心、半径 | 手工 `withApprox` | 一般方程 | 无 | ✅ 对齐（含共线 `结果` 分支） | 0 | 三点(0,0)(2,0)(0,2) → D=-2,E=-2,F=0,圆心(1,1),半径=`Sqrt[2]` → `1.4142135624` → 一般方程 TeX✓ |
-| 14 | 三点法向量 `vector_normal` | 9（每点 3 并排） | 法向量 AB × AC、说明 | 无 | 法向量 | 无 | ✅ 对齐（Symja 原文 + TeX + 说明） | 0 | A(0,0,0),B(1,0,0),C(0,1,0) → 法向量=`{0,0,1}` → 无（Dart 精确串） → TeX✓ |
-| 15 | 二分法求根 `bisection_method` | 5（f(x)/a/b/tol/迭代） | 近似解、迭代次数、最终误差、迭代过程 | 无（`_fmt6`） | 无 | 无 | ✅ 对齐（任意表达式/autoRun/过程行） | 0 | `x^3-x-2,[1,2],tol=1e-4` → Dart 无精确值（`_fmt6`） → 近似解=`1.521380` → 无 TeX（Dart 无） |
-| 16 | 函数图像绘制 `function_plotter` | 1–5 个函数 + 横/纵轴滑条 | 圆像（chart） | 无 | 无 | 多曲线 | ✅ 对齐（多函数增删/滑条/失败行/autoRun） | 0 | `x^2` → 仅函数图像图表 → 无精确/近似 → 无 TeX（Dart 无） |
-| 17 | 参数方程绘图 `parametric_plotter` | 5 固定 + 4 个预设 chip | 参数方程图像（chart）、方程 | 无 | 无 | 等比例折线 | ✅ 对齐（预设/方程行/chart label/autoRun） | 0 | `Cos[t],Sin[t],[0,6.3],0.1` → 仅方程文本+图表 → 无精确/近似 → 无 TeX（Dart 无） |
+| # | 工具（Dart 类） | 输入项 | 输出行 | 精确+近似 | Dart TeX | 图表 | 9e 后原生 | 剩余缺口 | 精确值来源/实际输出样例 | 精确值是否来自 Symja（表达式是什么） |
+|---|----------------|--------|--------|-----------|----------|------|-----------|----------|------|
+| 1 | 错位相减法 `cuo_wei_xiang_jian` | 4 文本 | 5 行（Sₙ/A/A 近似/B/B 近似） | 手工近似行 | 3 行 | 无 | ✅ 对齐（`ToolPageLogic.computeCuoWeiRows`） | 0 | `a=1,b=0,q=3,m=0` → 精确 A=`3/2` → 近似 A=`1.5` → TeX✓（结果/A/B）；近似行无 TeX 同 Dart | 是 — `With[{va,vb,vq,vm}, va*vq^(vm+1)/(vq-1)]`；B 同式（代入 A 定义）；近似 `N[Round[Rationalize[expr], 1/10^d]]` |
+| 2 | 二项分布 `binomial_distribution` | 2 文本 | EX、DX、P(X=i)×n、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 | `n=4,p=1/3` → EX=`4/3` → `1.3333333333`；DX=`8/9` → `0.8888888889`；P(X=0..4)=`16/81, 32/81, 8/27, 8/81, 1/81`（各带近似）→ TeX✓（EX/DX） | 是 — EX/DX `Rationalize[With[{n,p}, n*p] / n*p*(1-p)]`；逐项 `Rationalize[With[{n,p}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,shown-1}]]]`（Dart 原文；p 原样不转 double） |
+| 3 | 超几何分布 `hypergeometric_distribution` | 3 文本 | EX、DX、P(X=k)×项、概率明细 | `exactAndApprox` + `withApprox` | EX/DX | 概率分布柱图 | ✅ 对齐 | 0 | `N=10,M=4,n=3` → EX=`6/5` → `1.2`；DX=`14/25` → `0.56`；P(X=0..3)=`1/6, 1/2, 3/10, 1/30`（各带近似）→ TeX✓（EX/DX） | 是 — EX/DX `With[{nn,mm,kk}, kk*mm/nn]` 等；逐项 `With[{nn,mm,kk}, Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], {j,start,start+shown-1}]]]` |
+| 4 | 卷积分布列 `convolution_calculator` | X/Y 逐行（取值+概率，可增删） | X+Y=k 各行、概率总和 | `withApprox` | 无 | 无 | ✅ 对齐（逐行增删/编号/无柱图） | 0 | `X:0,1/2;1,1/2 Y:0,1/3;1,1/3;2,1/3` → X+Y=0..3=`1/6, 1/3, 1/3, 1/6` → 近似 `0.166667/0.333333/…` → 无 TeX（Dart 无） | 是 — `With[{x,y}, Flatten[Table[{x[[i,1]]+y[[j,1]], x[[i,2]]*y[[j,2]]}, {i,1,Length[x]}, {j,1,Length[y]}], 1]]`；每行 `Total[...]` 精确、`approxExpr` 近似 |
+| 5 | 卡方检验 `chi_square` | a/b/c/d（两两并排） | K²（+近似） | `exactAndApprox` | K² | 各组比例堆积条 | ✅ 对齐 | 0 | `a=10,b=20,c=30,d=40` → K²=`50/63` → `0.7936507937` → TeX✓ | 是 — `With[{a,b,c,d}, Module[{nn=a+b+c+d}, nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]` |
+| 6 | 线性回归 `regression` | x值/y值 | 10 个统计量（固定顺序） | `N[...,10]` 数值 | 无 | 散点+回归直线 | ✅ 对齐 | 0 | `x=1 2 3,y=2 4 6` → Dart 仅 `N[Round[..]]`：x̄=`2` → 无精确行 → 无 TeX（Dart 无） | 是 — `N[Round[With[{x,y}, Module[{xb,yb,sxx,syy,sxy,b,aa,se2}, ... {xb,yb,sxx,syy,sxy,sxy/Sqrt[sxx*syy],b,aa,se2,1-se2/syy}]]], 1/10^d]`（Dart 本身就是 Symja 数值，无精确分数行） |
+| 7 | 混合方差 `mixed_variance` | nᵢ/mᵢ/vᵢ | 总均值 μ、混合方差（各+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐 | 0 | `n=2 3,m=1/2 3/2,v=1 1` → μ=`11/10`，混合方差=`31/25` → `1.1`/`1.24` → TeX✓ | 是 — `Total[n*m]/Total[n]`；`Total[n*(v+(m-(Total[n*m]/Total[n]))^2)]/Total[n]` |
+| 8 | 直方图统计 `histogram` | a/d/f/百分位数 | 均值、方差、中位数、{p} 百分位数 | `exactAndApprox` | 有 | 直方图 | ✅ 对齐 | 0 | `a=0,d=1,f=1/2 1/3 1/6` → 均值=`7/6` → `1.1666666667` → TeX✓ | 是 — `With[{a,d,f}, With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]` / `Total[(mid-Total[mid*f])^2*f]`；分位数 `With[{a,d,f,p}, Module[{cum=Accumulate[f],k}, k=First[FirstPosition[cum, q_ /; q>p]]; ...]]` |
+| 9 | 统计图表 `statistical_charts` | 逐行标签/数值（可增删，5 行默认） | 无文字行，仅图表 | 无 | 无 | 柱/折/饼/雷达 | ✅ 对齐（雷达 <3 两行提示） | 0 | `A=0.5,B=2` → 仅 `ToolChart`，无文字行 → 无 → 无 TeX（Dart 无） | 否 — Dart 这一页不接 Symja（`double.tryParse` 仅给图表） |
+| 10 | 分组分配 `group_allocation` | n/k | 方案数、斯特林数 | `exactAndApprox`（方案数） | 有 | 无 | ✅ 对齐（Symja 原文 + TeX） | 0 | `n=5,k=3` → 方案数=`150`（与近似同值只一行） → 无近似行 → TeX✓；S(5,3)=`25` | 是 — `Factorial[k]*StirlingS2[n,k]`；斯特林数 `StirlingS2[n,k]` |
+| 11 | n 边形染色 `cycle_coloring` | n/k | 染色方案数（+近似） | `exactAndApprox` | 有 | 无 | ✅ 对齐（公式 + TeX） | 0 | `n=5,k=3` → 染色方案数=`30`（同值只一行） → 无近似行 → TeX✓ | 是 — `($k-1)^$n + ($k-1)*(-1)^$n` |
+| 12 | 对称变换 `symmetry` | 3 模式 × 5/5/6 字段 | 模式0 对称点；模式1/2 对称直线方程（+近似） | 手工 `withApprox` / 精确+近似 | 模式1/2 | 无 | ✅ 对齐（`对称点` / `对称直线方程` + TeX） | 0 | 点(1,1)关于`2x+y=0` → `(-7/5, -1/5)` → `(-1.4, -0.2)` → 直线方程 TeX✓；点模式 withApprox 无 TeX 同 Dart | 是 — 模式 0/2 `With[{...}, Module[{...}, {...}]]`；模式 1 `With[{A,B,C,x,y}, {A,B,-2*A*x-2*B*y-C}]`；近似 `Rationalize[expr]` |
+| 13 | 圆的方程 `circle_equation` | 6（两两并排） | 圆的一般方程、D/E/F、圆心、半径 | 手工 `withApprox` | 一般方程 | 无 | ✅ 对齐（含共线 `结果` 分支） | 0 | 三点(0,0)(2,0)(0,2) → D=-2,E=-2,F=0,圆心(1,1),半径=`Sqrt[2]` → `1.4142135624` → 一般方程 TeX✓ | 是 — `With[{x1..y3}, Module[{s}, s=Solve[{...},{dd,ee,ff}]; If[s==={}, "三点共线没有外接圆", {dd,ee,ff}/.First[s]]]]`；圆心/半径同式 |
+| 14 | 三点法向量 `vector_normal` | 9（每点 3 并排） | 法向量 AB × AC、说明 | 无 | 法向量 | 无 | ✅ 对齐（Symja 原文 + TeX + 说明） | 0 | A(0,0,0),B(1,0,0),C(0,1,0) → 法向量=`{0,0,1}` → 无（Dart 精确串） → TeX✓ | 是 — `Cross[{...AB...}, {...AC...}]`（坐标按用户原文） |
+| 15 | 二分法求根 `bisection_method` | 5（f(x)/a/b/tol/迭代） | 近似解、迭代次数、最终误差、迭代过程 | 无（`_fmt6`） | 无 | 无 | ✅ 对齐（任意表达式/autoRun/过程行） | 0 | `x^3-x-2,[1,2],tol=1e-4` → Dart 无精确值（`_fmt6`） → 近似解=`1.521380` → 无 TeX（Dart 无） | 否 — Dart 用 `_fmt6` 格式化；算法本身是一条 Symja `Module[{f,aa,bb,tol,...}, While[...]; {out,c,i,Abs[bb-aa]}]`，无分数精确行 |
+| 16 | 函数图像绘制 `function_plotter` | 1–5 个函数 + 横/纵轴滑条 | 圆像（chart） | 无 | 无 | 多曲线 | ✅ 对齐（多函数增删/滑条/失败行/autoRun） | 0 | `x^2` → 仅函数图像图表 → 无精确/近似 → 无 TeX（Dart 无） | 否 — 只走 Symja 采样绘图（图表），无文字精确行 |
+| 17 | 参数方程绘图 `parametric_plotter` | 5 固定 + 4 个预设 chip | 参数方程图像（chart）、方程 | 无 | 无 | 等比例折线 | ✅ 对齐（预设/方程行/chart label/autoRun） | 0 | `Cos[t],Sin[t],[0,6.3],0.1` → 仅方程文本+图表 → 无精确/近似 → 无 TeX（Dart 无） | 否 — 只走 Symja 采样绘图（图表）+ 方程文本，无文字精确行 |
 
 ## 逐工具细节
 

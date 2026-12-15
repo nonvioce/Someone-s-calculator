@@ -809,3 +809,56 @@
   run `49519736724` 全绿。17 个工具样例与 Solve JVM 实测断言在本批均已通过。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支
   （`native-success-49519736724`）。已本地清理临时 JRE/.tmp，不提交任何构建产物。
+
+
+## 2026-12-15 · 批次 13：键位 }/, 换位 + 显示区贴合 + 历史 LaTeX + 工具精确值复核
+
+### A. 键位（`keypad/CalcKeypad.kt`）
+- 主区 R7C2 / R7C5 交换：`R7C2 = }`（`KeyAction.CHAR` payload `}`）、`R7C5 = ,`（`KeyAction.COMMA`）；
+  `R6C2 = {` 不变。`CalcKeypadTest` 网格断言与新增 `braceAndCommaSwappedPositions` 锁定坐标。
+
+### B. 显示区间隙根因与修复（`res/layout/activity_calculator.xml`、`ui/DisplaySpec.kt`）
+- 根因数据：显示区在 800dp 屏上约 290dp、扣 padding 后 274dp；旧 XML 给
+  `inputVerticalScroll` / `resultVerticalScroll` 各挂 `layout_weight=1.1/1.0` 且 `minHeight=72dp`。
+  历史条为空时历史区 `GONE`，两项分得 274dp 的 1.1/2.1≈143.5dp 与 1/1.0≈130.5dp；单行表达式约
+  35dp、结果约 50dp → 表达式视口下方空 **~108dp**，结果视口内垂直居中又空 ~40dp，输入/输出之间
+  合计约 **148dp** 空白。历史可见时 0.75/1.1/1.0 同权重仍各分走大量空视口。
+- 修法：表达式/结果 ScrollView 改 `layout_height="wrap_content"`，去掉 `layout_weight` 与
+  `minHeight=72dp`；`historyScroll` 保留 `layout_weight=0.75`（唯一带权重子项）吃满剩余高度并可滚，
+  把表达式/结果行顶到底部相邻；结果行只留 `layout_marginTop="4dp"`（MD3 最小档位 `space50`）。
+  无历史时 `historyScroll=INVISIBLE` 保留占位，不产生中间空档。
+- 纯函数 `DisplaySpec.stackHeights(availableDp, inputContentDp, resultContentDp)` + 常量
+  `MIN_MD3_SPACING_DP=4` / `INPUT_RESULT_GAP_DP=4`；`DisplaySpecTest` 新增
+  `displayStackHasNoSlackBetweenInputAndResult`（274=185+35+50+4 严丝合缝）与
+  `inputAndResultUseMinimalMd3SpacingNotHalfScreenWeights`。
+
+### C. 历史记录 LaTeX（`CalculatorActivity.kt`、`parity/HistoryPreview.kt`、`parity/SessionHistoryStore.kt`）
+- `SessionHistoryEntry` 增加可选 `tex`（存档仅在非空时追加 `tex` 字段，旧 `{input,text,ms}` 三键口径不变）；
+  `record` 记录 `formatCalculatorResult(...).second`（Solve 解列表无安全 TeX 时为 null，退回纯文本）。
+- `historyPreview` 由单 TextView 改为纵向 `LinearLayout`：每条历史 = 输入纯文本 + `=` + `TexView`
+  （同结果区 TeX/解析失败退回文本），按 `DisplaySpec.HISTORY_FADE_ALPHAS` 对行设置 alpha
+  （旧条目淡显；E-Ink 用 `MathPalette.eInk()` 黑白 + alpha 灰阶）。
+- 断言：`Batch13Test.historyPreviewCarriesTexAndFallsBackToPlainText`、
+  `historyStorePersistsOptionalTexWithoutBreakingOldSchema`、`historyPreviewRowsRenderWithTexViewAndFadeAlpha`。
+
+### D. 工具精确值（`tools/ToolPages.kt`、`tools/ExactApproxFormatter.kt`、`ToolsActivity.kt`）
+- 把统计/分布 7 工具页面层计算抽到 `ToolPages.kt`，照抄 Dart `lib/tools/*.dart` 的表达式：
+  - 二项分布 EX/DX `Rationalize[With[{n,p}, n*p] / n*p*(1-p)]`；逐项
+    `Rationalize[With[{n,p}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,shown-1}]]]`；
+    p 原样交 Symja 判 `[0,1]` 与计算（不先转 double）；截断 200 项；图表 double 来自近似串。
+  - 超几何 EX/DX 同 Dart；起点 `With[{nn,mm,kk}, Max[0,kk-(nn-mm)]]`；逐项
+    `With[{nn,mm,kk}, Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], {j,start,...}]]]`。
+  - 线性回归 10 行改走 Dart 同一条 `N[Round[With[{x,y}, Module[...]], 1/10^digits]]`（不再用 Kotlin
+    double 冒充页面输出；double 仅用于散点/回归线）。
+  - 直方图/卡方/混合方差全部 `exactAndApprox` 同款 Symja 表达式；删除 `exactRowsOr` / `distributionResult`
+    的 double 回退，精确行只可能是 Symja 返回串。
+  - `ExactApproxFormatter.exactApproxListOf` 直接执行 Dart 完整精确表达式；若 Symja 未把
+    `Rationalize[list]` 逐项展开，回退逐项 `Rationalize`（仍由 Symja 出分数，不退回 double）。
+- 二项 n=4,p=1/3 真实精确值：EX=`4/3`、DX=`8/9`；P(X=0..4)=
+  **16/81, 32/81, 8/27, 8/81, 1/81**（近似 0.1975308642 / 0.3950617284 / 0.2962962963 /
+  0.0987654321 / 0.012345679）。`TOOL-PARITY.md` 汇总表新增「精确值是否来自 Symja（表达式是什么）」列。
+- 新增测试 17 条：`Batch13Test` 16 + `CalcKeypadTest` 1；JVM 单测总数 **261**（原 244 + 17）。
+- 中间红灯：run `49528801501` 仅 2 条自写断言期望错（直方图中位数精确=近似同值按 Dart 只留一行；
+  Symja 列表输出无空格 `{16/81,32/81,...}`），修正后 run `49530186719` native job 261 测全绿；
+  同 run release job 因 maven.aliyun.com 返回 502 解析 `org.json:20240303` 失败（网络瞬时，未编译/未测），
+  重新触发 CI 验证 release 与体积：**待回填**。
