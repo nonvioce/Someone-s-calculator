@@ -73,6 +73,19 @@ fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: St
     return n
 }
 
+/**
+ * 主计算页结果展示：Dart 的 calculator_page 在有解列表时按行显示
+ * `x = 2` / `无解`，不把 Symja 的原始 `{{x->2}}` 交给 TeX 渲染
+ * （Symja 3.2.0 的 TeXForm 会丢掉 Rule，只剩 `{{}}`）。
+ * 返回 (展示文本, TeX)；不是解列表时原样返回调用方给的 (text, tex)。
+ */
+fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
+    val groups = parseSolutionRules(text) ?: return text to tex
+    if (groups.isEmpty()) return "无解" to null
+    val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
+    return lines to null
+}
+
 fun solutionLineTex(groups: List<SolutionGroup>, groupIndex: Int): String? {
     if (groupIndex < 0 || groupIndex >= groups.size) return null
     val parts = mutableListOf<String>()

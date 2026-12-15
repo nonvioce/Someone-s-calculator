@@ -159,8 +159,10 @@ class EditView @JvmOverloads constructor(
         afterEdit()
     }
 
-    fun nextArgument() {
-        if (doc.nextArgument()) afterEdit()
+    fun nextArgument(): Boolean {
+        val handled = doc.nextArgument()
+        if (handled) afterEdit()
+        return handled
     }
 
     fun clearAll() {

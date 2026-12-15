@@ -36,6 +36,7 @@ import com.nonvioce.cal.ui.autoPlotWindow
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.ToolRow
+import com.nonvioce.cal.tools.SymjaToolEval
 import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.buildParametricSeries
 import com.nonvioce.cal.tools.explicitSampleCount
@@ -198,17 +199,28 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("百分位数（可选）", "留空则不算，如 3/4 或 0.75"),
             ),
         ) { f, _ ->
-            // 文案与 Dart 页面一致：缺 a/d 时先拦，再进 core 的具体校验。
+            // 文案与顺序逐条对齐 Dart 页面：先缺 a/d，再空频率/百分位，再 Symja 判和。
             if (f[0].isBlank() || f[1].isBlank()) {
                 throw ToolInputException("请填写左端点 a 和组距 d")
             }
+            val fTokens = splitTokens(f[2])
+            if (fTokens.isEmpty()) throw ToolInputException("请至少填一个频率")
             if (f[3].isNotBlank()) {
-                val pctRaw = parseNumber(f[3], "百分位数")
-                if (!(pctRaw > 0 && pctRaw < 1)) {
+                val pRaw = f[3].trim()
+                val pOk = SymjaToolEval.exact(
+                    "With[{p=$pRaw}, And[Greater[p,0], Less[p,1]]]",
+                ).text
+                if (pOk != "True") {
                     throw ToolInputException(
-                        "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「${f[3].trim()}」",
+                        "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$pRaw」",
                     )
                 }
+            }
+            val fExpr = "{" + fTokens.joinToString(", ") + "}"
+            val sumOk = SymjaToolEval.exact("Total[$fExpr] == 1").text
+            if (sumOk != "True") {
+                val sum = SymjaToolEval.exact("Total[$fExpr]").text
+                throw ToolInputException("各组频率之和必须为 1，当前为 $sum")
             }
             val a = parseNumber(f[0], "左端点 a")
             val d = parseNumber(f[1], "组距 d")
@@ -217,7 +229,7 @@ class ToolsActivity : AppCompatActivity() {
             val r = computeHistogram(a, d, freq, pct)
             val aRaw = f[0].trim()
             val dRaw = f[1].trim()
-            val fRaw = splitTokens(f[2]).joinToString(",")
+            val fRaw = fTokens.joinToString(",")
             fun quantileExpr(pRaw: String): String =
                 "With[{a=$aRaw,d=$dRaw,f={$fRaw},p=$pRaw}, " +
                     "Module[{cum=Accumulate[f],k}, " +
@@ -267,6 +279,17 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("y值", "用空格分隔多个值"),
             ),
         ) { f, _ ->
+            // Dart 先数个数再解析，错误文案不能先被 parseNumberList 的空栏文案抢走。
+            val xTokens = splitTokens(f[0])
+            val yTokens = splitTokens(f[1])
+            if (xTokens.isEmpty() || yTokens.isEmpty()) {
+                throw ToolInputException("请输入 x 和 y 的数据")
+            }
+            if (xTokens.size != yTokens.size) {
+                throw ToolInputException(
+                    "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
+                )
+            }
             val x = parseNumberList(f[0], "x值")
             val y = parseNumberList(f[1], "y值")
             val r = computeRegression(x, y)
@@ -335,8 +358,16 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("各层方差 vᵢ", "用空格分隔多个值"),
             ),
         ) { f, _ ->
-            if (f[0].isBlank()) {
+            val nTokens = splitTokens(f[0])
+            val mTokens = splitTokens(f[1])
+            val vTokens = splitTokens(f[2])
+            if (nTokens.isEmpty()) {
                 throw ToolInputException("请至少填写一组数据（各层样本量、均值、方差都要填）")
+            }
+            if (nTokens.size != mTokens.size || nTokens.size != vTokens.size) {
+                throw ToolInputException(
+                    "三组数据的个数必须一致（现在是 ${nTokens.size}、${mTokens.size}、${vTokens.size}）",
+                )
             }
             val r = computeMixedVariance(
                 parseNumberList(f[0], "各层样本量 nᵢ"),
@@ -394,10 +425,20 @@ class ToolsActivity : AppCompatActivity() {
             if (n == null || n < 0) {
                 throw ToolInputException("试验次数 n 必须是非负整数，现在是「$nText」")
             }
+            if (n > 100000) {
+                throw ToolInputException("试验次数 n 过大（上限 100000）")
+            }
             if (f[1].isBlank()) throw ToolInputException("请填写成功概率 p")
+            val pRaw = f[1].trim()
+            // p 允许写分数（1/3），交给 Symja 判区间，错误文案带用户原文。
+            val pOk = SymjaToolEval.exact(
+                "With[{p=$pRaw}, And[GreaterEqual[p,0], LessEqual[p,1]]]",
+            ).text
+            if (pOk != "True") {
+                throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
+            }
             val r = computeBinomial(n, parseNumber(f[1], "p (成功概率)"))
             val nRaw = nText
-            val pRaw = f[1].trim()
             val shown = minOf(n + 1, MAX_RESULT_ROWS)
             val table =
                 "With[{n=$nRaw,p=$pRaw}, " +

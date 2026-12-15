@@ -6,7 +6,7 @@ package com.nonvioce.cal.keypad
  * 批次 11b：老板确认的单页科学代码键面。
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
  *  · 次级区 3×5（变量/solve//. /←/→、∫/dx/Σ/i/Abs.、sin/cos/tan/ln/∞）；
- *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/矩阵/1/2/3/+/−、ANS/,/0/./e/↵ 跨 2 列）；
+ *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/{/1/2/3/+/−、ANS/,/0/.}/↵ 跨 2 列）；
  *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
  * 配色不在这里决定：[KeyRole] 只表达四层语义（数字 / 运算符 / 函数 / 强调），
@@ -31,7 +31,6 @@ enum class KeyAction {
     CLEAR,
     COMMIT,
     SCIENTIFIC,
-    MATRIX,
     ANS,
 }
 
@@ -268,7 +267,8 @@ object CalcKeypad {
     )
     val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
     val OPEN_PAREN = k("(", KeyAction.GROUP, role = KeyRole.OPERATOR)
-    val MATRIX = k("矩阵", KeyAction.MATRIX, role = KeyRole.FUNCTION)
+    val OPEN_BRACE = k("{", KeyAction.CHAR, payload = "{", role = KeyRole.OPERATOR)
+    val CLOSE_BRACE = k("}", KeyAction.CHAR, payload = "}", role = KeyRole.OPERATOR)
 
     val MULTIPLY = k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR)
     val DIVIDE = k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR)
@@ -277,7 +277,6 @@ object CalcKeypad {
 
     val ANS = k("ANS", KeyAction.ANS, role = KeyRole.FUNCTION)
     val COMMA = k(",", KeyAction.COMMA, role = KeyRole.OPERATOR)
-    val E_CONST = k("e", KeyAction.CHAR, payload = "E", role = KeyRole.OPERATOR)
 
     val BACKSPACE = k("⌫", KeyAction.BACKSPACE, role = KeyRole.FUNCTION)
     val CLEAR_ALL = k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION)
@@ -310,11 +309,11 @@ object CalcKeypad {
             slot(1, 0, SQRT), slot(1, 1, POWER),
             slot(1, 2, DIGIT_4), slot(1, 3, DIGIT_5), slot(1, 4, DIGIT_6),
             slot(1, 5, MULTIPLY), slot(1, 6, DIVIDE),
-            slot(2, 0, OPEN_PAREN), slot(2, 1, MATRIX),
+            slot(2, 0, OPEN_PAREN), slot(2, 1, OPEN_BRACE),
             slot(2, 2, DIGIT_1), slot(2, 3, DIGIT_2), slot(2, 4, DIGIT_3),
             slot(2, 5, PLUS), slot(2, 6, MINUS),
             slot(3, 0, ANS), slot(3, 1, COMMA),
-            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, E_CONST),
+            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, CLOSE_BRACE),
             slot(3, 5, RETURN, colSpan = 2),
         ),
     )

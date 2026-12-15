@@ -54,7 +54,9 @@ object ExactApproxFormatter {
         } else {
             listOf(
                 ToolRow(label, r.exact, r.tex),
-                ToolRow("$label（近似）", r.approx, null),
+                // Dart `exactAndApprox` 的近似行同样带 `tex: approx.tex`；这里用格式化后的
+                // 完整小数生成同值 TeX，避免 Symja 的 6 位短文本盖掉设置位数。
+                ToolRow("$label（近似）", r.approx, approxTex(r.approx)),
             )
         }
     }
@@ -122,6 +124,17 @@ object ExactApproxFormatter {
         val a = approx.trim()
         if (a.isEmpty()) return exact
         return if (sameValue(exact.trim(), a)) exact else "$exact ≈ $a"
+    }
+
+    private fun approxTex(text: String): String? {
+        val t = text.trim()
+        if (t.isEmpty() || t.length > TEX_MAX_TEXT) return null
+        val sci = Regex("^(-?[0-9.]+)[eE]([+-]?\\d+)$").matchEntire(t)
+        return if (sci != null) {
+            "${sci.groupValues[1]} \\times 10^{${sci.groupValues[2]}}"
+        } else {
+            t
+        }
     }
 
     private fun toTex(expr: IExpr): String? = try {

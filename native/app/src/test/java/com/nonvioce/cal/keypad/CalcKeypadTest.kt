@@ -63,8 +63,8 @@ class CalcKeypadTest {
             listOf(
                 listOf("C", "π", "7", "8", "9", "⌫", "CLR"),
                 listOf("√", "^", "4", "5", "6", "×", "÷"),
-                listOf("(", "矩阵", "1", "2", "3", "+", "−"),
-                listOf("ANS", ",", "0", ".", "e", "↵"),
+                listOf("(", "{", "1", "2", "3", "+", "−"),
+                listOf("ANS", ",", "0", ".", "}", "↵"),
             ),
             labels(section),
         )
@@ -111,12 +111,14 @@ class CalcKeypadTest {
         assertEquals("P", c.longPress?.label)
         assertEquals("FactorialPower", c.longPress?.payload)
 
-        assertEquals(KeyAction.MATRIX, key(page, "矩阵").action)
+        assertEquals(KeyAction.CHAR, key(page, "{").action)
+        assertEquals("{", key(page, "{").payload)
+        assertEquals(KeyAction.CHAR, key(page, "}").action)
+        assertEquals("}", key(page, "}").payload)
         assertEquals(KeyAction.LEFT, key(page, "←").action)
         assertEquals(KeyAction.RIGHT, key(page, "→").action)
         assertEquals(KeyAction.ANS, key(page, "ANS").action)
         assertEquals("Infinity", key(page, "∞").payload)
-        assertEquals("E", key(page, "e").payload)
 
         assertEquals("asin", key(page, "sin").longPress?.label)
         assertEquals("ArcSin", key(page, "sin").longPress?.payload)
@@ -127,6 +129,19 @@ class CalcKeypadTest {
         assertEquals("ⁿ√", key(page, "√").longPress?.label)
         assertEquals("e", key(page, "π").longPress?.label)
         assertEquals("Π", key(page, "Σ").longPress?.label)
+    }
+
+    @Test
+    fun matrixAndStandaloneEKeysRemovedBracesAdded() {
+        val keys = allKeys()
+        assertFalse("矩阵键必须删除", keys.any { it.label == "矩阵" })
+        assertFalse("独立 e 键必须删除", keys.any { it.label == "e" && it.action == KeyAction.CHAR })
+        assertTrue("{ 键必须存在", keys.any { it.label == "{" && it.payload == "{" })
+        assertTrue("} 键必须存在", keys.any { it.label == "}" && it.payload == "}" })
+        val pi = key(CalcKeypad.scientificPage, "π")
+        assertEquals("π 长按仍是 e", "e", pi.longPress?.label)
+        assertEquals("E", pi.longPress?.payload)
+        assertEquals(KeyAction.CHAR, pi.longPress?.action)
     }
 
     @Test

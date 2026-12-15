@@ -13,8 +13,33 @@ object DisplaySpec {
     /** 结果行字号；必须明显大于表达式行（要求 32sp+），且永不自动缩小。 */
     const val RESULT_SP = 40f
 
-    /** 上一行结果/历史预览。 */
+    /** 历史预览字号（只允许放 3–5 条，不缩字号）。 */
     const val HISTORY_SP = 13f
+
+    /** 历史区在显示区内部的纵向权重（表达式 1.1、结果 1.0）。 */
+    const val HISTORY_WEIGHT = 0.75f
+
+    /** 历史最多显示最近 4 条（老板要求 3–5 条；不足时按可用高度自适应）。 */
+    const val HISTORY_MAX_VISIBLE = 4
+
+    /** 历史单行估算高度（13sp 等宽 ≈ 20dp）。 */
+    const val HISTORY_LINE_DP = 20f
+
+    /** 旧条目透明度：越旧越淡（第 0 新、1 次新、更旧）。 */
+    val HISTORY_FADE_ALPHAS: List<Float> = listOf(1f, 0.78f, 0.62f, 0.5f)
+
+    /**
+     * 按可用高度截断历史条数：0 高度返回 0；否则至少 1 条、最多 [max]。
+     * 纯函数，供 UI 与 JVM 单测共用。
+     */
+    fun visibleHistoryCount(
+        availableHeightDp: Float,
+        max: Int = HISTORY_MAX_VISIBLE,
+        lineHeightDp: Float = HISTORY_LINE_DP,
+    ): Int {
+        if (max <= 0 || availableHeightDp <= 0f || lineHeightDp <= 0f) return 0
+        return (availableHeightDp / lineHeightDp).toInt().coerceIn(1, max)
+    }
 
     const val DISPLAY_WEIGHT = 1f
     const val KEYPAD_WEIGHT = 1.6f

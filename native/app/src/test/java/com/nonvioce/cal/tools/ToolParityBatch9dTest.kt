@@ -31,7 +31,10 @@ class ToolParityBatch9dTest {
         val tex = rows[0].tex
         assertNotNull("精确行必须带 TeX", tex)
         assertTrue("TeX 应含分式：$tex", tex!!.contains("frac"))
-        assertFalse("近似行不带 TeX（对齐 Dart）", rows[1].tex != null)
+        assertTrue(
+            "Dart exactAndApprox 的近似行也带 tex: approx.tex：${rows[1].tex}",
+            !rows[1].tex.isNullOrBlank(),
+        )
         assertEquals("均值（近似）", rows[1].label)
         assertEquals("0.333333", rows[1].text)
         assertTrue(rows[1].isApproximate)

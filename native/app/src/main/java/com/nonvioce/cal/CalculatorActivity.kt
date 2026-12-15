@@ -2,6 +2,9 @@ package com.nonvioce.cal
 
 import android.content.Intent
 import android.graphics.Color
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -24,6 +27,8 @@ import com.nonvioce.cal.keypad.CalcKeypad
 import com.nonvioce.cal.keypad.KeyAction
 import com.nonvioce.cal.keypad.KeypadView
 import com.nonvioce.cal.parity.SessionHistoryStore
+import com.nonvioce.cal.parity.recentHistoryForPreview
+import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.DisplaySpec
@@ -52,6 +57,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var display: LinearLayout
     private lateinit var navRail: NavRailView
     private lateinit var input: EditView
+    private lateinit var historyScroll: ScrollView
     private lateinit var historyPreview: TextView
     private lateinit var result: TexView
     private lateinit var keypadHost: FrameLayout
@@ -78,6 +84,7 @@ class CalculatorActivity : AppCompatActivity() {
         display = findViewById(R.id.display)
         navRail = findViewById(R.id.navRail)
         input = findViewById(R.id.input)
+        historyScroll = findViewById(R.id.historyScroll)
         historyPreview = findViewById(R.id.historyPreview)
         result = findViewById(R.id.result)
         keypadHost = findViewById(R.id.keypadHost)
@@ -235,17 +242,46 @@ class CalculatorActivity : AppCompatActivity() {
         keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }
     }
 
-    /** 显示区最上方的上一结果/历史预览；没有历史时隐藏并留空。 */
+    /** 显示区最上方的历史预览：最近最多 4 条，旧→新，越旧越淡；没有历史时隐藏并留空。 */
     private fun updateHistoryPreview() {
-        val last = historyStore.history().lastOrNull()
-        if (last == null) {
+        val lines = recentHistoryForPreview(
+            historyStore.history(),
+            DisplaySpec.HISTORY_MAX_VISIBLE,
+        )
+        if (lines.isEmpty()) {
             historyPreview.text = ""
             historyPreview.visibility = View.GONE
-        } else {
-            val shown = last.text?.let { "= $it" } ?: "（失败）"
-            historyPreview.text = "${last.input}  $shown"
-            historyPreview.visibility = View.VISIBLE
+            historyScroll.visibility = View.GONE
+            return
         }
+        val base = if (eInk) {
+            Color.BLACK
+        } else {
+            MaterialColors.getColor(
+                display,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.BLACK,
+            )
+        }
+        val sb = SpannableStringBuilder()
+        for ((i, line) in lines.withIndex()) {
+            if (i > 0) sb.append("\n")
+            val start = sb.length
+            sb.append(line.text)
+            val alpha = DisplaySpec.HISTORY_FADE_ALPHAS[
+                line.fadeIndex.coerceIn(0, DisplaySpec.HISTORY_FADE_ALPHAS.lastIndex)
+            ]
+            val color = Color.argb((255 * alpha).toInt(), Color.red(base), Color.green(base), Color.blue(base))
+            sb.setSpan(
+                ForegroundColorSpan(color),
+                start,
+                sb.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        historyPreview.text = sb
+        historyPreview.visibility = View.VISIBLE
+        historyScroll.visibility = View.VISIBLE
     }
 
     private fun schedulePreview() {
@@ -271,10 +307,9 @@ class CalculatorActivity : AppCompatActivity() {
             KeyAction.SQRT -> input.makeFunction("Sqrt")
             KeyAction.GROUP -> input.makeGroup()
             KeyAction.BRACE -> input.makeBrace()
-            KeyAction.MATRIX -> input.makeMatrix2x2()
             KeyAction.POWER -> input.makePower()
             KeyAction.FRAC -> input.makeFraction()
-            KeyAction.COMMA -> input.insertLiteral(", ")
+            KeyAction.COMMA -> if (!input.nextArgument()) input.insertLiteral(",")
             KeyAction.SUBST -> input.insertLiteral("/. x -> ")
             KeyAction.LEFT -> input.moveCursor(-1)
             KeyAction.RIGHT -> input.moveCursor(1)
@@ -320,7 +355,8 @@ class CalculatorActivity : AppCompatActivity() {
                 if (request != seq || isFinishing || isDestroyed) return@runOnUiThread
                 result.alpha = 1f
                 if (r.ok) {
-                    result.setResult(r.tex, r.text.orEmpty(), false)
+                    val display = formatCalculatorResult(r.text.orEmpty(), r.tex)
+                    result.setResult(display.second, display.first, false)
                 } else {
                     result.setResult(null, r.error ?: "未知错误", true)
                 }
