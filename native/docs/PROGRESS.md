@@ -597,3 +597,13 @@
 - 编译通过，171 个单测中仅 `TopBarToolsNavTest.mainTopBarHasNoTitleTextAndUses44dpIconRail` 红：
   用 `mainFile()` 断言已删除的 `menu/calculator.xml`，helper 在文件不存在时抛错；改为可空查找 `findMainFile() == null`。
 - `CalcKeypadTest` 新增 2 条 + 原 13 条全绿；`ToolCatalogTest` 3 条全绿；其余 4 条 TopBar 断言绿。
+
+### CI 证据 / 体积（HEAD 26a3b2c，提交信息带 [skip ci] 仅为回填文档）
+- `Native (Android) CI` run `49436986947` success（native / release / handoff / release-handoff / report 全绿）；
+  `Analyze & Test` run `49436986880` success（Dart 未改）。
+- JVM 单测：**tests=171 failures=0 errors=0 skipped=0**（9b 基线 162 + 本批新增 9：
+  CalcKeypadTest +2、ToolCatalogTest 3、TopBarToolsNavTest 4；另更新 shiftLayerIsOneShot 取键方式）。
+- debug APK 来自 CI native 产物（体积可查 native-apk 分支）；release APK：**9,352,565 字节**
+  （9.35 MB decimal，<10,000,000，余量 647,435 字节；R8 + shrinkResources 生效）；
+  versionCode 2019 / versionName 1.2.0-beta.11-native.1；发布签名 SHA-256 `50fb4b76…a64c55` 校验一致。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
