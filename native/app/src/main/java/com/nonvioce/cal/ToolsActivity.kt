@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.nonvioce.cal.ui.ChartColors
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
@@ -82,6 +83,7 @@ import java.util.concurrent.Executors
 class ToolsActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
     private lateinit var root: LinearLayout
     private lateinit var typeSpinner: Spinner
@@ -124,7 +126,16 @@ class ToolsActivity : AppCompatActivity() {
     /** 折线图曲线类型（对齐 Dart：默认光滑曲线）。 */
     private var lineCurved = true
 
-    private data class FieldSpec(val label: String, val hint: String = "")
+    /** 线性回归散点图是否显示回归直线（批次 25：可取消/恢复；默认显示，对齐 Dart 始终显示）。 */
+    private var regressionShowLine = true
+    private lateinit var regressionLineSwitch: MaterialSwitch
+
+    /** [sameRow] = true 表示与上一个字段并排（同一行），用于成对/矩阵/三点坐标输入。 */
+    private data class FieldSpec(
+        val label: String,
+        val hint: String = "",
+        val sameRow: Boolean = false,
+    )
 
     private data class ToolUiResult(
         val rows: List<ToolRow>,
@@ -153,25 +164,25 @@ class ToolsActivity : AppCompatActivity() {
     private val symmetryModeFields = listOf(
         listOf(
             FieldSpec("点 x", "分数如 1/2，或小数"),
-            FieldSpec("点 y", "分数如 1/2，或小数"),
+            FieldSpec("点 y", "分数如 1/2，或小数", sameRow = true),
             FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("直线 B", "Ax + By + C = 0 的 B"),
-            FieldSpec("直线 C", "Ax + By + C = 0 的 C"),
+            FieldSpec("直线 B", "Ax + By + C = 0 的 B", sameRow = true),
+            FieldSpec("直线 C", "Ax + By + C = 0 的 C", sameRow = true),
         ),
         listOf(
             FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("直线 B", "Ax + By + C = 0 的 B"),
-            FieldSpec("直线 C", "Ax + By + C = 0 的 C"),
+            FieldSpec("直线 B", "Ax + By + C = 0 的 B", sameRow = true),
+            FieldSpec("直线 C", "Ax + By + C = 0 的 C", sameRow = true),
             FieldSpec("点 x", "分数如 1/2，或小数"),
-            FieldSpec("点 y", "分数如 1/2，或小数"),
+            FieldSpec("点 y", "分数如 1/2，或小数", sameRow = true),
         ),
         listOf(
             FieldSpec("原直线 A", "Px + Qy + R = 0 的 P"),
-            FieldSpec("原直线 B", "Px + Qy + R = 0 的 Q"),
-            FieldSpec("原直线 C", "Px + Qy + R = 0 的 R"),
+            FieldSpec("原直线 B", "Px + Qy + R = 0 的 Q", sameRow = true),
+            FieldSpec("原直线 C", "Px + Qy + R = 0 的 R", sameRow = true),
             FieldSpec("对称轴 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("对称轴 B", "Ax + By + C = 0 的 B"),
-            FieldSpec("对称轴 C", "Ax + By + C = 0 的 C"),
+            FieldSpec("对称轴 B", "Ax + By + C = 0 的 B", sameRow = true),
+            FieldSpec("对称轴 C", "Ax + By + C = 0 的 C", sameRow = true),
         ),
     )
 
@@ -286,6 +297,7 @@ class ToolsActivity : AppCompatActivity() {
                         kind = ChartKind.SCATTER,
                         points = data.points,
                         line = data.line,
+                        showRegressionLine = regressionShowLine,
                     )
                 }
             }.getOrNull()
@@ -299,9 +311,9 @@ class ToolsActivity : AppCompatActivity() {
             "卡方检验",
             listOf(
                 FieldSpec("a", "第一行左"),
-                FieldSpec("b", "第一行右"),
+                FieldSpec("b", "第一行右", sameRow = true),
                 FieldSpec("c", "第二行左"),
-                FieldSpec("d", "第二行右"),
+                FieldSpec("d", "第二行右", sameRow = true),
             ),
         ) { f, _ ->
             // 对齐 Dart `_need`：空着或填了多个值都直接报中文错。
@@ -471,14 +483,14 @@ class ToolsActivity : AppCompatActivity() {
             "三点法向量",
             listOf(
                 FieldSpec("点 A 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 A 的 y", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 A 的 z", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 A 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
+                FieldSpec("点 A 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
                 FieldSpec("点 B 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 B 的 y", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 B 的 z", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 B 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
+                FieldSpec("点 B 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
                 FieldSpec("点 C 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 C 的 y", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 C 的 z", "例如 2/3、Sqrt[2]、Pi"),
+                FieldSpec("点 C 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
+                FieldSpec("点 C 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
             ),
         ) { f, _ ->
             ToolUiResult(computeVectorNormalRows(f), null)
@@ -493,11 +505,11 @@ class ToolsActivity : AppCompatActivity() {
             "圆的方程",
             listOf(
                 FieldSpec("点1 x", "分数如 1/2，或小数"),
-                FieldSpec("点1 y", "分数如 1/2，或小数"),
+                FieldSpec("点1 y", "分数如 1/2，或小数", sameRow = true),
                 FieldSpec("点2 x", "分数如 1/2，或小数"),
-                FieldSpec("点2 y", "分数如 1/2，或小数"),
+                FieldSpec("点2 y", "分数如 1/2，或小数", sameRow = true),
                 FieldSpec("点3 x", "分数如 1/2，或小数"),
-                FieldSpec("点3 y", "分数如 1/2，或小数"),
+                FieldSpec("点3 y", "分数如 1/2，或小数", sameRow = true),
             ),
         ) { f, _ ->
             ToolUiResult(computeCircleEquationRows(f, approxDigits), null)
@@ -575,9 +587,10 @@ class ToolsActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 生命周期
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = getSharedPreferences("settings", Context.MODE_PRIVATE)
-            .getBoolean("eInk", false)
+        eInk = appTheme == AppTheme.EINK
         approxDigits = AppSettings.approxDigits(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -633,6 +646,26 @@ class ToolsActivity : AppCompatActivity() {
 
         fieldsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(fieldsHost)
+
+        regressionLineSwitch = MaterialSwitch(this).apply {
+            text = "显示回归直线"
+            textSize = 15f
+            setTextColor(colorOnSurface())
+            isChecked = regressionShowLine
+            setOnCheckedChangeListener { _, checked ->
+                if (checked != regressionShowLine) {
+                    regressionShowLine = checked
+                    if (tools.getOrNull(currentTool)?.name == "线性回归") run()
+                }
+            }
+        }
+        regressionLineSwitch.visibility = android.view.View.GONE
+        content.addView(
+            regressionLineSwitch,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) },
+        )
 
         runButton = MaterialButton(this).apply {
             text = "计算"
@@ -708,6 +741,8 @@ class ToolsActivity : AppCompatActivity() {
         }
         lineCurved = savedInstanceState?.getBoolean(KEY_CURVED, true) ?: true
         curveSpinner.setSelection(if (lineCurved) 1 else 0)
+        regressionShowLine = savedInstanceState?.getBoolean(KEY_REGRESSION_LINE, true) ?: true
+        regressionLineSwitch.isChecked = regressionShowLine
 
         applyInsets()
         updateModeSpinner()
@@ -724,11 +759,17 @@ class ToolsActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TYPE, currentType)
         outState.putBoolean(KEY_CURVED, lineCurved)
+        outState.putBoolean(KEY_REGRESSION_LINE, regressionShowLine)
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
     }
 
     override fun onResume() {
         super.onResume()
+        // 主题切换后整页重建，保证工具页/图表/对话框立即换色。
+        if (AppSettings.theme(this) != appTheme) {
+            recreate()
+            return
+        }
         // 从设置页返回时同步近似位数（工具结果双行显示用）。
         approxDigits = AppSettings.approxDigits(this)
     }
@@ -774,7 +815,7 @@ class ToolsActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 
     // ------------------------------------------------------------------ 动态表单
@@ -798,6 +839,11 @@ class ToolsActivity : AppCompatActivity() {
         curveSpinner.visibility = android.view.View.GONE
 
         val spec = tools[currentTool]
+        if (::regressionLineSwitch.isInitialized) {
+            regressionLineSwitch.visibility =
+                if (spec.name == "线性回归") android.view.View.VISIBLE else android.view.View.GONE
+            regressionLineSwitch.isChecked = regressionShowLine
+        }
         runButton.text = if (spec.name == "函数图像绘制" || spec.name == "参数方程绘图") {
             "绘制"
         } else {
@@ -825,21 +871,56 @@ class ToolsActivity : AppCompatActivity() {
             "参数方程绘图" -> addParametricPresetRow()
         }
         val fieldSpecs = spec.modeFields?.getOrNull(currentType) ?: spec.fields
-        for ((index, field) in fieldSpecs.withIndex()) {
-            val label = TextView(this).apply {
-                text = field.label
-                textSize = 13f
-                setTextColor(colorOnSurfaceVariant())
-                setPadding(0, dp(10), 0, dp(2))
+        var index = 0
+        while (index < fieldSpecs.size) {
+            var end = index + 1
+            while (end < fieldSpecs.size && fieldSpecs[end].sameRow) end++
+            if (end - index == 1) {
+                val field = fieldSpecs[index]
+                fieldsHost.addView(TextView(this).apply {
+                    text = field.label
+                    textSize = 13f
+                    setTextColor(colorOnSurfaceVariant())
+                    setPadding(0, dp(10), 0, dp(2))
+                })
+                val edit = newFieldEdit(field.hint)
+                edit.tag = "field_$index"
+                edit.setText(plotDefaults[spec.name]?.getOrNull(index) ?: "")
+                fieldsHost.addView(edit, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
+                fields.add(edit)
+            } else {
+                // 同一行的字段并排成等宽列（卡方 2×2 田字格、点坐标 x/y、直线 A/B/C、法向量 x/y/z）。
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, dp(10), 0, dp(2))
+                }
+                for (k in index until end) {
+                    val field = fieldSpecs[k]
+                    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    column.addView(TextView(this).apply {
+                        text = field.label
+                        textSize = 13f
+                        setTextColor(colorOnSurfaceVariant())
+                        setPadding(0, 0, 0, dp(2))
+                    })
+                    val edit = newFieldEdit(field.hint)
+                    edit.tag = "field_$k"
+                    edit.setText(plotDefaults[spec.name]?.getOrNull(k) ?: "")
+                    column.addView(edit, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ))
+                    fields.add(edit)
+                    row.addView(column, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f,
+                    ).apply { if (k > index) leftMargin = dp(8) })
+                }
+                fieldsHost.addView(row, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                ))
             }
-            fieldsHost.addView(label)
-            val edit = newFieldEdit(field.hint)
-            edit.tag = "field_$index"
-            edit.setText(plotDefaults[spec.name]?.getOrNull(index) ?: "")
-            fieldsHost.addView(edit, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-            ))
-            fields.add(edit)
+            index = end
         }
     }
 
@@ -1600,6 +1681,7 @@ class ToolsActivity : AppCompatActivity() {
         const val KEY_TYPE = "tools_type"
         const val KEY_FIELDS = "tools_fields"
         const val KEY_CURVED = "tools_curved"
+        const val KEY_REGRESSION_LINE = "tools_regression_show_line"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
     }
 }

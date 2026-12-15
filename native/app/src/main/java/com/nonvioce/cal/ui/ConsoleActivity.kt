@@ -28,6 +28,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nonvioce.cal.AppSettings
+import com.nonvioce.cal.AppTheme
+import com.nonvioce.cal.AppThemes
 import com.nonvioce.cal.R
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
@@ -68,6 +70,7 @@ import java.util.concurrent.Executors
 class ConsoleActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var outputScroll: ScrollView
     private lateinit var outputHost: LinearLayout
@@ -93,8 +96,10 @@ class ConsoleActivity : AppCompatActivity() {
     private var activeDialog: androidx.appcompat.app.AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = AppSettings.eInk(this)
+        eInk = appTheme == AppTheme.EINK
         catalog = FunctionCatalog.fromAssets(this)
         // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
         historyStore = SessionHistoryStore.shared(filesDir)
@@ -180,7 +185,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (AppSettings.eInk(this) != eInk) recreate()
+        if (AppSettings.theme(this) != appTheme) recreate()
     }
 
     // ------------------------------------------------------------------ 构建界面
@@ -397,7 +402,7 @@ class ConsoleActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 
     // ------------------------------------------------------------------ 补全

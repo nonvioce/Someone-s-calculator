@@ -13,6 +13,39 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <!-- 批次 25：樱花主题。固定浅色 MD3，覆盖全部语义角色；视图只读 MD3 attr。 -->
+    <style name="Theme.Cal.Sakura" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <item name="colorPrimary">@color/sakura_primary</item>
+        <item name="colorOnPrimary">@color/sakura_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sakura_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sakura_on_primary_container</item>
+        <item name="colorSecondary">@color/sakura_secondary</item>
+        <item name="colorOnSecondary">@color/sakura_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/sakura_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/sakura_on_secondary_container</item>
+        <item name="colorTertiary">@color/sakura_tertiary</item>
+        <item name="colorOnTertiary">@color/sakura_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/sakura_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/sakura_on_tertiary_container</item>
+        <item name="colorError">@color/sakura_error</item>
+        <item name="colorOnError">@color/sakura_on_error</item>
+        <item name="colorErrorContainer">@color/sakura_error_container</item>
+        <item name="colorOnErrorContainer">@color/sakura_on_error_container</item>
+        <item name="android:colorBackground">@color/sakura_background</item>
+        <item name="colorSurface">@color/sakura_surface</item>
+        <item name="colorOnSurface">@color/sakura_on_surface</item>
+        <item name="colorSurfaceVariant">@color/sakura_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/sakura_on_surface_variant</item>
+        <item name="colorOutline">@color/sakura_outline</item>
+        <item name="colorOutlineVariant">@color/sakura_outline_variant</item>
+        <item name="colorSurfaceContainerHigh">@color/sakura_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/sakura_surface_container_highest</item>
+    </style>
+
     <!-- 仅键面用的主题覆盖：键帽样式不再走全局 materialButtonStyle，避免其它页面按钮塌掉。 -->
     <style name="ThemeOverlay.Cal.Keypad" parent="">
         <item name="materialButtonStyle">@style/Widget.Cal.Key</item>

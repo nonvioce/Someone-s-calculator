@@ -3,6 +3,18 @@ package com.nonvioce.cal
 import android.content.Context
 import android.content.SharedPreferences
 
+/** 主题选择（批次 25）：默认浅色 MD3 / E-Ink / 樱花；旧 eInk 布尔设置迁移到本枚举。 */
+enum class AppTheme(val storageValue: String, val label: String) {
+    DEFAULT("default", "默认（浅色 MD3）"),
+    EINK("eink", "E-Ink"),
+    SAKURA("sakura", "樱花");
+
+    companion object {
+        fun from(raw: String?): AppTheme? =
+            entries.firstOrNull { it.storageValue == raw }
+    }
+}
+
 /**
  * 全局设置（批次 6），对照 Dart `lib/settings.dart` 的 AppSettings。
  *
@@ -23,6 +35,7 @@ object AppSettings {
     const val KEY_MCP_PORT = "mcpPort"
     const val KEY_APPROX_DIGITS = "approxDigits"
     const val KEY_EINK = "eInk"
+    const val KEY_THEME = "theme"
     const val KEY_APPROXIMATE = "approximate"
 
     const val DEFAULT_MCP_PORT = 8734
@@ -60,10 +73,29 @@ object AppSettings {
         prefs(context).edit().putInt(KEY_APPROX_DIGITS, digits).apply()
     }
 
-    fun eInk(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_EINK, false)
+    /**
+     * 主题读取：优先 `theme` 字符串；旧版只有 `eInk` 布尔值时迁移为
+     * EINK / DEFAULT（不改写磁盘，直到下次 setTheme；读路径保持纯函数）。
+     * 存档里的非法字符串同样回落到由旧 eInk 推导的值。
+     */
+    fun theme(context: Context): AppTheme {
+        val p = prefs(context)
+        val stored = AppTheme.from(p.getString(KEY_THEME, null))
+        if (stored != null) return stored
+        return if (p.getBoolean(KEY_EINK, false)) AppTheme.EINK else AppTheme.DEFAULT
+    }
+
+    fun setTheme(context: Context, theme: AppTheme) {
+        prefs(context).edit()
+            .putString(KEY_THEME, theme.storageValue)
+            // 同步旧键，保证尚未迁移的读取方看到的语义一致。
+            .putBoolean(KEY_EINK, theme == AppTheme.EINK)
+            .apply()
+    }
+
+    fun eInk(context: Context): Boolean = theme(context) == AppTheme.EINK
 
     fun setEInk(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean(KEY_EINK, on).apply()
+        setTheme(context, if (on) AppTheme.EINK else AppTheme.DEFAULT)
     }
 }

@@ -34,15 +34,23 @@ import com.google.android.material.color.MaterialColors
 class AboutActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var toolbar: MaterialToolbar
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = AppSettings.eInk(this)
+        eInk = appTheme == AppTheme.EINK
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (AppSettings.theme(this) != appTheme) recreate()
     }
 
     private fun buildUi() {
@@ -340,6 +348,6 @@ class AboutActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 }

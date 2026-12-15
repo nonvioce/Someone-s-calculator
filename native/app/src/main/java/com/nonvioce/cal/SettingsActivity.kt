@@ -18,6 +18,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -57,6 +59,7 @@ import java.util.concurrent.Executors
 class SettingsActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var toolbar: MaterialToolbar
     private lateinit var body: LinearLayout
@@ -79,8 +82,10 @@ class SettingsActivity : AppCompatActivity() {
     private val updateExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = AppSettings.eInk(this)
+        eInk = appTheme == AppTheme.EINK
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
@@ -172,7 +177,7 @@ class SettingsActivity : AppCompatActivity() {
         buildMcpSection()
         addDivider()
         buildApproxDigits()
-        buildEInkSwitch()
+        buildThemeSelector()
         addDivider()
         buildUpdateSection()
     }
@@ -486,50 +491,69 @@ class SettingsActivity : AppCompatActivity() {
         )
     }
 
-    private fun buildEInkSwitch() {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(16), 0, dp(8))
-        }
-        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(
+    /**
+     * 批次 25：主题选择（默认浅色 MD3 / E-Ink / 樱花）。
+     * 旧 E-Ink 开关统一并入这里；旧存档 eInk=true 在 AppSettings.theme() 里迁移成 EINK。
+     */
+    private fun buildThemeSelector() {
+        body.addView(
             TextView(this).apply {
-                text = "E-Ink 模式"
+                text = "主题"
                 textSize = 14f
                 setTextColor(primaryText())
+                setPadding(0, dp(16), 0, dp(2))
             },
-        )
-        labels.addView(
-            TextView(this).apply {
-                text = "所有颜色换成灰阶，动画关闭"
-                textSize = 12f
-                setTextColor(secondaryText())
-            },
-        )
-        row.addView(
-            labels,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
-        )
-        val sw = MaterialSwitch(this).apply {
-            isChecked = eInk
-            setOnCheckedChangeListener { _, checked ->
-                if (checked != eInk) {
-                    AppSettings.setEInk(this@SettingsActivity, checked)
-                    // 重建当前页立即应用灰阶；返回主界面时 CalculatorActivity.onResume 也会重读。
-                    recreate()
-                }
-            }
-        }
-        row.addView(
-            sw,
             LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
         body.addView(
-            row,
+            TextView(this).apply {
+                text = "默认（浅色 MD3）/ E-Ink（灰阶）/ 樱花；切换后计算器、工具、控制台与对话框立即生效"
+                textSize = 12f
+                setTextColor(secondaryText())
+            },
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        val accent = if (eInk) Color.BLACK else colorPrimary()
+        val group = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        val ids = mutableListOf<Pair<Int, AppTheme>>()
+        for (t in AppTheme.entries) {
+            val rbId = View.generateViewId()
+            val rb = RadioButton(this).apply {
+                id = rbId
+                text = t.label
+                textSize = 14f
+                setTextColor(primaryText())
+                buttonTintList = ColorStateList.valueOf(accent)
+                isChecked = t == appTheme
+            }
+            ids.add(rbId to t)
+            group.addView(
+                rb,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+        group.setOnCheckedChangeListener { _, checkedId ->
+            val chosen = ids.firstOrNull { it.first == checkedId }?.second ?: return@setOnCheckedChangeListener
+            if (chosen != appTheme) {
+                AppSettings.setTheme(this@SettingsActivity, chosen)
+                // 立即重建当前设置页；返回其它页面时 onResume 检测主题变化后重建。
+                recreate()
+            }
+        }
+        body.addView(
+            group,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -788,6 +812,6 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 }

@@ -48,6 +48,8 @@ data class ChartSpec(
     val proportions: List<Double> = emptyList(),
     /** 折线图是否用光滑曲线（对齐 Dart 统计图表的「光滑曲线」选项）。 */
     val curved: Boolean = false,
+    /** 线性回归散点图是否显示回归直线（批次 25 可取消/恢复，默认显示，对齐 Dart 版始终显示）。 */
+    val showRegressionLine: Boolean = true,
 )
 
 class ChartView @JvmOverloads constructor(
@@ -218,17 +220,20 @@ class ChartView @JvmOverloads constructor(
             if (n <= 1) plot.centerX() else plot.left + plot.width() * i / (n - 1)
         val path = Path()
         path.moveTo(sx(0), sy(s.values[0]))
-        for (i in 0 until n - 1) {
-            val x0 = sx(i)
-            val y0 = sy(s.values[i])
-            val x1 = sx(i + 1)
-            val y1 = sy(s.values[i + 1])
-            if (s.curved) {
-                // 水平控制点落在两点的中线：单调、不越界，接近 Dart fl_chart 的 isCurved。
-                val cx = (x0 + x1) / 2f
-                path.cubicTo(cx, y0, cx, y1, x1, y1)
-            } else {
-                path.lineTo(x1, y1)
+        if (s.curved && n >= 2) {
+            // 批次 25：单调三次 Hermite（PCHIP）平滑，段内单调、不过冲，经过每个数据点。
+            val xs = DoubleArray(n) { sx(it).toDouble() }
+            val ys = DoubleArray(n) { sy(s.values[it]).toDouble() }
+            for (seg in MonotoneCubic.segments(xs, ys)) {
+                path.cubicTo(
+                    seg.c1x.toFloat(), seg.c1y.toFloat(),
+                    seg.c2x.toFloat(), seg.c2y.toFloat(),
+                    seg.x1.toFloat(), seg.y1.toFloat(),
+                )
+            }
+        } else {
+            for (i in 0 until n - 1) {
+                path.lineTo(sx(i + 1), sy(s.values[i + 1]))
             }
         }
         val line = linePaint.apply {
@@ -271,7 +276,37 @@ class ChartView @JvmOverloads constructor(
         val axis = linePaint.apply { color = colors.grid; strokeWidth = 1f * density }
         canvas.drawRect(plot, axis)
 
-        if (s.line.size >= 2) {
+        // 批次 25：散点图坐标轴刻度线 + 数字标签（x/y 轴），只作用于 SCATTER，不碰其它图。
+        labelPaint.textSize = textSize
+        val tickLen = 4 * density
+        for (i in 0..4) {
+            val value = maxY - (maxY - minY) * i / 4
+            val py = sy(value)
+            canvas.drawLine(plot.left - tickLen, py, plot.left, py, axis)
+            if (i in 1..3) {
+                canvas.drawLine(plot.left, py, plot.right, py, gridPaint())
+            }
+            labelPaint.apply { color = colors.label; textAlign = Paint.Align.RIGHT }
+            canvas.drawText(
+                fmt(value),
+                plot.left - tickLen - 3 * density,
+                py + textSize / 3,
+                labelPaint,
+            )
+        }
+        for (i in 0..4) {
+            val value = minX + (maxX - minX) * i / 4
+            val px = sx(value)
+            canvas.drawLine(px, plot.bottom, px, plot.bottom + tickLen, axis)
+            if (i in 1..3) {
+                canvas.drawLine(px, plot.top, px, plot.bottom, gridPaint())
+            }
+            labelPaint.apply { color = colors.label; textAlign = Paint.Align.CENTER }
+            canvas.drawText(valueLabel(value), px, plot.bottom + tickLen + textSize, labelPaint)
+        }
+        labelPaint.textAlign = Paint.Align.CENTER
+
+        if (s.showRegressionLine && s.line.size >= 2) {
             linePaint.apply { color = colors.seriesAt(1); strokeWidth = 2f * density }
             canvas.drawLine(
                 sx(s.line[0].first), sy(s.line[0].second),
@@ -494,6 +529,17 @@ class ChartView @JvmOverloads constructor(
 
     private fun fmt(v: Double): String {
         if (v == 0.0) return "0"
+        val s = String.format(java.util.Locale.ROOT, "%.2f", v)
+        return s.trimEnd('0').trimEnd('.')
+    }
+
+    /** 坐标轴刻度标签：大数/小数都保持可读，整数不带冗余小数。 */
+    private fun valueLabel(v: Double): String {
+        if (v == 0.0) return "0"
+        val abs = kotlin.math.abs(v)
+        if (abs >= 1000 || abs < 0.01) {
+            return String.format(java.util.Locale.ROOT, "%.2g", v)
+        }
         val s = String.format(java.util.Locale.ROOT, "%.2f", v)
         return s.trimEnd('0').trimEnd('.')
     }

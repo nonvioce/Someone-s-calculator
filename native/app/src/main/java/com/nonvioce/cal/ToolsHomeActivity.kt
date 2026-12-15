@@ -42,14 +42,17 @@ import com.nonvioce.cal.tools.ToolCatalogEntry
 class ToolsHomeActivity : AppCompatActivity() {
 
     private var eInk = false
+    private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var search: EditText
     private lateinit var clearButton: ImageButton
     private lateinit var gridHost: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        appTheme = AppSettings.theme(this)
+        AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = AppSettings.eInk(this)
+        eInk = appTheme == AppTheme.EINK
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
@@ -58,7 +61,7 @@ class ToolsHomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (AppSettings.eInk(this) != eInk) recreate()
+        if (AppSettings.theme(this) != appTheme) recreate()
     }
 
     private fun buildUi() {
@@ -290,7 +293,7 @@ class ToolsHomeActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, eInk)
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 
     // ------------------------------------------------------------------ 配色（MD3 语义角色）
