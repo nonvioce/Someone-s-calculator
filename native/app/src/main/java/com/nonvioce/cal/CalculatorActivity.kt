@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,6 +27,7 @@ import com.nonvioce.cal.keypad.KeypadView
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.ui.ConsoleActivity
+import com.nonvioce.cal.ui.DisplaySpec
 import com.nonvioce.cal.ui.EditView
 import com.nonvioce.cal.ui.MathPalette
 import com.nonvioce.cal.ui.TexView
@@ -50,7 +52,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var display: LinearLayout
     private lateinit var toolbar: MaterialToolbar
     private lateinit var input: EditView
-    private lateinit var sourceLine: TextView
+    private lateinit var historyPreview: TextView
     private lateinit var result: TexView
     private lateinit var keypadHost: FrameLayout
 
@@ -76,15 +78,20 @@ class CalculatorActivity : AppCompatActivity() {
         display = findViewById(R.id.display)
         toolbar = findViewById(R.id.toolbar)
         input = findViewById(R.id.input)
-        sourceLine = findViewById(R.id.sourceLine)
+        historyPreview = findViewById(R.id.historyPreview)
         result = findViewById(R.id.result)
         keypadHost = findViewById(R.id.keypadHost)
+
+        // 显示区字号按 DisplaySpec 统一设定（表达式 24sp / 结果 34sp，结果不缩字号）。
+        input.fontSizePx = DisplaySpec.EXPRESSION_SP * resources.displayMetrics.scaledDensity
+        result.fontSizePx = DisplaySpec.RESULT_SP * resources.displayMetrics.scaledDensity
 
         setSupportActionBar(toolbar)
         applyInsets()
         applyEInk()
         setupInput()
         setupKeypad()
+        updateHistoryPreview()
 
         savedInstanceState?.getString(STATE_INPUT)?.let { input.restoreState(it) }
         // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
@@ -191,10 +198,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun setupInput() {
         // 键面就是键盘；输入区是自绘的 ExprDoc 编辑器。
-        input.onChanged = {
-            sourceLine.text = input.symjaText.ifEmpty { " " }
-            schedulePreview()
-        }
+        input.onChanged = { schedulePreview() }
     }
 
     private fun setupKeypad() {
@@ -206,7 +210,20 @@ class CalculatorActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
-        keypad.setKeys(CalcKeypad.rows, eInk) { key -> onKey(key) }
+        keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }
+    }
+
+    /** 显示区最上方的上一结果/历史预览；没有历史时隐藏并留空。 */
+    private fun updateHistoryPreview() {
+        val last = historyStore.history().lastOrNull()
+        if (last == null) {
+            historyPreview.text = ""
+            historyPreview.visibility = View.GONE
+        } else {
+            val shown = last.text?.let { "= $it" } ?: "（失败）"
+            historyPreview.text = "${last.input}  $shown"
+            historyPreview.visibility = View.VISIBLE
+        }
     }
 
     private fun schedulePreview() {
@@ -253,7 +270,6 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun evaluate(preview: Boolean) {
         val expr = input.symjaText.trim()
-        sourceLine.text = expr.ifEmpty { " " }
         if (expr.isEmpty() || expr == "Null") {
             seq++
             result.alpha = 1f
@@ -289,6 +305,7 @@ class CalculatorActivity : AppCompatActivity() {
                         if (r.ok) r.text.orEmpty() else null,
                         r.elapsedMs,
                     )
+                    updateHistoryPreview()
                     historyExecutor.execute { historyStore.save() }
                 }
             }
@@ -363,7 +380,7 @@ class CalculatorActivity : AppCompatActivity() {
         display.setBackgroundColor(white)
         toolbar.setBackgroundColor(white)
         toolbar.setTitleTextColor(black)
-        sourceLine.setTextColor(Color.GRAY)
+        historyPreview.setTextColor(black)
     }
 
     /** 自绘视图不吃 XML 的 textColor，颜色必须在代码里喂进去。 */

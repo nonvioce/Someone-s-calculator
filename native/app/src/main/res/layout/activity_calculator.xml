@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  主计算页版式（批次 0）：
-  · 上：显示区（表达式输入 / 引擎原文 / 结果），固定版式高度 132dp 起；
-  · 下：键面（8 行 × 5 列，权重等高，见 KeypadView）。
+  主计算页版式（批次 9b，学 HiPER 层级）：
+  · 上：显示区（历史预览 / 表达式输入行 / 大号结果行），权重 1；
+  · 下：键面（分页标签 + 8 行 × 5 列，见 KeypadView 与 CalcKeypad），权重 2.6。
+  显示区占比 = 1 / (1 + 2.6) ≈ 27.8%，见 DisplaySpec.displayHeightShare。
   配色全部走 MD3 语义角色，不写字面色值。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -27,22 +28,41 @@
     <LinearLayout
         android:id="@+id/display"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:background="?attr/colorSurfaceVariant"
-        android:minHeight="132dp"
+        android:minHeight="160dp"
         android:orientation="vertical"
         android:paddingLeft="12dp"
-        android:paddingTop="10dp"
+        android:paddingTop="8dp"
         android:paddingRight="12dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="8dp">
 
-        <!-- 表达式输入：自绘 2D 编辑器（ExprDoc），双向滚动、永不缩字号。 -->
-        <ScrollView
+        <!-- 上一行结果 / 历史预览：有历史才显示，右对齐单行。 -->
+        <TextView
+            android:id="@+id/historyPreview"
             android:layout_width="match_parent"
-            android:layout_height="104dp"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:gravity="end"
+            android:maxLines="1"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="2+3 = 5" />
+
+        <!-- 表达式输入行：右对齐、横向滚动；自绘 ExprDoc（EditView），字体由 DisplaySpec 设定。 -->
+        <ScrollView
+            android:id="@+id/inputVerticalScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.1"
             android:fillViewport="true"
+            android:minHeight="72dp"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="vertical">
 
             <HorizontalScrollView
                 android:id="@+id/inputScroll"
@@ -60,28 +80,17 @@
             </HorizontalScrollView>
         </ScrollView>
 
-        <!-- 真正送进引擎的那串文本（空槽会写成 Null）。 -->
-        <TextView
-            android:id="@+id/sourceLine"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:fontFamily="monospace"
-            android:gravity="end"
-            android:maxLines="2"
-            android:textColor="?attr/colorOutline"
-            android:textSize="11sp"
-            tools:text="2x+1" />
-
-        <!-- 结果：宽了横向滚、高了纵向滚，绝不缩字号。 -->
+        <!-- 结果行：大号字、横向 + 纵向滚动、绝不缩字号（TexView 自绘 TeX）。 -->
         <ScrollView
+            android:id="@+id/resultVerticalScroll"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
+            android:layout_weight="1"
             android:fillViewport="true"
+            android:minHeight="72dp"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="vertical">
 
             <HorizontalScrollView
                 android:id="@+id/resultScroll"
@@ -99,11 +108,11 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 键面由 KeypadView 按 8×5 权重生成；外框 6dp 对应 Md3Space.space75。 -->
+    <!-- 键面由 KeypadView 按分页 + 8×5 权重生成；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。 -->
     <FrameLayout
         android:id="@+id/keypadHost"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_weight="2.6"
         android:padding="6dp" />
 </LinearLayout>
