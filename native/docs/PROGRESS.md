@@ -592,3 +592,8 @@
 - 编译 4 错已修：`Typeface.MEDIUM` 不存在（改 BOLD）；`ConsoleActivity` 缺 `com.nonvioce.cal.R` 导入；
   `NavRailView` 的 `fillViewport` 改掉（默认 false）、`HorizontalScrollView.LayoutParams` 改 `FrameLayout.LayoutParams`。
 - 同时收口 UI：收起图标条时保留滚动容器占位，右侧两个动作仍钉最右；`ToolsActivity` 标题改「工具」。
+
+### 第二轮修红（run 49435991457）
+- 编译通过，171 个单测中仅 `TopBarToolsNavTest.mainTopBarHasNoTitleTextAndUses44dpIconRail` 红：
+  用 `mainFile()` 断言已删除的 `menu/calculator.xml`，helper 在文件不存在时抛错；改为可空查找 `findMainFile() == null`。
+- `CalcKeypadTest` 新增 2 条 + 原 13 条全绿；`ToolCatalogTest` 3 条全绿；其余 4 条 TopBar 断言绿。

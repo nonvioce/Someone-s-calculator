@@ -21,7 +21,7 @@ class TopBarToolsNavTest {
         assertFalse("主界面顶栏不得再有标题文字", xml.contains("app:title"))
         assertFalse("主界面顶栏不得引用 app_name", xml.contains("@string/app_name"))
         assertFalse("不应再保留 MaterialToolbar 顶栏", xml.contains("MaterialToolbar"))
-        assertFalse("旧 menu/calculator.xml 应已删除", mainFile("res/menu/calculator.xml").exists())
+        assertFalse("旧 menu/calculator.xml 应已删除", findMainFile("res/menu/calculator.xml") != null)
     }
 
     @Test
@@ -79,10 +79,13 @@ class TopBarToolsNavTest {
         assertTrue("表单页工具名对齐 kTools", activity.contains("\"统计图表\"") && activity.contains("\"三点法向量\""))
     }
 
-    private fun mainFile(relative: String): File = listOf(
+    private fun findMainFile(relative: String): File? = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }
-        ?: error("找不到文件 $relative（cwd=${File(".").absolutePath}）")
+
+    private fun mainFile(relative: String): File =
+        findMainFile(relative)
+            ?: error("找不到文件 $relative（cwd=${File(".").absolutePath}）")
 }
