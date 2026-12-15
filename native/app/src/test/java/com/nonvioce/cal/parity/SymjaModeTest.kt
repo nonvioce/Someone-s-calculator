@@ -40,6 +40,57 @@ class SymjaModeTest {
     }
 
     @Test
+    fun numericFunctionResultsAreApproximable() {
+        // 批次 11b 根因回归：ln(9) 的精确结果 Log[9] 必须允许进入近似第二段。
+        assertTrue(SymjaMode.isApproximableResultText("Log[9]"))
+        assertTrue(SymjaMode.isApproximableResultText("2*Log[3]"))
+        assertTrue(SymjaMode.isApproximableResultText("Sin[1]"))
+        assertTrue(SymjaMode.isApproximableResultText("Sqrt[2]"))
+        assertTrue(SymjaMode.isApproximableResultText("Sqrt[2]/2"))
+        assertTrue(SymjaMode.isApproximableResultText("Pi/2"))
+        assertTrue(SymjaMode.isApproximableResultText("1/3"))
+        assertTrue(SymjaMode.isApproximableResultText("-3"))
+        assertFalse(SymjaMode.isApproximableResultText("x^2+2*x+1"))
+        assertFalse(SymjaMode.isApproximableResultText("Log[x]"))
+        assertFalse(SymjaMode.isApproximableResultText("{1,2}"))
+        assertFalse(SymjaMode.isApproximableResultText("2*I"))
+        assertFalse(SymjaMode.isApproximableResultText("Infinity"))
+        assertFalse(SymjaMode.isApproximableResultText("Solve[x^2-1==0, x]"))
+        assertFalse(SymjaMode.isApproximableResultText(""))
+    }
+
+    @Test
+    fun numericFunctionResultTriggersSecondStage() {
+        var asked = ""
+        val result = SymjaMode.twoStage(
+            expr = "Log[9]",
+            approximate = true,
+            digits = 10,
+            evalExact = { "Log[9]" },
+            evalApprox = {
+                asked = it
+                "2.1972245773"
+            },
+            textOf = { it },
+        )
+        assertEquals("N[Round[Log[9], 1/10^10]]", asked)
+        assertEquals("2.1972245773", result)
+    }
+
+    @Test
+    fun secondStageSymbolicResultStillKeepsExact() {
+        val result = SymjaMode.twoStage(
+            expr = "Log[9]",
+            approximate = true,
+            digits = 10,
+            evalExact = { "Log[9]" },
+            evalApprox = { "Log[9]" },
+            textOf = { it },
+        )
+        assertEquals("Log[9]", result)
+    }
+
+    @Test
     fun approximateWrapperUsesRoundNotN() {
         assertEquals(
             "N[Round[0.3333333333333333, 1/10^15]]",

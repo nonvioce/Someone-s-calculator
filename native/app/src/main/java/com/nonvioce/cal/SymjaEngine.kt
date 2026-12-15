@@ -111,7 +111,7 @@ object SymjaEngine {
         var result = exact
         if (exact.ok &&
             SymjaMode.shouldApplyApproximation(prepared, approximate) &&
-            SymjaMode.isNumericResultText(exact.text.orEmpty())
+            SymjaMode.isApproximableResultText(exact.text.orEmpty())
         ) {
             val second = try {
                 evalOnce(
@@ -121,7 +121,12 @@ object SymjaEngine {
                 Log.w(TAG, "近似第二段失败，保留精确结果", t)
                 null
             }
-            if (second != null && second.ok) result = second
+            // 第二段只有真正落到纯数值才采用，防止符号结果被 N[Round[...]] 改坏。
+            if (second != null && second.ok &&
+                SymjaMode.isNumericResultText(second.text.orEmpty())
+            ) {
+                result = second
+            }
         }
 
         if (!preview && result.text != null) lastOutput = result.text

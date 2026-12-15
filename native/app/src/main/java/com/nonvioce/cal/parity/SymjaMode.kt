@@ -6,6 +6,8 @@ package com.nonvioce.cal.parity
  * 关键口径（与 Dart 版逐条对齐，见 test/symja_approx_fallback_test.dart）：
  *  · 带赋值的表达式不参与近似（`a = 1/3`、`f[x_] := x^2` 不能被包一层）；
  *  · 只有**纯数值结果**才允许取近似，符号结果原样返回；
+ *  · 批次 11b：`Log[9]` / `Sin[1]` / `Sqrt[2]` 这类「无自由变量的数值函数表达式」
+ *    也是数值结果，必须允许取近似（否则近似模式下 ln(9) 永远停在 Log[9]）；
  *  · 包的是**结果**而不是用户表达式；
  *  · 用 `Round[..., 1/10^digits]`，因为 Symja 的 N 忽略第二个参数。
  */
@@ -34,6 +36,36 @@ object SymjaMode {
         return HAS_DIGIT.containsMatchIn(t)
     }
 
+    private val FORBIDDEN_IN_APPROX = Regex("[{},;=<>!_|]")
+    private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
+    private val ALLOWED_IDENTIFIERS = setOf(
+        "Pi", "E",
+        "Sin", "Cos", "Tan", "Cot", "Sec", "Csc",
+        "ArcSin", "ArcCos", "ArcTan", "ArcCot",
+        "Sinh", "Cosh", "Tanh",
+        "Log", "Log10", "Exp", "Sqrt", "Abs",
+        "Re", "Im", "Conjugate", "Sign",
+        "Round", "Floor", "Ceiling", "FractionalPart",
+        "Gamma", "Erf", "Erfc",
+    )
+
+    /**
+     * 结果文本是否适合取近似（批次 11b 根因修复）。
+     *
+     * 比 [isNumericResultText] 放宽：除纯数字外，还接受「只由白名单数值函数/常量 +
+     * 数字/运算符组成」的闭式数值表达式（`Log[9]`、`Sin[1]`、`Sqrt[2]`、`Pi/2`）。
+     * 仍拒绝自由变量（`x`）、列表/矩阵（`{1,2}`）、复数单位 `I`、`Infinity`、方程等。
+     * 第二段结果还会再用 [isNumericResultText] 验一遍，符号结果绝不被改坏。
+     */
+    fun isApproximableResultText(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        if (FORBIDDEN_IN_APPROX.containsMatchIn(t)) return false
+        val identifiers = IDENTIFIER.findAll(t).map { it.value }.toList()
+        if (identifiers.any { it !in ALLOWED_IDENTIFIERS }) return false
+        return HAS_DIGIT.containsMatchIn(t) || identifiers.any { it == "Pi" || it == "E" }
+    }
+
     /** 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。 */
     fun approximateResultExpr(resultText: String, digits: Int): String =
         "N[Round[$resultText, 1/10^$digits]]"
@@ -55,9 +87,10 @@ object SymjaMode {
     ): T {
         val first = evalExact(expr)
         if (!shouldApplyApproximation(expr, approximate)) return first
-        if (!isNumericResultText(textOf(first))) return first
+        if (!isApproximableResultText(textOf(first))) return first
         return try {
-            evalApprox(approximateResultExpr(textOf(first), digits))
+            val second = evalApprox(approximateResultExpr(textOf(first), digits))
+            if (isNumericResultText(textOf(second))) second else first
         } catch (t: Throwable) {
             first
         }
