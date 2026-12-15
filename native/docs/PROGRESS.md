@@ -661,3 +661,46 @@
     约 -725 KB；`META-INF/services`、log4j 配置、nanohttpd mimetypes、xsd 未排除。
 - 依赖评估方案见 `native/docs/SIZE-PLAN.md`（Material+AppCompat 估 0.9–1.3 MB，本批不改依赖）。
 - 未改功能/minSdk/versionCode（仍 2019）；本机无 SDK/设备，未本地构建/未真机目视。
+
+## 2026-12-15 · 批次 9e：工具全量对齐（二）— 剩余 10 工具 43 项缺口收口
+
+### 已完成
+- **`tools/ToolPageLogic.kt`**（新增，纯 Kotlin + Symja，无 Android 依赖）：
+  `computeCuoWeiRows` / `computeConvolutionRows` / `computeGroupAllocationRows` /
+  `computeCycleColoringRows` / `computeSymmetryRows` / `computeCircleEquationRows` /
+  `computeVectorNormalRows` / `computeBisectionRows`，以及 `polyEqualsZero` / `cuoWeiFormula` /
+  `parametricEquationText` / `PARAMETRIC_PRESETS` / `functionPlotFailureRows` 等页面层函数；
+  与 Dart 页面逐条对齐字段校验文案、Symja 表达式原文、输出 label 顺序、`exactAndApprox` /
+  `withApprox` 规则与 TeX。
+- **10 个工具**：
+  - 数值几何 8：错位相减法（Sₙ 公式行 + 条件近似行 + 3 处 TeX + `_need`/q=1/m 文案）、
+    卷积分布列（X/Y 逐行增删与编号 label、空栏/概率和文案、`withApprox` 逐项与概率总和、去掉柱图）、
+    分组分配与 n 边形染色（Symja 公式 `exactAndApprox` + TeX + 斯特林数原文）、
+    对称变换（`对称点` 单行、`对称直线方程` + TeX + 条件近似行、退化文案带当前 A/B）、
+    圆的方程（`圆的一般方程` + TeX、D/E/F/圆心/半径 `withApprox`、共线 `结果` 分支）、
+    三点法向量（`Cross[AB, AC]` 原文 + TeX + `说明` 行、空输入按 0）、
+    二分法求根（任意 `f(x)` + 默认值 + autoRun、迭代过程行、`_fmt6`、全套校验文案）。
+  - 绘图 2：函数图像绘制（1–5 个函数增删 + `RangeSlider` 横/纵轴范围 -50~50 默认 -10~10、
+    `绘制` 按钮 + autoRun、chart label `函数图像`、`未能绘制的函数` 行、去掉多余元信息行）；
+    参数方程绘图（4 个预设按钮 / `方程` 行格式 / chart label `参数方程图像` / hint+autoRun）；
+    曲线与断点仍走既有 `PlotView` / `PlotCore` / `PlotSampler`。
+  - 统计图表雷达 <3 的两行提示 `雷达图需要至少 3 个数据点` / `请添加更多数据`（ChartView 补第二行）。
+- **`native/docs/TOOL-PARITY.md`**：剩余缺口 43 → 0，逐工具记录 9e 补齐项。
+- **golden**：`parity/bin/generate_golden.dart` 的卷积用例补页面原始文本字段 `xValuesRaw` 等；
+  `ToolParityBatch9eTest` 读 golden 逐项校验卷积取值/概率/概率总和、分组分配 ways/Stirling、染色方案数。
+- **新增测试** `ToolParityBatch9eTest`（21 条）：覆盖 10 个工具的输入校验 / 输出 label 顺序 /
+  精确+近似 / TeX 非空，以及 UI 接线和雷达提示源码断言。
+- 首轮 CI 修红：run `49468920340`（`914cc19`）编译失败 —— `ToolPageLogic.texNum` 用了不存在的
+  `Regex.firstMatch`，改 `matchEntire`（`96a1a4f`）。
+- 第二轮 CI 修红：run `49469621135`（`96a1a4f`）编译通过、214 测试中仅
+  `cuoWeiRowsMatchDartOrderAndApprox` 红 —— 测试里把 `vb=0` 的 B 期望误写成 `0`，实际 Symja 算得
+  `B = -3/4`（公式 `(3/2·n - 3/4)·3^n + 3/4`），修正断言（`5716872`）。
+- CI 证据（`5716872`）：
+  - `Native (Android) CI` run `49470539806` success（native / release / handoff / release-handoff / report 全绿）；
+  - `Analyze & Test` run `49470539987` success（1m17s，Dart 仅改 parity 生成器用例字段）；
+  - JVM 单测：**tests=214 failures=0 errors=0 skipped=0**（9b 基线 193 + 本批 `ToolParityBatch9eTest` 21 条）；
+  - golden 生成成功（version 2；`parity/build/golden.json` 已随 report 分支回传）；
+  - release APK：**8,470,737 字节**（8.47 MB decimal，<10,000,000，余量 1,529,263 字节；
+    较上一批 8,460,713 字节 +10,024 字节；R8 + shrinkResources 生效；发布签名 SHA-256 与 key.jks 一致）；
+  - debug APK：24,603,422 字节；versionCode 2019 / versionName 1.2.0-beta.11-native.1。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；以上证据全部来自 GitHub Actions 产物分支。
