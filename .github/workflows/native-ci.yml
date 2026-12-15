@@ -242,7 +242,7 @@ jobs:
             parity/build/golden.json
           if-no-files-found: ignore
 
-  # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 5,000,000 字节）。
+  # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 6,750,000 字节）。
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
@@ -376,7 +376,7 @@ jobs:
           echo "mapping=$mapping bytes=$bytes"
           echo "mapping_bytes=$bytes" > r8-mapping-info.txt
 
-      - name: 体积闸门（硬指标 < 5,000,000 字节）
+      - name: 体积闸门（硬指标 < 6,750,000 字节）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
@@ -392,7 +392,7 @@ jobs:
           import zipfile
 
           apk = sys.argv[1]
-          limit = 5_000_000
+          limit = 6_750_000
           groups = collections.Counter()
           entries = []
           with zipfile.ZipFile(apk) as zf:

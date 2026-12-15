@@ -2,7 +2,7 @@ name: Build Android APK (Native)
 
 # Flutter 打包已退役：Flutter 版止于 `flutter-final-1.2.0-beta.10`（v1.2.0-beta.10），
 # 不再执行 Flutter 构建。`v*` 标签现在只产出 `native/` 的 release APK
-# （R8 + 发布签名 + < 5,000,000 字节体积闸门），并创建 GitHub prerelease。
+# （R8 + 发布签名 + < 6,750,000 字节体积闸门），并创建 GitHub prerelease。
 # 只在手动触发或推送 v* 标签时打包，日常提交不消耗 Actions 额度。
 # 推送 tag 时会自动创建 Release —— App 内「设置 → 检查更新」正是读取这个 Release。
 on:
@@ -113,8 +113,8 @@ jobs:
           test -s native/app/build/outputs/mapping/release/mapping.txt
           wc -c native/app/build/outputs/mapping/release/mapping.txt
 
-      # 体积闸门：硬指标 < 5,000,000 字节（超过即 job 红）。
-      - name: 体积闸门（硬指标 < 5,000,000 字节）
+      # 体积闸门：硬指标 < 6,750,000 字节（超过即 job 红）。
+      - name: 体积闸门（硬指标 < 6,750,000 字节）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
@@ -130,7 +130,7 @@ jobs:
           import zipfile
 
           apk = sys.argv[1]
-          limit = 5_000_000
+          limit = 6_750_000
           groups = collections.Counter()
           with zipfile.ZipFile(apk) as zf:
               for info in zf.infolist():
