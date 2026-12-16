@@ -50,7 +50,21 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME:?}"
-          if [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$ ]]; then
+          if [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            # 正式版 tag：versionName 取 tag，versionCode 取 version.properties 的
+            # buildNumber；并断言 tag 与仓库 versionName 一致，防止打错 tag。
+            version_name="${BASH_REMATCH[1]}"
+            props_name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
+            build_number=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
+            if [[ ! "$build_number" =~ ^[0-9]+$ ]]; then
+              echo "::error::native/version.properties 缺有效 buildNumber（实际：$build_number）"
+              exit 1
+            fi
+            if [[ "$props_name" != "$version_name" ]]; then
+              echo "::error::tag 版本 $version_name 与 native/version.properties versionName=$props_name 不一致"
+              exit 1
+            fi
+          elif [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$ ]]; then
             version_name="${BASH_REMATCH[1]}"
             beta_num=$((10#${BASH_REMATCH[2]}))
             # 沿用历史映射：beta.10 → versionCode 2018（buildNumber = beta + 8）。
@@ -60,7 +74,7 @@ jobs:
             build_number=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
             version_name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
           else
-            echo "::error::版本 tag 必须形如 v1.2.0-beta.N（实际：$tag）"
+            echo "::error::版本 tag 必须形如 vX.Y.Z 或 v1.2.0-beta.N（实际：$tag）"
             exit 1
           fi
           version_code=$((2000 + build_number))
@@ -287,6 +301,7 @@ jobs:
           files: app-arm64-v8a-release.apk
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
           name: ${{ github.ref_name }}
 
       - name: 警告：预发布使用调试签名
