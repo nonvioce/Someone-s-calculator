@@ -176,8 +176,8 @@ jobs:
           assert m, 'package/version line not found'
           name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
           assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
-          assert code == 2021, f'expected versionCode 2021, got {code}'
-          assert version_name == '1.2.0-beta.13', f'expected versionName 1.2.0-beta.13, got {version_name}'
+          assert code == 2022, f'expected versionCode 2022, got {code}'
+          assert version_name == '1.2.0-beta.14', f'expected versionName 1.2.0-beta.14, got {version_name}'
           assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
           assert 'application-debuggable' not in text, 'release APK is debuggable'
           print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')
