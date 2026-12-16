@@ -727,7 +727,7 @@ class ToolsActivity : AppCompatActivity() {
 
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentType) {
-                val isSymmetry = currentTool == 11
+                val isSymmetry = isToolName("对称变换")
                 if (isSymmetry) {
                     symmetryCache[currentType.coerceIn(0, symmetryCache.size - 1)] =
                         fields.map { it.text.toString() }
@@ -739,7 +739,7 @@ class ToolsActivity : AppCompatActivity() {
                     restoreSymmetryFields()
                 }
                 // 统计图表切类型要立即重画（对齐 Dart 的 autoRun + 换 key）。
-                if (currentTool == 4 && ::resultsHost.isInitialized && fields.isNotEmpty()) {
+                if (isToolName("统计图表") && ::resultsHost.isInitialized && fields.isNotEmpty()) {
                     curveSpinner.visibility = if (position == 1) {
                         android.view.View.VISIBLE
                     } else {
@@ -753,7 +753,7 @@ class ToolsActivity : AppCompatActivity() {
             val curved = position == 1
             if (curved != lineCurved) {
                 lineCurved = curved
-                if (currentTool == 4 && fields.isNotEmpty()) run()
+                if (isToolName("统计图表") && fields.isNotEmpty()) run()
             }
         }
         lineCurved = savedInstanceState?.getBoolean(KEY_CURVED, true) ?: true
@@ -824,10 +824,14 @@ class ToolsActivity : AppCompatActivity() {
         approxDigits = AppSettings.approxDigits(this)
     }
 
-    /** 工具的模式选项来源：恢复状态与 updateModeSpinner 共用同一份，避免 typeCount 漂移。 */
-    private fun modeLabels(tool: Int): List<String>? = when (tool) {
-        4 -> chartTypeNames
-        11 -> symmetryModes
+    private fun currentToolName(): String = tools.getOrNull(currentTool)?.name.orEmpty()
+
+    private fun isToolName(name: String): Boolean = currentToolName() == name
+
+    /** 工具的模式选项来源：按工具名绑定，避免 tools 重排后裸下标静默绑错工具。 */
+    private fun modeLabels(tool: Int): List<String>? = when (tools.getOrNull(tool)?.name) {
+        "统计图表" -> chartTypeNames
+        "对称变换" -> symmetryModes
         else -> null
     }
 
@@ -854,15 +858,11 @@ class ToolsActivity : AppCompatActivity() {
         if (labels == null) {
             typeSpinner.visibility = android.view.View.GONE
         } else {
-            typeSpinner.adapter = ArrayAdapter(
-                this,
-                android.R.layout.simple_spinner_item,
-                labels,
-            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            typeSpinner.adapter = themedSpinnerAdapter(labels)
             typeSpinner.visibility = android.view.View.VISIBLE
         }
         curveSpinner.visibility =
-            if (currentTool == 4 && currentType == 1) {
+            if (isToolName("统计图表") && currentType == 1) {
                 android.view.View.VISIBLE
             } else {
                 android.view.View.GONE
@@ -1486,6 +1486,11 @@ class ToolsActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 批次 4：绘图工具（Symja 采样走后台线程）
 
     private fun runPlot(values: List<String>, request: Int, isExplicit: Boolean) {
+        // 在 UI 线程快照范围，避免后台采样期间滑条继续写入导致域/坐标轴撕裂。
+        val plotFrom = plotXMin
+        val plotTo = plotXMax
+        val plotYLo = plotYMin
+        val plotYHi = plotYMax
         val loading = TextView(this).apply {
             text = "计算中…"
             textSize = 14f
@@ -1495,7 +1500,11 @@ class ToolsActivity : AppCompatActivity() {
         resultsHost.addView(loading)
         taskRunner.submit {
             val outcome = runCatching {
-                if (isExplicit) computeExplicitPlot(values) else computeParametricPlot(values)
+                if (isExplicit) {
+                    computeExplicitPlot(values, plotFrom, plotTo, plotYLo, plotYHi)
+                } else {
+                    computeParametricPlot(values)
+                }
             }
             runOnUiThread {
                 if (request == requestSeq && !isFinishing && !isDestroyed) {
@@ -1510,11 +1519,13 @@ class ToolsActivity : AppCompatActivity() {
         }
     }
 
-    private fun computeExplicitPlot(f: List<String>): ToolUiResult {
-        val from = plotXMin
-        val to = plotXMax
-        val yMin = plotYMin
-        val yMax = plotYMax
+    private fun computeExplicitPlot(
+        f: List<String>,
+        from: Double,
+        to: Double,
+        yMin: Double,
+        yMax: Double,
+    ): ToolUiResult {
         val count = explicitSampleCount(from, to, perUnit = 60.0)
         val curves = mutableListOf<PlotCurveData>()
         val failed = mutableListOf<String>()
@@ -1631,9 +1642,38 @@ class ToolsActivity : AppCompatActivity() {
         }
     }
 
+    /** Spinner 文本显式取语义前景色：深色主题 + E-Ink 强制白底时平台默认浅色字不可见。 */
+    private fun themedSpinnerAdapter(items: List<String>): ArrayAdapter<String> {
+        val textColor = colorOnSurface()
+        return object : ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_spinner_item,
+            items,
+        ) {
+            override fun getView(
+                position: Int,
+                convertView: android.view.View?,
+                parent: android.view.ViewGroup?,
+            ): android.view.View {
+                val view = super.getView(position, convertView, parent)
+                (view as? TextView)?.setTextColor(textColor)
+                return view
+            }
+
+            override fun getDropDownView(
+                position: Int,
+                convertView: android.view.View?,
+                parent: android.view.ViewGroup?,
+            ): android.view.View {
+                val view = super.getDropDownView(position, convertView, parent)
+                (view as? TextView)?.setTextColor(textColor)
+                return view
+            }
+        }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+    }
+
     private fun makeSpinner(items: List<String>): Spinner = Spinner(this).apply {
-        adapter = ArrayAdapter(this@ToolsActivity, android.R.layout.simple_spinner_item, items)
-            .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        adapter = themedSpinnerAdapter(items)
         setPadding(0, dp(4), 0, dp(4))
     }
 

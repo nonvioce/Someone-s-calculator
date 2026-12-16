@@ -142,6 +142,18 @@ class ExprDoc {
 
     // ------------------------------------------------------------------ 取槽
 
+    /** 严格校验槽路径每一跳都存在（供持久化解码使用，越界路径直接判无效）。 */
+    fun isValidSlotPath(path: SlotPath): Boolean {
+        var seq = root
+        for (step in path.steps) {
+            if (step.child < 0 || step.child >= seq.children.size) return false
+            val slots = slotsOf(seq.children[step.child])
+            if (step.slot < 0 || step.slot >= slots.size) return false
+            seq = slots[step.slot]
+        }
+        return true
+    }
+
     /** 按路径找到对应的槽。路径失效时返回根槽。 */
     fun slotAt(path: SlotPath): Seq {
         var seq = root

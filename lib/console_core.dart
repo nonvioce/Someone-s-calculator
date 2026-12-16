@@ -341,24 +341,6 @@ String consoleVarsListing(Iterable<({String name, String value})> vars) {
   return list.map((v) => '${v.name} = ${v.value}').join('\n');
 }
 
-/// 解析 `plot` 命令的表达式部分（命令词之后）。
-/// 返回 null 表示写法合法；否则返回错误文案。
-String? consolePlotError(String input, String commandName) {
-  final expr = input.trim().substring(commandName.length).trim();
-  if (expr.isEmpty) return '用法：plot <表达式>';
-  return null;
-}
-
-/// 解析 `N` 命令的参数（参数是已去掉命令词的部分）。返回 null 表示正常。
-/// 异常文案与 console_page.dart 一致。
-({String? error, String? evalExpr}) consoleNPlan(List<String> args) {
-  if (args.isEmpty) {
-    return (error: '用法：N <表达式> [位数]', evalExpr: null);
-  }
-  final (:expr, :digits) = parseNArgs(args);
-  return (error: null, evalExpr: 'N[$expr, $digits]');
-}
-
 /// 解析一行控制台输入；不是命令时返回 null。
 ///
 /// [typed] 是提交过的原始输入（history 命令用），[vars] 是当前变量表（vars 命令用）。

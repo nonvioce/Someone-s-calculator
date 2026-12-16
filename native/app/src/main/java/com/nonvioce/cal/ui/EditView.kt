@@ -94,11 +94,12 @@ class EditView @JvmOverloads constructor(
         ExprDocCodec.decodeInto(doc, raw)
         restartBlink()
         invalidateLayout()
+        updateContentDescription()
         onChanged?.invoke()
     }
 
-    fun insertChar(ch: String) {
-        if (ch.length == 1) doc.insertChar(ch) else doc.insert(Lit(ch))
+    fun insertChar(ch: String, display: String? = null) {
+        if (ch.length == 1 && display == null) doc.insertChar(ch) else doc.insert(Lit(ch, display))
         afterEdit()
     }
 
@@ -108,8 +109,8 @@ class EditView @JvmOverloads constructor(
         afterEdit()
     }
 
-    fun insertLiteral(text: String) {
-        doc.insert(Lit(text))
+    fun insertLiteral(text: String, display: String? = null) {
+        doc.insert(Lit(text, display))
         afterEdit()
     }
 
@@ -187,8 +188,18 @@ class EditView @JvmOverloads constructor(
     private fun afterEdit() {
         restartBlink()
         invalidateLayout()
+        updateContentDescription()
         onChanged?.invoke()
         post { revealCaret() }
+    }
+
+    private fun updateContentDescription() {
+        val text = symjaText
+        contentDescription = if (text.isEmpty()) {
+            context.getString(com.nonvioce.cal.R.string.hint_input)
+        } else {
+            text
+        }
     }
 
     private fun restartBlink() {
@@ -272,13 +283,25 @@ class EditView @JvmOverloads constructor(
                 }
                 return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                dragAnchor = null
+                dragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
                 dragAnchor = null
                 dragging = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
         }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
         return true
     }
 

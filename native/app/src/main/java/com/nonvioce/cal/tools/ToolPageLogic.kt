@@ -645,9 +645,8 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         "i=0, c=(aa+bb)/2, fa, fb, fc, out={}}, " +
         "fa=N[f/.x->aa]; fb=N[f/.x->bb]; " +
         "While[Abs[bb-aa]>tol && i<$maxIter, " +
-        "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; " +
-        "Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]; " +
-        "i++]; " +
+        "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; i++; " +
+        "Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; " +
         "{out, c, i, Abs[bb-aa]}]"
     val parsed = parseSymjaNested(SymjaToolEval.exact(expr).text)
     if (parsed.size < 4) throw ToolInputException("二分法计算没有返回预期结果")

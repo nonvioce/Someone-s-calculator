@@ -217,6 +217,16 @@ fun computeMixedVarianceRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val n = "{" + nTokens.joinToString(", ") + "}"
     val m = "{" + mTokens.joinToString(", ") + "}"
     val v = "{" + vTokens.joinToString(", ") + "}"
+    // 与 core / Dart 页面同一组守卫：否则 Total[n] == 0 会算出 ComplexInfinity。
+    val check = SymjaToolEval.exact(
+        "With[{n=$n,v=$v}, If[Less[Min[n],0], 1, " +
+            "If[Equal[Total[n],0], 2, If[Less[Min[v],0], 3, 0]]]]",
+    ).text.trim()
+    when (check) {
+        "1" -> throw ToolInputException("各层样本量必须是非负实数")
+        "2" -> throw ToolInputException("各层样本量之和不能为 0")
+        "3" -> throw ToolInputException("各层方差必须是非负实数")
+    }
     val muExpr = "Total[$n*$m]/Total[$n]"
     val mixedExpr = "Total[$n*($v+($m-($muExpr))^2)]/Total[$n]"
     val rows = mutableListOf<ToolRow>()
