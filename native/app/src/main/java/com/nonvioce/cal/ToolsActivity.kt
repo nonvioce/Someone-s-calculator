@@ -676,23 +676,9 @@ class ToolsActivity : AppCompatActivity() {
             ).apply { topMargin = dp(4) },
         )
 
-        runButton = MaterialButton(this).apply {
-            text = "计算"
-            setTextColor(colorOf(
-                com.google.android.material.R.attr.colorOnPrimary,
-                android.R.attr.colorBackground,
-                Color.WHITE,
-            ))
-            backgroundTintList = ColorStateList.valueOf(colorOf(
-                com.google.android.material.R.attr.colorPrimary,
-                com.google.android.material.R.attr.colorAccent,
-                0xFF6750A4.toInt(),
-            ))
+        runButton = actionButton("计算") { run() }.apply {
             cornerRadius = dp(12)
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            minHeight = dp(48)
-            minWidth = 0
-            setOnClickListener { run() }
         }
         content.addView(runButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1011,21 +997,16 @@ class ToolsActivity : AppCompatActivity() {
             setPadding(0, dp(4), 0, dp(4))
         }
         for (preset in PARAMETRIC_PRESETS) {
-            val button = MaterialButton(this).apply {
-                text = preset.name
-                minWidth = 0
-                textSize = 13f
-                setOnClickListener {
-                    if (fields.size >= 5) {
-                        fields[0].setText(preset.x)
-                        fields[1].setText(preset.y)
-                        fields[2].setText(preset.tMin)
-                        fields[3].setText(preset.tMax)
-                        fields[4].setText("0.1")
-                        if (tools.getOrNull(currentTool)?.name == "参数方程绘图") run()
-                    }
+            val button = actionButton(preset.name) {
+                if (fields.size >= 5) {
+                    fields[0].setText(preset.x)
+                    fields[1].setText(preset.y)
+                    fields[2].setText(preset.tMin)
+                    fields[3].setText(preset.tMax)
+                    fields[4].setText("0.1")
+                    if (tools.getOrNull(currentTool)?.name == "参数方程绘图") run()
                 }
-            }
+            }.apply { textSize = 13f }
             row.addView(button, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { leftMargin = if (row.childCount == 0) 0 else dp(6) })
@@ -1077,24 +1058,16 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        buttons.addView(MaterialButton(this).apply {
-            text = "删除一行"
-            minWidth = 0
-            setOnClickListener {
-                if (rows.size > 1) {
-                    val last = rows.removeAt(rows.size - 1)
-                    host.removeView(last.rowView)
-                    clearOutputs()
-                }
-            }
-        })
-        buttons.addView(MaterialButton(this).apply {
-            text = "添加一行"
-            minWidth = 0
-            setOnClickListener {
-                addConvRow(name, rows, host, "", "")
+        buttons.addView(actionButton("删除一行") {
+            if (rows.size > 1) {
+                val last = rows.removeAt(rows.size - 1)
+                host.removeView(last.rowView)
                 clearOutputs()
             }
+        })
+        buttons.addView(actionButton("添加一行") {
+            addConvRow(name, rows, host, "", "")
+            clearOutputs()
         }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { leftMargin = dp(6) })
@@ -1150,20 +1123,14 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        buttons.addView(MaterialButton(this).apply {
-            text = "添加函数"
-            minWidth = 0
-            setOnClickListener {
-                if (fields.size >= 5) return@setOnClickListener
+        buttons.addView(actionButton("添加函数") {
+            if (fields.size < 5) {
                 addFunctionPlotRow("函数 ${fields.size + 1}", "")
                 clearOutputs()
             }
         })
-        buttons.addView(MaterialButton(this).apply {
-            text = "删除函数"
-            minWidth = 0
-            setOnClickListener {
-                if (fields.size <= 1) return@setOnClickListener
+        buttons.addView(actionButton("删除函数") {
+            if (fields.size > 1) {
                 val row = plotFnRows.removeAt(plotFnRows.size - 1)
                 fieldsHost.removeView(row)
                 fields.removeAt(fields.size - 1)
@@ -1253,16 +1220,8 @@ class ToolsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        buttons.addView(MaterialButton(this).apply {
-            text = "添加数据"
-            minWidth = 0
-            setOnClickListener { onAddChartRow() }
-        })
-        buttons.addView(MaterialButton(this).apply {
-            text = "删除数据"
-            minWidth = 0
-            setOnClickListener { onRemoveChartRow() }
-        }, LinearLayout.LayoutParams(
+        buttons.addView(actionButton("添加数据") { onAddChartRow() })
+        buttons.addView(actionButton("删除数据") { onRemoveChartRow() }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { leftMargin = dp(8) })
         fieldsHost.addView(buttons)
@@ -1671,6 +1630,35 @@ class ToolsActivity : AppCompatActivity() {
             }
         }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     }
+
+    /**
+     * 批次 32：工具页所有动作按钮统一 48dp 最小触控高度；E-Ink 下白底黑字 + 1dp 黑描边，
+     * 普通主题用 MD3 primary 容器 / onPrimary 文本。
+     */
+    private fun actionButton(text: String, onClick: () -> Unit): MaterialButton =
+        MaterialButton(this).apply {
+            this.text = text
+            minWidth = 0
+            minHeight = dp(48)
+            if (eInk) {
+                setTextColor(Color.BLACK)
+                backgroundTintList = ColorStateList.valueOf(Color.WHITE)
+                strokeWidth = dp(1)
+                strokeColor = ColorStateList.valueOf(Color.BLACK)
+            } else {
+                setTextColor(colorOf(
+                    com.google.android.material.R.attr.colorOnPrimary,
+                    android.R.attr.colorBackground,
+                    Color.WHITE,
+                ))
+                backgroundTintList = ColorStateList.valueOf(colorOf(
+                    com.google.android.material.R.attr.colorPrimary,
+                    com.google.android.material.R.attr.colorAccent,
+                    0xFF6750A4.toInt(),
+                ))
+            }
+            setOnClickListener { onClick() }
+        }
 
     private fun makeSpinner(items: List<String>): Spinner = Spinner(this).apply {
         adapter = themedSpinnerAdapter(items)

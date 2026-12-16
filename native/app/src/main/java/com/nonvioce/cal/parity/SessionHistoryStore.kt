@@ -29,16 +29,50 @@ class SessionHistoryStore(
     val maxHistory: Int = MAX_HISTORY,
 ) {
     private val entries = mutableListOf<SessionHistoryEntry>()
+    private val defs = mutableListOf<String>()
+    private var defsLoaded = false
     private val writeLock = Any()
 
     @Synchronized
     fun history(): List<SessionHistoryEntry> = entries.toList()
+
+    /** 存档里保存的会话定义（批次 32：供后台回灌 SymjaEngine.importDefsSync）。 */
+    @Synchronized
+    fun savedDefs(): List<String> {
+        if (!defsLoaded) loadDefsLocked()
+        return defs.toList()
+    }
+
+    private fun loadDefsLocked() {
+        defs.clear()
+        val arr = store.load()?.optJSONArray("defs")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val d = arr.optString(i, "")
+                if (d.isNotEmpty()) defs.add(d)
+            }
+        }
+        defsLoaded = true
+    }
+
+    private fun readDefsFromLocked(data: JSONObject?) {
+        defs.clear()
+        val arr = data?.optJSONArray("defs")
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val d = arr.optString(i, "")
+                if (d.isNotEmpty()) defs.add(d)
+            }
+        }
+        defsLoaded = true
+    }
 
     /** 读存档恢复历史。任何损坏都当作空历史，不抛异常。 */
     @Synchronized
     fun load(): List<SessionHistoryEntry> {
         entries.clear()
         val data = store.load()
+        readDefsFromLocked(data)
         if (data != null) {
             val arr = data.optJSONArray("history") ?: JSONArray()
             for (i in 0 until arr.length()) {
@@ -80,7 +114,7 @@ class SessionHistoryStore(
 
     /**
      * 按 Dart `_persist` 的 schema 落盘：{version(由 SessionStore 补), defs, history}。
-     * [defs] 为 null 时保留磁盘上已有的 defs，避免调用方未传时把定义清空。
+     * [defs] 为 null 时保留内存/磁盘上已有的 defs，避免调用方未传时把定义清空。
      */
     fun save(defs: List<String>? = null) {
         // writeLock 覆盖「构建快照 + 写盘」整段，保证并发 save 时旧快照不会后写覆盖新快照。
@@ -99,9 +133,16 @@ class SessionHistoryStore(
                     history.put(obj)
                 }
                 val defsArray = when {
-                    defs != null -> JSONArray(defs)
-                    else -> store.load()?.optJSONArray("defs")?.let { JSONArray(it.toString()) }
-                        ?: JSONArray()
+                    defs != null -> {
+                        this.defs.clear()
+                        this.defs.addAll(defs)
+                        defsLoaded = true
+                        JSONArray(defs)
+                    }
+                    else -> {
+                        if (!defsLoaded) loadDefsLocked()
+                        JSONArray(this.defs)
+                    }
                 }
                 JSONObject()
                     .put("defs", defsArray)

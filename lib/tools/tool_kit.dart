@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../symja.dart';
 import '../theme/md3_tokens.dart';
+import 'core_util.dart';
 
 /// 分布类工具（二项 / 超几何）明细与图表最多展示的项数。
 /// 页面侧在交给 Symja 计算 Table 之前就用它裁范围，避免大 n 把整列算完。
@@ -514,7 +515,7 @@ bool _sameValue(String a, String b) {
   if (a == b) return true;
   final x = asNumber(a), y = asNumber(b);
   if (x == null || y == null) return false;
-  return (x - y).abs() <= 1e-9 * (1 + x.abs());
+  return (x - y).abs() <= toolEps * (1 + x.abs());
 }
 
 /// 把近似值缀在精确值后面：`16/81 ≈ 0.1975`。同一个数就只留精确值。

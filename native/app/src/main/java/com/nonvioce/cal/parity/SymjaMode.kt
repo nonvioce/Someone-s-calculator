@@ -67,6 +67,8 @@ object SymjaMode {
         return HAS_DIGIT.containsMatchIn(t) || identifiers.any { it == "Pi" || it == "E" }
     }
 
+    private val INTEGER_LITERAL = Regex("^-?\\d+$")
+
     /** 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。 */
     fun approximateResultExpr(resultText: String, digits: Int): String =
         "N[Round[$resultText, 1/10^$digits]]"
@@ -88,9 +90,11 @@ object SymjaMode {
     ): T {
         val first = evalExact(expr)
         if (!shouldApplyApproximation(expr, approximate)) return first
-        if (!isApproximableResultText(textOf(first))) return first
+        val firstText = textOf(first)
+        if (INTEGER_LITERAL.matches(firstText.trim())) return first
+        if (!isApproximableResultText(firstText)) return first
         return try {
-            val second = evalApprox(approximateResultExpr(textOf(first), digits))
+            val second = evalApprox(approximateResultExpr(firstText, digits))
             if (isNumericResultText(textOf(second))) second else first
         } catch (t: Throwable) {
             first

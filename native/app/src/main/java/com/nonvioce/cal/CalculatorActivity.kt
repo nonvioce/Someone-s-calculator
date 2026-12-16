@@ -64,6 +64,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val historyExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val startupExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val previewRunnable = Runnable { evaluate(preview = true) }
     private var seq = 0
 
@@ -75,8 +76,6 @@ class CalculatorActivity : AppCompatActivity() {
         approximate = prefs.getBoolean(AppSettings.KEY_APPROXIMATE, false)
         eInk = appTheme == AppTheme.EINK
         approxDigits = AppSettings.approxDigits(this)
-        // 与控制台共用同一个进程级 store（同一 session.json），避免各自快照互相覆盖。
-        historyStore = SessionHistoryStore.shared(filesDir)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_calculator)
@@ -99,8 +98,21 @@ class CalculatorActivity : AppCompatActivity() {
         applyEInk()
         setupInput()
         setupKeypad()
-        updateHistoryPreview()
         historyPreview.setOnClickListener { showHistoryDialog() }
+        // 批次 32：共享 store 的磁盘读取与会话 defs 回灌挪到后台线程，主线程先渲染空历史。
+        startupExecutor.execute {
+            val store = SessionHistoryStore.shared(filesDir)
+            val savedDefs = store.savedDefs()
+            if (savedDefs.isNotEmpty()) {
+                runCatching { SymjaEngine.importDefsSync(savedDefs) }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                historyStore = store
+                updateHistoryPreview()
+                if (!input.isEmpty) evaluate(preview = true)
+            }
+        }
 
         savedInstanceState?.getString(STATE_INPUT)?.let { input.restoreState(it) }
         // 深色/浅色切换会 recreate（manifest 不拦 uiMode）；恢复出来的表达式要重新求值，
@@ -255,6 +267,7 @@ class CalculatorActivity : AppCompatActivity() {
      * 没有历史时保留占位（INVISIBLE），让表达式/结果行仍贴底相邻。
      */
     private fun updateHistoryPreview() {
+        if (!::historyStore.isInitialized) return
         val lines = recentHistoryForPreview(
             historyStore.history(),
             DisplaySpec.HISTORY_MAX_VISIBLE,
@@ -416,8 +429,10 @@ class CalculatorActivity : AppCompatActivity() {
         handler.removeCallbacks(previewRunnable)
         result.alpha = 1f
         result.clearResult()
-        historyStore.clearHistory()
-        historyExecutor.execute { historyStore.save(defs = emptyList()) }
+        if (::historyStore.isInitialized) {
+            historyStore.clearHistory()
+            historyExecutor.execute { historyStore.save(defs = emptyList()) }
+        }
         updateHistoryPreview()
         SymjaEngine.clearAllAsync { }
     }
@@ -453,24 +468,30 @@ class CalculatorActivity : AppCompatActivity() {
                 if (r.ok) {
                     val display = formatCalculatorResult(r.text.orEmpty(), r.tex)
                     result.setResult(display.second, display.first, false)
-                    if (!preview) {
+                    if (!preview && ::historyStore.isInitialized) {
                         historyStore.record(expr, r.text.orEmpty(), r.elapsedMs, display.second)
                     }
                 } else {
                     result.setResult(null, r.error ?: "未知错误", true)
-                    if (!preview) {
+                    if (!preview && ::historyStore.isInitialized) {
                         historyStore.record(expr, null, r.elapsedMs, null)
                     }
                 }
                 if (!preview) {
                     updateHistoryPreview()
-                    historyExecutor.execute { historyStore.save() }
+                    if (::historyStore.isInitialized) {
+                        historyExecutor.execute {
+                            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrDefault(emptyList())
+                            historyStore.save(defs = defs)
+                        }
+                    }
                 }
             }
         }
     }
 
     private fun showHistoryDialog() {
+        if (!::historyStore.isInitialized) return
         val entries = historyStore.history()
         val content = if (entries.isEmpty()) {
             "（无历史）"
@@ -585,6 +606,7 @@ class CalculatorActivity : AppCompatActivity() {
         handler.removeCallbacksAndMessages(null)
         // shutdown() 而不是 shutdownNow()：让已排队的短保存任务跑完，旋转/重建不丢最近历史。
         historyExecutor.shutdown()
+        startupExecutor.shutdownNow()
         super.onDestroy()
     }
 

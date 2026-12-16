@@ -2,7 +2,10 @@ package com.nonvioce.cal.tools
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.math.BigDecimal
 import java.math.BigInteger
+import java.math.MathContext
+import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -18,8 +21,9 @@ import kotlin.math.sqrt
  * 顺序、同样的 log 空间组合数。golden 由 Dart 生成，本文件在 JVM 单测里重放，
  * 不依赖 Android 框架。
  *
- * 浮点比较统一用 [TOOL_EPS] = 1e-9（绝对 + 相对）。double 机器精度约 2.2e-16，
+ * 浮点比较统一用 [TOOL_EPS] = 1e-9（**绝对**容差，不是相对容差）。double 机器精度约 2.2e-16，
  * 两端只是求和/连乘顺序不同，误差远小于 1e-9；再放宽会掩盖真实算错。
+ * 与 Dart `toolEps` 数值和口径一致（频率/概率和校验用绝对差 `> TOOL_EPS`）。
  */
 const val TOOL_EPS = 1e-9
 
@@ -68,8 +72,20 @@ fun formatNumber(v: Double): String {
     if (v == 0.0) return "0"
     if (v.isNaN()) return "NaN"
     if (v.isInfinite()) return if (v > 0) "Infinity" else "-Infinity"
-    // 仅用于界面文字。golden 存 double，不拿这个字符串做断言。
-    return v.toString()
+    // 与 Dart `v.toStringAsPrecision(12)` 对齐：12 位有效数字，十进制指数
+    // < -6 或 >= 12 时走 e±N 指数形式（尾数保留 12 位），其余用普通小数并去尾零。
+    val rounded = BigDecimal.valueOf(v)
+        .round(MathContext(12, RoundingMode.HALF_EVEN))
+        .stripTrailingZeros()
+    val exp = rounded.precision() - rounded.scale() - 1
+    if (exp < -6 || exp >= 12) {
+        val digits = rounded.unscaledValue().abs().toString().padEnd(12, '0').take(12)
+        val mantissa = if (digits.length == 1) digits else "${digits[0]}.${digits.substring(1)}"
+        val sign = if (rounded.signum() < 0) "-" else ""
+        val expText = if (exp >= 0) "+$exp" else "$exp"
+        return "$sign${mantissa}e$expText"
+    }
+    return rounded.toPlainString()
 }
 
 // ---------------------------------------------------------------------------

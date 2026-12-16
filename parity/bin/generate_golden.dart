@@ -364,7 +364,7 @@ List<Map<String, Object?>> _exprDocCases() {
       _lit('y'),
     ]),
     _docCase('数字后字母不并入', [_ch('2'), _ch('x')]),
-    _docCase('空槽序列化成 Null', const []),
+    _docCase('空槽序列化成 Null', [_clear]),
     // ------------------------------------------------------------ 大运算符上下限
     _docCase('不定积分不算没填完', [_bigOp('Integrate')]),
     _docCase('上下限都填', [_bigOp('Sum', variable: 'n', lower: '1', upper: '10')]),

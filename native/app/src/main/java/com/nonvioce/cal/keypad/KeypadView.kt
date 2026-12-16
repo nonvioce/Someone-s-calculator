@@ -1,6 +1,5 @@
 package com.nonvioce.cal.keypad
 
-import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -620,28 +619,6 @@ class KeypadView @JvmOverloads constructor(
                 role = key.role,
             ),
         )
-    }
-
-    private fun showChoiceDialog(key: CalcKey) {
-        val labels = key.choices.map { it.label }.toTypedArray()
-        val dialog = AlertDialog.Builder(context)
-            .setTitle(key.label)
-            .setItems(labels) { _, which ->
-                selectedChoices[key.id] = which
-                dispatchChoice(key, key.choices[which])
-                invalidate()
-            }
-            .create()
-        dialog.show()
-        if (eInk) {
-            dialog.window?.setBackgroundDrawable(
-                android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.BLACK)
-                    cornerRadius = dp(12).toFloat()
-                },
-            )
-        }
     }
 
     /** ⌫ 长按连删：按下立刻删一次；持续按住 400ms 后每 55ms 重复。 */
