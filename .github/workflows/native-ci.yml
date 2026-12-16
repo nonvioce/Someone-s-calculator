@@ -527,7 +527,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2')
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/feat/batch26')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

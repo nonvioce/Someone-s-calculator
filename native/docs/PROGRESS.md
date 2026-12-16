@@ -1068,3 +1068,19 @@
   主色 `#B4436C`）；六个 Activity 启动时 `AppThemes.apply`，onResume 主题变化重建；
   对话框走 Activity 主题继承 MD3 角色；E-Ink 分支保留。
 - 测试：新增 `Batch25Test`（8 个 @Test）并更新 `DisplaySpecTest` 历史条数断言。
+
+
+## 2026-12-16 · 批次 26：键位微调 + CLR 长按 reset（feat/batch26）
+
+- 次级区第 2 行改为 `n / dx(长按 ∫) / Σ(长按 ∏) / lim / i`：
+  - `dx` 长按新增 `∫`（`KeyAction.BIG_OP`，payload `Integrate`，prefill `["x"]`；沿用原独立 ∫ 键动作）；
+  - 删除独立 `∫` 键与 `Abs.` 键；空位分别放变量 `n`（`CHAR` payload `n`，`mathVar=true`，对齐 Dart `_Key('n', ...)`）
+    与 `lim`（`BIG_OP` payload `Limit`，prefill `["x","0"]`，对齐 Dart `_Key('lim', ...)`）；
+  - `CalcKeypad` 顶部次级区布局注释同步。
+- `CLR` 长按 = `reset`（长按提示 `reset`，新增 `KeyAction.RESET`）：短按仍 `CLEAR` 清当前输入；
+  长按 `resetSession()` 清当前表达式/结果/全部用户变量与 `%`/会话历史，并 `historyStore.save(defs = emptyList())`
+  落盘空会话，语义对齐 Dart 控制台 `reset`（`SymjaSession.clearAll` + `_typed.clear` + `_persist`）。
+- 测试：`CalcKeypadTest` 更新次级区第 2 行与 payload 断言，新增键位坐标/长按 payload/CLR 长按断言（+2 @Test）；
+  新增 `Batch26Test`（5 个 @Test）：n/lim 输入与 TeX 排版、Dart 键面 payload 对齐、CLR 长按 reset 接线、
+  清空历史与空 defs 落盘。
+- CI 证据与 release 体积：待回填。
