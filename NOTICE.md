@@ -46,6 +46,8 @@ Choco-solver、fastutil、SnuggleTeX 等）许可证见 Symja 官方 README 的
 | `com.google.guava:guava:33.5.0-android` | Apache-2.0 |
 | `com.celeral:log4j2-android:1.0.0`（含 Apache log4j-api） | Apache-2.0 |
 | `org.nanohttpd:nanohttpd:2.3.1` | BSD-3-Clause |
+| `androidx.appcompat:appcompat:1.7.0` | Apache-2.0 |
+| `com.google.android.material:material:1.12.0` | Apache-2.0 |
 | `com.android.tools:desugar_jdk_libs:2.1.5` | Apache-2.0 |
 
 各组件许可证全文可在其发布页获取；GPL-3.0 / LGPL-3.0 全文随本仓库附于

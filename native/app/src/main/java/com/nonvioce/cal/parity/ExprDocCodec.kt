@@ -36,18 +36,21 @@ object ExprDocCodec {
         doc.cursor = SlotPath.ROOT
         val rootSeq = obj.optJSONObject("root") ?: return
         doc.root.children.addAll(decodeSeq(rootSeq))
-        val restored = decodePath(obj.optJSONObject("cursor") ?: JSONObject())
+        val rawRestored = decodePath(obj.optJSONObject("cursor") ?: JSONObject())
+        val restored = if (doc.isValidSlotPath(rawRestored)) rawRestored else SlotPath.ROOT
         doc.cursor = SlotPath(
             restored.steps,
-            restored.offset.coerceIn(0, doc.slotAt(restored).children.size),
+            rawRestored.offset.coerceIn(0, doc.slotAt(restored).children.size),
         )
         val sel = obj.optJSONObject("selection")
         if (sel != null) {
-            doc.selection = SlotRange(
-                decodePath(sel.optJSONObject("path") ?: JSONObject()),
-                sel.optInt("start", 0),
-                sel.optInt("end", 0),
-            )
+            val selPath = decodePath(sel.optJSONObject("path") ?: JSONObject())
+            if (doc.isValidSlotPath(selPath)) {
+                val children = doc.slotAt(selPath).children.size
+                val start = sel.optInt("start", 0).coerceIn(0, children)
+                val end = sel.optInt("end", 0).coerceIn(start, children)
+                doc.selection = SlotRange(selPath, start, end)
+            }
         }
     }
 

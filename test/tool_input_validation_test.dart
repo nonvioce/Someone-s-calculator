@@ -85,12 +85,18 @@ void main() {
   });
 
   testWidgets('二项分布：n > 100000 被拦下（与 core 上限对齐）', (tester) async {
-    reply = (_) => 'True';
+    final exprs = <String>[];
+    reply = (expr) {
+      exprs.add(expr);
+      return 'True';
+    };
     await pump(tester, const BinomialDistributionPage());
     await fill(tester, ['100001', '1/3']);
     await run(tester);
 
     expect(find.textContaining('试验次数 n 过大（上限 100000）'), findsOneWidget);
+    // 必须在校验阶段就返回，不能先下发大 Table 再报错。
+    expect(exprs.where((e) => e.contains('Table[')), isEmpty);
   });
 
   testWidgets('二项分布：n > 2000 跳过精确分数列，只算数值表', (tester) async {
@@ -137,15 +143,33 @@ void main() {
     expect(tables, isNotEmpty);
     expect(tables.every((e) => e.contains('{i,0,199}')), isTrue);
     expect(exprs.any((e) => e.contains('{i,0,300}')), isFalse);
+    // 截断提示卡必须出现，且截断后不渲染「概率分布」图表。
+    await tester.scrollUntilVisible(
+      find.textContaining('仅显示前 200 项'),
+      1000,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('仅显示前 200 项'), findsOneWidget);
+    // 再往下拖一段，若截断后误挂图表此时会被懒构建出来。
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
+    await tester.pumpAndSettle();
+    expect(find.text('概率分布'), findsNothing);
   });
 
   testWidgets('超几何分布：N > 100000 被拦下（与 core 上限对齐）', (tester) async {
-    reply = (_) => 'True';
+    final exprs = <String>[];
+    reply = (expr) {
+      exprs.add(expr);
+      return 'True';
+    };
     await pump(tester, const HypergeometricDistributionPage());
     await fill(tester, ['100001', '0', '0']);
     await run(tester);
 
     expect(find.textContaining('总数 N 过大（上限 100000）'), findsOneWidget);
+    expect(exprs.where((e) => e.contains('Table[')), isEmpty);
   });
 
   testWidgets('超几何分布：支撑区间 251 项时 Table 只算前 200 项', (tester) async {
@@ -165,6 +189,17 @@ void main() {
     expect(tables, isNotEmpty);
     expect(tables.every((e) => e.contains('{j, 0, 199}')), isTrue);
     expect(exprs.any((e) => e.contains('{j, 0, 250}')), isFalse);
+    await tester.scrollUntilVisible(
+      find.textContaining('仅显示前 200 项'),
+      1000,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('仅显示前 200 项'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
+    await tester.pumpAndSettle();
+    expect(find.text('概率分布'), findsNothing);
   });
 
   testWidgets('错位相减：公比 q = 1 被拦下（公式要除以 q−1）', (tester) async {

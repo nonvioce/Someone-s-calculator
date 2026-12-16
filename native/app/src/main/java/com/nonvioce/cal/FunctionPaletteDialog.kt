@@ -34,9 +34,17 @@ object FunctionPaletteDialog {
     fun show(
         activity: Activity,
         eInk: Boolean = false,
-        catalog: FunctionCatalog = FunctionCatalog.fromAssets(activity),
+        catalog: FunctionCatalog? = null,
         onPick: (String, PickKind) -> Unit,
     ) {
+        val resolvedCatalog = catalog ?: runCatching {
+            FunctionCatalog.fromAssets(activity)
+        }.getOrElse { e ->
+            android.util.Log.e("FunctionPaletteDialog", "函数目录加载失败", e)
+            android.widget.Toast.makeText(activity, "函数列表加载失败", android.widget.Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).roundToInt()
 
@@ -77,7 +85,7 @@ object FunctionPaletteDialog {
         )
 
         val countLabel = TextView(activity).apply {
-            text = "共 ${catalog.functions.size} 个函数 · ${catalog.groups.size} 组 · 常量 ${catalog.constants.size} 个"
+            text = "共 ${resolvedCatalog.functions.size} 个函数 · ${resolvedCatalog.groups.size} 组 · 常量 ${resolvedCatalog.constants.size} 个"
             textSize = 12f
             setTextColor(if (eInk) Color.DKGRAY else variant)
             setPadding(0, dp(4), 0, dp(4))
@@ -133,12 +141,12 @@ object FunctionPaletteDialog {
             val q = query.trim()
 
             // 常量行做成可点的 —— 它们从键盘上挪走了，得有个地方能按。
-            val constants = catalog.constants.filter {
+            val constants = resolvedCatalog.constants.filter {
                 q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.help.contains(q)
             }
             if (constants.isNotEmpty()) {
                 listHost.addView(TextView(activity).apply {
-                    text = catalog.constantGroup.title
+                    text = resolvedCatalog.constantGroup.title
                     textSize = 13f
                     setTextColor(if (eInk) Color.BLACK else primary)
                     setPadding(0, dp(8), 0, dp(2))
@@ -153,7 +161,7 @@ object FunctionPaletteDialog {
                 }
             }
 
-            val grouped = catalog.groupedSearch(q)
+            val grouped = resolvedCatalog.groupedSearch(q)
             if (grouped.isEmpty() && constants.isEmpty()) {
                 listHost.addView(TextView(activity).apply {
                     text = activity.getString(R.string.function_palette_empty)

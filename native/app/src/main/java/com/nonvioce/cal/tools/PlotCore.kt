@@ -18,6 +18,25 @@ data class PlotPoint(val x: Double, val y: Double) {
     val isFinite: Boolean get() = x.isFinite() && y.isFinite()
 }
 
+/** 曲线是否至少有一个有限点（全 NaN/Inf 时 UI 应显示「没有可绘制的有限点」）。 */
+fun segmentsHaveFinitePoints(segments: List<List<PlotPoint>>): Boolean =
+    segments.any { seg -> seg.any { it.isFinite } }
+
+data class PlotMargins(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/**
+ * 绘图区域边距：随 SP 字号缩放，避免大字体下刻度标签被裁掉。
+ * 默认 10sp 时与旧常量几乎一致，字号放大时按标签高度/宽度让出空间。
+ */
+fun plotMargins(width: Int, height: Int, textSize: Float, density: Float): PlotMargins {
+    val labelGap = kotlin.math.max(26f * density, textSize * 1.2f + 6f * density)
+    val left = kotlin.math.max(46f * density, textSize * 5f)
+    val right = width - 12f * density
+    val top = 12f * density
+    val bottom = height - labelGap
+    return PlotMargins(left, top, right, bottom)
+}
+
 data class ParametricSpec(
     val tMin: Double,
     val tMax: Double,

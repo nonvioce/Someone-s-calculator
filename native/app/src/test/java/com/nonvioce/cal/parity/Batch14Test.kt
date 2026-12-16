@@ -288,7 +288,8 @@ class Batch14Test {
         assertEquals("0.000061", a[2].text)
         val b = computeBisectionRows(listOf("x^2 - 2", "1", "2", "0.0001", "100"))
         assertEquals("1.414180", b[0].text)
-        assertEquals("12", b[1].text)
+        // 迭代次数与「迭代过程」实际行数一致（批次 31 修正 Break 路径少计 1 次）。
+        assertEquals("13", b[1].text)
     }
 
     @Test

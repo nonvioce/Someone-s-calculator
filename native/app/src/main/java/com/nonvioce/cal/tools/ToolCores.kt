@@ -642,12 +642,14 @@ fun computeBisection(
     var lo = a
     var hi = b
     var flo = fa
-    var c = lo + (hi - lo) / 2.0
+    var c = safeMidpoint(lo, hi)
     var iterations = 0
     val rows = mutableListOf<BisectionRow>()
 
-    while (abs(hi - lo) > tolerance && iterations < maxIterations) {
-        c = lo + (hi - lo) / 2.0
+    while ((!((hi - lo).isFinite()) || abs(hi - lo) > tolerance) &&
+        iterations < maxIterations
+    ) {
+        c = safeMidpoint(lo, hi)
         if (c == lo || c == hi) break
         val fc = f(c)
         if (!fc.isFinite()) {
@@ -668,7 +670,19 @@ fun computeBisection(
         }
     }
 
-    return BisectionResult(c, iterations, abs(hi - lo), rows)
+    val finalWidth = hi - lo
+    return BisectionResult(
+        c,
+        iterations,
+        if (finalWidth.isFinite()) abs(finalWidth) else Double.POSITIVE_INFINITY,
+        rows,
+    )
+}
+
+/** 宽区间两端异号（如 ±1e308）时 `hi - lo` 溢出为 Infinity，改用两端半值求和。 */
+private fun safeMidpoint(lo: Double, hi: Double): Double {
+    val w = hi - lo
+    return if (w.isFinite()) lo + w / 2.0 else lo / 2.0 + hi / 2.0
 }
 
 class VectorNormalResult(val x: Double, val y: Double, val z: Double) {

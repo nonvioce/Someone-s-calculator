@@ -11,6 +11,8 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import com.nonvioce.cal.tools.PlotPoint
+import com.nonvioce.cal.tools.plotMargins
+import com.nonvioce.cal.tools.segmentsHaveFinitePoints
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -167,9 +169,14 @@ class PlotView @JvmOverloads constructor(
                 viewY0 = -1.0
                 viewY1 = 1.0
             }
-            contentDescription = "函数图像：${spec.curves.size} 条曲线，" +
-                "x ∈ [${fmtBound(spec.xMin)}, ${fmtBound(spec.xMax)}]，" +
-                "y ∈ [${fmtBound(spec.yMin)}, ${fmtBound(spec.yMax)}]"
+            val hasFinite = spec.curves.any { segmentsHaveFinitePoints(it.segments) }
+            if (!hasFinite) {
+                contentDescription = "函数图像：没有可绘制的有限点"
+            } else {
+                contentDescription = "函数图像：${spec.curves.size} 条曲线，" +
+                    "x ∈ [${fmtBound(spec.xMin)}, ${fmtBound(spec.xMax)}]，" +
+                    "y ∈ [${fmtBound(spec.yMin)}, ${fmtBound(spec.yMax)}]"
+            }
         } else {
             contentDescription = null
         }
@@ -177,11 +184,8 @@ class PlotView @JvmOverloads constructor(
     }
 
     private fun plotRect(): RectF {
-        val left = 46f * density
-        val right = width - 12f * density
-        val top = 12f * density
-        val bottom = height - 26f * density
-        var rect = RectF(left, top, right, bottom)
+        val margins = plotMargins(width, height, textSize, density)
+        var rect = RectF(margins.left, margins.top, margins.right, margins.bottom)
         if (spec?.equalAspect == true && rect.width() > 0 && rect.height() > 0) {
             val side = min(rect.width(), rect.height())
             rect = RectF(
@@ -199,6 +203,14 @@ class PlotView @JvmOverloads constructor(
         val s = spec ?: return
         backgroundPaint.color = colors.background
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backgroundPaint)
+        val hasFinite = s.curves.any { segmentsHaveFinitePoints(it.segments) }
+        if (!hasFinite) {
+            labelPaint.textSize = textSize
+            labelPaint.color = colors.label
+            labelPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("没有可绘制的有限点", width / 2f, height / 2f, labelPaint)
+            return
+        }
         val plot = plotRect()
         if (plot.width() <= 0 || plot.height() <= 0) return
 
@@ -297,7 +309,7 @@ class PlotView @JvmOverloads constructor(
                 )
                 canvas.drawText(curve.label, plot.right - 86f * density, y, labelPaint)
                 y += 14f * density
-                if (index > 5) break
+                if (index >= 5) break
             }
         }
     }

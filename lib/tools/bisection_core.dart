@@ -110,12 +110,14 @@ BisectionResult computeBisection({
   var lo = a;
   var hi = b;
   var flo = fa;
-  var c = lo + (hi - lo) / 2;
+  var c = _safeMidpoint(lo, hi);
   var iterations = 0;
   final rows = <BisectionRow>[];
 
-  while ((hi - lo).abs() > tolerance && iterations < maxIterations) {
-    c = lo + (hi - lo) / 2;
+  double width() => hi - lo;
+  while ((!width().isFinite || width().abs() > tolerance) &&
+      iterations < maxIterations) {
+    c = _safeMidpoint(lo, hi);
     if (c == lo || c == hi) break;
     final fc = f(c);
     if (!fc.isFinite) {
@@ -144,10 +146,18 @@ BisectionResult computeBisection({
     }
   }
 
+  final finalWidth = width();
   return BisectionResult(
     root: c,
     iterations: iterations,
-    error: (hi - lo).abs(),
+    error: finalWidth.isFinite ? finalWidth.abs() : double.infinity,
     rows: rows,
   );
+}
+
+/// 宽区间两端异号（如 ±1e308）时 `hi - lo` 会溢出为 Infinity；改用两端各自半值求和。
+double _safeMidpoint(double lo, double hi) {
+  final w = hi - lo;
+  if (w.isFinite) return lo + w / 2;
+  return lo / 2 + hi / 2;
 }

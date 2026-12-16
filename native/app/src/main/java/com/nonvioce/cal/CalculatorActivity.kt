@@ -350,9 +350,25 @@ class CalculatorActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 按键动作
 
+    /** 键面显示的符号与 Symja 标识符不同时，输入区用可见符号显示（表达式仍送标识符）。 */
+    private fun keyDisplay(payload: String): String? = when (payload) {
+        "Pi" -> "π"
+        "E" -> "e"
+        "I" -> "i"
+        "Infinity" -> "∞"
+        else -> null
+    }
+
     private fun onKey(key: CalcKey) {
         when (key.action) {
-            KeyAction.CHAR -> input.insertChar(key.payload)
+            KeyAction.CHAR -> {
+                val display = keyDisplay(key.payload)
+                if (display != null) {
+                    input.insertLiteral(key.payload, display)
+                } else {
+                    input.insertChar(key.payload)
+                }
+            }
             KeyAction.SCIENTIFIC -> input.insertScientific()
             KeyAction.FUNCTION -> input.makeFunction(key.payload)
             KeyAction.FUNCTION_PREFIXED -> input.makeFunction(key.payload, key.prefill)
@@ -382,7 +398,7 @@ class CalculatorActivity : AppCompatActivity() {
                 evaluate(preview = false)
                 return
             }
-            KeyAction.ANS -> input.insertLiteral("%")
+            KeyAction.ANS -> input.insertLiteral("%", display = "ANS")
 
             KeyAction.SHIFT -> Unit
         }

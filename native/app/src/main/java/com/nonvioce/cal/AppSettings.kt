@@ -38,9 +38,9 @@ object AppSettings {
     const val KEY_THEME = "theme"
     const val KEY_APPROXIMATE = "approximate"
 
-    const val DEFAULT_MCP_PORT = 8734
-    const val MIN_PORT = 1024
-    const val MAX_PORT = 65535
+    const val DEFAULT_MCP_PORT = com.nonvioce.cal.tools.McpPortPolicy.DEFAULT_PORT
+    const val MIN_PORT = com.nonvioce.cal.tools.McpPortPolicy.MIN_PORT
+    const val MAX_PORT = com.nonvioce.cal.tools.McpPortPolicy.MAX_PORT
 
     const val DEFAULT_APPROX_DIGITS = 10
     const val MIN_DIGITS = 0
@@ -49,7 +49,8 @@ object AppSettings {
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isValidPort(port: Int): Boolean = port in MIN_PORT..MAX_PORT
+    fun isValidPort(port: Int): Boolean =
+        com.nonvioce.cal.tools.McpPortPolicy.validate(port) == null
 
     fun isValidDigits(digits: Int): Boolean = digits in MIN_DIGITS..MAX_DIGITS
 
