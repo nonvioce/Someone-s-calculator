@@ -60,7 +60,7 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var historyScroll: ScrollView
     private lateinit var historyPreview: LinearLayout
     private lateinit var result: TexView
-    private lateinit var keypadHost: FrameLayout
+    private lateinit var keypadHost: ScrollView
 
     private val handler = Handler(Looper.getMainLooper())
     private val historyExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -240,9 +240,9 @@ class CalculatorActivity : AppCompatActivity() {
         val keypad = KeypadView(this)
         keypadHost.addView(
             keypad,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT,
+            ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT,
             ),
         )
         keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }

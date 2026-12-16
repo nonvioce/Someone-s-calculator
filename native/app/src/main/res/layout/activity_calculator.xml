@@ -113,11 +113,15 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- 键面由 KeypadView 按可用高度均分生成（单页无分页）；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。 -->
-    <FrameLayout
+    <!-- 键面由 KeypadView 按可用高度均分生成（单页无分页）；外框 6dp 对应 KeypadSpec.OUTER_PADDING_DP。
+         批次 29：外层 ScrollView 保证小屏下行高不低于 48dp 时可纵向滚动；空间充足时 fillViewport 撑满。 -->
+    <ScrollView
         android:id="@+id/keypadHost"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1.6"
-        android:padding="6dp" />
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:padding="6dp"
+        android:scrollbars="none" />
 </LinearLayout>

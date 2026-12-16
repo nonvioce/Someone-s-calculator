@@ -127,6 +127,32 @@ object KeypadSpec {
     const val TAB_HEIGHT_DP = 48
 }
 
+/**
+ * 键面行高/所需高度计算（纯 Kotlin，JVM 单测直接覆盖）。
+ *
+ * 批次 29：可用高度充足时仍按可用高度均分；但任何一行都不得低于
+ * [KeypadSpec.KEY_MIN_TOUCH_DP]（48dp），放不下时由 ScrollView 纵向滚动，
+ * 不再把键压扁到低于触控目标。
+ */
+object KeypadLayout {
+    fun rowHeightPx(availableH: Int, totalRows: Int, rowGap: Int, minTouch: Int): Float {
+        if (totalRows <= 0) return minTouch.toFloat()
+        val even = (availableH - rowGap * (totalRows - 1)) / totalRows.toFloat()
+        return even.coerceAtLeast(minTouch.toFloat())
+    }
+
+    fun requiredHeightPx(
+        topStart: Int,
+        totalRows: Int,
+        rowGap: Int,
+        minTouch: Int,
+        pad: Int,
+    ): Int {
+        if (totalRows <= 0) return topStart + pad * 2
+        return topStart + totalRows * minTouch + rowGap * (totalRows - 1) + pad * 2
+    }
+}
+
 /** 键面状态（纯 Kotlin）：单页时索引恒为 0。 */
 class KeypadState(
     val pages: List<KeypadPage>,

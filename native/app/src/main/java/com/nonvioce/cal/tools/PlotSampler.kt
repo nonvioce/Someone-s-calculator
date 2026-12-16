@@ -1,9 +1,7 @@
 package com.nonvioce.cal.tools
 
-import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
-import java.util.concurrent.TimeUnit
 
 /**
  * 绘图采样：走 Symja 求值，采样点序列与 [PlotCore.plotXAt] 完全一致。
@@ -14,13 +12,12 @@ import java.util.concurrent.TimeUnit
  *  · 非数值结果（ComplexInfinity / Indeterminate / 复数等）一律转 NaN，
  *    由 [splitPlotSegments] 抬笔断开，绝不画成 0。
  *
- * ExprEvaluator 非线程安全：调用方必须串行（ToolsActivity 用单线程 executor，
- * 这里再加 @Synchronized 兜底）。
+ * 批次 29：不再自建 ExprEvaluator，统一走 [SymjaEvalPool] 共享单线程求值池与超时；
+ * 调用方仍可串行（@Synchronized 兜底），共享池保证 ExprEvaluator 非线程安全约束。
  */
 object PlotSampler {
 
-    private val evaluator: ExprEvaluator by lazy { ExprEvaluator(false, 100.toShort()) }
-    private val timeoutMs = 15_000L
+    private const val timeoutMs = 15_000L
     private val pointPatterns = HashMap<String, Regex>()
 
     @Synchronized
@@ -66,12 +63,9 @@ object PlotSampler {
 
     private fun tryTable(expr: String, variable: String, xs: List<Double>): List<Double>? {
         val list = xs.joinToString(",") { fmtLiteral(it) }
-        val result = evaluator.evaluateWithTimeout(
+        val result = SymjaEvalPool.evaluateWithTimeout(
             "Table[N[$expr], {$variable, {$list}}]",
             timeoutMs,
-            TimeUnit.MILLISECONDS,
-            true,
-            null,
         ) ?: throw ToolInputException("采样超时")
         // IAST.size() 含 head：Table 返回 List[...] 的 size = 元素数 + 1，元素从 get(1) 起。
         // 还必须确认 head 是 List：未求值的 Table[...] 自身也可能凑巧 size == xs.size + 1。
@@ -101,7 +95,7 @@ object PlotSampler {
         return xs.map { x ->
             try {
                 val src = pattern.replace(expr, "(${fmtLiteral(x)})")
-                toDoubleOrNaN(evaluator.evaluate("N[$src]"))
+                toDoubleOrNaN(SymjaEvalPool.evaluate("N[$src]", timeoutMs))
             } catch (e: Exception) {
                 onError(e)
                 Double.NaN

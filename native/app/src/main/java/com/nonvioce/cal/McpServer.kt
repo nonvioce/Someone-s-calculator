@@ -3,7 +3,9 @@ package com.nonvioce.cal
 import android.util.Log
 import com.nonvioce.cal.tools.McpBackend
 import com.nonvioce.cal.tools.McpBindPolicy
+import com.nonvioce.cal.tools.McpBodyDecision
 import com.nonvioce.cal.tools.McpConcurrencyGate
+import com.nonvioce.cal.tools.McpHttpFraming
 import com.nonvioce.cal.tools.McpHttpResponse
 import com.nonvioce.cal.tools.McpProtocol
 import fi.iki.elonen.NanoHTTPD
@@ -71,6 +73,47 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         // CORS 头只能阻止浏览器读响应，挡不住 text/plain 简单请求驱动 Symja 求值；
         // Host 校验同时防 DNS rebinding。
         val headerMap = session.headers.entries.associate { it.key.lowercase() to it.value }
+
+        // 批次 29：先把 POST 请求体按 Content-Length 精确读满/排空，再进入任何可能提前
+        // 返回的分支（Host/Origin/Content-Type/并发超限），否则 NanoHTTPD 的 keep-alive
+        // 连接会把未读请求体当成下一条请求头，客户端表现为请求挂住或 400。
+        var postBody: String? = null
+        if ("POST" == method) {
+            val plan = McpHttpFraming.plan(
+                headerMap["content-length"],
+                headerMap["transfer-encoding"],
+            )
+            if (plan.decision != McpBodyDecision.READ) {
+                val (status, message) = when (plan.decision) {
+                    McpBodyDecision.LENGTH_REQUIRED ->
+                        Response.Status.LENGTH_REQUIRED to "Content-Length required"
+                    McpBodyDecision.PAYLOAD_TOO_LARGE ->
+                        Response.Status.PAYLOAD_TOO_LARGE to "Request body too large"
+                    McpBodyDecision.READ -> Response.Status.BAD_REQUEST to "Bad request"
+                }
+                val r = jsonErrorResponse(session, status, message)
+                // 未读（或超大）请求体无法安全排空：关闭连接，避免下一条请求串帧。
+                r.closeConnection(true)
+                return r
+            }
+            val bytes = try {
+                McpHttpFraming.readFully(session.inputStream, plan.length)
+            } catch (e: IOException) {
+                Log.w(TAG, "读取请求体失败", e)
+                null
+            }
+            if (bytes == null) {
+                val r = jsonErrorResponse(
+                    session,
+                    Response.Status.BAD_REQUEST,
+                    "Incomplete request body",
+                )
+                r.closeConnection(true)
+                return r
+            }
+            postBody = String(bytes, 0, bytes.size, Charsets.UTF_8)
+        }
+
         if (!McpBindPolicy.isAllowedHost(headerMap["host"])) {
             return forbiddenResponse(session, "forbidden host")
         }
@@ -92,6 +135,7 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
             if (contentType.isNotEmpty() &&
                 !contentType.startsWith("application/json", ignoreCase = true)
             ) {
+                // 请求体已在上方按 Content-Length 排空，这里直接回 415 不会串帧。
                 val r = NanoHTTPD.newFixedLengthResponse(
                     Response.Status.UNSUPPORTED_MEDIA_TYPE,
                     "application/json",
@@ -100,12 +144,7 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
                 addCommonHeaders(r, session)
                 return r
             }
-            val body = try {
-                readBody(session)
-            } catch (e: IOException) {
-                Log.w(TAG, "读取请求体失败", e)
-                null
-            }
+            val body = postBody
             if (!requestGate.tryEnter()) {
                 val busy = NanoHTTPD.newFixedLengthResponse(
                     Response.Status.INTERNAL_ERROR,
@@ -175,6 +214,20 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         return r
     }
 
+    private fun jsonErrorResponse(
+        session: IHTTPSession,
+        status: Response.IStatus,
+        message: String,
+    ): Response {
+        val r = NanoHTTPD.newFixedLengthResponse(
+            status,
+            "application/json",
+            "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"$message\"}}",
+        )
+        addCommonHeaders(r, session)
+        return r
+    }
+
     private fun addCommonHeaders(r: Response, session: IHTTPSession) {
         val origin = session.headers.entries
             .firstOrNull { it.key.equals("origin", ignoreCase = true) }
@@ -199,34 +252,6 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         return NanoHTTPD.newFixedLengthResponse(status, "application/json", res.body ?: "")
     }
 
-    /**
-     * 读 POST 请求体。Content-Length 客户端可控：非数字、负数、超过 1 MiB 一律返回
-     * null（上层回 -32700），不把 NumberFormatException / OOM 漏到 NanoHTTPD 线程外。
-     */
-    private fun readBody(session: IHTTPSession): String? {
-        val contentLength = session.headers["content-length"] ?: return null
-        val len = try {
-            contentLength.trim().toInt()
-        } catch (e: NumberFormatException) {
-            Log.w(TAG, "Content-Length 不是合法整数: $contentLength")
-            return null
-        }
-        if (len <= 0 || len > MAX_BODY_BYTES) {
-            Log.w(TAG, "Content-Length 超出允许范围 (1..$MAX_BODY_BYTES): $len")
-            return null
-        }
-
-        val buf = ByteArray(len)
-        var total = 0
-        while (total < len) {
-            val r = session.inputStream.read(buf, total, len - total)
-            if (r == -1) break
-            total += r
-        }
-        if (total < len) return null
-        return String(buf, 0, total, Charsets.UTF_8)
-    }
-
     /** 停服：重置初始化状态并关闭监听套接字（释放端口）。 */
     fun stopServer() {
         protocol.resetInitialized()
@@ -236,6 +261,5 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
     companion object {
         private const val TAG = "McpServer"
         private const val EVAL_TIMEOUT_MS = 15_000L
-        private const val MAX_BODY_BYTES = 1024 * 1024
     }
 }

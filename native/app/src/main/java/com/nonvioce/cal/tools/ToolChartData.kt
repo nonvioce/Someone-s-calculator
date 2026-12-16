@@ -1,6 +1,5 @@
 package com.nonvioce.cal.tools
 
-import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.interfaces.IAST
 import org.matheclipse.core.interfaces.INum
 import org.matheclipse.core.interfaces.IExpr
@@ -128,8 +127,7 @@ object ToolChartData {
         return if (d.isFinite()) d else null
     }
 
-    private fun evaluate(expr: String): IExpr =
-        ExprEvaluator(false, 100.toShort()).evaluate(expr)
+    private fun evaluate(expr: String): IExpr = SymjaEvalPool.evaluate(expr)
 
     /** 求值一个 Symja 标量列表为 double 列表；不是 List 或含非数值项返回 null。 */
     fun numbers(expr: String): List<Double>? = try {
