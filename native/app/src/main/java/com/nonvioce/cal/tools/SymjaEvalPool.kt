@@ -30,7 +30,7 @@ object SymjaEvalPool {
         Thread(r, "symja-tools-worker").apply { isDaemon = true }
     }
 
-    private val inWorker = ThreadLocal.withInitial { false }
+    private val inWorker: ThreadLocal<Boolean> = ThreadLocal.withInitial { false }
 
     @Volatile
     private var evaluatorRef: ExprEvaluator? = null

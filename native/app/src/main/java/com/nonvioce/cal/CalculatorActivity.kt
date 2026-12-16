@@ -240,9 +240,9 @@ class CalculatorActivity : AppCompatActivity() {
         val keypad = KeypadView(this)
         keypadHost.addView(
             keypad,
-            ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
             ),
         )
         keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }

@@ -64,7 +64,7 @@ class Batch29Test {
         val body = McpHttpFraming.readFully(input, 3)
         assertEquals("abc", String(body!!))
         // 剩余的 "def" 还在流里：按精确长度读取不应多吃下一个请求的字节。
-        assertEquals("def", String(input.readAllBytes()))
+        assertEquals("def", String(input.readBytes()))
         assertNull(
             "提前 EOF 必须判定为不完整请求体",
             McpHttpFraming.readFully(ByteArrayInputStream("ab".toByteArray()), 3),
@@ -72,7 +72,7 @@ class Batch29Test {
 
         val drainIn = ByteArrayInputStream("abcdef".toByteArray())
         assertEquals(4, McpHttpFraming.drain(drainIn, 4))
-        assertEquals("ef", String(drainIn.readAllBytes()))
+        assertEquals("ef", String(drainIn.readBytes()))
     }
 
     @Test
@@ -203,14 +203,14 @@ class Batch29Test {
             rowGap = 6,
             minTouch = 48,
         )
-        assertEquals((600f - 6 * 6) / 7f, roomy, 0.001f)
+        assertEquals((600.0 - 6 * 6) / 7.0, roomy.toDouble(), 0.001)
         val tight = KeypadLayout.rowHeightPx(
             availableH = 200,
             totalRows = 7,
             rowGap = 6,
             minTouch = 48,
         )
-        assertEquals("可用高度不足时仍保持 48dp 行高", 48f, tight, 0f)
+        assertEquals("可用高度不足时仍保持 48dp 行高", 48.0, tight.toDouble(), 0.0)
         val required = KeypadLayout.requiredHeightPx(
             topStart = 0,
             totalRows = 7,
@@ -228,6 +228,6 @@ class Batch29Test {
             .substringBefore(">")
         assertTrue("键面宿主改为可滚动容器", xml.contains("<ScrollView") && host.contains("fillViewport"))
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue("键面按 wrap_content 放入滚动容器", calc.contains("ScrollView.LayoutParams("))
+        assertTrue("键面按 wrap_content 放入滚动容器", calc.contains("keypadHost.addView(") && calc.contains("LayoutParams.MATCH_PARENT") && calc.contains("LayoutParams.WRAP_CONTENT"))
     }
 }

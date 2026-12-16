@@ -216,7 +216,7 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
 
     private fun jsonErrorResponse(
         session: IHTTPSession,
-        status: Response.IStatus,
+        status: Response.Status,
         message: String,
     ): Response {
         val r = NanoHTTPD.newFixedLengthResponse(
