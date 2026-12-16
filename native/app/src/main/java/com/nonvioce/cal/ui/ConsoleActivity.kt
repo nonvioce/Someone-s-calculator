@@ -42,6 +42,7 @@ import com.nonvioce.cal.tools.ConsoleHelpNote
 import com.nonvioce.cal.tools.ConsoleOp
 import com.nonvioce.cal.tools.ConsoleSuggestion
 import com.nonvioce.cal.tools.FunctionCatalog
+import com.nonvioce.cal.tools.FunctionGroup
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.applyConsoleSuggestion
 import com.nonvioce.cal.tools.buildExplicitSeries
@@ -77,10 +78,16 @@ class ConsoleActivity : AppCompatActivity() {
     private lateinit var suggestionsHost: LinearLayout
     private lateinit var input: EditText
     private lateinit var promptLabel: TextView
-    private lateinit var catalog: FunctionCatalog
-    private lateinit var historyStore: SessionHistoryStore
+    private var catalog: FunctionCatalog? = null
+    private var historyStore: SessionHistoryStore? = null
     private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val historyExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val startupExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var startupReady = false
+    private var pendingSubmit = false
+    private val emptyCatalog: FunctionCatalog by lazy {
+        FunctionCatalog(emptyList(), emptyList(), emptyList(), FunctionGroup("constants", "常量", emptyList()))
+    }
 
     private data class UiEntry(
         val input: String,
@@ -100,25 +107,12 @@ class ConsoleActivity : AppCompatActivity() {
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
         eInk = appTheme == AppTheme.EINK
-        catalog = FunctionCatalog.fromAssets(this)
-        // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
-        historyStore = SessionHistoryStore.shared(filesDir)
-
-        // 启动恢复：把共享 store 里的成功条目读回输出区（Dart console_page._bootstrap 口径）。
-        for (e in historyStore.history()) {
-            entries.add(
-                UiEntry(
-                    input = e.input,
-                    text = e.text,
-                    isHelp = isHelpEntry(e.input, e.text),
-                ),
-            )
-        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
         renderOutput()
+        val hadSavedEntries = savedInstanceState?.getString(STATE_ENTRIES) != null
         savedInstanceState?.let { state ->
             state.getStringArrayList(STATE_TYPED)?.let {
                 typed.clear()
@@ -133,6 +127,37 @@ class ConsoleActivity : AppCompatActivity() {
                     entries.clear()
                     entries.addAll(restored)
                     renderOutput()
+                }
+            }
+        }
+        // 批次 29：assets 目录解析与 session.json 读取都挪到后台线程，主线程只做恢复渲染。
+        startupExecutor.execute {
+            val loadedCatalog = runCatching { FunctionCatalog.fromAssets(applicationContext) }
+                .getOrElse { emptyCatalog }
+            // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
+            val store = SessionHistoryStore.shared(filesDir)
+            val loadedHistory = store.history()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                catalog = loadedCatalog
+                historyStore = store
+                if (!hadSavedEntries && entries.isEmpty() && loadedHistory.isNotEmpty()) {
+                    for (e in loadedHistory) {
+                        entries.add(
+                            UiEntry(
+                                input = e.input,
+                                text = e.text,
+                                isHelp = isHelpEntry(e.input, e.text),
+                            ),
+                        )
+                    }
+                    renderOutput()
+                }
+                startupReady = true
+                refreshSuggestions()
+                if (pendingSubmit) {
+                    pendingSubmit = false
+                    submit()
                 }
             }
         }
@@ -195,7 +220,8 @@ class ConsoleActivity : AppCompatActivity() {
     }
 
     private fun persistHistory() {
-        historyExecutor.execute { historyStore.save() }
+        val store = historyStore ?: return
+        historyExecutor.execute { store.save() }
     }
 
     override fun onResume() {
@@ -423,9 +449,15 @@ class ConsoleActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 补全
 
     private fun refreshSuggestions() {
+        val cat = catalog
+        if (cat == null) {
+            suggestions = emptyList()
+            renderSuggestions()
+            return
+        }
         val text = input.text.toString()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
-        val next = consoleSuggestionsFor(text, cursor, catalog)
+        val next = consoleSuggestionsFor(text, cursor, cat)
         suggestions = next
         renderSuggestions()
     }
@@ -517,6 +549,11 @@ class ConsoleActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 提交与执行
 
     private fun submit() {
+        if (!startupReady) {
+            // 启动目录/历史还没加载完：先记下这次提交，加载完再按正常流程执行。
+            pendingSubmit = true
+            return
+        }
         val raw = input.text.toString().trim()
         if (raw.isEmpty()) return
         if (typed.size >= TYPED_MAX) typed.removeAt(0)
@@ -533,7 +570,8 @@ class ConsoleActivity : AppCompatActivity() {
     }
 
     private fun evaluateExpression(raw: String) {
-        val normalized = normalizeFunctionCase(raw, catalog)
+        val cat = catalog ?: emptyCatalog
+        val normalized = normalizeFunctionCase(raw, cat)
         val approx = AppSettings.prefs(this).getBoolean(AppSettings.KEY_APPROXIMATE, false)
         val digits = AppSettings.approxDigits(this)
         SymjaEngine.evaluateAsync(
@@ -547,17 +585,19 @@ class ConsoleActivity : AppCompatActivity() {
                 if (result.ok) {
                     val text = result.text.orEmpty()
                     appendEntry(UiEntry(raw, text = text))
-                    historyStore.record(raw, text, result.elapsedMs)
+                    historyStore?.record(raw, text, result.elapsedMs)
                     if (normalized.note != null) {
                         appendEntry(UiEntry(raw, text = normalized.note))
-                        historyStore.record(raw, normalized.note, 0)
+                        historyStore?.record(raw, normalized.note, 0)
                     }
                     persistHistory()
                 } else {
                     appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
+                    // 失败命令进内存历史（history 对话框显示（失败）），save() 会过滤 null 不落盘。
+                    historyStore?.record(raw, null, result.elapsedMs)
                     if (normalized.note != null) {
                         appendEntry(UiEntry(raw, text = normalized.note))
-                        historyStore.record(raw, normalized.note, 0)
+                        historyStore?.record(raw, normalized.note, 0)
                         persistHistory()
                     }
                 }
@@ -569,20 +609,21 @@ class ConsoleActivity : AppCompatActivity() {
     private fun runPlan(raw: String, plan: ConsoleCommandPlan) {
         if (plan.error != null) {
             appendEntry(UiEntry(raw, error = plan.error))
+            historyStore?.record(raw, null, 0)
             renderOutput()
             return
         }
         when (plan.op) {
             ConsoleOp.HELP -> {
                 appendEntry(UiEntry(raw, text = plan.text, isHelp = true))
-                historyStore.record(raw, plan.text, 0)
+                historyStore?.record(raw, plan.text, 0)
                 persistHistory()
                 renderOutput()
             }
 
             ConsoleOp.CLEAR_HISTORY -> {
                 entries.clear()
-                historyStore.clearHistory()
+                historyStore?.clearHistory()
                 persistHistory()
                 renderOutput()
             }
@@ -593,7 +634,7 @@ class ConsoleActivity : AppCompatActivity() {
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         appendEntry(UiEntry(raw, text = plan.text))
-                        historyStore.record(raw, plan.text, 0)
+                        historyStore?.record(raw, plan.text, 0)
                         persistHistory()
                         renderOutput()
                     }
@@ -604,18 +645,18 @@ class ConsoleActivity : AppCompatActivity() {
                 SymjaEngine.clearAllAsync { }
                 typed.clear()
                 recall = -1
-                historyStore.clearHistory()
+                historyStore?.clearHistory()
                 persistHistory()
                 entries.clear()
                 appendEntry(UiEntry(raw, text = plan.text))
-                historyStore.record(raw, plan.text, 0)
+                historyStore?.record(raw, plan.text, 0)
                 persistHistory()
                 renderOutput()
             }
 
             ConsoleOp.HISTORY -> {
                 appendEntry(UiEntry(raw, text = plan.text ?: consoleHistoryListing(typed)))
-                historyStore.record(raw, plan.text, 0)
+                historyStore?.record(raw, plan.text, 0)
                 persistHistory()
                 renderOutput()
             }
@@ -626,7 +667,7 @@ class ConsoleActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         val text = consoleVarsListing(vars)
                         appendEntry(UiEntry(raw, text = text))
-                        historyStore.record(raw, text, 0)
+                        historyStore?.record(raw, text, 0)
                         persistHistory()
                         renderOutput()
                     }
@@ -650,10 +691,11 @@ class ConsoleActivity : AppCompatActivity() {
                         if (result.ok) {
                             val text = result.text.orEmpty()
                             appendEntry(UiEntry(raw, text = text))
-                            historyStore.record(raw, text, result.elapsedMs)
+                            historyStore?.record(raw, text, result.elapsedMs)
                             persistHistory()
                         } else {
                             appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
+                            historyStore?.record(raw, null, result.elapsedMs)
                         }
                         renderOutput()
                     }
@@ -714,11 +756,12 @@ class ConsoleActivity : AppCompatActivity() {
                     dialog.show()
                     styleDialog(dialog)
                     appendEntry(UiEntry(raw, text = plan.text))
-                    historyStore.record(raw, plan.text, 0)
+                    historyStore?.record(raw, plan.text, 0)
                     persistHistory()
                     renderOutput()
                 }.onFailure { e ->
                     appendEntry(UiEntry(raw, error = e.message ?: "采样失败"))
+                    historyStore?.record(raw, null, 0)
                     renderOutput()
                 }
             }
@@ -981,7 +1024,7 @@ class ConsoleActivity : AppCompatActivity() {
     }
 
     private fun showHistoryDialog() {
-        val entries = historyStore.history()
+        val entries = historyStore?.history().orEmpty()
         val content = if (entries.isEmpty()) {
             "（无历史）"
         } else {
@@ -1015,6 +1058,7 @@ class ConsoleActivity : AppCompatActivity() {
         activeDialog?.dismiss()
         activeDialog = null
         plotExecutor.shutdownNow()
+        startupExecutor.shutdownNow()
         // 让已排队的历史保存跑完；recreate() 重建时不能丢掉刚记录的条目。
         historyExecutor.shutdown()
         super.onDestroy()

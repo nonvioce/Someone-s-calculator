@@ -206,16 +206,22 @@ class KeypadView @JvmOverloads constructor(
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val heightMode = MeasureSpec.getMode(heightMeasureSpec)
         val heightSize = MeasureSpec.getSize(heightMeasureSpec)
-        // 键面撑满父容器给的高度（权重布局下是 EXACTLY）；只在 UNSPECIFIED 时给一个宽度兜底。
+        val pad = dp(KeypadSpec.OUTER_PADDING_DP)
+        val gap = dp(KeypadSpec.KEY_GAP_DP)
+        val minTouch = dp(KeypadSpec.KEY_MIN_TOUCH_DP)
+        val multiPage = pages.size > 1
+        val tabH = if (multiPage) tabBarHeightPx() else 0
+        val topStart = tabH + if (multiPage) gap else 0
+        val totalRows = state?.page?.sections?.sumOf { it.rows } ?: 0
+        // 批次 29：按 48dp 最小触控目标算所需高度；空间不足时让外层 ScrollView 滚动，
+        // 空间充足（fillViewport / 权重布局）时撑满给定高度仍由 rebuildLayout 均分。
+        val required = KeypadLayout.requiredHeightPx(topStart, totalRows, gap, minTouch, pad)
         val desiredHeight = if (heightMode == MeasureSpec.UNSPECIFIED) {
-            width + dp(KeypadSpec.OUTER_PADDING_DP) * 2
+            maxOf(required, width + pad * 2)
         } else {
-            heightSize
+            maxOf(heightSize, required)
         }
-        setMeasuredDimension(
-            resolveSize(width, widthMeasureSpec),
-            resolveSize(desiredHeight, heightMeasureSpec),
-        )
+        setMeasuredDimension(resolveSize(width, widthMeasureSpec), desiredHeight)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -265,11 +271,16 @@ class KeypadView @JvmOverloads constructor(
         val totalRows = page.sections.sumOf { it.rows }
         if (totalRows <= 0) return
 
-        // 键行按可用高度均分（不写死固定高度）。
+        // 键行按可用高度均分（不写死固定高度），且每行不低于 48dp 触控目标。
         val topStart = tabH + if (multiPage) gap else 0
         val availableH = (height - topStart - pad * 2).coerceAtLeast(1)
-        val rowGap = gap.toFloat()
-        val rowH = ((availableH - rowGap * (totalRows - 1)) / totalRows).coerceAtLeast(1f)
+        val rowGap = gap
+        val rowH = KeypadLayout.rowHeightPx(
+            availableH,
+            totalRows,
+            rowGap,
+            dp(KeypadSpec.KEY_MIN_TOUCH_DP),
+        )
 
         var globalRow = 0
         page.sections.forEach { section ->
@@ -279,9 +290,9 @@ class KeypadView @JvmOverloads constructor(
             section.slots.forEach { slot ->
                 val p = slot.position
                 val left = pad + p.col * (cellW + colGap)
-                val top = topStart + (globalRow + p.row) * (rowH + rowGap)
+                val top = topStart + (globalRow + p.row) * (rowH + rowGap.toFloat())
                 val w = cellW * p.colSpan + colGap * (p.colSpan - 1)
-                val h = rowH * p.rowSpan + rowGap * (p.rowSpan - 1)
+                val h = rowH * p.rowSpan + rowGap.toFloat() * (p.rowSpan - 1)
                 keyHits += KeyHit(RectF(left, top, left + w, top + h), slot.key)
             }
             globalRow += section.rows

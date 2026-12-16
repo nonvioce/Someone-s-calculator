@@ -1,7 +1,6 @@
 package com.nonvioce.cal.tools
 
 import com.nonvioce.cal.parity.SymjaApproxFormatter
-import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IAST
 import org.matheclipse.core.interfaces.IExpr
@@ -22,10 +21,8 @@ object SymjaToolEval {
     private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
 
     /** 与 Dart `session.compute(expr)` 同口径：同一个 Symja 内核 + `TeXFormFactory`。 */
-    @Synchronized
     fun exact(expr: String): SymjaValue {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val result = evaluator.evaluate(expr)
+        val result = SymjaEvalPool.evaluate(expr)
         val text = result.toString().trim()
         val tex = try {
             val raw = result.toString()
@@ -47,17 +44,12 @@ object SymjaToolEval {
      * Dart 的 `N[Round[..., 1/10^digits]]` 需要显示到设置位数）。
      * 只做格式化，数值仍来自 Symja 求值结果，绝不回 Kotlin double 重算。
      */
-    @Synchronized
-    fun formatted(expr: String, digits: Int): String {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        return formatValue(evaluator.evaluate(expr), digits)
-    }
+    fun formatted(expr: String, digits: Int): String =
+        formatValue(SymjaEvalPool.evaluate(expr), digits)
 
     /** 列表结果逐项按 [digits] 位小数格式化（顺序与 Symja 返回一致）。 */
-    @Synchronized
     fun formattedList(expr: String, digits: Int): List<String> {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val value = evaluator.evaluate(expr)
+        val value = SymjaEvalPool.evaluate(expr)
         if (value is IAST && value.head().toString() == "List") {
             return (1 until value.size()).map { i -> formatValue(value.get(i), digits) }
         }

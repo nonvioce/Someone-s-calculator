@@ -1145,3 +1145,44 @@
 - 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
 - `Analyze & Test` 为手动 `workflow_dispatch`，NAS 无 token 未触发；本批 Dart 改动已补
   `test/batch27_core_boundary_test.dart`（4 用例）。
+
+
+## 2026-12-16 · 批次 29：继续清 ocr2 剩余 medium（feat/batch29）
+
+### 已修
+- **McpServer 411/413 与请求体排空**：新增纯 JVM `McpHttpFraming`（Content-Length 必填且
+  纯十进制非负整数，缺失/非法/chunked → 411 Length Required，超 1 MiB → 413 Payload Too
+  Large，按 Content-Length 精确读满不等 EOF；411/413/不完整请求体回 `Connection: close`）。
+  `McpServer.serveInternal` 在任何准入/提前返回（Host/Origin/Content-Type/并发闸门）之前
+  先读满或排空 POST 请求体，修复 keep-alive 串帧/挂住；`Batch29Test` 覆盖分帧/读满/排空。
+- **工具/PlotSampler 共享 evaluator**：新增 `SymjaEvalPool`（单线程 daemon worker + 单个
+  `ExprEvaluator`，所有求值统一超时，超时重置求值器抛 `SymjaEvalTimeoutException`）；
+  `PlotSampler`、`ExactApproxFormatter`、`SymjaToolEval`、`ToolChartData` 全部接入共享池，
+  不再每次调用/每个对象各建内核；ExactApprox 每次求值接上 15s 超时，并识别 Symja 3.2.0
+  超时实际返回的 `$Aborted` 哨兵（不是 null）。`Batch29Test` 覆盖并发串行求值与源码契约。
+- **Console 启动同步 IO / 失败写 history**：`FunctionCatalog.fromAssets` 与
+  `SessionHistoryStore.shared/load` 挪到 `startupExecutor` 后台线程，加载完成回主线程再
+  恢复历史/刷新补全；未就绪时提交延后（`pendingSubmit`），主线程不再读 assets/session.json。
+  求值失败/N 失败/命令解析失败/绘图失败写入内存历史（`historyStore.record(raw, null, …)`），
+  `SessionHistoryStore.save` 仍过滤 `text == null` 不落盘。`Batch29Test` 含行为断言。
+- **KeypadView 行高**：新增纯 JVM `KeypadLayout.rowHeightPx/requiredHeightPx`，键行均分但
+  不低于 `KeypadSpec.KEY_MIN_TOUCH_DP`(48dp)；`keypadHost` 改 `ScrollView(fillViewport=true)`，
+  小屏纵向滚动、大屏撑满，不再压扁触控目标。`Batch29Test` 覆盖紧/宽松高度与布局契约。
+- 新增 `Batch29Test`（+9 @Test，总单测 330→339）。
+
+### 仍未修 / 留待下一批
+- Dart regression 退化阈值（|r| clamp）、hypergeometric 大组合数上限、统计图表饼图负数/总零
+  （改 golden 语义，本批未动）。
+- ToolsActivity 独立 plotExecutor 任务合并/busy 状态（共享 evaluator 已做，UI 队列合并未做）。
+- KeypadView 其余低优先级布局项（可选，若后续加行）。
+- 构建/CI 其余 medium（第三方 action SHA 固定、release 版本从 tag 推导等）未动。
+
+### CI 证据与 release 体积（2026-12-16）
+- 代码提交 `8419e9a`；`Native (Android) CI` run **49775799442**：
+  native 成功、release 成功、report 成功、release-handoff 成功
+  （native-release README 已记录 `run: 49775799442`）。
+- JVM 单测 **tests=339 failures=0 errors=0 skipped=0**（含本批 `Batch29Test` 9 条）。
+- release APK：**6,355,261 字节**（6.36 MB decimal，闸门 6,750,000，余量 394,739）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2022 / versionName 1.2.0-beta.14。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- 说明：本提交追加 Symja `$Aborted` 超时哨兵识别与 PROGRESS 回填，最终 run 以最新提交为准。

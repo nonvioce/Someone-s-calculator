@@ -1,11 +1,9 @@
 package com.nonvioce.cal.tools
 
-import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.util.concurrent.TimeUnit
 
 /**
  * 精确值 + 近似值双输出（批次 3 回归修复；批次 9d 补 TeX）。
@@ -28,9 +26,9 @@ object ExactApproxFormatter {
     private const val TEX_MAX_TEXT = 2000
     private const val TIMEOUT_MS = 15_000L
 
-    private fun boundedEval(evaluator: ExprEvaluator, expr: String): IExpr =
-        evaluator.evaluateWithTimeout(expr, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null)
-            ?: throw IllegalStateException("求值超时（${TIMEOUT_MS}ms）")
+    /** 批次 29：统一走 [SymjaEvalPool]（共享 evaluator + 每次求值超时）。 */
+    private fun boundedEval(expr: String): IExpr =
+        SymjaEvalPool.evaluate(expr, TIMEOUT_MS)
 
     private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
 
@@ -72,14 +70,13 @@ object ExactApproxFormatter {
         richRowsFor(label, expr, digits).map { it.label to it.text }
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val exactExpr = boundedEval(evaluator, "Rationalize[$expr]")
+        val exactExpr = boundedEval("Rationalize[$expr]")
         val exact = exactExpr.toString().trim()
 
         val approx = runCatching {
             // 照 Dart `exactAndApprox` 的原文：N[Round[Rationalize[expr], 1/10^digits]]；
             // 取 Symja 数值对象再按设置位数格式化（Symja 文本常截成 6 位）。
-            val rounded = boundedEval(evaluator, "N[Round[Rationalize[$expr], 1/10^$digits]]")
+            val rounded = boundedEval("N[Round[Rationalize[$expr], 1/10^$digits]]")
             formatDecimal(rounded.evalf(), digits)
         }.getOrNull() ?: runCatching {
             // 极少数 evalf 失败的表达式退回文本候选，取位数最长的一条。
@@ -90,7 +87,7 @@ object ExactApproxFormatter {
                 "N[Round[Rationalize[$expr], 1/10^$digits]]",
             ).mapNotNull { command ->
                 runCatching {
-                    boundedEval(evaluator, command).toString().substringBefore('`').trim()
+                    boundedEval(command).toString().substringBefore('`').trim()
                 }.getOrNull()
             }.toMutableList()
             rationalDecimal(exact, digits)?.let { candidates.add(it) }
@@ -125,16 +122,15 @@ object ExactApproxFormatter {
      * 绝不退回 Kotlin double；小数项（如 p 填 0.3）也会被还原成分数。
      */
     fun exactApproxListOf(exactExpr: String, digits: Int = 15): List<ExactApprox> {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val raw = boundedEval(evaluator, exactExpr).toString().trim()
+        val raw = boundedEval(exactExpr).toString().trim()
         val exactText = if (isSymjaList(raw)) {
             raw
         } else {
             val listExpr = unwrapRationalize(exactExpr)
-            val list = runCatching { boundedEval(evaluator, listExpr).toString().trim() }.getOrNull()
+            val list = runCatching { boundedEval(listExpr).toString().trim() }.getOrNull()
             if (list != null && isSymjaList(list)) {
                 val rationalized = parseTopLevelList(list).map { item ->
-                    rationalizeItem(evaluator, item)
+                    rationalizeItem(item)
                 }
                 "{" + rationalized.joinToString(", ") + "}"
             } else {
@@ -143,9 +139,9 @@ object ExactApproxFormatter {
         }
         val items = parseTopLevelList(exactText)
         return items.map { rawItem ->
-            val item = rationalizeItem(evaluator, rawItem)
+            val item = rationalizeItem(rawItem)
             val approx = runCatching {
-                formatDecimal(boundedEval(evaluator, item).evalf(), digits)
+                formatDecimal(boundedEval(item).evalf(), digits)
             }.getOrNull() ?: rationalDecimal(item, digits) ?: item
             ExactApprox(item, approx)
         }
@@ -163,12 +159,12 @@ object ExactApproxFormatter {
     }
 
     /** 单个数/表达式做 Rationalize；已是精确分数/整数时原样返回（去掉精度反引号）。 */
-    private fun rationalizeItem(evaluator: ExprEvaluator, raw: String): String {
+    private fun rationalizeItem(raw: String): String {
         val item = raw.trim().substringBefore('`').trim()
         if (item.isEmpty()) return item
         if (Regex("^-?\\d+(/\\d+)?$").matches(item)) return item
         return runCatching {
-            boundedEval(evaluator, "Rationalize[$item]").toString().trim().substringBefore('`').trim()
+            boundedEval("Rationalize[$item]").toString().trim().substringBefore('`').trim()
         }.getOrDefault(item)
     }
 
