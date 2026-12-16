@@ -117,8 +117,12 @@ void main() {
       throwsA(isA<ToolInputException>()),
     );
     final h = computeHypergeometric(total: 100000, good: 50000, draw: 1);
-    expect(h.probabilities.single, inInclusiveRange(0.0, 1.0));
-    expect(h.probabilities.single, closeTo(0.5, 1e-6));
+    expect(h.probabilities.length, 2);
+    for (final prob in h.probabilities) {
+      expect(prob, inInclusiveRange(0.0, 1.0));
+    }
+    expect(h.probabilities[0], closeTo(0.5, 1e-6));
+    expect(h.probabilities[1], closeTo(0.5, 1e-6));
     expect(() => logGamma(0), throwsArgumentError);
   });
 }

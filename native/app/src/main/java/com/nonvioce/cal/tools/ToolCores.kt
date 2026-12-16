@@ -815,38 +815,41 @@ fun computeCircleEquation(
     for (v in listOf(x1, y1, x2, y2, x3, y3)) {
         if (!v.isFinite()) throw ToolInputException("坐标必须是有限实数")
     }
-    val det = x1 * (y2 - y3) - y1 * (x2 - x3) + (x2 * y3 - x3 * y2)
-    // 共线判据按三点边跨度缩放，而不是绝对坐标：远离原点的正常三角形不应误判。
+    // 平移到点1为原点再解圆：远离原点时避免大数相减的灾难性抵消。
+    val x2r = x2 - x1
+    val y2r = y2 - y1
+    val x3r = x3 - x1
+    val y3r = y3 - y1
+    val det = x2r * y3r - x3r * y2r
+    // 共线判据按三点边跨度缩放，而不是绝对坐标。
     var span = 0.0
     for (v in listOf(
-        abs(x1 - x2), abs(x1 - x3), abs(x2 - x3),
-        abs(y1 - y2), abs(y1 - y3), abs(y2 - y3),
+        abs(x2r), abs(x3r), abs(x2r - x3r),
+        abs(y2r), abs(y3r), abs(y2r - y3r),
     )) {
         if (v > span) span = v
     }
-    if (abs(det) <= 1e-12 * span * span) {
+    if (!det.isFinite() || abs(det) <= 1e-12 * span * span) {
         throw ToolInputException("三点共线（没有外接圆）")
     }
-    val r1 = -(x1 * x1 + y1 * y1)
-    val r2 = -(x2 * x2 + y2 * y2)
-    val r3 = -(x3 * x3 + y3 * y3)
-    val detD = r1 * (y2 - y3) - y1 * (r2 - r3) + (r2 * y3 - y2 * r3)
-    val detE = x1 * (r2 - r3) - r1 * (x2 - x3) + (x2 * r3 - r2 * x3)
-    val detF = x1 * (y2 * r3 - r2 * y3) - y1 * (x2 * r3 - r2 * x3) +
-        r1 * (x2 * y3 - y2 * x3)
-    val d = detD / det
-    val e = detE / det
-    val f = detF / det
-    val radicand = d * d + e * e - 4 * f
-    val radicandScale = max(1.0, max(max(d * d, e * e), 4 * abs(f)))
-    if (radicand < -1e-9 * radicandScale) throw ToolInputException("圆的半径不是实数")
+    val r2 = -(x2r * x2r + y2r * y2r)
+    val r3 = -(x3r * x3r + y3r * y3r)
+    val relD = (r2 * y3r - y2r * r3) / det
+    val relE = (x2r * r3 - r2 * x3r) / det
+    val d = relD - 2 * x1
+    val e = relE - 2 * y1
+    val f = x1 * x1 + y1 * y1 - relD * x1 - relE * y1
+    val radius = sqrt(relD * relD + relE * relE) / 2.0
+    if (!d.isFinite() || !e.isFinite() || !f.isFinite() || !radius.isFinite()) {
+        throw ToolInputException("圆的半径不是实数")
+    }
     return CircleEquationResult(
         d = d,
         e = e,
         f = f,
         centerX = -d / 2.0,
         centerY = -e / 2.0,
-        radius = sqrt(if (radicand < 0.0) 0.0 else radicand) / 2.0,
+        radius = radius,
     )
 }
 

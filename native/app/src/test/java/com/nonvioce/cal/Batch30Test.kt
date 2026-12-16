@@ -206,10 +206,15 @@ class Batch30Test {
 
     @Test
     fun discreteProbabilitiesStayInUnitRangeAndLogGammaGuardsDomain() {
+        // N=100000, M=50000, n=1 → 支撑 k=0,1 两个点，各 0.5。
         val h = computeHypergeometric(100000, 50000, 1)
-        assertEquals(1, h.probabilities.size)
-        assertTrue("概率应在 [0,1]：${h.probabilities[0]}", h.probabilities[0] >= 0.0 && h.probabilities[0] <= 1.0)
+        assertEquals(2, h.probabilities.size)
+        for (prob in h.probabilities) {
+            assertTrue("概率应在 [0,1]：$prob", prob >= 0.0 && prob <= 1.0)
+        }
+        assertEquals(1.0, h.probabilities.sum(), 1e-6)
         assertEquals(0.5, h.probabilities[0], 1e-6)
+        assertEquals(0.5, h.probabilities[1], 1e-6)
         assertTrue(
             "logGamma 拒绝非正参数",
             runCatching { logGamma(0.0) }.exceptionOrNull() is IllegalArgumentException,
