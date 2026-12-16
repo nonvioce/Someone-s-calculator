@@ -11,6 +11,7 @@ on:
       - release/beta13
       - feat/batch25
       - feat/batch26
+      - feat/batch27
       # 合并到 main 后每次 push 只跑 native CI（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
