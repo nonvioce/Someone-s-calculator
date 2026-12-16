@@ -122,7 +122,7 @@ class Batch27Test {
             assertTrue("应保存并恢复 $key", src.contains("outState.put") && src.contains(key))
         }
         assertTrue("恢复统计图表行数", src.contains("if (restoredChartRows > 0) restoredChartRows else 5"))
-        assertTrue("恢复卷积行值", src.contains("savedX.isNullOrEmpty()"))
+        assertTrue("恢复卷积行值", src.contains("savedX != null && savedX.isNotEmpty()"))
         assertTrue("恢复函数行数", src.contains("restoredPlotFnRows.coerceIn(1, 5)"))
     }
 

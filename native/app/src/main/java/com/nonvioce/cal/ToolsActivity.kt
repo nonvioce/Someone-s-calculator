@@ -1019,13 +1019,13 @@ class ToolsActivity : AppCompatActivity() {
         fieldsHost.addView(convYHost)
         val savedX = restoredConvX
         val savedY = restoredConvY
-        if (!savedX.isNullOrEmpty()) {
+        if (savedX != null && savedX.isNotEmpty()) {
             for (item in savedX) addConvRow("X", convXRows, convXHost, item.substringBefore(CONV_FIELD_SEP), item.substringAfter(CONV_FIELD_SEP, ""))
         } else {
             addConvRow("X", convXRows, convXHost, "0", "1/2")
             addConvRow("X", convXRows, convXHost, "1", "1/2")
         }
-        if (!savedY.isNullOrEmpty()) {
+        if (savedY != null && savedY.isNotEmpty()) {
             for (item in savedY) addConvRow("Y", convYRows, convYHost, item.substringBefore(CONV_FIELD_SEP), item.substringAfter(CONV_FIELD_SEP, ""))
         } else {
             addConvRow("Y", convYRows, convYHost, "0", "1/3")
