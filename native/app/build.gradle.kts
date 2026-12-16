@@ -32,10 +32,10 @@ android {
         targetSdk = 36
 
         // 版本身份规则（硬约束）：versionCode = 2000 + build。
-        // main 的 beta.10 是 2018，beta.13 对应 build 21 → 2021（> 2019）。
-        val buildNumber = (project.findProperty("buildNumber") as String?)?.toInt() ?: 21
+        // main 的 beta.10 是 2018，beta.14 对应 build 22 → 2022（> 2021）。
+        val buildNumber = (project.findProperty("buildNumber") as String?)?.toInt() ?: 22
         versionCode = 2000 + buildNumber
-        versionName = (project.findProperty("versionName") as String?) ?: "1.2.0-beta.13"
+        versionName = (project.findProperty("versionName") as String?) ?: "1.2.0-beta.14"
 
         // Symja 约 42k 方法，必须 multiDex。
         multiDexEnabled = true

@@ -9,6 +9,7 @@ on:
       - perf/size-5mb
       - fix/ocr2
       - release/beta13
+      - release/beta14
       - feat/batch25
       - feat/batch26
       - feat/batch27
@@ -176,7 +177,7 @@ jobs:
           code = int(m.group(1))
           # debug 变体与 release 同一 applicationId，只有 versionName 带 -debug。
           print('versionCode:', code)
-          assert code == 2021, f'expected 2021 (2000+build 21), got {code}'
+          assert code == 2022, f'expected 2022 (2000+build 22), got {code}'
           PY
 
       - name: 记录 APK 体积（压缩后条目分解）
@@ -251,7 +252,7 @@ jobs:
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
     # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
     # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
     concurrency:
@@ -457,8 +458,8 @@ jobs:
           assert m, 'package/version line not found'
           name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
           assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
-          assert code == 2021, f'versionCode must be 2021, got {code}'
-          assert version_name == '1.2.0-beta.13', f'unexpected versionName: {version_name}'
+          assert code == 2022, f'versionCode must be 2022, got {code}'
+          assert version_name == '1.2.0-beta.14', f'unexpected versionName: {version_name}'
           assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
           assert 'application-debuggable' not in text, 'release APK is debuggable'
           print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')
@@ -528,7 +529,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -676,7 +677,7 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: [native, release]
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
