@@ -967,8 +967,16 @@
 - 新增 `Batch16Test`（3 条）：3 个工具各锁定表达式原文逐字符一致 + JVM 实测图表数值 +
   `ToolsActivity` 接线断言；既有 283 条断言未改弱。
 
-### CI 证据与 release 体积（待回填）
-- 待推送后回填两个 workflow run 号、测试总数与 release 字节数。
+### CI 证据与 release 体积（2026-12-16）
+- 最终代码提交 `5caa455`；`Native (Android) CI` run **49687352835**：
+  native 成功、release 成功、release-handoff 成功（native-release 交接 README 已记录
+  `run: 49687352835`）；handoff/report 如有新提交以最新 run 为准。
+- JVM 单测 **tests=330 failures=0 errors=0 skipped=0**（含本批 `Batch27Test` 9 条）。
+- release APK：**6,353,861 字节**（6.35 MB decimal，闸门 6,750,000，余量 396,139）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2021 / versionName 1.2.0-beta.13。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- `Analyze & Test` 为手动 `workflow_dispatch`，NAS 无 token 未触发；本批 Dart 改动已补
+  `test/batch27_core_boundary_test.dart`（4 用例）。
 
 
 ## 2026-12-16 · 批次 17：体积再砍到 <5MB 研究（perf/size-5mb）
@@ -1127,5 +1135,13 @@
 - Dart regression 退化阈值（|r| clamp）、hypergeometric 大组合数上限、统计图表饼图负数/总零：改 golden 语义，未在本批动。
 - KeypadView 行高低于 48dp 需滚动容器重构、低优先级项未逐条做。
 
-### CI 证据与 release 体积（待回填）
-- 待推送后回填两个 workflow run 号、测试总数与 release 字节数。
+### CI 证据与 release 体积（2026-12-16）
+- 最终代码提交 `5caa455`；`Native (Android) CI` run **49687352835**：
+  native 成功、release 成功、release-handoff 成功（native-release 交接 README 已记录
+  `run: 49687352835`）；handoff/report 如有新提交以最新 run 为准。
+- JVM 单测 **tests=330 failures=0 errors=0 skipped=0**（含本批 `Batch27Test` 9 条）。
+- release APK：**6,353,861 字节**（6.35 MB decimal，闸门 6,750,000，余量 396,139）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2021 / versionName 1.2.0-beta.13。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- `Analyze & Test` 为手动 `workflow_dispatch`，NAS 无 token 未触发；本批 Dart 改动已补
+  `test/batch27_core_boundary_test.dart`（4 用例）。
