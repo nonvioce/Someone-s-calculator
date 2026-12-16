@@ -92,7 +92,7 @@ ConvolutionResult computeConvolution({
   final probs = <double>[];
   for (final p in pairs) {
     if (values.isNotEmpty &&
-        (p.sum - values.last).abs() <= 1e-12 * (1 + values.last.abs())) {
+        (p.sum - values.last).abs() <= 1e-15 * (1 + values.last.abs())) {
       probs[probs.length - 1] += p.prob;
     } else {
       values.add(p.sum);

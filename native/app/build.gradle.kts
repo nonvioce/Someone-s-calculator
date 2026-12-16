@@ -12,7 +12,14 @@ plugins {
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
+// 默认版本号单一来源：native/version.properties；release tag 构建可用 -PbuildNumber/-PversionName 覆盖。
+val versionProperties = Properties()
+val versionPropertiesFile = rootProject.file("version.properties")
+if (versionPropertiesFile.exists()) {
+    FileInputStream(versionPropertiesFile).use { versionProperties.load(it) }
 }
 
 android {
@@ -33,9 +40,13 @@ android {
 
         // 版本身份规则（硬约束）：versionCode = 2000 + build。
         // main 的 beta.10 是 2018，beta.14 对应 build 22 → 2022（> 2021）。
-        val buildNumber = (project.findProperty("buildNumber") as String?)?.toInt() ?: 22
+        val buildNumber = (project.findProperty("buildNumber") as String?)?.toInt()
+            ?: versionProperties.getProperty("buildNumber")?.toIntOrNull()
+            ?: 22
         versionCode = 2000 + buildNumber
-        versionName = (project.findProperty("versionName") as String?) ?: "1.2.0-beta.14"
+        versionName = (project.findProperty("versionName") as String?)
+            ?: versionProperties.getProperty("versionName")
+            ?: "1.2.0-beta.14"
 
         // Symja 约 42k 方法，必须 multiDex。
         multiDexEnabled = true

@@ -694,6 +694,28 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             y: const <double>[1],
           ).toJson(),
         ),
+        _toolCase(
+          'all-equal-float',
+          <String, Object?>{
+            'x': <double>[0.1, 0.1, 0.1],
+            'y': <double>[1, 2, 3],
+          },
+          () => computeRegression(
+            x: const <double>[0.1, 0.1, 0.1],
+            y: const <double>[1, 2, 3],
+          ).toJson(),
+        ),
+        _toolCase(
+          'large-scale-overflow-guard',
+          <String, Object?>{
+            'x': <double>[1e150, 2e150, 3e150],
+            'y': <double>[1e150, 2e150, 3.1e150],
+          },
+          () => computeRegression(
+            x: const <double>[1e150, 2e150, 3e150],
+            y: const <double>[1e150, 2e150, 3.1e150],
+          ).toJson(),
+        ),
       ],
       'chiSquare': <Map<String, Object?>>[
         _toolCase(
@@ -800,6 +822,42 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             rows: const <List<String>>[
               <String>['A', '0'],
               <String>['B', '0'],
+            ],
+          ).toJson(),
+        ),
+        _toolCase(
+          'pie-normal',
+          <String, Object?>{
+            'type': 'pie',
+            'rows': <List<String>>[
+              <String>['A', '10'],
+              <String>['B', '20'],
+              <String>['C', '30'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'pie',
+            rows: const <List<String>>[
+              <String>['A', '10'],
+              <String>['B', '20'],
+              <String>['C', '30'],
+            ],
+          ).toJson(),
+        ),
+        _toolCase(
+          'pie-negative',
+          <String, Object?>{
+            'type': 'pie',
+            'rows': <List<String>>[
+              <String>['A', '-1'],
+              <String>['B', '2'],
+            ],
+          },
+          () => computeStatisticalCharts(
+            type: 'pie',
+            rows: const <List<String>>[
+              <String>['A', '-1'],
+              <String>['B', '2'],
             ],
           ).toJson(),
         ),
@@ -1164,6 +1222,19 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             const VectorPoint3(4, 5, 6),
           ).toJson(),
         ),
+        _toolCase(
+          'duplicate-bc',
+          <String, Object?>{
+            'ax': 1.0, 'ay': 2.0, 'az': 3.0,
+            'bx': 4.0, 'by': 5.0, 'bz': 6.0,
+            'cx': 4.0, 'cy': 5.0, 'cz': 6.0,
+          },
+          () => computeVectorNormal(
+            const VectorPoint3(1, 2, 3),
+            const VectorPoint3(4, 5, 6),
+            const VectorPoint3(4, 5, 6),
+          ).toJson(),
+        ),
       ],
       'convolution': <Map<String, Object?>>[
         _toolCase(
@@ -1223,6 +1294,25 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             xProbabilities: const <double>[0.5, 0.4],
             yValues: const <double>[0, 1],
             yProbabilities: const <double>[0.5, 0.5],
+          ).toJson(),
+        ),
+        _toolCase(
+          'large-values-distinct',
+          <String, Object?>{
+            'xValues': <double>[1e12, 1e12 + 1],
+            'xProbabilities': <double>[0.5, 0.5],
+            'yValues': <double>[0],
+            'yProbabilities': <double>[1],
+            'xValuesRaw': <String>['1000000000000', '1000000000001'],
+            'xProbabilitiesRaw': <String>['1/2', '1/2'],
+            'yValuesRaw': <String>['0'],
+            'yProbabilitiesRaw': <String>['1'],
+          },
+          () => computeConvolution(
+            xValues: const <double>[1e12, 1e12 + 1],
+            xProbabilities: const <double>[0.5, 0.5],
+            yValues: const <double>[0],
+            yProbabilities: const <double>[1],
           ).toJson(),
         ),
         _toolCase(
@@ -1290,6 +1380,17 @@ Map<String, Object?> _toolCases() => <String, Object?>{
             x1: 0, y1: 0, x2: 1, y2: 1, x3: 2, y3: 2,
           ).toJson(),
         ),
+        _toolCase(
+          'far-from-origin',
+          <String, Object?>{
+            'x1': 1e6, 'y1': 0.0,
+            'x2': 1e6, 'y2': 1.0,
+            'x3': 1e6 - 1, 'y3': 0.0,
+          },
+          () => computeCircleEquation(
+            x1: 1e6, y1: 0, x2: 1e6, y2: 1, x3: 1e6 - 1, y3: 0,
+          ).toJson(),
+        ),
       ],
       'symmetry': <Map<String, Object?>>[
         _toolCase(
@@ -1334,6 +1435,17 @@ Map<String, Object?> _toolCases() => <String, Object?>{
           },
           () => computePointAboutLine(
             x: 1, y: 2, lineA: 0, lineB: 0, lineC: 1,
+          ).toJson(),
+        ),
+        _toolCase(
+          'tiny-line-coefficients',
+          <String, Object?>{
+            'mode': 0,
+            'x': 1.0, 'y': 2.0,
+            'lineA': 1e-13, 'lineB': 0.0, 'lineC': 0.0,
+          },
+          () => computePointAboutLine(
+            x: 1, y: 2, lineA: 1e-13, lineB: 0, lineC: 0,
           ).toJson(),
         ),
       ],

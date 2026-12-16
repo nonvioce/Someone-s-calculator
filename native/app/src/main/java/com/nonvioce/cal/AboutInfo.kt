@@ -61,6 +61,12 @@ object AboutInfo {
             "Apache-2.0",
             "https://developer.android.com/build/desugar",
         ),
+        Dependency(
+            "NanoHTTPD",
+            "2.3.1",
+            "BSD-3-Clause",
+            "https://github.com/NanoHttpd/nanohttpd",
+        ),
     )
 
     const val LGPL_NOTE =

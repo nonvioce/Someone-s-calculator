@@ -63,6 +63,9 @@ StatisticalChartsResult computeStatisticalCharts({
     if (v == null || !v.isFinite) {
       throw ToolInputException('第 ${i + 1} 行的「$raw」不是有效数字');
     }
+    if (type == 'pie' && v < 0) {
+      throw ToolInputException('饼图的数值不能为负数（第 ${i + 1} 行：$raw）');
+    }
     values.add(v);
     labels.add(label.isEmpty ? '第${i + 1}项' : label);
   }
@@ -83,6 +86,9 @@ StatisticalChartsResult computeStatisticalCharts({
     var total = 0.0;
     for (final v in values) {
       total += v;
+    }
+    if (!total.isFinite) {
+      throw const ToolInputException('饼图数值之和过大');
     }
     percentages = total == 0
         ? const <double>[]

@@ -34,6 +34,7 @@ import com.nonvioce.cal.ui.PlotSpec
 import com.nonvioce.cal.ui.PlotView
 import com.nonvioce.cal.ui.TexView
 import com.nonvioce.cal.ui.autoPlotWindow
+import com.nonvioce.cal.tools.CoalescingTaskRunner
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.ToolRow
@@ -70,8 +71,6 @@ import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.parseNumberList
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 
 /**
  * 批次 2：7 个统计/分布工具的原生页面。
@@ -95,9 +94,11 @@ class ToolsActivity : AppCompatActivity() {
     private lateinit var chartView: ChartView
     private lateinit var plotView: PlotView
     private val fields = mutableListOf<EditText>()
-    private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val taskRunner = CoalescingTaskRunner("tools-worker")
     private lateinit var contentRoot: LinearLayout
     private lateinit var runButton: MaterialButton
+    private var busy = false
+
 
     // 卷积分布列：X/Y 两组逐行「取值 / 概率」输入（可增删）。
     private data class ConvRowUi(
@@ -166,6 +167,9 @@ class ToolsActivity : AppCompatActivity() {
     private val chartTypes = listOf("bar", "line", "pie", "radar")
     private val chartTypeNames = listOf("条形图", "折线图", "饼图", "雷达图")
     private val symmetryModes = listOf("点关于直线对称", "直线关于点对称", "直线关于直线对称")
+
+    /** 对称变换三种模式的输入缓存：切模式不丢已填内容（对齐 Dart 表单按模式保留）。 */
+    private val symmetryCache = arrayOfNulls<List<String>>(symmetryModes.size)
     private val symmetryModeFields = listOf(
         listOf(
             FieldSpec("点 x", "分数如 1/2，或小数"),
@@ -723,9 +727,17 @@ class ToolsActivity : AppCompatActivity() {
 
         typeSpinner.onItemSelectedListener = SimpleSelectionListener { position ->
             if (position != currentType) {
+                val isSymmetry = currentTool == 11
+                if (isSymmetry) {
+                    symmetryCache[currentType.coerceIn(0, symmetryCache.size - 1)] =
+                        fields.map { it.text.toString() }
+                }
                 currentType = position
                 requestSeq++
-                if (currentTool == 11) rebuildFields()
+                if (isSymmetry) {
+                    rebuildFields()
+                    restoreSymmetryFields()
+                }
                 // 统计图表切类型要立即重画（对齐 Dart 的 autoRun + 换 key）。
                 if (currentTool == 4 && ::resultsHost.isInitialized && fields.isNotEmpty()) {
                     curveSpinner.visibility = if (position == 1) {
@@ -749,6 +761,9 @@ class ToolsActivity : AppCompatActivity() {
         regressionShowLine = savedInstanceState?.getBoolean(KEY_REGRESSION_LINE, true) ?: true
         regressionLineSwitch.isChecked = regressionShowLine
         savedInstanceState?.let { st ->
+            for (i in symmetryCache.indices) {
+                st.getStringArrayList("$KEY_SYMMETRY_PREFIX$i")?.let { symmetryCache[i] = it }
+            }
             restoredChartRows = st.getInt(KEY_CHART_ROWS, 0)
             restoredConvX = st.getStringArrayList(KEY_CONV_X)
             restoredConvY = st.getStringArrayList(KEY_CONV_Y)
@@ -789,6 +804,9 @@ class ToolsActivity : AppCompatActivity() {
             ArrayList(convYRows.map { it.valueEdit.text.toString() + CONV_FIELD_SEP + it.probEdit.text.toString() }),
         )
         outState.putInt(KEY_PLOT_FN_ROWS, plotFnRows.size)
+        symmetryCache.forEachIndexed { i, values ->
+            if (values != null) outState.putStringArrayList("$KEY_SYMMETRY_PREFIX$i", ArrayList(values))
+        }
         outState.putDouble(KEY_PLOT_XMIN, plotXMin)
         outState.putDouble(KEY_PLOT_XMAX, plotXMax)
         outState.putDouble(KEY_PLOT_YMIN, plotYMin)
@@ -811,6 +829,24 @@ class ToolsActivity : AppCompatActivity() {
         4 -> chartTypeNames
         11 -> symmetryModes
         else -> null
+    }
+
+    private fun restoreSymmetryFields() {
+        val cached = symmetryCache.getOrNull(currentType) ?: return
+        cached.forEachIndexed { i, text -> fields.getOrNull(i)?.setText(text) }
+    }
+
+    /** 后台任务期间的 busy 状态：按钮文案与可点性同步，避免重复提交堆积。 */
+    private fun updateRunButton() {
+        if (!::runButton.isInitialized) return
+        val plotTool = tools.getOrNull(currentTool)?.name == "函数图像绘制" ||
+            tools.getOrNull(currentTool)?.name == "参数方程绘图"
+        runButton.isEnabled = !busy
+        runButton.text = when {
+            busy -> "计算中…"
+            plotTool -> "绘制"
+            else -> "计算"
+        }
     }
 
     private fun updateModeSpinner() {
@@ -876,11 +912,8 @@ class ToolsActivity : AppCompatActivity() {
                 if (spec.name == "线性回归") android.view.View.VISIBLE else android.view.View.GONE
             regressionLineSwitch.isChecked = regressionShowLine
         }
-        runButton.text = if (spec.name == "函数图像绘制" || spec.name == "参数方程绘图") {
-            "绘制"
-        } else {
-            "计算"
-        }
+        busy = false
+        updateRunButton()
         // 列表型输入：统计图表 / 卷积分布列 / 函数图像绘制各建各的控件。
         when (spec.name) {
             "统计图表" -> {
@@ -1312,6 +1345,8 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun clearOutputs() {
         requestSeq++
+        busy = false
+        updateRunButton()
         resultsHost.removeAllViews()
         chartLabel.text = ""
         chartLabel.visibility = android.view.View.GONE
@@ -1325,6 +1360,8 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun run() {
         val request = ++requestSeq
+        busy = true
+        updateRunButton()
         resultsHost.removeAllViews()
         chartLabel.text = ""
         chartLabel.visibility = android.view.View.GONE
@@ -1355,7 +1392,7 @@ class ToolsActivity : AppCompatActivity() {
         } else {
             { spec.compute(values, type) }
         }
-        plotExecutor.execute {
+        taskRunner.submit {
             val outcome = runCatching { computeAction() }
             runOnUiThread {
                 if (request != requestSeq || isFinishing || isDestroyed) return@runOnUiThread
@@ -1363,6 +1400,8 @@ class ToolsActivity : AppCompatActivity() {
                 outcome.onSuccess { renderResult(it) }.onFailure { e ->
                     showToolFailure(e)
                 }
+                busy = false
+                updateRunButton()
             }
         }
     }
@@ -1454,7 +1493,7 @@ class ToolsActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(8))
         }
         resultsHost.addView(loading)
-        plotExecutor.execute {
+        taskRunner.submit {
             val outcome = runCatching {
                 if (isExplicit) computeExplicitPlot(values) else computeParametricPlot(values)
             }
@@ -1464,6 +1503,8 @@ class ToolsActivity : AppCompatActivity() {
                     outcome.onSuccess { renderResult(it) }.onFailure { e ->
                         showToolFailure(e)
                     }
+                    busy = false
+                    updateRunButton()
                 }
             }
         }
@@ -1718,7 +1759,7 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        plotExecutor.shutdownNow()
+        taskRunner.close()
         super.onDestroy()
     }
 
@@ -1739,6 +1780,7 @@ class ToolsActivity : AppCompatActivity() {
         const val KEY_PLOT_XMAX = "tools_plot_xmax"
         const val KEY_PLOT_YMIN = "tools_plot_ymin"
         const val KEY_PLOT_YMAX = "tools_plot_ymax"
+        const val KEY_SYMMETRY_PREFIX = "tools_symmetry_mode_"
         const val CONV_FIELD_SEP = "\u0001"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
     }

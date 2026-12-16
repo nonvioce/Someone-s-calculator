@@ -24,7 +24,8 @@ void _finite(List<double> values) {
 }
 
 void _requireLine(double a, double b) {
-  if (a * a + b * b <= 1e-24) {
+  // 直线系数只定到比例常数：只拒绝真正的零系数，极小系数仍是一条合法直线。
+  if (a == 0 && b == 0) {
     throw const ToolInputException('A 和 B 不能同时为 0（那不是一条直线）');
   }
 }

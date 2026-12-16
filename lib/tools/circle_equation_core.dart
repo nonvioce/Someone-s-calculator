@@ -43,12 +43,19 @@ CircleEquationResult computeCircleEquation({
   }
 
   final det = x1 * (y2 - y3) - y1 * (x2 - x3) + (x2 * y3 - x3 * y2);
-  var scale = 1.0;
-  for (final v in <double>[x1, y1, x2, y2, x3, y3]) {
-    final s = v.abs();
-    if (s > scale) scale = s;
+  // 共线判据按三点边跨度缩放，而不是绝对坐标：远离原点的正常三角形不应误判。
+  var span = 0.0;
+  for (final v in <double>[
+    (x1 - x2).abs(),
+    (x1 - x3).abs(),
+    (x2 - x3).abs(),
+    (y1 - y2).abs(),
+    (y1 - y3).abs(),
+    (y2 - y3).abs(),
+  ]) {
+    if (v > span) span = v;
   }
-  if (det.abs() <= 1e-12 * scale * scale) {
+  if (det.abs() <= 1e-12 * span * span) {
     throw const ToolInputException('三点共线（没有外接圆）');
   }
 
@@ -66,7 +73,11 @@ CircleEquationResult computeCircleEquation({
   final f = detF / det;
 
   final radicand = d * d + e * e - 4 * f;
-  if (radicand < -1e-9) {
+  final radicandScale = math.max(
+    1.0,
+    math.max(math.max(d * d, e * e), 4 * f.abs()),
+  );
+  if (radicand < -1e-9 * radicandScale) {
     throw const ToolInputException('圆的半径不是实数');
   }
   return CircleEquationResult(

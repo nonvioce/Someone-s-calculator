@@ -100,7 +100,7 @@ jobs:
         uses: dart-lang/setup-dart@v1
         with:
           # parity/pubspec.yaml 要求 ^3.13.5；stable 满足。
-          sdk: stable
+          sdk: '3.13.5'
 
       - name: 生成 Dart golden
         id: golden
@@ -131,6 +131,18 @@ jobs:
         with:
           gradle-version: '9.5.0'
 
+      - name: 读取默认版本（native/version.properties）
+        id: version
+        run: |
+          set -euo pipefail
+          build=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
+          name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
+          test -n "$build"
+          test -n "$name"
+          echo "build_number=$build" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((2000 + build))" >> "$GITHUB_OUTPUT"
+          echo "version_name=$name" >> "$GITHUB_OUTPUT"
+
       - name: 编译 + 单元测试
         id: build
         env:
@@ -138,6 +150,8 @@ jobs:
         run: |
           set +e
           gradle --no-daemon -p native --no-build-cache --rerun-tasks \
+            -PbuildNumber=${{ steps.version.outputs.build_number }} \
+            -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
@@ -162,6 +176,9 @@ jobs:
           } > native-env.txt
 
       - name: 校验包名与 versionCode
+        env:
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
           echo "apk=$apk"
@@ -170,16 +187,21 @@ jobs:
           echo "aapt2=$aapt2"
           test -x "$aapt2"
           "$aapt2" dump badging "$apk" | tee badging.txt
-          grep -q "package: name='com.nonvioce.cal" badging.txt
+          grep -Fq "package: name='com.nonvioce.cal'" badging.txt
           python3 - <<'PY'
+          import os
           import re
           text = open('badging.txt', encoding='utf-8').read()
-          m = re.search(r"versionCode='(\d+)'", text)
-          assert m, 'versionCode not found'
+          m = re.search(r"versionCode='(\d+)' versionName='([^']+)'", text)
+          assert m, 'versionCode/versionName not found'
           code = int(m.group(1))
+          name = m.group(2)
           # debug 变体与 release 同一 applicationId，只有 versionName 带 -debug。
-          print('versionCode:', code)
-          assert code == 2022, f'expected 2022 (2000+build 22), got {code}'
+          expected_code = int(os.environ['EXPECTED_VERSION_CODE'])
+          expected_name = os.environ['EXPECTED_VERSION_NAME'] + '-debug'
+          print('versionCode:', code, 'versionName:', name)
+          assert code == expected_code, f'expected {expected_code}, got {code}'
+          assert name == expected_name, f'expected {expected_name}, got {name}'
           PY
 
       - name: 记录 APK 体积（压缩后条目分解）
@@ -299,7 +321,7 @@ jobs:
         id: dart_setup
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: '3.13.5'
 
       - name: 生成 Dart golden
         id: golden
@@ -345,6 +367,18 @@ jobs:
           echo "已启用 release 签名（alias=$KEY_ALIAS）"
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
+      - name: 读取默认版本（native/version.properties）
+        id: version
+        run: |
+          set -euo pipefail
+          build=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
+          name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
+          test -n "$build"
+          test -n "$name"
+          echo "build_number=$build" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((2000 + build))" >> "$GITHUB_OUTPUT"
+          echo "version_name=$name" >> "$GITHUB_OUTPUT"
+
       - name: 编译 + JVM 单测 + release（R8）
         id: build
         env:
@@ -353,6 +387,8 @@ jobs:
           set +e
           gradle --no-daemon -p native --no-build-cache --rerun-tasks \
             -PenableR8=true \
+            -PbuildNumber=${{ steps.version.outputs.build_number }} \
+            -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
@@ -446,6 +482,9 @@ jobs:
           exit $rc
 
       - name: 校验包名 / versionCode / 非 debug
+        env:
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           set -euo pipefail
           apk=$(cat apk-path.txt)
@@ -454,14 +493,17 @@ jobs:
           "$aapt2" dump badging "$apk" > badging.txt
           head -n 5 badging.txt
           python3 -I - <<'PY'
+          import os
           import re
           text = open('badging.txt', encoding='utf-8').read()
           m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", text)
           assert m, 'package/version line not found'
           name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
           assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
-          assert code == 2022, f'versionCode must be 2022, got {code}'
-          assert version_name == '1.2.0-beta.14', f'unexpected versionName: {version_name}'
+          expected_code = int(os.environ['EXPECTED_VERSION_CODE'])
+          expected_name = os.environ['EXPECTED_VERSION_NAME']
+          assert code == expected_code, f'versionCode must be {expected_code}, got {code}'
+          assert version_name == expected_name, f'unexpected versionName: {version_name} (expected {expected_name})'
           assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
           assert 'application-debuggable' not in text, 'release APK is debuggable'
           print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')
