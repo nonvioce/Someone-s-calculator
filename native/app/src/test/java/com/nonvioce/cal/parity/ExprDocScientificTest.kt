@@ -48,10 +48,33 @@ class ExprDocScientificTest {
 
     @Test
     fun scientificLiteralParsesAsNumberInRealSymja() {
+        val doc = ExprDoc()
+        doc.insertChar("2")
+        doc.insertScientificMarker()
+        doc.insertChar("3")
+        val raw = SymjaSerializer.serializeSeq(doc.root)
+        assertEquals("2E3", raw)
+        // Symja 把裸 2E3 当 2*e3；送进内核前必须改写为 Mathematica 科学计数法。
+        val normalized = SymjaScientific.normalize(raw)
+        assertEquals("2*^3", normalized)
         val evaluator = ExprEvaluator(false, 100.toShort())
-        val v1 = evaluator.evaluate("2E3")
-        assertEquals("2E3 应求值为 2000（实际 ${v1.javaClass.simpleName}: $v1）", 2000.0, v1.evalf(), 1e-9)
-        val v2 = evaluator.evaluate("1.5E-4")
-        assertEquals("1.5E-4 应求值为 0.00015（实际 ${v2.javaClass.simpleName}: $v2）", 0.00015, v2.evalf(), 1e-12)
+        val v1 = evaluator.evaluate(normalized)
+        assertEquals("$raw 归一化后应求值为 2000（实际 $v1）", 2000.0, v1.evalf(), 1e-9)
+
+        val doc2 = ExprDoc()
+        doc2.insertChar("1.5")
+        doc2.insertScientificMarker()
+        doc2.insertChar("-")
+        doc2.insertChar("4")
+        val raw2 = SymjaSerializer.serializeSeq(doc2.root)
+        assertEquals("1.5E-4", raw2)
+        val normalized2 = SymjaScientific.normalize(raw2)
+        assertEquals("1.5*^-4", normalized2)
+        val v2 = evaluator.evaluate(normalized2)
+        assertEquals("$raw2 归一化后应求值为 0.00015（实际 $v2）", 0.00015, v2.evalf(), 1e-12)
+
+        // 不误伤独立的 E 常量 / 标识符。
+        assertEquals("2*E^3", SymjaScientific.normalize("2*E^3"))
+        assertEquals("x2E3", SymjaScientific.normalize("x2E3"))
     }
 }

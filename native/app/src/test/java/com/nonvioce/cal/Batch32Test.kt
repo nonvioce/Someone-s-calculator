@@ -125,6 +125,8 @@ class Batch32Test {
         assertTrue("预览有令牌丢弃旧请求", engine.contains("previewToken") && engine.contains("PREVIEW_TIMEOUT_MS"))
         assertTrue("clearAll 逐符号带超时", engine.contains("evaluateWithTimeout(") && engine.contains("清除变量失败"))
         assertTrue("近似两段式走 SymjaMode.twoStage", engine.contains("SymjaMode.twoStage("))
+        assertTrue("E 键科学计数法送 Symja 前归一化", engine.contains("SymjaScientific.normalize"))
+        assertEquals("2000", SymjaEvalPool.evaluate("2E3").toString())
 
         try {
             // 工具池写入变量 → SymjaEngine 可见；反向同理。

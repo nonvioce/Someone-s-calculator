@@ -3,6 +3,7 @@ package com.nonvioce.cal
 import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
 import com.nonvioce.cal.parity.SymjaApproxFormatter
+import com.nonvioce.cal.parity.SymjaScientific
 import com.nonvioce.cal.tools.SymjaEvalPool
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
@@ -117,9 +118,11 @@ object SymjaEngine {
         approxDigits: Int = APPROX_DIGITS,
         timeoutMs: Long = TIMEOUT_MS,
     ): Result {
-        val prepared = lastOutput?.let {
-            percent.replace(expr, Matcher.quoteReplacement("($it)"))
-        } ?: expr
+        val prepared = SymjaScientific.normalize(
+            lastOutput?.let {
+                percent.replace(expr, Matcher.quoteReplacement("($it)"))
+            } ?: expr,
+        )
 
         val t0 = System.nanoTime()
         val exact = evalOnce(prepared, timeoutMs = timeoutMs)
@@ -309,7 +312,7 @@ object SymjaEngine {
             Thread.interrupted()
             try {
                 val r = evaluator().evaluateWithTimeout(
-                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                    SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
                     resetEvaluator()
@@ -339,7 +342,7 @@ object SymjaEngine {
             Thread.interrupted()
             try {
                 val r = evaluator().evaluateWithTimeout(
-                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                    SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
                     resetEvaluator()

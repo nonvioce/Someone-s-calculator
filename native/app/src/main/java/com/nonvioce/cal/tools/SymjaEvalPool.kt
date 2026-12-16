@@ -2,6 +2,7 @@ package com.nonvioce.cal.tools
 
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.interfaces.IExpr
+import com.nonvioce.cal.parity.SymjaScientific
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -75,7 +76,7 @@ object SymjaEvalPool {
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     ): IExpr {
         val value = evaluator.evaluateWithTimeout(
-            expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+            SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
         )
         // Symja 3.2.0 的真实超时返回的是 S.$Aborted（不是 null）；null 仅代表解析失败/空输入。
         if (value == null || value.toString() == "\$Aborted") {

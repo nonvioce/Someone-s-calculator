@@ -34,6 +34,20 @@ class Postfix(var operand: Seq, val op: String = "!") : Node()
 
 class Seq(val children: MutableList<Node> = mutableListOf())
 
+/**
+ * E 键写入的 `2E3` / `1.5E-4` 是编辑器显示字面量，但 Symja 解析器会把 `2E3`
+ * 当成 `2*e3`（实测 `ArgumentTypeException: Expression "2*e3" ...`）。
+ * 真正送进 Symja 前统一改写为 Mathematica 科学计数法 `2*^3` / `1.5*^-4`。
+ * 只匹配完整指数（E/e 后带至少一位数字），不碰独立的 `E` 常量。
+ */
+object SymjaScientific {
+    private val SCIENTIFIC_LITERAL =
+        Regex("(?<![A-Za-z0-9_.])((?:\\d+(?:\\.\\d+)?|\\.\\d+))[Ee]([+-]?\\d+)")
+
+    fun normalize(expr: String): String =
+        SCIENTIFIC_LITERAL.replace(expr) { m -> "${m.groupValues[1]}*^${m.groupValues[2]}" }
+}
+
 object SymjaSerializer {
 
     private val wordChar = Regex("[A-Za-z0-9_]")
