@@ -190,6 +190,7 @@ class CalculatorActivity : AppCompatActivity() {
                             Intent(this, McpService::class.java).setAction(McpService.ACTION_STOP),
                         )
                     } else {
+                        McpNotificationPermission.ensureRequested(this)
                         ContextCompat.startForegroundService(
                             this,
                             Intent(this, McpService::class.java)

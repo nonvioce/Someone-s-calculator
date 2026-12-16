@@ -61,6 +61,18 @@ class AndroidGlyphMeasurer : GlyphMeasurer {
 
 object MathCanvasRenderer {
 
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    private val typefaces = HashMap<Pair<Boolean, Boolean>, Typeface>()
+
+    private fun typeface(italic: Boolean, serif: Boolean): Typeface =
+        typefaces.getOrPut(italic to serif) {
+            Typeface.create(
+                if (serif) Typeface.SERIF else Typeface.SANS_SERIF,
+                if (italic) Typeface.ITALIC else Typeface.NORMAL,
+            )
+        }
+
     fun draw(canvas: Canvas, box: MathBox, x: Float, y: Float) {
         drawInk(canvas, box.ink, x, y)
         for (p in box.children) {
@@ -72,24 +84,24 @@ object MathCanvasRenderer {
         when (ink) {
             null -> Unit
             is Ink.Text -> {
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.reset()
+                paint.isAntiAlias = true
                 paint.color = ink.color
                 paint.textSize = ink.size
                 paint.textAlign = Paint.Align.LEFT
-                paint.typeface = Typeface.create(
-                    if (ink.serif) Typeface.SERIF else Typeface.SANS_SERIF,
-                    if (ink.italic) Typeface.ITALIC else Typeface.NORMAL,
-                )
+                paint.typeface = typeface(ink.italic, ink.serif)
                 canvas.drawText(ink.text, x, y + ink.baseline, paint)
             }
             is Ink.FillRect -> {
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.reset()
+                paint.isAntiAlias = true
                 paint.style = Paint.Style.FILL
                 paint.color = ink.color
                 canvas.drawRect(x + ink.x, y + ink.y, x + ink.x + ink.w, y + ink.y + ink.h, paint)
             }
             is Ink.StrokeRect -> {
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.reset()
+                paint.isAntiAlias = true
                 paint.style = Paint.Style.STROKE
                 paint.color = ink.color
                 paint.strokeWidth = ink.strokeWidth
@@ -103,13 +115,14 @@ object MathCanvasRenderer {
                 }
             }
             is Ink.StrokePath -> {
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.reset()
+                paint.isAntiAlias = true
                 paint.style = Paint.Style.STROKE
                 paint.color = ink.color
                 paint.strokeWidth = ink.strokeWidth
                 paint.strokeCap = Paint.Cap.BUTT
                 paint.strokeJoin = Paint.Join.MITER
-                val path = Path()
+                path.rewind()
                 for (cmd in ink.commands) {
                     when (cmd) {
                         is PathCmd.Move -> path.moveTo(x + cmd.x, y + cmd.y)

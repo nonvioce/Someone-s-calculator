@@ -101,14 +101,16 @@ fun computeHistogram(
     percentile: Double?,
 ): HistogramResult {
     if (frequencies.isEmpty()) throw ToolInputException("请至少填一个频率")
+    if (!a.isFinite()) throw ToolInputException("起点 a 必须是有限实数")
     if (d == 0.0) throw ToolInputException("组距 d 不能为 0")
+    if (!d.isFinite() || d < 0.0) throw ToolInputException("组距 d 必须大于 0")
     if (percentile != null && !(percentile > 0 && percentile < 1)) {
         throw ToolInputException("百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75）")
     }
 
     var sum = 0.0
     for (f in frequencies) {
-        if (f < 0) throw ToolInputException("各组频率不能为负数")
+        if (!f.isFinite() || f < 0) throw ToolInputException("各组频率必须是非负有限实数")
         sum += f
     }
     if (abs(sum - 1) > TOOL_EPS) {
@@ -283,6 +285,7 @@ class ChiSquareResult(val k2: Double, val proportions: List<Double>) {
 
 fun computeChiSquare(a: Double, b: Double, c: Double, d: Double): ChiSquareResult {
     for (v in listOf(a, b, c, d)) {
+        if (!v.isFinite()) throw ToolInputException("列联表计数必须是有限实数")
         if (v < 0) throw ToolInputException("列联表计数不能为负数")
     }
     if (a + b == 0.0) throw ToolInputException("第一行的计数不能全为 0（a+b = 0）")
@@ -326,7 +329,16 @@ fun computeMixedVariance(
     }
 
     var total = 0.0
-    for (n in sizes) total += n
+    for (n in sizes) {
+        if (!n.isFinite() || n < 0) throw ToolInputException("各层样本量必须是非负实数")
+        total += n
+    }
+    for (m in means) {
+        if (!m.isFinite()) throw ToolInputException("各层均值必须是有限实数")
+    }
+    for (v in variances) {
+        if (!v.isFinite() || v < 0) throw ToolInputException("各层方差必须是非负实数")
+    }
     if (total == 0.0) throw ToolInputException("各层样本量之和不能为 0")
 
     var weighted = 0.0
@@ -837,8 +849,12 @@ fun computePointAboutLine(
     requireFinite(listOf(x, y, lineA, lineB, lineC))
     requireLine(lineA, lineB)
     val denom = lineA * lineA + lineB * lineB
+    if (!denom.isFinite()) throw ToolInputException("直线系数的绝对值过大（A²+B² 溢出）")
     val t = (lineA * x + lineB * y + lineC) / denom
-    return SymmetryPointResult(x - 2 * lineA * t, y - 2 * lineB * t)
+    val rx = x - 2 * lineA * t
+    val ry = y - 2 * lineB * t
+    if (!rx.isFinite() || !ry.isFinite()) throw ToolInputException("对称点坐标溢出")
+    return SymmetryPointResult(rx, ry)
 }
 
 fun computeLineAboutPoint(
@@ -850,7 +866,9 @@ fun computeLineAboutPoint(
 ): SymmetryLineResult {
     requireFinite(listOf(lineA, lineB, lineC, x, y))
     requireLine(lineA, lineB)
-    return SymmetryLineResult(lineA, lineB, -2 * lineA * x - 2 * lineB * y - lineC)
+    val c = -2 * lineA * x - 2 * lineB * y - lineC
+    if (!c.isFinite()) throw ToolInputException("对称直线系数溢出")
+    return SymmetryLineResult(lineA, lineB, c)
 }
 
 fun computeLineAboutLine(
@@ -864,8 +882,15 @@ fun computeLineAboutLine(
     requireFinite(listOf(p, q, r, axisA, axisB, axisC))
     requireLine(axisA, axisB)
     requireLine(p, q)
-    val k = 2 * (p * axisA + q * axisB) / (axisA * axisA + axisB * axisB)
-    return SymmetryLineResult(p - axisA * k, q - axisB * k, r - axisC * k)
+    val denom = axisA * axisA + axisB * axisB
+    if (!denom.isFinite()) throw ToolInputException("直线系数的绝对值过大（A²+B² 溢出）")
+    val k = 2 * (p * axisA + q * axisB) / denom
+    if (!k.isFinite()) throw ToolInputException("对称轴系数溢出")
+    val ra = p - axisA * k
+    val rb = q - axisB * k
+    val rc = r - axisC * k
+    if (!ra.isFinite() || !rb.isFinite() || !rc.isFinite()) throw ToolInputException("对称直线系数溢出")
+    return SymmetryLineResult(ra, rb, rc)
 }
 
 class CycleColoringResult(val count: Long) {
