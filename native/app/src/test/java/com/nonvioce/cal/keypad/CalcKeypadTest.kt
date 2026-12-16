@@ -47,7 +47,7 @@ class CalcKeypadTest {
         assertEquals(
             listOf(
                 listOf("x", "solve", "/.→", "←", "→"),
-                listOf("∫", "dx", "Σ", "i", "Abs."),
+                listOf("n", "dx", "Σ", "lim", "i"),
                 listOf("sin", "cos", "tan", "ln", "∞"),
             ),
             labels(section),
@@ -170,11 +170,11 @@ class CalcKeypadTest {
     @Test
     fun actionPayloadMappingMatchesDesign() {
         val page = CalcKeypad.scientificPage
-        assertEquals("Integrate", key(page, "∫").payload)
-        assertEquals(KeyAction.BIG_OP, key(page, "∫").action)
         assertEquals("D", key(page, "dx").payload)
+        assertEquals("Integrate", key(page, "dx").longPress?.payload)
         assertEquals("Sum", key(page, "Σ").payload)
-        assertEquals("Abs", key(page, "Abs.").payload)
+        assertEquals("Limit", key(page, "lim").payload)
+        assertEquals("n", key(page, "n").payload)
         assertEquals("I", key(page, "i").payload)
         assertEquals("Pi", key(page, "π").payload)
         assertEquals("*", key(page, "×").payload)
@@ -229,6 +229,78 @@ class CalcKeypadTest {
         val fracKeys = allKeys().filter { it.action == KeyAction.FRAC }
         assertEquals("只能有一个分式/除号入口", 1, fracKeys.size)
         assertEquals("÷", fracKeys.single().label)
+    }
+
+    @Test
+    fun batch26SecondaryRowPositionsAndLongPresses() {
+        val section = CalcKeypad.secondarySection
+        // 行首到行尾：n、dx(长按 ∫)、Σ(长按 ∏)、lim、i。
+        val expected = listOf("n", "dx", "Σ", "lim", "i")
+        assertEquals(expected, (0 until 5).map { section.keyAt(1, it)?.label })
+        assertEquals(KeyPosition(1, 0), section.slots.first { it.key.label == "n" }.position)
+        assertEquals(KeyPosition(1, 1), section.slots.first { it.key.label == "dx" }.position)
+        assertEquals(KeyPosition(1, 2), section.slots.first { it.key.label == "Σ" }.position)
+        assertEquals(KeyPosition(1, 3), section.slots.first { it.key.label == "lim" }.position)
+        assertEquals(KeyPosition(1, 4), section.slots.first { it.key.label == "i" }.position)
+
+        val n = section.keyAt(1, 0)!!
+        assertEquals(KeyAction.CHAR, n.action)
+        assertEquals("n", n.payload)
+        assertTrue("n 要与变量 x 一样用斜体衬线", n.mathVar)
+        assertEquals(KeyRole.OPERATOR, n.role)
+
+        val dx = section.keyAt(1, 1)!!
+        assertEquals(KeyAction.FUNCTION_PREFIXED, dx.action)
+        assertEquals("D", dx.payload)
+        assertEquals(listOf("", "x"), dx.prefill)
+        val integral = dx.longPress
+        assertTrue("dx 必须长按出 ∫", integral != null)
+        assertEquals("∫", integral!!.label)
+        assertEquals(KeyAction.BIG_OP, integral.action)
+        assertEquals("Integrate", integral.payload)
+        assertEquals(listOf("x"), integral.prefill)
+
+        val sum = section.keyAt(1, 2)!!
+        assertEquals(KeyAction.BIG_OP, sum.action)
+        assertEquals("Sum", sum.payload)
+        assertEquals(listOf("n", "1", "Infinity"), sum.prefill)
+        assertEquals("Π", sum.longPress?.label)
+        assertEquals("Product", sum.longPress?.payload)
+
+        val lim = section.keyAt(1, 3)!!
+        assertEquals(KeyAction.BIG_OP, lim.action)
+        assertEquals("Limit", lim.payload)
+        assertEquals(listOf("x", "0"), lim.prefill)
+        assertEquals(KeyRole.FUNCTION, lim.role)
+
+        val imag = section.keyAt(1, 4)!!
+        assertEquals(KeyAction.CHAR, imag.action)
+        assertEquals("I", imag.payload)
+
+        // ∫ 不再单独占格；Abs. 已删除（含其 payload）。
+        val keys = allKeys()
+        assertFalse("∫ 不应再作为独立键存在", keys.any { it.label == "∫" })
+        assertFalse("Abs. 键应删除", keys.any { it.label == "Abs." })
+        assertFalse("Abs payload 不应再挂在任何键上", keys.any {
+            it.action == KeyAction.FUNCTION && it.payload == "Abs"
+        })
+    }
+
+    @Test
+    fun batch26ClrLongPressResetsAndShortPressStaysClear() {
+        val section = CalcKeypad.primarySection
+        val clr = section.keyAt(0, 6)!!
+        assertEquals("CLR", clr.label)
+        assertEquals(KeyAction.CLEAR, clr.action)
+        val reset = clr.longPress
+        assertTrue("CLR 必须有长按 reset", reset != null)
+        assertEquals("reset", reset!!.label)
+        assertEquals(KeyAction.RESET, reset.action)
+        assertEquals("reset", reset.payload)
+        assertEquals(KeyPosition(0, 6), section.slots.first { it.key.label == "CLR" }.position)
+        // 仅 CLR 长按携带 RESET 动作，短按 CLEAR 仍是唯一清输入键。
+        assertEquals(1, allKeys().count { it.action == KeyAction.CLEAR })
+        assertEquals(1, allKeys().count { it.longPress?.action == KeyAction.RESET })
     }
 
     @Test

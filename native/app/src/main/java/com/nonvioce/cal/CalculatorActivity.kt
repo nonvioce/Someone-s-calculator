@@ -373,6 +373,10 @@ class CalculatorActivity : AppCompatActivity() {
             KeyAction.RIGHT -> input.moveCursor(1)
             KeyAction.BACKSPACE -> input.backspace()
             KeyAction.CLEAR -> input.clearAll()
+            KeyAction.RESET -> {
+                resetSession()
+                return
+            }
             KeyAction.COMMIT -> {
                 evaluate(preview = false)
                 return
@@ -382,6 +386,23 @@ class CalculatorActivity : AppCompatActivity() {
             KeyAction.SHIFT -> Unit
         }
         schedulePreview()
+    }
+
+    /**
+     * CLR 长按 reset（对齐 Dart 控制台 reset / SymjaSession.clearAll）：
+     * 清空当前表达式与结果、全部用户变量和 `%`、会话历史，并把空会话落盘。
+     */
+    private fun resetSession() {
+        handler.removeCallbacks(previewRunnable)
+        seq++
+        input.clearAll()
+        handler.removeCallbacks(previewRunnable)
+        result.alpha = 1f
+        result.clearResult()
+        historyStore.clearHistory()
+        historyExecutor.execute { historyStore.save(defs = emptyList()) }
+        updateHistoryPreview()
+        SymjaEngine.clearAllAsync { }
     }
 
     // ------------------------------------------------------------------ 求值

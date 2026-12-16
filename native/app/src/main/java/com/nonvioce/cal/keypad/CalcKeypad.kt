@@ -5,7 +5,7 @@ package com.nonvioce.cal.keypad
  *
  * 批次 11b：老板确认的单页科学代码键面。
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
- *  · 次级区 3×5（变量/solve//. /←/→、∫/dx/Σ/i/Abs.、sin/cos/tan/ln/∞）；
+ *  · 次级区 3×5（变量/solve//. /←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
  *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/{/1/2/3/+/−、ANS/}/0/./, /↵ 跨 2 列）；
  *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
@@ -29,6 +29,7 @@ enum class KeyAction {
     RIGHT,
     BACKSPACE,
     CLEAR,
+    RESET,
     COMMIT,
     SCIENTIFIC,
     ANS,
@@ -199,6 +200,10 @@ object CalcKeypad {
             choice("z", KeyAction.CHAR, "z"),
         ),
     )
+    /** 变量 n：与 Dart 键面第 3 排的 `n` 对齐（行首独立键，不参与 x/y/z 循环）。 */
+    val VAR_N = k(
+        "n", KeyAction.CHAR, payload = "n", role = KeyRole.OPERATOR, mathVar = true,
+    )
 
     val SOLVE = k(
         "solve", KeyAction.FUNCTION_PREFIXED, payload = "Solve", role = KeyRole.FUNCTION,
@@ -212,13 +217,11 @@ object CalcKeypad {
     val LEFT = k("←", KeyAction.LEFT, role = KeyRole.FUNCTION)
     val RIGHT = k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION)
 
-    val INTEGRAL = k(
-        "∫", KeyAction.BIG_OP, payload = "Integrate", role = KeyRole.FUNCTION,
-        prefill = listOf("x"),
-    )
+    /** dx 键长按 = ∫（原独立 ∫ 键的标签/行为/prefill 照旧，收到 dx 下面）。 */
     val DIFFERENTIAL = k(
         "dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
+        longPress = choice("∫", KeyAction.BIG_OP, "Integrate", listOf("x")),
     )
     val SUM = k(
         "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.FUNCTION,
@@ -228,8 +231,11 @@ object CalcKeypad {
             prefill = listOf("n", "1", "Infinity"),
         ),
     )
+    val LIMIT = k(
+        "lim", KeyAction.BIG_OP, payload = "Limit", role = KeyRole.FUNCTION,
+        prefill = listOf("x", "0"),
+    )
     val IMAGINARY = k("i", KeyAction.CHAR, payload = "I", role = KeyRole.OPERATOR)
-    val ABS = k("Abs.", KeyAction.FUNCTION, payload = "Abs", role = KeyRole.FUNCTION)
 
     val SIN = k(
         "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.FUNCTION,
@@ -279,7 +285,11 @@ object CalcKeypad {
     val COMMA = k(",", KeyAction.COMMA, role = KeyRole.OPERATOR)
 
     val BACKSPACE = k("⌫", KeyAction.BACKSPACE, role = KeyRole.FUNCTION)
-    val CLEAR_ALL = k("CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION)
+    /** CLR 短按清当前输入；长按 reset（清空变量/历史/当前表达式与结果，语义同控制台 reset）。 */
+    val CLEAR_ALL = k(
+        "CLR", KeyAction.CLEAR, role = KeyRole.FUNCTION,
+        longPress = choice("reset", KeyAction.RESET, "reset"),
+    )
     val RETURN = k("↵", KeyAction.COMMIT, role = KeyRole.ACCENT)
 
     // ------------------------------------------------------------------ 分区（批次 11b 确认稿）
@@ -291,8 +301,8 @@ object CalcKeypad {
         slots = listOf(
             slot(0, 0, VAR_CYCLE), slot(0, 1, SOLVE), slot(0, 2, SUBST),
             slot(0, 3, LEFT), slot(0, 4, RIGHT),
-            slot(1, 0, INTEGRAL), slot(1, 1, DIFFERENTIAL), slot(1, 2, SUM),
-            slot(1, 3, IMAGINARY), slot(1, 4, ABS),
+            slot(1, 0, VAR_N), slot(1, 1, DIFFERENTIAL), slot(1, 2, SUM),
+            slot(1, 3, LIMIT), slot(1, 4, IMAGINARY),
             slot(2, 0, SIN), slot(2, 1, COS), slot(2, 2, TAN),
             slot(2, 3, LN), slot(2, 4, INFINITY),
         ),
