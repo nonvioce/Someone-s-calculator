@@ -135,8 +135,11 @@ class Batch30Test {
             listOf(1e150, 2e150, 3e150),
             listOf(1e150, 2e150, 3.1e150),
         )
-        assertTrue("分开开方避免 sxx·syy 溢出，r 必须有限且在 [-1,1]：${large.r}", large.r.isFinite() && large.r in -1.0..1.0)
-        assertTrue("r² 必须在 [0,1]：${large.r2}", large.r2 in 0.0..1.0)
+        assertTrue(
+            "分开开方避免 sxx·syy 溢出，r 必须有限且在 [-1,1]：${large.r}",
+            large.r.isFinite() && large.r >= -1.0 && large.r <= 1.0,
+        )
+        assertTrue("r² 必须在 [0,1]：${large.r2}", large.r2 >= 0.0 && large.r2 <= 1.0)
         val normal = computeRegression(listOf(1.0, 2.0, 3.0), listOf(2.0, 4.0, 6.0))
         assertEquals(1.0, normal.r, 1e-12)
         assertTrue("r² 不超过 1: ${normal.r2}", normal.r2 <= 1.0)
@@ -205,7 +208,7 @@ class Batch30Test {
     fun discreteProbabilitiesStayInUnitRangeAndLogGammaGuardsDomain() {
         val h = computeHypergeometric(100000, 50000, 1)
         assertEquals(1, h.probabilities.size)
-        assertTrue("概率应在 [0,1]：${h.probabilities[0]}", h.probabilities[0] in 0.0..1.0)
+        assertTrue("概率应在 [0,1]：${h.probabilities[0]}", h.probabilities[0] >= 0.0 && h.probabilities[0] <= 1.0)
         assertEquals(0.5, h.probabilities[0], 1e-6)
         assertTrue(
             "logGamma 拒绝非正参数",

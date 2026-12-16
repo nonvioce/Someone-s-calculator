@@ -708,7 +708,7 @@ fun computeVectorNormal(
     val normAb = sqrt(abx * abx + aby * aby + abz * abz)
     val normAc = sqrt(acx * acx + acy * acy + acz * acz)
     val normCross = sqrt(nx * nx + ny * ny + nz * nz)
-    if (!normCross.isFinite() || normCross <= 1e-12 * normAb * normAc) {
+    if (!normCross.isFinite() || normCross / normAb / normAc <= 1e-12) {
         throw ToolInputException("三点共线（AB × AC 为零向量）")
     }
     return VectorNormalResult(nx, ny, nz)

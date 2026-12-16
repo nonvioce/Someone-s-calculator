@@ -57,7 +57,7 @@ VectorNormalResult computeVectorNormal(
   final normAb = math.sqrt(abx * abx + aby * aby + abz * abz);
   final normAc = math.sqrt(acx * acx + acy * acy + acz * acz);
   final normCross = math.sqrt(nx * nx + ny * ny + nz * nz);
-  if (!normCross.isFinite || normCross <= 1e-12 * normAb * normAc) {
+  if (!normCross.isFinite || normCross / normAb / normAc <= 1e-12) {
     throw const ToolInputException('三点共线（AB × AC 为零向量）');
   }
   return VectorNormalResult(nx, ny, nz);
