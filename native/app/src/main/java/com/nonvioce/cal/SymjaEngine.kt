@@ -95,6 +95,8 @@ object SymjaEngine {
             } catch (t: Throwable) {
                 failure(t)
             }
+            // 运行期间若已有更新的预览/正式求值提交，旧预览结果直接丢弃不回调。
+            if (preview && token != previewToken.get()) return@execute
             invokeCallback(callback, result)
         }
     }

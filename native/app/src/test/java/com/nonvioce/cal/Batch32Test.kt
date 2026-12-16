@@ -214,7 +214,7 @@ class Batch32Test {
         val wf = repoFile(".github/workflows/native-ci.yml")
         assertFalse("不再用固定文本 split 切 job", wf.contains("wf.split('\\n  release:\\n'"))
         assertTrue("按缩进切 job 块", wf.contains("def job_block(name):"))
-        val lines = wf.splitlines()
+        val lines = wf.lines()
         fun block(name: String): String {
             val start = lines.indexOfFirst { it == "  $name:" }
             assertTrue("缺 job $name", start >= 0)
