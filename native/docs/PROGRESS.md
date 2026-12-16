@@ -1158,8 +1158,8 @@
 - **工具/PlotSampler 共享 evaluator**：新增 `SymjaEvalPool`（单线程 daemon worker + 单个
   `ExprEvaluator`，所有求值统一超时，超时重置求值器抛 `SymjaEvalTimeoutException`）；
   `PlotSampler`、`ExactApproxFormatter`、`SymjaToolEval`、`ToolChartData` 全部接入共享池，
-  不再每次调用/每个对象各建内核；ExactApprox 每次求值接上 15s 超时。`Batch29Test` 覆盖并发
-  串行求值与源码契约。
+  不再每次调用/每个对象各建内核；ExactApprox 每次求值接上 15s 超时，并识别 Symja 3.2.0
+  超时实际返回的 `$Aborted` 哨兵（不是 null）。`Batch29Test` 覆盖并发串行求值与源码契约。
 - **Console 启动同步 IO / 失败写 history**：`FunctionCatalog.fromAssets` 与
   `SessionHistoryStore.shared/load` 挪到 `startupExecutor` 后台线程，加载完成回主线程再
   恢复历史/刷新补全；未就绪时提交延后（`pendingSubmit`），主线程不再读 assets/session.json。
@@ -1168,7 +1168,7 @@
 - **KeypadView 行高**：新增纯 JVM `KeypadLayout.rowHeightPx/requiredHeightPx`，键行均分但
   不低于 `KeypadSpec.KEY_MIN_TOUCH_DP`(48dp)；`keypadHost` 改 `ScrollView(fillViewport=true)`，
   小屏纵向滚动、大屏撑满，不再压扁触控目标。`Batch29Test` 覆盖紧/宽松高度与布局契约。
-- 新增 `Batch29Test`（+10 @Test）。
+- 新增 `Batch29Test`（+9 @Test，总单测 330→339）。
 
 ### 仍未修 / 留待下一批
 - Dart regression 退化阈值（|r| clamp）、hypergeometric 大组合数上限、统计图表饼图负数/总零
@@ -1177,5 +1177,12 @@
 - KeypadView 其余低优先级布局项（可选，若后续加行）。
 - 构建/CI 其余 medium（第三方 action SHA 固定、release 版本从 tag 推导等）未动。
 
-### CI 证据与 release 体积
-- 待回填。
+### CI 证据与 release 体积（2026-12-16）
+- 代码提交 `8419e9a`；`Native (Android) CI` run **49775799442**：
+  native 成功、release 成功、report 成功、release-handoff 成功
+  （native-release README 已记录 `run: 49775799442`）。
+- JVM 单测 **tests=339 failures=0 errors=0 skipped=0**（含本批 `Batch29Test` 9 条）。
+- release APK：**6,355,261 字节**（6.36 MB decimal，闸门 6,750,000，余量 394,739）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2022 / versionName 1.2.0-beta.14。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- 说明：本提交追加 Symja `$Aborted` 超时哨兵识别与 PROGRESS 回填，最终 run 以最新提交为准。

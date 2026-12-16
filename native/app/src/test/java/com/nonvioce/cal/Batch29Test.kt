@@ -141,6 +141,7 @@ class Batch29Test {
         assertTrue("worker 为 daemon 线程", poolSrc.contains("isDaemon = true"))
         assertTrue("每次求值走 evaluateWithTimeout", poolSrc.contains("evaluateWithTimeout("))
         assertTrue("超时重置求值器", poolSrc.contains("evaluatorRef = null"))
+        assertTrue("识别 Symja 超时哨兵 $Aborted", poolSrc.contains("Aborted"))
     }
 
     // ── 3. Console 启动异步 IO + 失败写内存历史 ──────────────────────

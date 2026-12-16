@@ -70,7 +70,8 @@ object SymjaEvalPool {
         val value = evaluator.evaluateWithTimeout(
             expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
         )
-        if (value == null) {
+        // Symja 3.2.0 的真实超时返回的是 S.$Aborted（不是 null）；null 仅代表解析失败/空输入。
+        if (value == null || value.toString() == "\$Aborted") {
             resetEvaluator()
             throw SymjaEvalTimeoutException("求值超时（${timeoutMs}ms）")
         }
