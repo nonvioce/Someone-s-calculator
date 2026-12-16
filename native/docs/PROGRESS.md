@@ -1280,3 +1280,52 @@
   `test/batch31_core_fixes_test.dart` 并强化 `test/tool_input_validation_test.dart`；
   `Analyze & Test` 为手动 dispatch，NAS 无 token 未触发。
 - 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；以上证据来自 GitHub Actions 产物分支。
+
+## 2026-12-16 · 批次 32：清 ocr2 剩余 medium（feat/batch32）
+
+### 已修（22 条，另保留跳过 1 条）
+- **求值架构 / 会话共享**：`SymjaEvalPool` 成为唯一求值内核（单线程 daemon worker +
+  单 `ExprEvaluator`）；`SymjaEngine` 不再自建 `symja-worker`，改为经
+  `SymjaEvalPool.kernelExecutor/kernelEvaluator/resetKernelEvaluator` 与工具层
+  （ToolsActivity / PlotSampler / ExactApproxFormatter / ToolPageLogic / ToolChartData）
+  及 Console 共用同一内核，跨会话变量双向可见、超时重置统一。
+- **SymjaEngine / SymjaMode**：预览走 3s 超时并用令牌合并（新预览/正式求值作废旧排队预览，
+  运行完的过期预览不再回调）；`clearAllAsync` 逐符号 `Clear[name]` 带 15s 超时、失败不再吞掉
+  （返回 `ok=false` + 失败明细）；`evaluateBlocking` 的近似两段式改走 `SymjaMode.twoStage`，
+  整数值跳过规则收敛进 `SymjaMode.twoStage`（消除漂移）。
+- **会话历史**：`SessionHistoryStore` 维护内存 defs（`savedDefs()`），`save()` 保留/可清 defs；
+  `SymjaEngine.exportDefsSync/importDefsSync` 用 `fullDefinitionToString()` 导出、逐条 5s 超时回灌；
+  Console 启动后台恢复 defs、保存时导出 defs；CalculatorActivity 的 `SessionHistoryStore.shared`
+  与 defs 回灌挪到 `startupExecutor` 后台线程，主线程先渲染空历史。
+- **TexParser / ExprDoc**：`(...)`、`[...]`、`{...}` 组作为单个上下标底（`(x+1)^2`、`{ab}^2`）；
+  `ExprDocScientificTest` 增加真实 Symja 求值断言，实测发现 Symja 把 `2E3` 当 `2*e3`
+  （`ArgumentTypeException`）；新增 `SymjaScientific.normalize` 把编辑器字面量
+  `2E3`/`1.5E-4` 在送入 Symja 前改写为 `2*^3`/`1.5*^-4`（SymjaEngine 三入口 + SymjaEvalPool
+  统一接入），真实 Symja 求值 2000 / 0.00015，编辑器序列化与 golden 仍保持 `2E3`。
+- **UI / 性能**：ToolsActivity 全部动作按钮统一 `actionButton`（48dp 最小高度，
+  E-Ink 白底黑字 + 1dp 黑描边）；删除无引用的 `res/drawable/ic_launcher.xml`；
+  删除 KeypadView 死代码 `showChoiceDialog`；NavRailView 图标按钮接 `RippleDrawable`；
+  Console 输出改为按 `renderedEntries` 增量渲染，只在清空/回放时重建。
+- **CI / 审计**：symja-audit 的 `ExprEvaluator` keep 从 `{ *; }` 收窄为测试用
+  `evaluate(java.lang.String)`；native-ci 不变量脚本改按缩进切 job 块（不再固定文本 split），
+  并断言 `release` / `release-handoff` / `report` 都覆盖 `main` 分支；workflow 三处 gate
+  加入 `refs/heads/main`。
+- **Dart**：Kotlin `formatNumber` 对齐 Dart `toStringAsPrecision(12)`（含指数阈值/尾零规则）；
+  golden `空槽序列化成 Null` 用例补 `_clear` 可重放 op；`toolEps` 注释明确为绝对容差、
+  `tool_kit` 复用 `toolEps`；Dart `group_allocation` 页面补 `n/k ≤ 20` 上限。
+- **跳过**：第三方 action 固定 full commit SHA（NAS 无法核对真实 SHA，按约定不臆造）。
+
+### 测试 / CI 证据
+- 代码提交 `560455e`；`Native (Android) CI` run **49803508948**：success
+  （native / release / report / release-handoff 全绿）。
+- JVM 单测 **tests=369 failures=0 errors=0 skipped=0**（358 → 369：`Batch32Test` 10 条 +
+  `ExprDocScientificTest` 新增真实 Symja 1 条）。
+- release APK：**6,361,805 字节**（6.36 MB decimal，闸门 6,750,000 PASS，余量 388,195）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2022 / versionName `1.2.0-beta.14`。
+- 首轮红 run `49800585867`：`Batch32Test` 用了 Python 的 `splitlines`（应 `lines()`）编译失败；
+  次轮红 run `49802116029`：仅 `ExprDocScientificTest` 真实 Symja 断言失败，暴露 `2E3`→`2*e3`，
+  由 `SymjaScientific.normalize` 修复后全绿。
+- `Symja 函数审计` run **49800585802**（提交 `e3f648e`，含收窄后的 keep 规则）：
+  `AUDIT SUMMARY: fail=0/218`，BUILD SUCCESSFUL；后续提交未改 `symja-audit/**`/proguard/审计依赖。
+- Dart golden 生成器在 native/release job 均以固定 Dart `3.13.5` 成功生成并校验（exprDoc 63 例）。
+- 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；以上证据来自 GitHub Actions 产物分支。

@@ -231,7 +231,9 @@ fun registerProguardTask(
                 appendLine("-keepnames class org.matheclipse.**")
                 // 测试类直接按原始方法名调用 ExprEvaluator；App 侧引用会被 R8 统一重写，
                 // 审计侧只需保住这个入口的方法名/签名，其余成员仍照常收缩。
-                appendLine("-keep class org.matheclipse.core.eval.ExprEvaluator { *; }")
+                // 只保留测试直接调用的 evaluate(String)（类名由上面的 keepnames 保留）；
+                // 不再整类 keep 全部成员，避免审计人为放宽收缩面。
+                appendLine("-keep class org.matheclipse.core.eval.ExprEvaluator { public org.matheclipse.core.interfaces.IExpr evaluate(java.lang.String); }")
             },
         )
 

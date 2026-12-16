@@ -16,7 +16,8 @@ on:
       - feat/batch29
       - feat/batch30
       - feat/batch31
-      # 合并到 main 后每次 push 只跑 native CI（Flutter 版已弃用，ci.yml 改为仅手动触发）。
+      - feat/batch32
+      # 合并到 main 后跑 native CI + release/report gate（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
       - 'native/**'
@@ -47,12 +48,28 @@ jobs:
           from pathlib import Path
 
           wf = Path('.github/workflows/native-ci.yml').read_text(encoding='utf-8')
-          release = wf.split('\n  release:\n', 1)[1].split('\n  release-handoff:\n', 1)[0]
+          # 按缩进切出顶层 job 块（2 空格缩进、以冒号结尾的行），不再依赖固定分隔串。
+          lines = wf.splitlines()
+
+          def job_block(name):
+              start = next((i for i, l in enumerate(lines) if l == f'  {name}:'), None)
+              assert start is not None, f'找不到 job {name}'
+              end = len(lines)
+              for j in range(start + 1, len(lines)):
+                  l = lines[j]
+                  if l.startswith('  ') and not l.startswith('   ') and l.strip() and not l.lstrip().startswith('#') and l.rstrip().endswith(':'):
+                      end = j
+                      break
+              return '\n'.join(lines[start + 1:end])
+
+          release = job_block('release')
           assert 'concurrency:' in release and 'group: native-release' in release, 'release 缺 concurrency'
           assert 'cancel-in-progress: false' in release, 'release concurrency 不应 cancel-in-progress'
-          handoff = wf.split('\n  release-handoff:\n', 1)[1].split('\n  handoff:\n', 1)[0]
+          handoff = job_block('release-handoff')
           assert 'needs: [native, release]' in handoff, 'release-handoff 缺 needs native'
           assert "needs.native.result == 'success'" in handoff, 'release-handoff 未校验 native 成功'
+          for job_name, blk in (('release', release), ('release-handoff', handoff), ('report', job_block('report'))):
+              assert "refs/heads/main" in blk, f'{job_name} 缺 main 分支 gate'
 
           base = Path('native/app/src/main/java/com/nonvioce/cal')
           calc = (base / 'CalculatorActivity.kt').read_text(encoding='utf-8')
@@ -277,7 +294,7 @@ jobs:
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/main')
     # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
     # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
     concurrency:
@@ -574,7 +591,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31')
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -722,7 +739,7 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: [native, release]
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31')
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

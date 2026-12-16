@@ -137,6 +137,12 @@ class ConsoleActivity : AppCompatActivity() {
             // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
             val store = SessionHistoryStore.shared(filesDir)
             val loadedHistory = store.history()
+            // 批次 32：defs 恢复放到后台（单条带超时，失败不阻塞其余恢复）。
+            val savedDefs = store.savedDefs()
+            if (savedDefs.isNotEmpty()) {
+                runCatching { SymjaEngine.importDefsSync(savedDefs) }
+                    .onFailure { android.util.Log.w("ConsoleActivity", "恢复会话定义失败", it) }
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 catalog = loadedCatalog
@@ -221,7 +227,10 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun persistHistory() {
         val store = historyStore ?: return
-        historyExecutor.execute { store.save() }
+        historyExecutor.execute {
+            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrDefault(emptyList())
+            store.save(defs = defs)
+        }
     }
 
     override fun onResume() {
@@ -802,28 +811,43 @@ class ConsoleActivity : AppCompatActivity() {
         while (entries.size > 200) entries.removeAt(0)
     }
 
+    /** 已渲染到 outputHost 的条目快照：正常追加时只增量渲染新条目。 */
+    private val renderedEntries = mutableListOf<UiEntry>()
+
+    private fun addEntryView(index: Int, entry: UiEntry) {
+        outputHost.addView(entryHeader(index + 1, entry.input))
+        when {
+            entry.isHelp -> renderHelp()
+            entry.error != null -> outputHost.addView(errorRow(entry.error.orEmpty()))
+            else -> outputHost.addView(resultRow(entry.text.orEmpty()))
+        }
+    }
+
     private fun renderOutput() {
-        outputHost.removeAllViews()
-        if (entries.isEmpty()) {
-            outputHost.addView(
-                TextView(this).apply {
-                    text = "输入表达式开始，或输入 help"
-                    textSize = 15f
-                    gravity = Gravity.CENTER
-                    setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
-                    setPadding(0, dp(48), 0, 0)
-                },
-            )
-        } else {
-            for (i in entries.indices) {
-                val entry = entries[i]
-                outputHost.addView(entryHeader(i + 1, entry.input))
-                when {
-                    entry.isHelp -> renderHelp()
-                    entry.error != null -> outputHost.addView(errorRow(entry.error.orEmpty()))
-                    else -> outputHost.addView(resultRow(entry.text.orEmpty()))
-                }
+        val canAppend = entries.isNotEmpty() &&
+            renderedEntries.isNotEmpty() &&
+            entries.size >= renderedEntries.size &&
+            entries.indices.take(renderedEntries.size).all { entries[it] === renderedEntries[it] }
+        if (!canAppend) {
+            outputHost.removeAllViews()
+            renderedEntries.clear()
+            if (entries.isEmpty()) {
+                outputHost.addView(
+                    TextView(this).apply {
+                        text = "输入表达式开始，或输入 help"
+                        textSize = 15f
+                        gravity = Gravity.CENTER
+                        setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                        setPadding(0, dp(48), 0, 0)
+                    },
+                )
+            } else {
+                for (i in entries.indices) addEntryView(i, entries[i])
+                renderedEntries.addAll(entries)
             }
+        } else if (entries.size > renderedEntries.size) {
+            for (i in renderedEntries.size until entries.size) addEntryView(i, entries[i])
+            renderedEntries.addAll(entries.subList(renderedEntries.size, entries.size))
         }
         promptLabel.text = "[${entries.size + 1}]:"
         outputScroll.post {

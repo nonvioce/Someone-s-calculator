@@ -2,7 +2,9 @@ package com.nonvioce.cal.tools
 
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.interfaces.IExpr
+import com.nonvioce.cal.parity.SymjaScientific
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -26,11 +28,19 @@ class SymjaEvalTimeoutException(message: String) : IllegalStateException(message
 object SymjaEvalPool {
     const val DEFAULT_TIMEOUT_MS = 15_000L
 
-    private val worker = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "symja-tools-worker").apply { isDaemon = true }
+    @Volatile
+    private var workerThread: Thread? = null
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "symja-tools-worker").apply {
+            isDaemon = true
+            workerThread = this
+        }
     }
 
-    private val inWorker: ThreadLocal<Boolean> = ThreadLocal.withInitial { false }
+    /** 批次 32：SymjaEngine 与工具层共用这唯一一条求值线程与唯一一个 ExprEvaluator。 */
+    internal val kernelExecutor: ExecutorService get() = worker
+
+    private fun onWorker(): Boolean = Thread.currentThread() === workerThread
 
     @Volatile
     private var evaluatorRef: ExprEvaluator? = null
@@ -44,18 +54,16 @@ object SymjaEvalPool {
         Thread.interrupted()
     }
 
-    /** 在共享 worker 上执行 [block]；重入时直接执行。 */
+    /** 仅允许在共享 worker 线程上调用；SymjaEngine 经此复用同一个 evaluator。 */
+    internal fun kernelEvaluator(): ExprEvaluator = evaluator()
+
+    internal fun resetKernelEvaluator() = resetEvaluator()
+
+    /** 在共享 worker 上执行 [block]；已在 worker 上（含 SymjaEngine 任务/重入）直接执行。 */
     fun <T> withEvaluator(block: (ExprEvaluator) -> T): T {
-        if (inWorker.get()) return block(evaluator())
+        if (onWorker()) return block(evaluator())
         try {
-            return worker.submit<T> {
-                inWorker.set(true)
-                try {
-                    block(evaluator())
-                } finally {
-                    inWorker.set(false)
-                }
-            }.get()
+            return worker.submit<T> { block(evaluator()) }.get()
         } catch (e: ExecutionException) {
             throw e.cause ?: e
         }
@@ -68,7 +76,7 @@ object SymjaEvalPool {
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     ): IExpr {
         val value = evaluator.evaluateWithTimeout(
-            expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+            SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
         )
         // Symja 3.2.0 的真实超时返回的是 S.$Aborted（不是 null）；null 仅代表解析失败/空输入。
         if (value == null || value.toString() == "\$Aborted") {

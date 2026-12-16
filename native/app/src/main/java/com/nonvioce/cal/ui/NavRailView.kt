@@ -93,6 +93,7 @@ class NavRailView @JvmOverloads constructor(
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setImageResource(R.drawable.ic_action_functions)
             contentDescription = "函数面板"
+            background = rippleBackground(Color.TRANSPARENT, Color.TRANSPARENT)
             setOnClickListener { onFunctions() }
         }
         addView(functionsButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
@@ -129,7 +130,7 @@ class NavRailView @JvmOverloads constructor(
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setImageResource(iconRes)
             contentDescription = description
-            setBackgroundColor(Color.TRANSPARENT)
+            background = rippleBackground(Color.TRANSPARENT, Color.TRANSPARENT)
             setOnClickListener { onClick() }
             tag = description
         }
@@ -184,7 +185,7 @@ class NavRailView @JvmOverloads constructor(
         menuButton.imageTintList = android.content.res.ColorStateList.valueOf(
             if (expanded) onIndicator else iconNormal,
         )
-        menuButton.background = roundedBackground(
+        menuButton.background = rippleBackground(
             if (expanded) indicatorBg else Color.TRANSPARENT,
             if (expanded && eInk) Color.BLACK else Color.TRANSPARENT,
         )
@@ -205,12 +206,22 @@ class NavRailView @JvmOverloads constructor(
         approxButton.imageTintList = android.content.res.ColorStateList.valueOf(
             if (approximate) onIndicator else iconNormal,
         )
-        approxButton.background = roundedBackground(
+        approxButton.background = rippleBackground(
             if (approximate) indicatorBg else Color.TRANSPARENT,
             if (approximate && eInk) Color.BLACK else Color.TRANSPARENT,
         )
 
         functionsButton.imageTintList = android.content.res.ColorStateList.valueOf(iconNormal)
+    }
+
+    /** 批次 32：图标按钮加 Material ripple 反馈（E-Ink 用 20% 黑按态，普通主题 12% 黑）。 */
+    private fun rippleBackground(fill: Int, stroke: Int): android.graphics.drawable.Drawable {
+        val rippleColor = if (eInk) 0x33000000 else 0x1F000000
+        return android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(rippleColor),
+            roundedBackground(fill, stroke),
+            null,
+        )
     }
 
     private fun roundedBackground(fill: Int, stroke: Int): GradientDrawable =

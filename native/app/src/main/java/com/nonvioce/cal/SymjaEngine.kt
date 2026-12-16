@@ -3,6 +3,8 @@ package com.nonvioce.cal
 import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
 import com.nonvioce.cal.parity.SymjaApproxFormatter
+import com.nonvioce.cal.parity.SymjaScientific
+import com.nonvioce.cal.tools.SymjaEvalPool
 import org.matheclipse.core.eval.ExprEvaluator
 import org.matheclipse.core.form.tex.TeXFormFactory
 import org.matheclipse.core.interfaces.IAST
@@ -13,8 +15,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import java.util.regex.Matcher
 
 /**
@@ -33,24 +35,24 @@ object SymjaEngine {
 
     private const val TAG = "SymjaEngine"
     private const val TIMEOUT_MS = 15_000L
+    private const val PREVIEW_TIMEOUT_MS = 3_000L
+    private const val IMPORT_TIMEOUT_MS = 5_000L
+    private const val MAX_SESSION_CHARS = 1_000_000
     private const val TEX_MAX_TEXT = 2000
 
     /** 近似位数默认值与 Dart `AppSettings.defaultApproxDigits` 一致（10）。 */
     private const val APPROX_DIGITS = AppSettings.DEFAULT_APPROX_DIGITS
 
-    private val worker: ExecutorService =
-        Executors.newSingleThreadExecutor { r -> Thread(r, "symja-worker") }
+    /** 批次 32：与工具层共用 [SymjaEvalPool] 的唯一 worker 线程与 ExprEvaluator。 */
+    private val worker: ExecutorService get() = SymjaEvalPool.kernelExecutor
 
     /**
-     * 求值器只在 worker 线程访问。超时后旧求值可能仍占着脏状态，[evalOnce] 会把它置空，
-     * 下一次访问重建一个干净的 ExprEvaluator，保证后续任务不会叠在超时计算上。
+     * 求值器只在共享 worker 线程访问。超时后旧求值可能仍占着脏状态，
+     * [resetEvaluator] 会委托共享池置空，下一次访问重建一个干净的 ExprEvaluator。
      */
-    @Volatile
-    private var evaluatorRef: ExprEvaluator? = null
-    private fun evaluator(): ExprEvaluator =
-        evaluatorRef ?: ExprEvaluator(false, 100.toShort()).also { evaluatorRef = it }
+    private fun evaluator(): ExprEvaluator = SymjaEvalPool.kernelEvaluator()
     private fun resetEvaluator() {
-        evaluatorRef = null
+        SymjaEvalPool.resetKernelEvaluator()
         Thread.interrupted()
     }
 
@@ -59,6 +61,9 @@ object SymjaEngine {
 
     /** 上一次「用户可见」的求值结果，供 `%`（ANS）使用。只在 worker 线程读写。 */
     private var lastOutput: String? = null
+
+    /** 预览请求令牌：只跑最新一次预览，非预览请求会作废排队中的旧预览。 */
+    private val previewToken = AtomicLong(0L)
 
     private val percent = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
 
@@ -81,13 +86,18 @@ object SymjaEngine {
         approxDigits: Int = APPROX_DIGITS,
         callback: (Result) -> Unit,
     ) {
+        val token = previewToken.incrementAndGet()
         worker.execute {
+            if (preview && token != previewToken.get()) return@execute
             Thread.interrupted()
+            val timeoutMs = if (preview) PREVIEW_TIMEOUT_MS else TIMEOUT_MS
             val result = try {
-                evaluateBlocking(expr, approximate, preview, approxDigits)
+                evaluateBlocking(expr, approximate, preview, approxDigits, timeoutMs)
             } catch (t: Throwable) {
                 failure(t)
             }
+            // 运行期间若已有更新的预览/正式求值提交，旧预览结果直接丢弃不回调。
+            if (preview && token != previewToken.get()) return@execute
             invokeCallback(callback, result)
         }
     }
@@ -106,39 +116,38 @@ object SymjaEngine {
         approximate: Boolean,
         preview: Boolean,
         approxDigits: Int = APPROX_DIGITS,
+        timeoutMs: Long = TIMEOUT_MS,
     ): Result {
-        val prepared = lastOutput?.let {
-            percent.replace(expr, Matcher.quoteReplacement("($it)"))
-        } ?: expr
+        val prepared = SymjaScientific.normalize(
+            lastOutput?.let {
+                percent.replace(expr, Matcher.quoteReplacement("($it)"))
+            } ?: expr,
+        )
 
         val t0 = System.nanoTime()
-        val exact = evalOnce(prepared)
+        val exact = evalOnce(prepared, timeoutMs = timeoutMs)
 
-        // 两段式（与 Dart 版 SymjaSession._evalWithMode 对齐）：
-        //   · 精确结果先拿到；
-        //   · 只有「开了近似 + 无赋值 + 结果是纯数值」才发起第二段；
-        //   · 第二段失败/非 ok 时保留精确结果 —— 近似不能把算对的结果弄丢。
-        var result = exact
-        if (exact.ok &&
-            SymjaMode.shouldApplyApproximation(prepared, approximate) &&
-            SymjaMode.isApproximableResultText(exact.text.orEmpty()) &&
-            !integerLiteral.matches(exact.text.orEmpty().trim())
-        ) {
-            val second = try {
-                evalOnce(
-                    SymjaMode.approximateResultExpr(exact.text.orEmpty(), approxDigits),
-                    approxDigits,
-                )
-            } catch (t: Throwable) {
-                Log.w(TAG, "近似第二段失败，保留精确结果", t)
-                null
-            }
-            // 第二段只有真正落到纯数值才采用，防止符号结果被 N[Round[...]] 改坏。
-            if (second != null && second.ok &&
-                SymjaMode.isNumericResultText(second.text.orEmpty())
-            ) {
-                result = second
-            }
+        // 两段式统一走 SymjaMode.twoStage（与 Dart 版 SymjaSession._evalWithMode 同口径）：
+        // 精确结果先拿到；只有「开了近似 + 无赋值 + 结果是纯数值」才发起第二段；
+        // 第二段失败/非 ok 时保留精确结果。整数值直接跳过，避免 2 变成 2.0。
+        val result = if (exact.ok && !integerLiteral.matches(exact.text.orEmpty().trim())) {
+            SymjaMode.twoStage(
+                expr = prepared,
+                approximate = approximate,
+                digits = approxDigits,
+                evalExact = { exact },
+                evalApprox = { command ->
+                    val second = evalOnce(command, approxDigits, timeoutMs)
+                    if (second.ok) {
+                        second
+                    } else {
+                        throw IllegalStateException(second.error ?: "近似第二段失败")
+                    }
+                },
+                textOf = { it.text.orEmpty() },
+            )
+        } else {
+            exact
         }
 
         if (!preview && result.text != null) lastOutput = result.text
@@ -152,16 +161,21 @@ object SymjaEngine {
      * 约 6 位有效数字（实测 `N[Round[Log[9], …]]` 显示 `2.19722`），近似模式必须
      * 用 `INum.doubleValue()` 再按 `BigDecimal` 截位，才能兑现设置里的位数。
      */
-    private fun evalOnce(command: String, approxDigits: Int? = null): Result {
+    private fun evalOnce(
+        command: String,
+        approxDigits: Int? = null,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): Result {
         val value: IExpr? = evaluator().evaluateWithTimeout(
-            command, TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
+            command, timeoutMs, TimeUnit.MILLISECONDS, true, null,
         )
-        if (value == null) {
+        // Symja 3.2.0 的真实超时返回 S.$Aborted（不是 null）；两者都按超时处理。
+        if (value == null || value.toString() == "\$Aborted") {
             // 超时/取消后旧引擎可能仍在变异共享状态，重建求值器并清掉中断标记。
             resetEvaluator()
             return Result(
                 ok = false,
-                error = "求值超时或被取消（${TIMEOUT_MS}ms）",
+                error = "求值超时或被取消（${timeoutMs}ms）",
             )
         }
         val formatted = if (approxDigits != null) SymjaApproxFormatter.format(value, approxDigits) else null
@@ -208,6 +222,7 @@ object SymjaEngine {
 
     /** 删除单个变量（`Clear[name]`）。同样在 worker 线程串行执行。 */
     fun clearVariableAsync(name: String, callback: (Result) -> Unit) {
+        previewToken.incrementAndGet()
         worker.execute {
             Thread.interrupted()
             val result = try {
@@ -222,6 +237,7 @@ object SymjaEngine {
 
     /** 清空全部用户变量 + 重置 `%`（控制台 reset）。 */
     fun clearAllAsync(callback: (Result) -> Unit) {
+        previewToken.incrementAndGet()
         worker.execute {
             Thread.interrupted()
             val result = try {
@@ -231,15 +247,29 @@ object SymjaEngine {
                 val symbols = ctx.entrySet()
                     .filter { !it.key.startsWith("$") && it.value.hasAssignedSymbolValue() }
                     .map { it.key to it.value }
+                val failures = ArrayList<String>()
                 for ((name, sym) in symbols) {
                     try {
                         sym.clearValue()
-                        evaluator().evaluate("Clear[$name]")
+                        // 旧实现直接 evaluator().evaluate("Clear[$name]") 无超时，已改为带超时求值。
+                        val cleared = evaluator().evaluateWithTimeout(
+                            "Clear[$name]", TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
+                        )
+                        if (cleared == null || cleared.toString() == "\$Aborted") {
+                            resetEvaluator()
+                            failures.add("$name 超时（${TIMEOUT_MS}ms）")
+                            break
+                        }
                     } catch (t: Throwable) {
                         Log.w(TAG, "清除符号 $name 失败", t)
+                        failures.add("$name: ${t.javaClass.simpleName}")
                     }
                 }
-                Result(ok = true)
+                if (failures.isEmpty()) {
+                    Result(ok = true)
+                } else {
+                    Result(ok = false, error = "清除变量失败：" + failures.joinToString("; "))
+                }
             } catch (t: Throwable) {
                 failure(t)
             }
@@ -282,7 +312,7 @@ object SymjaEngine {
             Thread.interrupted()
             try {
                 val r = evaluator().evaluateWithTimeout(
-                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                    SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
                     resetEvaluator()
@@ -312,7 +342,7 @@ object SymjaEngine {
             Thread.interrupted()
             try {
                 val r = evaluator().evaluateWithTimeout(
-                    expr, timeoutMs, TimeUnit.MILLISECONDS, true, null,
+                    SymjaScientific.normalize(expr), timeoutMs, TimeUnit.MILLISECONDS, true, null,
                 )
                 if (r == null) {
                     resetEvaluator()
@@ -363,6 +393,87 @@ object SymjaEngine {
             if (sym.hasAssignedSymbolValue()) out.add(name to sym)
         }
         return out
+    }
+
+    // ------------------------------------------------------------------ 会话 defs 导出 / 恢复（批次 32）
+
+    /**
+     * 导出当前会话里的赋值与函数定义（每条都能重新求值回灌）。
+     * 与旧 Flutter SymjaBridge 同口径：用 ISymbol.fullDefinitionToString() 覆盖
+     * `a = 5` 与 `f[x_] := x^2`；不用 Save/Get（真机上失效的 IOFunctions 同族）。
+     */
+    fun exportDefsSync(): List<String> {
+        val future = try {
+            worker.submit<List<String>> {
+                Thread.interrupted()
+                val out = ArrayList<String>()
+                var total = 0
+                for (entry in evaluator().evalEngine.context.entrySet()) {
+                    if (entry.key.startsWith("$")) continue
+                    val d = try {
+                        entry.value.fullDefinitionToString()
+                    } catch (t: Throwable) {
+                        null
+                    }?.trim() ?: continue
+                    if (d.isEmpty()) continue
+                    if (total + d.length > MAX_SESSION_CHARS) continue
+                    total += d.length
+                    out.add(d)
+                }
+                out
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "导出会话定义失败", t)
+            return emptyList()
+        }
+        return try {
+            future.get(10, TimeUnit.SECONDS)
+        } catch (t: Throwable) {
+            future.cancel(false)
+            Log.w(TAG, "等待会话定义导出超时", t)
+            emptyList()
+        }
+    }
+
+    /**
+     * 回灌会话定义：单条失败/超时不影响其它条，返回（成功条数, 失败明细）。
+     * 每条都走 evaluateWithTimeout，存档内容不可信，避免一条卡死占住共享 worker。
+     */
+    fun importDefsSync(defs: List<String>): Pair<Int, List<String>> {
+        if (defs.isEmpty()) return 0 to emptyList()
+        val future = try {
+            worker.submit<Pair<Int, List<String>>> {
+                Thread.interrupted()
+                var applied = 0
+                val failed = ArrayList<String>()
+                for (d in defs) {
+                    try {
+                        val r = evaluator().evaluateWithTimeout(
+                            d, IMPORT_TIMEOUT_MS, TimeUnit.MILLISECONDS, true, null,
+                        )
+                        if (r == null || r.toString() == "\$Aborted") {
+                            resetEvaluator()
+                            failed.add("$d  ⟵ 超时（${IMPORT_TIMEOUT_MS}ms）")
+                        } else {
+                            applied++
+                        }
+                    } catch (t: Throwable) {
+                        failed.add("$d  ⟵ ${t.javaClass.simpleName}")
+                    }
+                }
+                applied to failed
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "提交会话定义恢复失败", t)
+            return 0 to defs.map { "$it  ⟵ ${t.javaClass.simpleName}" }
+        }
+        return try {
+            future.get()
+        } catch (t: Throwable) {
+            future.cancel(false)
+            Log.w(TAG, "等待会话定义恢复失败", t)
+            0 to defs.map { "$it  ⟵ ${t.javaClass.simpleName}" }
+        }
     }
 
     /** 把 `Graphics(...)` 表达式树转成 JSON；不是 Graphics 返回 null。 */

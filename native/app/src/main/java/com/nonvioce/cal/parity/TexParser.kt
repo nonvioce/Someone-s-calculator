@@ -54,7 +54,7 @@ class TexParser(private val src: String) {
                 i++
                 return out
             }
-            if (c == '}' || c == ']') {
+            if (c == '}' || c == ']' || c == ')') {
                 if (stop == c) {
                     i++
                     return out
@@ -66,7 +66,17 @@ class TexParser(private val src: String) {
                 '^', '_' -> attachScript(out, isSup = c == '^')
                 '{' -> {
                     i++
-                    out.children.addAll(parseSeq('}').children)
+                    // 批次 32：花括号组作为单个上下标底（{ab}^2 的底是 ab，不是 b）。
+                    out.children.add(parseSeq('}'))
+                }
+                '(' -> {
+                    i++
+                    // 批次 32：圆括号组整体作为上下标底（(x+1)^2 不把底丢到右括号上）。
+                    out.children.add(TexDelim("(", ")", parseSeq(')')))
+                }
+                '[' -> {
+                    i++
+                    out.children.add(TexDelim("[", "]", parseSeq(']')))
                 }
                 '\\' -> parseCommand(out)
                 ' ' , '\n', '\t', '\r' -> i++
