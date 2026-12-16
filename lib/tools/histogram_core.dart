@@ -46,8 +46,14 @@ HistogramResult computeHistogram({
   if (frequencies.isEmpty) {
     throw const ToolInputException('请至少填一个频率');
   }
+  if (!a.isFinite) {
+    throw const ToolInputException('起点 a 必须是有限实数');
+  }
   if (d == 0) {
     throw const ToolInputException('组距 d 不能为 0');
+  }
+  if (!d.isFinite || d < 0) {
+    throw const ToolInputException('组距 d 必须大于 0');
   }
   if (percentile != null && !(percentile > 0 && percentile < 1)) {
     throw const ToolInputException(
@@ -57,7 +63,9 @@ HistogramResult computeHistogram({
 
   var sum = 0.0;
   for (final f in frequencies) {
-    if (f < 0) throw const ToolInputException('各组频率不能为负数');
+    if (!f.isFinite || f < 0) {
+      throw const ToolInputException('各组频率必须是非负有限实数');
+    }
     sum += f;
   }
   if ((sum - 1).abs() > toolEps) {

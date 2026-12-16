@@ -24,6 +24,7 @@ ChiSquareResult computeChiSquare({
   required double d,
 }) {
   for (final v in <double>[a, b, c, d]) {
+    if (!v.isFinite) throw const ToolInputException('列联表计数必须是有限实数');
     if (v < 0) throw const ToolInputException('列联表计数不能为负数');
   }
   if (a + b == 0) throw const ToolInputException('第一行的计数不能全为 0（a+b = 0）');

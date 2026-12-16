@@ -118,6 +118,11 @@ class ToolsActivity : AppCompatActivity() {
     private var plotYMax = 10.0
     private var plotXRangeText: TextView? = null
     private var plotYRangeText: TextView? = null
+    private var restoredChartRows = 0
+    private var restoredConvX: List<String>? = null
+    private var restoredConvY: List<String>? = null
+    private var restoredPlotFnRows = 0
+    private var restoredPlotRanges = false
 
     private var currentTool = 0
     private var currentType = 0
@@ -743,6 +748,19 @@ class ToolsActivity : AppCompatActivity() {
         curveSpinner.setSelection(if (lineCurved) 1 else 0)
         regressionShowLine = savedInstanceState?.getBoolean(KEY_REGRESSION_LINE, true) ?: true
         regressionLineSwitch.isChecked = regressionShowLine
+        savedInstanceState?.let { st ->
+            restoredChartRows = st.getInt(KEY_CHART_ROWS, 0)
+            restoredConvX = st.getStringArrayList(KEY_CONV_X)
+            restoredConvY = st.getStringArrayList(KEY_CONV_Y)
+            restoredPlotFnRows = st.getInt(KEY_PLOT_FN_ROWS, 0)
+            if (st.containsKey(KEY_PLOT_XMIN)) {
+                plotXMin = st.getDouble(KEY_PLOT_XMIN, -10.0)
+                plotXMax = st.getDouble(KEY_PLOT_XMAX, 10.0)
+                plotYMin = st.getDouble(KEY_PLOT_YMIN, -10.0)
+                plotYMax = st.getDouble(KEY_PLOT_YMAX, 10.0)
+                restoredPlotRanges = true
+            }
+        }
 
         applyInsets()
         updateModeSpinner()
@@ -761,6 +779,20 @@ class ToolsActivity : AppCompatActivity() {
         outState.putBoolean(KEY_CURVED, lineCurved)
         outState.putBoolean(KEY_REGRESSION_LINE, regressionShowLine)
         outState.putStringArrayList(KEY_FIELDS, ArrayList(fields.map { it.text.toString() }))
+        outState.putInt(KEY_CHART_ROWS, chartRowViews.size)
+        outState.putStringArrayList(
+            KEY_CONV_X,
+            ArrayList(convXRows.map { it.valueEdit.text.toString() + CONV_FIELD_SEP + it.probEdit.text.toString() }),
+        )
+        outState.putStringArrayList(
+            KEY_CONV_Y,
+            ArrayList(convYRows.map { it.valueEdit.text.toString() + CONV_FIELD_SEP + it.probEdit.text.toString() }),
+        )
+        outState.putInt(KEY_PLOT_FN_ROWS, plotFnRows.size)
+        outState.putDouble(KEY_PLOT_XMIN, plotXMin)
+        outState.putDouble(KEY_PLOT_XMAX, plotXMax)
+        outState.putDouble(KEY_PLOT_YMIN, plotYMin)
+        outState.putDouble(KEY_PLOT_YMAX, plotYMax)
     }
 
     override fun onResume() {
@@ -985,11 +1017,21 @@ class ToolsActivity : AppCompatActivity() {
         fieldsHost.addView(convXHost)
         fieldsHost.addView(convGroupButtons("Y", convYRows, convYHost, insertHost = true))
         fieldsHost.addView(convYHost)
-        addConvRow("X", convXRows, convXHost, "0", "1/2")
-        addConvRow("X", convXRows, convXHost, "1", "1/2")
-        addConvRow("Y", convYRows, convYHost, "0", "1/3")
-        addConvRow("Y", convYRows, convYHost, "1", "1/3")
-        addConvRow("Y", convYRows, convYHost, "2", "1/3")
+        val savedX = restoredConvX
+        val savedY = restoredConvY
+        if (savedX != null && savedX.isNotEmpty()) {
+            for (item in savedX) addConvRow("X", convXRows, convXHost, item.substringBefore(CONV_FIELD_SEP), item.substringAfter(CONV_FIELD_SEP, ""))
+        } else {
+            addConvRow("X", convXRows, convXHost, "0", "1/2")
+            addConvRow("X", convXRows, convXHost, "1", "1/2")
+        }
+        if (savedY != null && savedY.isNotEmpty()) {
+            for (item in savedY) addConvRow("Y", convYRows, convYHost, item.substringBefore(CONV_FIELD_SEP), item.substringAfter(CONV_FIELD_SEP, ""))
+        } else {
+            addConvRow("Y", convYRows, convYHost, "0", "1/3")
+            addConvRow("Y", convYRows, convYHost, "1", "1/3")
+            addConvRow("Y", convYRows, convYHost, "2", "1/3")
+        }
     }
 
     private fun convGroupButtons(
@@ -1063,10 +1105,12 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun buildFunctionPlotFields() {
         plotFnRows.clear()
-        plotXMin = -10.0
-        plotXMax = 10.0
-        plotYMin = -10.0
-        plotYMax = 10.0
+        if (!restoredPlotRanges) {
+            plotXMin = -10.0
+            plotXMax = 10.0
+            plotYMin = -10.0
+            plotYMax = 10.0
+        }
         fieldsHost.addView(plotRangeRow("横轴范围", isX = true))
         fieldsHost.addView(plotRangeRow("纵轴范围", isX = false))
         val buttons = LinearLayout(this).apply {
@@ -1096,12 +1140,16 @@ class ToolsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { leftMargin = dp(6) })
         fieldsHost.addView(buttons)
-        addFunctionPlotRow("函数 1", "x^2")
+        val count = restoredPlotFnRows.coerceIn(1, 5)
+        for (i in 1..count) {
+            addFunctionPlotRow("函数 $i", if (i == 1) "x^2" else "")
+        }
     }
 
     private fun plotRangeRow(label: String, isX: Boolean): LinearLayout {
         val valueText = TextView(this).apply {
-            text = if (isX) "-10 ~ 10" else "-10 ~ 10"
+            text = if (isX) "${plotXMin.toInt()} ~ ${plotXMax.toInt()}"
+            else "${plotYMin.toInt()} ~ ${plotYMax.toInt()}"
             textSize = 12f
             typeface = Typeface.MONOSPACE
             setTextColor(colorOnSurfaceVariant())
@@ -1185,7 +1233,8 @@ class ToolsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { leftMargin = dp(8) })
         fieldsHost.addView(buttons)
-        for (i in 0 until 5) {
+        val rowCount = if (restoredChartRows > 0) restoredChartRows else 5
+        for (i in 0 until rowCount) {
             addChartRow(initialLabel = "数据${i + 1}", initialValue = "${(i + 1) * 10}")
         }
     }
@@ -1682,6 +1731,15 @@ class ToolsActivity : AppCompatActivity() {
         const val KEY_FIELDS = "tools_fields"
         const val KEY_CURVED = "tools_curved"
         const val KEY_REGRESSION_LINE = "tools_regression_show_line"
+        const val KEY_CHART_ROWS = "tools_chart_rows"
+        const val KEY_CONV_X = "tools_conv_x"
+        const val KEY_CONV_Y = "tools_conv_y"
+        const val KEY_PLOT_FN_ROWS = "tools_plot_fn_rows"
+        const val KEY_PLOT_XMIN = "tools_plot_xmin"
+        const val KEY_PLOT_XMAX = "tools_plot_xmax"
+        const val KEY_PLOT_YMIN = "tools_plot_ymin"
+        const val KEY_PLOT_YMAX = "tools_plot_ymax"
+        const val CONV_FIELD_SEP = "\u0001"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
     }
 }

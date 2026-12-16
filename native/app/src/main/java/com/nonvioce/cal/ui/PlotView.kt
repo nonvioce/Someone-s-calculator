@@ -11,7 +11,6 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import com.nonvioce.cal.tools.PlotPoint
-import com.nonvioce.cal.tools.splitPlotSegments
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -146,6 +145,7 @@ class PlotView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusePath = Path()
 
     fun setPlot(spec: PlotSpec?, colors: ChartColors) {
         this.spec = spec
@@ -167,6 +167,11 @@ class PlotView @JvmOverloads constructor(
                 viewY0 = -1.0
                 viewY1 = 1.0
             }
+            contentDescription = "函数图像：${spec.curves.size} 条曲线，" +
+                "x ∈ [${fmtBound(spec.xMin)}, ${fmtBound(spec.xMax)}]，" +
+                "y ∈ [${fmtBound(spec.yMin)}, ${fmtBound(spec.yMax)}]"
+        } else {
+            contentDescription = null
         }
         invalidate()
     }
@@ -253,19 +258,28 @@ class PlotView @JvmOverloads constructor(
         // 曲线：每段独立 Path；再兜底切一次非有限点，确保抬笔断开。
         canvas.save()
         canvas.clipRect(plot)
-        for ((index, curve) in s.curves.withIndex()) {
+        for (curve in s.curves) {
             curvePaint.color = colors.seriesAt(curve.colorIndex)
             curvePaint.strokeWidth = (if (colors.eInk) 2f else 1.8f) * density
             for (segment in curve.segments) {
-                for (safe in splitPlotSegments(segment)) {
-                    if (safe.isEmpty()) continue
-                    val path = Path()
-                    path.moveTo(sx(safe[0].x), sy(safe[0].y))
-                    for (i in 1 until safe.size) {
-                        path.lineTo(sx(safe[i].x), sy(safe[i].y))
+                if (segment.isEmpty()) continue
+                reusePath.rewind()
+                var started = false
+                for (p in segment) {
+                    if (!p.isFinite) {
+                        if (started) canvas.drawPath(reusePath, curvePaint)
+                        reusePath.rewind()
+                        started = false
+                        continue
                     }
-                    canvas.drawPath(path, curvePaint)
+                    if (!started) {
+                        reusePath.moveTo(sx(p.x), sy(p.y))
+                        started = true
+                    } else {
+                        reusePath.lineTo(sx(p.x), sy(p.y))
+                    }
                 }
+                if (started) canvas.drawPath(reusePath, curvePaint)
             }
         }
         canvas.restore()
@@ -291,7 +305,7 @@ class PlotView @JvmOverloads constructor(
     // ------------------------------------------------------------------ 手势：拖动平移
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val s = spec ?: return false
+        if (spec == null) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
@@ -401,3 +415,6 @@ class PlotView @JvmOverloads constructor(
         return if (s == "-0") "0" else s
     }
 }
+
+private fun fmtBound(value: Double): String =
+    String.format(Locale.US, "%.2f", value)

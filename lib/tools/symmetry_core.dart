@@ -40,11 +40,16 @@ SymmetryPointResult computePointAboutLine({
   _finite(<double>[x, y, lineA, lineB, lineC]);
   _requireLine(lineA, lineB);
   final denom = lineA * lineA + lineB * lineB;
+  if (!denom.isFinite) {
+    throw const ToolInputException('直线系数的绝对值过大（A²+B² 溢出）');
+  }
   final t = (lineA * x + lineB * y + lineC) / denom;
-  return SymmetryPointResult(
-    x - 2 * lineA * t,
-    y - 2 * lineB * t,
-  );
+  final rx = x - 2 * lineA * t;
+  final ry = y - 2 * lineB * t;
+  if (!rx.isFinite || !ry.isFinite) {
+    throw const ToolInputException('对称点坐标溢出');
+  }
+  return SymmetryPointResult(rx, ry);
 }
 
 /// 直线 Ax + By + C = 0 关于点 (x, y) 的对称直线。
@@ -57,11 +62,9 @@ SymmetryLineResult computeLineAboutPoint({
 }) {
   _finite(<double>[lineA, lineB, lineC, x, y]);
   _requireLine(lineA, lineB);
-  return SymmetryLineResult(
-    lineA,
-    lineB,
-    -2 * lineA * x - 2 * lineB * y - lineC,
-  );
+  final c = -2 * lineA * x - 2 * lineB * y - lineC;
+  if (!c.isFinite) throw const ToolInputException('对称直线系数溢出');
+  return SymmetryLineResult(lineA, lineB, c);
 }
 
 /// 原直线 Px + Qy + R = 0 关于对称轴 Ax + By + C = 0 的对称直线。
@@ -76,10 +79,17 @@ SymmetryLineResult computeLineAboutLine({
   _finite(<double>[p, q, r, axisA, axisB, axisC]);
   _requireLine(axisA, axisB);
   _requireLine(p, q);
-  final k = 2 * (p * axisA + q * axisB) / (axisA * axisA + axisB * axisB);
-  return SymmetryLineResult(
-    p - axisA * k,
-    q - axisB * k,
-    r - axisC * k,
-  );
+  final denom = axisA * axisA + axisB * axisB;
+  if (!denom.isFinite) {
+    throw const ToolInputException('直线系数的绝对值过大（A²+B² 溢出）');
+  }
+  final k = 2 * (p * axisA + q * axisB) / denom;
+  if (!k.isFinite) throw const ToolInputException('对称轴系数溢出');
+  final ra = p - axisA * k;
+  final rb = q - axisB * k;
+  final rc = r - axisC * k;
+  if (!ra.isFinite || !rb.isFinite || !rc.isFinite) {
+    throw const ToolInputException('对称直线系数溢出');
+  }
+  return SymmetryLineResult(ra, rb, rc);
 }

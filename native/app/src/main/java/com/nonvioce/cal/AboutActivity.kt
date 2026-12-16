@@ -1,13 +1,16 @@
 package com.nonvioce.cal
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -28,8 +31,9 @@ import com.google.android.material.color.MaterialColors
  *
  * · 版本号读 [BuildConfig.VERSION_NAME]（Gradle versionName），绝不硬编码；
  * · 作者 / 协议 / 第三方依赖 / LGPL 说明照 Dart 版与 NOTICE.md；
- * · 链接点按复制完整地址，失败时明确提示并给出地址（不谎报成功）；
- * · MD3 语义色；E-Ink 下白底黑字。
+ * · 链接用 ClickableSpan + LinkMovementMethod，点按直接 ACTION_VIEW 交给系统浏览器，
+ *   失败时明确提示（不谎报成功）；
+ * · 链接颜色走主题角色（colorPrimary/colorTertiary），E-Ink 下黑字；点击高亮透明。
  */
 class AboutActivity : AppCompatActivity() {
 
@@ -217,14 +221,13 @@ class AboutActivity : AppCompatActivity() {
             gravity = Gravity.TOP
             minimumHeight = dp(48)
             setPadding(0, dp(4), 0, dp(4))
-            setOnClickListener { copyLink(url) }
+            setOnClickListener { openLink(url) }
         }
         row.addView(
             bodyText(label, 14f, primaryText()),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
         )
-        val link = bodyText(text, 14f, if (eInk) Color.BLACK else colorPrimary()).apply {
-            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        val link = linkText(text, 14f, url).apply {
             gravity = Gravity.END
         }
         row.addView(
@@ -250,10 +253,9 @@ class AboutActivity : AppCompatActivity() {
             },
         )
         left.addView(bodyText(dep.version, 12f, secondaryText()))
-        val link = bodyText(dep.url, 11f, if (eInk) Color.BLACK else colorPrimary()).apply {
-            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        val link = linkText(dep.url, 11f, dep.url).apply {
             setPadding(0, dp(3), 0, 0)
-            setOnClickListener { copyLink(dep.url) }
+            setOnClickListener { openLink(dep.url) }
         }
         left.addView(link)
         row.addView(
@@ -261,7 +263,7 @@ class AboutActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
         )
         row.addView(
-            bodyText(dep.license, 12f, if (eInk) Color.BLACK else colorPrimary()).apply {
+            bodyText(dep.license, 12f, if (eInk) Color.BLACK else colorTertiary()).apply {
                 gravity = Gravity.END
             },
             LinearLayout.LayoutParams(
@@ -271,6 +273,29 @@ class AboutActivity : AppCompatActivity() {
         )
         return row
     }
+
+    private fun linkText(text: String, sp: Float, url: String): TextView =
+        bodyText(text, sp, linkColor()).apply {
+            val span = object : ClickableSpan() {
+                override fun onClick(widget: View) {
+                    openLink(url)
+                }
+
+                override fun updateDrawState(ds: TextPaint) {
+                    super.updateDrawState(ds)
+                    ds.color = linkColor()
+                    ds.linkColor = linkColor()
+                    ds.isUnderlineText = true
+                }
+            }
+            val spannable = SpannableString(text)
+            spannable.setSpan(span, 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            this.text = spannable
+            linksClickable = true
+            movementMethod = LinkMovementMethod.getInstance()
+            highlightColor = Color.TRANSPARENT
+            paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+        }
 
     private fun titleText(text: String, sp: Float, color: Int): TextView =
         TextView(this).apply {
@@ -289,21 +314,20 @@ class AboutActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 动作
 
-    private fun copyLink(url: String) {
-        var ok = true
-        try {
-            val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            manager.setPrimaryClip(ClipData.newPlainText("url", url))
+    private fun openLink(url: String) {
+        val uri = Uri.parse(url)
+        if (uri.scheme != "http" && uri.scheme != "https") {
+            Toast.makeText(this, AboutInfo.OPEN_URL_FAIL, Toast.LENGTH_LONG).show()
+            return
+        }
+        val ok = try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
         } catch (_: Exception) {
-            ok = false
+            false
         }
-        val msg = if (ok) {
-            AboutInfo.COPY_LINK_OK
-        } else {
-            "${AboutInfo.COPY_LINK_FAIL_PREFIX}$url"
-        }
-        if (!ok || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        if (!ok) {
+            Toast.makeText(this, AboutInfo.OPEN_URL_FAIL, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -324,9 +348,16 @@ class AboutActivity : AppCompatActivity() {
         Color.DKGRAY,
     )
 
+    private fun linkColor(): Int = if (eInk) Color.BLACK else colorPrimary()
+
     private fun colorPrimary(): Int = color(
         com.google.android.material.R.attr.colorPrimary,
         0xFF6750A4.toInt(),
+    )
+
+    private fun colorTertiary(): Int = color(
+        com.google.android.material.R.attr.colorTertiary,
+        0xFF7D5260.toInt(),
     )
 
     private fun color(attr: Int, fallback: Int): Int =

@@ -2,6 +2,14 @@ package com.nonvioce.cal.tools
 
 import java.util.Locale
 
+/** 与 Dart/ECMAScript `\s` 对齐的空白判定（含 U+00A0、U+3000、U+FEFF 等 Unicode 空白）。 */
+private fun isConsoleWhitespace(c: Char): Boolean =
+    c.isWhitespace() || c == '\u00A0' || c == '\uFEFF'
+
+private val CONSOLE_WS = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
+
+private fun consoleTrim(s: String): String = s.trim(::isConsoleWhitespace)
+
 /**
  * 控制台 flutter-free 核心的 Kotlin 对照实现（批次 5）。
  *
@@ -132,14 +140,14 @@ data class ConsoleSuggestion(
 
 private fun lastWhitespaceIndex(s: String): Int {
     for (i in s.length - 1 downTo 0) {
-        if (s[i].isWhitespace()) return i
+        if (isConsoleWhitespace(s[i])) return i
     }
     return -1
 }
 
 private fun firstWhitespaceIndex(s: String): Int {
     for (i in s.indices) {
-        if (s[i].isWhitespace()) return i
+        if (isConsoleWhitespace(s[i])) return i
     }
     return -1
 }
@@ -149,7 +157,7 @@ fun consoleQueryToken(text: String, cursor: Int): String {
     val c = if (cursor < 0 || cursor > text.length) text.length else cursor
     val before = text.substring(0, c)
     val start = lastWhitespaceIndex(before) + 1
-    if (text.substring(0, start).trim().isNotEmpty()) return ""
+    if (text.substring(0, start).let(::consoleTrim).isNotEmpty()) return ""
 
     val rest = text.substring(c)
     val ws = firstWhitespaceIndex(rest)
@@ -163,7 +171,7 @@ fun consoleSuggestionsFor(
     catalog: FunctionCatalog,
 ): List<ConsoleSuggestion> {
     val query = consoleQueryToken(text, cursor)
-    if (query.trim().isEmpty()) return emptyList()
+    if (query.let(::consoleTrim).isEmpty()) return emptyList()
 
     val commands = mutableListOf<ConsoleCommand>()
     fun addCommand(c: ConsoleCommand) {
@@ -248,7 +256,7 @@ data class ConsoleHelpSection(
 /** 展示用语法串 → 输入框模板（规则与 Dart consoleHelpTemplate 一致）。 */
 fun consoleHelpTemplate(syntax: String): String {
     val first = syntax.split(" / ").first()
-    val m = Regex("\\s[<\\[]").find(first)
+    val m = Regex("[\\s\\u00A0\\u3000][<\\[]").find(first)
     val head = if (m == null) first else first.substring(0, m.range.first)
     return "$head "
 }
@@ -297,7 +305,7 @@ private val INCOMPLETE_TAILS: Set<Char> = setOf(
 )
 
 private fun looksIncomplete(expr: String): Boolean {
-    val t = expr.trim()
+    val t = expr.let(::consoleTrim)
     if (t.isEmpty()) return true
     var depth = 0
     for (ch in t) {
@@ -363,9 +371,9 @@ fun planConsoleCommand(
     typed: List<String> = emptyList(),
     vars: List<Pair<String, String>> = emptyList(),
 ): ConsoleCommandPlan? {
-    val input = rawInput.trim()
+    val input = rawInput.let(::consoleTrim)
     if (input.isEmpty()) return null
-    val parts = input.split(Regex("\\s+"))
+    val parts = input.split(CONSOLE_WS)
     val token = parts.first()
     val cmd = consoleCommandFor(token) ?: return null
     val args = parts.drop(1)
@@ -411,7 +419,7 @@ fun planConsoleCommand(
         "mcp" -> plan(ConsoleOp.OPEN_MCP)
         "settings" -> plan(ConsoleOp.OPEN_SETTINGS)
         "plot" -> {
-            val expr = input.substring(cmd.name.length).trim()
+            val expr = input.substring(cmd.name.length).let(::consoleTrim)
             if (expr.isEmpty()) {
                 plan(ConsoleOp.PLOT, error = "用法：plot <表达式>")
             } else {
@@ -451,8 +459,8 @@ private val NORMALIZE_FUNC_HEAD = Regex("(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*
 
 /** `normalizeFunctionCase`：只改函数头大小写、唯一命中、长度 > 1、只看最后一个赋值号右边。 */
 fun normalizeFunctionCase(input: String, catalog: FunctionCatalog): NormalizeResult {
-    if (input.trim().isEmpty()) return NormalizeResult(input, null)
-    val firstWord = input.trim().split(Regex("\\s+")).first()
+    if (input.let(::consoleTrim).isEmpty()) return NormalizeResult(input, null)
+    val firstWord = input.let(::consoleTrim).split(CONSOLE_WS).first()
     if (firstWord in NORMALIZE_COMMAND_WORDS) return NormalizeResult(input, null)
 
     val assigns = NORMALIZE_ASSIGNMENT.findAll(input).toList()

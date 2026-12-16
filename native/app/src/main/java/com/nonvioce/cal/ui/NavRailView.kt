@@ -59,7 +59,7 @@ class NavRailView @JvmOverloads constructor(
                 onToggle(expanded)
             }
         }
-        addView(menuButton, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(menuButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
 
         itemsScroll.apply {
             isHorizontalScrollBarEnabled = false
@@ -86,7 +86,7 @@ class NavRailView @JvmOverloads constructor(
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { onApproxToggle() }
         }
-        addView(approxButton, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(approxButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
 
         functionsButton.apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
@@ -95,7 +95,7 @@ class NavRailView @JvmOverloads constructor(
             contentDescription = "函数面板"
             setOnClickListener { onFunctions() }
         }
-        addView(functionsButton, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(functionsButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
 
         renderState()
     }
@@ -133,7 +133,7 @@ class NavRailView @JvmOverloads constructor(
             setOnClickListener { onClick() }
             tag = description
         }
-        itemsRow.addView(button, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT))
+        itemsRow.addView(button, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     private fun runAndCollapse(action: () -> Unit) {

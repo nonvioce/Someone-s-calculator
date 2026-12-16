@@ -140,24 +140,39 @@ class ConsoleActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putStringArrayList(STATE_TYPED, ArrayList(typed))
+        outState.putStringArrayList(STATE_TYPED, ArrayList(typed.takeLast(TYPED_MAX)))
         outState.putInt(STATE_RECALL, recall)
         outState.putString(STATE_INPUT_TEXT, input.text?.toString().orEmpty())
         outState.putString(STATE_ENTRIES, encodeEntries(entries))
     }
 
     private fun encodeEntries(list: List<UiEntry>): String {
+        val bounded = entriesForState(list)
         val arr = JSONArray()
-        for (e in list) {
+        for (e in bounded) {
             arr.put(
                 JSONObject()
-                    .put("input", e.input)
-                    .put("text", e.text ?: JSONObject.NULL)
-                    .put("error", e.error ?: JSONObject.NULL)
+                    .put("input", e.input.take(STATE_FIELD_CHAR_LIMIT))
+                    .put("text", e.text?.take(STATE_FIELD_CHAR_LIMIT) ?: JSONObject.NULL)
+                    .put("error", e.error?.take(STATE_FIELD_CHAR_LIMIT) ?: JSONObject.NULL)
                     .put("help", e.isHelp),
             )
         }
         return arr.toString()
+    }
+
+    /** Bundle 有 ~1MB Binder 上限：最多保存最近 N 条、总字符受限，避免 TransactionTooLargeException。 */
+    private fun entriesForState(list: List<UiEntry>): List<UiEntry> {
+        val selected = mutableListOf<UiEntry>()
+        var chars = 0
+        for (e in list.takeLast(STATE_ENTRY_SAVE_MAX).asReversed()) {
+            val size = e.input.length + (e.text?.length ?: 0) + (e.error?.length ?: 0) + 32
+            if (selected.isNotEmpty() && chars + size > STATE_ENTRY_CHAR_BUDGET) break
+            selected.add(e)
+            chars += size
+        }
+        selected.reverse()
+        return selected
     }
 
     private fun decodeEntries(raw: String): List<UiEntry>? = try {
@@ -426,6 +441,7 @@ class ConsoleActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
                 setPadding(0, dp(6), 0, dp(6))
             }
             val name = TextView(this).apply {
@@ -503,6 +519,7 @@ class ConsoleActivity : AppCompatActivity() {
     private fun submit() {
         val raw = input.text.toString().trim()
         if (raw.isEmpty()) return
+        if (typed.size >= TYPED_MAX) typed.removeAt(0)
         typed.add(raw)
         recall = -1
         input.setText("")
@@ -822,6 +839,8 @@ class ConsoleActivity : AppCompatActivity() {
                     is ConsoleHelpCommand -> {
                         val row = LinearLayout(this).apply {
                             orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            minimumHeight = dp(48)
                             setPadding(0, dp(2), 0, dp(2))
                         }
                         val syntax = TextView(this).apply {
@@ -954,6 +973,10 @@ class ConsoleActivity : AppCompatActivity() {
         const val STATE_RECALL = "console_recall"
         const val STATE_INPUT_TEXT = "console_input_text"
         const val STATE_ENTRIES = "console_entries"
+        const val STATE_ENTRY_SAVE_MAX = 50
+        const val STATE_ENTRY_CHAR_BUDGET = 120_000
+        const val STATE_FIELD_CHAR_LIMIT = 20_000
+        const val TYPED_MAX = 200
         const val HISTORY_MENU_ID = 0x6c616e67
     }
 

@@ -3,6 +3,7 @@ package com.nonvioce.cal
 import android.util.Log
 import com.nonvioce.cal.tools.McpBackend
 import com.nonvioce.cal.tools.McpBindPolicy
+import com.nonvioce.cal.tools.McpConcurrencyGate
 import com.nonvioce.cal.tools.McpHttpResponse
 import com.nonvioce.cal.tools.McpProtocol
 import fi.iki.elonen.NanoHTTPD
@@ -41,6 +42,8 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
         },
         requireInitialized = true,
     )
+
+    private val requestGate = McpConcurrencyGate()
 
     @Volatile
     private var sessionId: String = UUID.randomUUID().toString()
@@ -103,7 +106,21 @@ class McpServer(port: Int) : NanoHTTPD(McpBindPolicy.BIND_ADDRESS, port) {
                 Log.w(TAG, "读取请求体失败", e)
                 null
             }
-            val r = toResponse(protocol.handle(body))
+            if (!requestGate.tryEnter()) {
+                val busy = NanoHTTPD.newFixedLengthResponse(
+                    Response.Status.INTERNAL_ERROR,
+                    "application/json",
+                    "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"Server busy\"}}",
+                )
+                addCommonHeaders(busy, session)
+                return busy
+            }
+            val response = try {
+                protocol.handle(body)
+            } finally {
+                requestGate.exit()
+            }
+            val r = toResponse(response)
             addCommonHeaders(r, session)
             r.addHeader("Mcp-Session-Id", sessionId)
             return r

@@ -33,7 +33,18 @@ MixedVarianceResult computeMixedVariance({
 
   var total = 0.0;
   for (final n in sizes) {
+    if (!n.isFinite || n < 0) {
+      throw const ToolInputException('各层样本量必须是非负实数');
+    }
     total += n;
+  }
+  for (final m in means) {
+    if (!m.isFinite) throw const ToolInputException('各层均值必须是有限实数');
+  }
+  for (final v in variances) {
+    if (!v.isFinite || v < 0) {
+      throw const ToolInputException('各层方差必须是非负实数');
+    }
   }
   if (total == 0) {
     throw const ToolInputException('各层样本量之和不能为 0');

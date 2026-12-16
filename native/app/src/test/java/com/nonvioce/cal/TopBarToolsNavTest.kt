@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * 批次 9c 源码/资源契约：
- *  · 主界面顶栏无文字、44dp 图标条、5 个图标入口 + 右侧精确/近似与函数面板动作；
+ *  · 主界面顶栏无文字、48dp 图标条、5 个图标入口 + 右侧精确/近似与函数面板动作；
  *  · 旧 overflow 菜单（onCreateOptionsMenu / menu/calculator.xml）彻底移除；
  *  · 工具为独立导航页（搜索框 + 网格卡片 + 17 项目录），主界面「工具」进导航页。
  */
@@ -17,7 +17,7 @@ class TopBarToolsNavTest {
     fun mainTopBarHasNoTitleTextAndUses44dpIconRail() {
         val xml = mainFile("res/layout/activity_calculator.xml").readText(Charsets.UTF_8)
         assertTrue("顶栏应使用 NavRailView", xml.contains("com.nonvioce.cal.ui.NavRailView"))
-        assertTrue("顶栏高度应为 44dp 量级", xml.contains("android:layout_height=\"44dp\""))
+        assertTrue("顶栏高度应为 48dp 触控目标（批次 27）", xml.contains("android:layout_height=\"48dp\""))
         assertFalse("主界面顶栏不得再有标题文字", xml.contains("app:title"))
         assertFalse("主界面顶栏不得引用 app_name", xml.contains("@string/app_name"))
         assertFalse("不应再保留 MaterialToolbar 顶栏", xml.contains("MaterialToolbar"))

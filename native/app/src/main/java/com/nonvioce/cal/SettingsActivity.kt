@@ -342,11 +342,7 @@ class SettingsActivity : AppCompatActivity() {
             showMcpError(error)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
-        }
+        McpNotificationPermission.ensureRequested(this)
         McpService.clearError()
         lastShownError = null
         try {

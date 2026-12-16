@@ -967,8 +967,16 @@
 - 新增 `Batch16Test`（3 条）：3 个工具各锁定表达式原文逐字符一致 + JVM 实测图表数值 +
   `ToolsActivity` 接线断言；既有 283 条断言未改弱。
 
-### CI 证据与 release 体积（待回填）
-- 待推送后回填两个 workflow run 号、测试总数与 release 字节数。
+### CI 证据与 release 体积（2026-12-16）
+- 最终代码提交 `5caa455`；`Native (Android) CI` run **49687352835**：
+  native 成功、release 成功、release-handoff 成功（native-release 交接 README 已记录
+  `run: 49687352835`）；handoff/report 如有新提交以最新 run 为准。
+- JVM 单测 **tests=330 failures=0 errors=0 skipped=0**（含本批 `Batch27Test` 9 条）。
+- release APK：**6,353,861 字节**（6.35 MB decimal，闸门 6,750,000，余量 396,139）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2021 / versionName 1.2.0-beta.13。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- `Analyze & Test` 为手动 `workflow_dispatch`，NAS 无 token 未触发；本批 Dart 改动已补
+  `test/batch27_core_boundary_test.dart`（4 用例）。
 
 
 ## 2026-12-16 · 批次 17：体积再砍到 <5MB 研究（perf/size-5mb）
@@ -1084,3 +1092,56 @@
   新增 `Batch26Test`（5 个 @Test）：n/lim 输入与 TeX 排版、Dart 键面 payload 对齐、CLR 长按 reset 接线、
   清空历史与空 defs 落盘。
 - CI 证据与 release 体积：待回填。
+
+
+## 2026-12-16 · 批次 27：关于页链接可点 + ocr2 剩余 medium（feat/batch27）
+
+### P0 关于页链接（老板反馈）
+- 根因：`AboutActivity.kt` 的 `linkRow`/`depRow` 只把点按绑到 `copyLink(url)`（写剪贴板），
+  没有任何 `ACTION_VIEW` Intent；链接文本也不是可点 span。
+- 修法：新增 `linkText()`，用 `SpannableString + ClickableSpan` 包住整段 URL，
+  `linksClickable = true`、`movementMethod = LinkMovementMethod.getInstance()`、
+  `highlightColor = Color.TRANSPARENT`；`ClickableSpan.onClick` 与行点击统一走
+  `openLink(url)`：校验 http/https 后 `Intent(Intent.ACTION_VIEW, Uri.parse(url))`，
+  无浏览器时 Toast `OPEN_URL_FAIL`；删掉剪贴板复制路径。链接颜色默认/樱花走
+  `colorPrimary`，许可证标签走 `colorTertiary`，E-Ink 保持黑字。
+- 断言：`Batch27Test.aboutLinksUseClickableSpansAndOpenBrowser`、`allAboutUrlsAreHttps`。
+
+### P1 ocr2 medium 已修
+- MCP 并发上限：新增纯 JVM `McpConcurrencyGate`（Semaphore(3)），`McpServer` POST
+  求值前 `tryEnter()`，超限回 JSON-RPC -32603 `Server busy`，`finally` 释放。
+- 绘图性能：`PlotView.onDraw` 去掉每帧 `splitPlotSegments` 列表分配与每段 `Path()`
+  分配，复用 `reusePath.rewind()`；`setPlot` 设置 `contentDescription`。
+  `MathCanvasRenderer` 复用单个 Paint、Path 与 Typeface 缓存，不再每笔 `new Paint`。
+- Console：`onSaveInstanceState` 上限（最近 50 条 / 总字符 120k / 单字段 20k、`typed`
+  上限 200）；补全行与可点帮助命令行 `minimumHeight=48dp`。
+- 48dp 触控目标：`NavRailView` 图标按钮 44dp→48dp，`activity_calculator.xml` 顶栏 48dp
+  （同步更新 `TopBarToolsNavTest` 断言为新触控目标口径）。
+- Android 13 通知权限：新增 `McpNotificationPermission.ensureRequested(activity)`，
+  设置页与主界面启动 MCP 两条路径统一调用。
+- Tools 状态保存：`onSaveInstanceState`/恢复补卷积 X/Y 行内容与行数、统计图表行数、
+  函数图像函数行数与 x/y 范围滑条值。
+- Dart core 边界校验（Dart + Kotlin `ToolCores` 同步，消息一致）：
+  histogram 非正组距/非有限频率/起点；mixed_variance 负样本量/负方差/非有限均值；
+  chi_square 非有限计数；symmetry 系数 A²+B² 溢出/结果非有限。
+- Console 空白 parity：Kotlin `ConsoleCore` 显式按 Unicode 空白（含 U+3000/NBSP/FEFF）
+  切词与 trim，与 Dart ECMAScript `\s` 对齐。
+- 测试：`Batch27Test`（+9 @Test）、`test/batch27_core_boundary_test.dart`（4 用例）。
+
+### 未修/留待下一批（从 ocr2 medium 清单拒绝或延后）
+- McpServer 411/413 状态码与请求体排空（需 NanoHTTPD Response API/nanohttpd 版本细节，暂未改）。
+- Console 启动时 `FunctionCatalog.fromAssets`/`session.json` 同步读、失败命令写 history（涉及线程与历史 schema，未动）。
+- ToolsActivity 独立 evaluator 与 `SymjaEngine` 共享会话/PlotSampler 共享 evaluator（牵动求值架构与 parity，需单独批次）。
+- Dart regression 退化阈值（|r| clamp）、hypergeometric 大组合数上限、统计图表饼图负数/总零：改 golden 语义，未在本批动。
+- KeypadView 行高低于 48dp 需滚动容器重构、低优先级项未逐条做。
+
+### CI 证据与 release 体积（2026-12-16）
+- 最终代码提交 `5caa455`；`Native (Android) CI` run **49687352835**：
+  native 成功、release 成功、release-handoff 成功（native-release 交接 README 已记录
+  `run: 49687352835`）；handoff/report 如有新提交以最新 run 为准。
+- JVM 单测 **tests=330 failures=0 errors=0 skipped=0**（含本批 `Batch27Test` 9 条）。
+- release APK：**6,353,861 字节**（6.35 MB decimal，闸门 6,750,000，余量 396,139）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2021 / versionName 1.2.0-beta.13。
+- 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
+- `Analyze & Test` 为手动 `workflow_dispatch`，NAS 无 token 未触发；本批 Dart 改动已补
+  `test/batch27_core_boundary_test.dart`（4 用例）。
