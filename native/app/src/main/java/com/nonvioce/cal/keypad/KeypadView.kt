@@ -70,6 +70,11 @@ class KeypadView @JvmOverloads constructor(
     private val repeatHandler = Handler(Looper.getMainLooper())
     private var repeatRunnable: Runnable? = null
 
+    // 批次 30：主题色/Typeface 缓存，避免 onDraw 每帧 getIdentifier + Typeface.create 分配。
+    private val attrIdCache = HashMap<String, Int>()
+    private val attrColorCache = HashMap<String, Int>()
+    private val keyColorCache = HashMap<KeyRole, Pair<Int, Int>>()
+
     private val longPressRunnable = Runnable {
         val key = pendingLongKey ?: return@Runnable
         longPressFired = true
@@ -178,6 +183,9 @@ class KeypadView @JvmOverloads constructor(
         layoutWidth = -1
         cancelTouch()
         selectedChoices.clear()
+        attrIdCache.clear()
+        attrColorCache.clear()
+        keyColorCache.clear()
         requestLayout()
         invalidate()
     }
@@ -342,7 +350,7 @@ class KeypadView @JvmOverloads constructor(
             val label = if (!tabsExpanded && st.pageIndex == hit.index) "$title  ▾" else title
             textPaint.color = fg
             textPaint.textSize = sp(15f)
-            textPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textPaint.typeface = TYPEFACE_BOLD
             val fm = textPaint.fontMetrics
             val baseline = hit.rect.centerY() - (fm.ascent + fm.descent) / 2f
             canvas.drawText(label, hit.rect.centerX(), baseline, textPaint)
@@ -374,11 +382,7 @@ class KeypadView @JvmOverloads constructor(
             val selectedChoice = key.choices.getOrNull(selectedChoices[key.id] ?: 0)
             val label = selectedChoice?.label ?: key.label
 
-            textPaint.typeface = if (key.mathVar) {
-                Typeface.create(Typeface.SERIF, Typeface.ITALIC)
-            } else {
-                Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-            }
+            textPaint.typeface = if (key.mathVar) TYPEFACE_SERIF_ITALIC else TYPEFACE_SANS
             val baseSp = when {
                 key.mathVar -> 20f
                 label.length <= 2 -> 18f
@@ -402,7 +406,7 @@ class KeypadView @JvmOverloads constructor(
                 if (lp.label.isNotBlank()) {
                     secondaryPaint.color = withAlpha(fg, 0.6f)
                     secondaryPaint.textSize = sp(8f)
-                    secondaryPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                    secondaryPaint.typeface = TYPEFACE_SANS
                     val x = rect.right - dp(3)
                     val y = rect.top + dp(11).toFloat()
                     canvas.drawText(lp.label, x, y, secondaryPaint)
@@ -413,7 +417,7 @@ class KeypadView @JvmOverloads constructor(
             if (key.choices.isNotEmpty()) {
                 chevronPaint.color = withAlpha(fg, 0.55f)
                 chevronPaint.textSize = sp(7f)
-                chevronPaint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                chevronPaint.typeface = TYPEFACE_SANS
                 canvas.drawText("▴", rect.centerX(), rect.top + dp(9).toFloat(), chevronPaint)
                 canvas.drawText("▾", rect.centerX(), rect.bottom - dp(3).toFloat(), chevronPaint)
             }
@@ -423,7 +427,8 @@ class KeypadView @JvmOverloads constructor(
     /** MD3 语义角色取色；较新的 surfaceContainer* 角色不存在时回落到稳定角色。 */
     private fun keyColors(role: KeyRole): Pair<Int, Int> {
         if (eInk) return Color.WHITE to Color.BLACK
-        return when (role) {
+        keyColorCache[role]?.let { return it }
+        val resolved = when (role) {
             KeyRole.NUMBER -> {
                 val named = findNamedAttr("colorSurfaceContainerHigh")
                 if (named != 0) {
@@ -453,6 +458,8 @@ class KeypadView @JvmOverloads constructor(
                     attrColor("colorOnPrimaryContainer", R_FALLBACK_ON_PRIMARY_CONTAINER)
             }
         }
+        keyColorCache[role] = resolved
+        return resolved
     }
 
     /** MD3 state layer：前景色 12% 透明度的按下态。 */
@@ -664,13 +671,16 @@ class KeypadView @JvmOverloads constructor(
     // ------------------------------------------------------------------ 工具
 
     private fun findNamedAttr(name: String): Int =
-        resources.getIdentifier(name, "attr", context.packageName)
+        attrIdCache.getOrPut(name) {
+            resources.getIdentifier(name, "attr", context.packageName)
+        }
 
-    private fun attrColor(name: String, fallbackAttr: Int): Int {
-        val id = findNamedAttr(name)
-        val attr = if (id != 0) id else fallbackAttr
-        return MaterialColors.getColor(this, attr, Color.TRANSPARENT)
-    }
+    private fun attrColor(name: String, fallbackAttr: Int): Int =
+        attrColorCache.getOrPut(name) {
+            val id = findNamedAttr(name)
+            val attr = if (id != 0) id else fallbackAttr
+            MaterialColors.getColor(this, attr, Color.TRANSPARENT)
+        }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).roundToInt()
@@ -689,6 +699,9 @@ class KeypadView @JvmOverloads constructor(
     }
 
     private companion object {
+        val TYPEFACE_BOLD: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        val TYPEFACE_SANS: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        val TYPEFACE_SERIF_ITALIC: Typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
         const val LONG_PRESS_DELAY_MS = 400L
         const val REPEAT_INTERVAL_MS = 55L
         const val STATE_LAYER_ALPHA = 0x1F

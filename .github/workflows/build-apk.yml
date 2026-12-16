@@ -45,10 +45,34 @@ jobs:
           fi
           exit 0
 
+      - name: 从 tag 推导版本
+        id: version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME:?}"
+          if [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$ ]]; then
+            version_name="${BASH_REMATCH[1]}"
+            beta_num=$((10#${BASH_REMATCH[2]}))
+            # 沿用历史映射：beta.10 → versionCode 2018（buildNumber = beta + 8）。
+            build_number=$((8 + beta_num))
+          elif [[ "${GITHUB_REF_TYPE:-}" != "tag" && -f native/version.properties ]]; then
+            # 手动 workflow_dispatch / 分支触发时回落到仓库默认版本。
+            build_number=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
+            version_name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
+          else
+            echo "::error::版本 tag 必须形如 v1.2.0-beta.N（实际：$tag）"
+            exit 1
+          fi
+          version_code=$((2000 + build_number))
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag versionName=$version_name versionCode=$version_code"
+
       - name: 安装 Dart（golden 生成器）
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: '3.13.5'
 
       - name: 生成 Dart golden
         working-directory: parity
@@ -102,6 +126,8 @@ jobs:
           set +e
           gradle --no-daemon -p native --no-build-cache --rerun-tasks \
             -PenableR8=true \
+            -PbuildNumber=${{ steps.version.outputs.build_number }} \
+            -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
@@ -162,6 +188,9 @@ jobs:
           exit $rc
 
       - name: 校验包名 / versionCode / versionName / 非 debug
+        env:
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
           set -euo pipefail
           apk=$(cat apk-path.txt)
@@ -170,14 +199,17 @@ jobs:
           "$aapt2" dump badging "$apk" > badging.txt
           head -n 5 badging.txt
           python3 -I - <<'PY'
+          import os
           import re
           text = open('badging.txt', encoding='utf-8').read()
           m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", text)
           assert m, 'package/version line not found'
           name, code, version_name = m.group(1), int(m.group(2)), m.group(3)
           assert name == 'com.nonvioce.cal', f'unexpected package: {name}'
-          assert code == 2022, f'expected versionCode 2022, got {code}'
-          assert version_name == '1.2.0-beta.14', f'expected versionName 1.2.0-beta.14, got {version_name}'
+          expected_code = int(os.environ['EXPECTED_VERSION_CODE'])
+          expected_name = os.environ['EXPECTED_VERSION_NAME']
+          assert code == expected_code, f'expected versionCode {expected_code}, got {code}'
+          assert version_name == expected_name, f'expected versionName {expected_name}, got {version_name}'
           assert '-debug' not in version_name, f'release versionName looks debug: {version_name}'
           assert 'application-debuggable' not in text, 'release APK is debuggable'
           print(f'package={name} versionCode={code} versionName={version_name} debuggable=false')

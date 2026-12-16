@@ -61,7 +61,7 @@ DiscreteDistributionResult computeBinomial({
     final logQ = math.log(1 - p);
     for (var i = 0; i <= n; i++) {
       probabilities.add(
-        math.exp(logChoose(n, i) + i * logP + (n - i) * logQ),
+        _unitClamp(math.exp(logChoose(n, i) + i * logP + (n - i) * logQ)),
       );
     }
   }
@@ -106,10 +106,12 @@ DiscreteDistributionResult computeHypergeometric({
   final denominator = logChoose(total, draw);
   final probabilities = <double>[
     for (var k = start; k <= end; k++)
-      math.exp(
-        logChoose(good, k) +
-            logChoose(total - good, draw - k) -
-            denominator,
+      _unitClamp(
+        math.exp(
+          logChoose(good, k) +
+              logChoose(total - good, draw - k) -
+              denominator,
+        ),
       ),
   ];
 
@@ -144,7 +146,17 @@ const _lanczos = <double>[
   1.5056327351493116e-7,
 ];
 
+/** 概率必须落在 [0, 1]：大 n 的浮点误差可能让值略超界或成 NaN。 */
+double _unitClamp(double v) {
+  if (!v.isFinite || v < 0) return 0;
+  if (v > 1) return 1;
+  return v;
+}
+
 double logGamma(double x) {
+  if (!x.isFinite || x <= 0) {
+    throw ArgumentError.value(x, 'x', 'logGamma 只定义在正实数上');
+  }
   if (x < 0.5) {
     return math.log(math.pi / math.sin(math.pi * x)) - logGamma(1 - x);
   }

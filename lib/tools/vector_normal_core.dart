@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'core_util.dart';
 
 class VectorPoint3 {
@@ -38,6 +40,9 @@ VectorNormalResult computeVectorNormal(
   if (a.x == c.x && a.y == c.y && a.z == c.z) {
     throw const ToolInputException('A 与 C 不能是同一个点（AC 为零向量）');
   }
+  if (b.x == c.x && b.y == c.y && b.z == c.z) {
+    throw const ToolInputException('B 与 C 不能是同一个点（BC 为零向量）');
+  }
 
   final abx = b.x - a.x;
   final aby = b.y - a.y;
@@ -46,9 +51,14 @@ VectorNormalResult computeVectorNormal(
   final acy = c.y - a.y;
   final acz = c.z - a.z;
 
-  return VectorNormalResult(
-    aby * acz - abz * acy,
-    abz * acx - abx * acz,
-    abx * acy - aby * acx,
-  );
+  final nx = aby * acz - abz * acy;
+  final ny = abz * acx - abx * acz;
+  final nz = abx * acy - aby * acx;
+  final normAb = math.sqrt(abx * abx + aby * aby + abz * abz);
+  final normAc = math.sqrt(acx * acx + acy * acy + acz * acz);
+  final normCross = math.sqrt(nx * nx + ny * ny + nz * nz);
+  if (!normCross.isFinite || normCross / normAb / normAc <= 1e-12) {
+    throw const ToolInputException('三点共线（AB × AC 为零向量）');
+  }
+  return VectorNormalResult(nx, ny, nz);
 }

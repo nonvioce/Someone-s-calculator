@@ -209,6 +209,7 @@ fun computeRegression(x: List<Double>, y: List<Double>): RegressionResult {
     }
 
     val n = x.size
+    if (n < 2) throw ToolInputException("至少需要两个数据点")
     var xMean = 0.0
     var yMean = 0.0
     for (i in 0 until n) {
@@ -229,22 +230,31 @@ fun computeRegression(x: List<Double>, y: List<Double>): RegressionResult {
         sxy += dx * dy
     }
 
-    if (sxx == 0.0) {
+    // 退化判据看输入是否全相等，而不是方差精确为 0（0.1 求和误差会让 sxx 非 0）。
+    if (x.all { it == x[0] }) {
         throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
     }
-    if (syy == 0.0) {
+    if (y.all { it == y[0] }) {
         throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
     }
 
     val slope = sxy / sxx
     val intercept = yMean - slope * xMean
-    val r = sxy / sqrt(sxx * syy)
+    // 分开开方避免 sxx·syy 溢出；再 clamp 到 [-1, 1] 抵消舍入误差。
+    var r = sxy / sqrt(sxx) / sqrt(syy)
+    if (!r.isFinite()) r = 0.0
+    if (r < -1.0) r = -1.0
+    if (r > 1.0) r = 1.0
 
     var sse = 0.0
     for (i in 0 until n) {
         val e = y[i] - (intercept + slope * x[i])
         sse += e * e
     }
+    var r2 = 1.0 - sse / syy
+    if (!r2.isFinite()) r2 = 0.0
+    if (r2 < 0.0) r2 = 0.0
+    if (r2 > 1.0) r2 = 1.0
 
     var minX = x[0]
     var maxX = x[0]
@@ -263,7 +273,7 @@ fun computeRegression(x: List<Double>, y: List<Double>): RegressionResult {
         slope = slope,
         intercept = intercept,
         sse = sse,
-        r2 = 1 - sse / syy,
+        r2 = r2,
         points = List(n) { i -> DataPoint(x[i], y[i]) },
         minX = minX,
         maxX = maxX,
@@ -399,6 +409,9 @@ fun computeStatisticalCharts(
         if (v == null || !v.isFinite()) {
             throw ToolInputException("第 ${i + 1} 行的「$raw」不是有效数字")
         }
+        if (type == "pie" && v < 0.0) {
+            throw ToolInputException("饼图的数值不能为负数（第 ${i + 1} 行：$raw）")
+        }
         values.add(v)
         labels.add(if (label.isEmpty()) "第${i + 1}项" else label)
     }
@@ -414,6 +427,7 @@ fun computeStatisticalCharts(
     val percentages = if (type == "pie") {
         var total = 0.0
         for (v in values) total += v
+        if (!total.isFinite()) throw ToolInputException("饼图数值之和过大")
         if (total == 0.0) emptyList() else values.map { it / total * 100 }
     } else {
         null
@@ -462,7 +476,7 @@ fun computeBinomial(n: Int, p: Double): DiscreteDistributionResult {
             val logP = ln(p)
             val logQ = ln(1 - p)
             List(n + 1) { i ->
-                exp(logChoose(n, i) + i * logP + (n - i) * logQ)
+                unitClamp(exp(logChoose(n, i) + i * logP + (n - i) * logQ))
             }
         }
     }
@@ -497,7 +511,7 @@ fun computeHypergeometric(
     val end = min(draw, good)
     val denominator = logChoose(total, draw)
     val probabilities = (start..end).map { k ->
-        exp(logChoose(good, k) + logChoose(total - good, draw - k) - denominator)
+        unitClamp(exp(logChoose(good, k) + logChoose(total - good, draw - k) - denominator))
     }
 
     return DiscreteDistributionResult(
@@ -521,7 +535,17 @@ private val LANCZOS = doubleArrayOf(
     1.5056327351493116e-7,
 )
 
+/** 概率必须落在 [0, 1]：大 n 的浮点误差可能让值略超界或成 NaN。 */
+private fun unitClamp(v: Double): Double {
+    if (!v.isFinite() || v < 0.0) return 0.0
+    if (v > 1.0) return 1.0
+    return v
+}
+
 fun logGamma(x0: Double): Double {
+    if (!x0.isFinite() || x0 <= 0.0) {
+        throw IllegalArgumentException("logGamma 只定义在正实数上：$x0")
+    }
     if (x0 < 0.5) {
         return ln(Math.PI / sin(Math.PI * x0)) - logGamma(1 - x0)
     }
@@ -669,17 +693,25 @@ fun computeVectorNormal(
     if (ax == cx && ay == cy && az == cz) {
         throw ToolInputException("A 与 C 不能是同一个点（AC 为零向量）")
     }
+    if (bx == cx && by == cy && bz == cz) {
+        throw ToolInputException("B 与 C 不能是同一个点（BC 为零向量）")
+    }
     val abx = bx - ax
     val aby = by - ay
     val abz = bz - az
     val acx = cx - ax
     val acy = cy - ay
     val acz = cz - az
-    return VectorNormalResult(
-        aby * acz - abz * acy,
-        abz * acx - abx * acz,
-        abx * acy - aby * acx,
-    )
+    val nx = aby * acz - abz * acy
+    val ny = abz * acx - abx * acz
+    val nz = abx * acy - aby * acx
+    val normAb = sqrt(abx * abx + aby * aby + abz * abz)
+    val normAc = sqrt(acx * acx + acy * acy + acz * acz)
+    val normCross = sqrt(nx * nx + ny * ny + nz * nz)
+    if (!normCross.isFinite() || normCross / normAb / normAc <= 1e-12) {
+        throw ToolInputException("三点共线（AB × AC 为零向量）")
+    }
+    return VectorNormalResult(nx, ny, nz)
 }
 
 class ConvolutionResult(
@@ -744,7 +776,7 @@ fun computeConvolution(
     val probs = mutableListOf<Double>()
     for (p in pairs) {
         if (values.isNotEmpty() &&
-            abs(p.sum - values.last()) <= 1e-12 * (1.0 + abs(values.last()))
+            abs(p.sum - values.last()) <= 1e-15 * (1.0 + abs(values.last()))
         ) {
             probs[probs.size - 1] = probs[probs.size - 1] + p.prob
         } else {
@@ -783,34 +815,41 @@ fun computeCircleEquation(
     for (v in listOf(x1, y1, x2, y2, x3, y3)) {
         if (!v.isFinite()) throw ToolInputException("坐标必须是有限实数")
     }
-    val det = x1 * (y2 - y3) - y1 * (x2 - x3) + (x2 * y3 - x3 * y2)
-    var scale = 1.0
-    for (v in listOf(x1, y1, x2, y2, x3, y3)) {
-        val s = abs(v)
-        if (s > scale) scale = s
+    // 平移到点1为原点再解圆：远离原点时避免大数相减的灾难性抵消。
+    val x2r = x2 - x1
+    val y2r = y2 - y1
+    val x3r = x3 - x1
+    val y3r = y3 - y1
+    val det = x2r * y3r - x3r * y2r
+    // 共线判据按三点边跨度缩放，而不是绝对坐标。
+    var span = 0.0
+    for (v in listOf(
+        abs(x2r), abs(x3r), abs(x2r - x3r),
+        abs(y2r), abs(y3r), abs(y2r - y3r),
+    )) {
+        if (v > span) span = v
     }
-    if (abs(det) <= 1e-12 * scale * scale) {
+    if (!det.isFinite() || abs(det) <= 1e-12 * span * span) {
         throw ToolInputException("三点共线（没有外接圆）")
     }
-    val r1 = -(x1 * x1 + y1 * y1)
-    val r2 = -(x2 * x2 + y2 * y2)
-    val r3 = -(x3 * x3 + y3 * y3)
-    val detD = r1 * (y2 - y3) - y1 * (r2 - r3) + (r2 * y3 - y2 * r3)
-    val detE = x1 * (r2 - r3) - r1 * (x2 - x3) + (x2 * r3 - r2 * x3)
-    val detF = x1 * (y2 * r3 - r2 * y3) - y1 * (x2 * r3 - r2 * x3) +
-        r1 * (x2 * y3 - y2 * x3)
-    val d = detD / det
-    val e = detE / det
-    val f = detF / det
-    val radicand = d * d + e * e - 4 * f
-    if (radicand < -1e-9) throw ToolInputException("圆的半径不是实数")
+    val r2 = -(x2r * x2r + y2r * y2r)
+    val r3 = -(x3r * x3r + y3r * y3r)
+    val relD = (r2 * y3r - y2r * r3) / det
+    val relE = (x2r * r3 - r2 * x3r) / det
+    val d = relD - 2 * x1
+    val e = relE - 2 * y1
+    val f = x1 * x1 + y1 * y1 - relD * x1 - relE * y1
+    val radius = sqrt(relD * relD + relE * relE) / 2.0
+    if (!d.isFinite() || !e.isFinite() || !f.isFinite() || !radius.isFinite()) {
+        throw ToolInputException("圆的半径不是实数")
+    }
     return CircleEquationResult(
         d = d,
         e = e,
         f = f,
         centerX = -d / 2.0,
         centerY = -e / 2.0,
-        radius = sqrt(if (radicand < 0.0) 0.0 else radicand) / 2.0,
+        radius = radius,
     )
 }
 
@@ -834,7 +873,8 @@ private fun requireFinite(values: List<Double>) {
 }
 
 private fun requireLine(a: Double, b: Double) {
-    if (a * a + b * b <= 1e-24) {
+    // 直线系数只定到比例常数：只拒绝真正的零系数，极小系数仍是一条合法直线。
+    if (a == 0.0 && b == 0.0) {
         throw ToolInputException("A 和 B 不能同时为 0（那不是一条直线）")
     }
 }

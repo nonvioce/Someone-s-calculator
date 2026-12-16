@@ -88,6 +88,9 @@ RegressionResult computeRegression({
   }
 
   final n = x.length;
+  if (n < 2) {
+    throw const ToolInputException('至少需要两个数据点');
+  }
   var xMean = 0.0;
   var yMean = 0.0;
   for (var i = 0; i < n; i++) {
@@ -108,12 +111,14 @@ RegressionResult computeRegression({
     sxy += dx * dy;
   }
 
-  if (sxx == 0) {
+  // 退化判据看输入是否全相等，而不是方差精确为 0：0.1 求和误差会让 sxx≈5.8e-34
+  // 绕过 == 0，再算出 slope=0 / r=0 的伪回归结果。
+  if (x.every((v) => v == x.first)) {
     throw const ToolInputException(
       'x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）',
     );
   }
-  if (syy == 0) {
+  if (y.every((v) => v == y.first)) {
     throw const ToolInputException(
       'y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）',
     );
@@ -121,13 +126,21 @@ RegressionResult computeRegression({
 
   final slope = sxy / sxx;
   final intercept = yMean - slope * xMean;
-  final r = sxy / math.sqrt(sxx * syy);
+  // 分开开方避免 sxx·syy 溢出；再 clamp 到 [-1, 1] 抵消舍入误差。
+  var r = sxy / math.sqrt(sxx) / math.sqrt(syy);
+  if (!r.isFinite) r = 0;
+  if (r < -1) r = -1;
+  if (r > 1) r = 1;
 
   var sse = 0.0;
   for (var i = 0; i < n; i++) {
     final e = y[i] - (intercept + slope * x[i]);
     sse += e * e;
   }
+  var r2 = 1 - sse / syy;
+  if (!r2.isFinite) r2 = 0;
+  if (r2 < 0) r2 = 0;
+  if (r2 > 1) r2 = 1;
 
   var minX = x[0];
   var maxX = x[0];
@@ -146,7 +159,7 @@ RegressionResult computeRegression({
     slope: slope,
     intercept: intercept,
     sse: sse,
-    r2: 1 - sse / syy,
+    r2: r2,
     points: <DataPoint>[
       for (var i = 0; i < n; i++) DataPoint(x[i], y[i]),
     ],
