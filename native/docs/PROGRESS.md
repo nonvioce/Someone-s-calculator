@@ -1186,3 +1186,37 @@
   签名 SHA-256 `50fb4b76…a64c55`；versionCode 2022 / versionName 1.2.0-beta.14。
 - 本机无 Android SDK/设备：未本地构建、未真机目视；证据来自 GitHub Actions。
 - 说明：本提交追加 Symja `$Aborted` 超时哨兵识别与 PROGRESS 回填，最终 run 以最新提交为准。
+
+## 2026-12-16 · 批次 30：继续清 ocr2 剩余 medium（feat/batch30）
+
+### 已修
+- **ToolsActivity 队列合并 / busy 状态**：新增纯 JVM `CoalescingTaskRunner`（单线程 daemon worker，排队位只保留最新任务；`submit/isBusy/awaitIdle/close`）；`ToolsActivity` 去掉每实例 `newSingleThreadExecutor`，非绘图计算与绘图采样统一走 `taskRunner.submit`；`run()`/`runPlot()` 设 `busy`，按钮 `isEnabled=!busy`、文案「计算中…」，仅当前 `requestSeq` 完成任务清 busy 并恢复按钮；`clearOutputs`/`rebuildFields` 复位 busy，`onDestroy` 走 `taskRunner.close()`。
+- **ToolsActivity 对称模式输入缓存**：`symmetryCache` 按模式保存字段文本，切模式先存当前再重建并 `restoreSymmetryFields()`；缓存随 `onSaveInstanceState` 保存（`KEY_SYMMETRY_PREFIX<i>`）并在恢复时读回。
+- **KeypadView 主题色 / Typeface 缓存**：`attrIdCache`/`attrColorCache`/`keyColorCache` 复用，`setPages` 清空；`TYPEFACE_BOLD`/`TYPEFACE_SANS`/`TYPEFACE_SERIF_ITALIC` 放 companion；onDraw 不再每帧 `getIdentifier` + `Typeface.create`（48dp 行高、键位、1dp E-Ink 描边保持）。
+- **AboutInfo**：第三方依赖补 `NanoHTTPD 2.3.1 BSD-3-Clause`，与 `NOTICE.md` 对齐。
+- **Dart core + Kotlin ToolCores 同步（golden 重新生成）**：
+  - regression：n<2 拒绝；全相等判据改为输入逐项相等（0.1 求和误差不再绕过）；`r = sxy/√sxx/√syy` 分开开方避免 `sxx·syy` 溢出并 clamp `[-1,1]`，`R²` clamp `[0,1]`。
+  - statistical_charts：饼图拒绝负数（带行号原文）、总和非有限报错；总零保持空百分比；条形图负值仍允许。
+  - circle_equation：平移到点1为原点解圆再加回偏移，远离原点不再灾难性抵消；共线判据按边跨度缩放。
+  - convolution：去重容差 1e-12 → 1e-15（大数值相邻整数不再误合并）。
+  - symmetry：`_requireLine` 只拒绝 A=B=0，极小系数合法；保留 1e200 溢出报错。
+  - vector_normal：补 B=C 重复点拒绝与 `|AB×AC|` 共线拒绝（按夹角归一化比较）。
+  - discrete_distribution：binomial/hypergeometric 概率 `_unitClamp` 到 `[0,1]`；`logGamma` 入口校验正有限定义域。
+  - generate_golden.dart 新增用例：regression all-equal-float / large-scale-overflow-guard，pie-normal / pie-negative，circleEquation far-from-origin，convolution large-values-distinct，symmetry tiny-line-coefficients，vectorNormal duplicate-bc；Dart 侧补 `test/batch30_core_semantics_test.dart`。
+- **CI / 构建**：Dart SDK 从 `stable` 固定为 `3.13.5`（native-ci 2 处 + build-apk）；新增 `native/version.properties` 作为默认版本单一来源，Gradle 读取，native-ci 从该文件推导期望 versionCode/versionName（debug 断言含 `-debug` 后缀、release 精确比对）；`build-apk.yml` 新增「从 tag 推导版本」（`vX.Y.Z-beta.N` → versionName `X.Y.Z-beta.N`，buildNumber=N+8，versionCode=2000+buildNumber；非 tag dispatch 回落 version.properties），Gradle 传 `-PbuildNumber/-PversionName`，badging 断言读取推导值；debug badging 包名改精确匹配。
+- 测试：新增 `Batch30Test`（9 @Test，含 CoalescingTaskRunner 行为断言与上述边界）。
+
+### 未修 / 留待后续
+- 第三方 action 固定到 full commit SHA：NAS 无法访问 GitHub 获取/核对 commit SHA（`git ls-remote` 无返回），不臆造 SHA，保留现有 tag（已固定 Dart SDK 版本）。
+- 其余 ocr2 low 项与本批未列的 medium（ToolsActivity 列表行全量状态、图表虚拟化、PlotView/EditView 细节、Dart UI 页面层改动等）未动。
+
+### CI 证据与 release 体积（2026-12-16）
+- 代码提交 `93de2de`；`Native (Android) CI` run **49784406079**：native 成功、release 成功、
+  release-handoff 成功（`native-release` README 记录 `run: 49784406079`、`commit: 93de2de`）。
+- JVM 单测 **tests=348 failures=0 errors=0 skipped=0**（339 → 348，含本批 `Batch30Test` 9 条；
+  含 golden 重新生成后的全部 parity/tool 断言）。
+- release APK：**6,355,209 字节**（6.36 MB decimal，闸门 6,750,000，余量 394,791）；
+  签名 SHA-256 `50fb4b76…a64c55`；versionCode 2022 / versionName `1.2.0-beta.14`。
+- Dart golden 生成器在 CI 以固定 Dart `3.13.5` 成功生成（golden version 2）；Dart 侧新增
+  `test/batch30_core_semantics_test.dart`，`Analyze & Test` 为手动 dispatch 未触发。
+- 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；证据来自 GitHub Actions。
