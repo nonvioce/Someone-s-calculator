@@ -152,6 +152,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('仅显示前 200 项'), findsOneWidget);
+    // 再往下拖一段，若截断后误挂图表此时会被懒构建出来。
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
+    await tester.pumpAndSettle();
     expect(find.text('概率分布'), findsNothing);
   });
 
@@ -194,6 +197,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('仅显示前 200 项'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
+    await tester.pumpAndSettle();
     expect(find.text('概率分布'), findsNothing);
   });
 

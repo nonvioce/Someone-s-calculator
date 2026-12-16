@@ -1220,3 +1220,63 @@
 - Dart golden 生成器在 CI 以固定 Dart `3.13.5` 成功生成（golden version 2）；Dart 侧新增
   `test/batch30_core_semantics_test.dart`，`Analyze & Test` 为手动 dispatch 未触发。
 - 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；证据来自 GitHub Actions。
+
+## 2026-12-16 · 批次 31：清 ocr2 最后一批 medium（feat/batch31）
+
+### 已修（16 medium + 2 low；另核销 1 条已在批次 27 完成）
+- **ToolsActivity**：`currentTool == 4/11` 裸下标与 `modeLabels(tool)` 全改按工具名绑定
+  （`isToolName("统计图表")/("对称变换")`），tools 重排不再静默错绑；Spinner 适配器 `themedSpinnerAdapter`
+  显式设置 `colorOnSurface()` 文本色（深色主题 + E-Ink 白底可读）；绘图四轴范围在 UI 线程快照后传入
+  后台 `computeExplicitPlot(values, plotFrom, plotTo, plotYLo, plotYHi)`，消除滑条写入撕裂（low）。
+- **PlotView**：`plotMargins(width, height, textSize, density)` 按 SP 派生左/底边距（大字体不裁刻度）；
+  全非有限点不再画空网格，绘制「没有可绘制的有限点」并写入 `contentDescription`；图例 `index >= 5`
+  收口（low）。
+- **EditView / CalculatorActivity**：`updateContentDescription()` 按 `symjaText` 更新无障碍描述（空时回
+  `hint_input`），抬手 `performClick()`；键面显示标签接回 `Lit.display`（π/e/i/∞；ANS 显示 `ANS`，
+  表达式仍送 `Pi/E/I/Infinity/%`）。
+- **配置/文案/健壮性**：`AppSettings` 端口常量与校验改为引用 `McpPortPolicy` 单一来源；`NOTICE.md`
+  补 `appcompat 1.7.0` / `material 1.12.0` 与 `AboutInfo` 对齐；`FunctionPaletteDialog` 改 nullable
+  catalog + `runCatching`，assets 读取失败 Toast 提示不再崩。
+- **ExprDocCodec**：新增 `ExprDoc.isValidSlotPath`，解码时非法光标路径回退根槽、非法选区路径丢弃，
+  offset/start/end 均按槽子节点数钳制。
+- **工具页与 core 边界（Dart + Kotlin 同步）**：二分法页面 `i++` 移到 `Which/Break` 前，迭代次数与
+  迭代行数一致（Batch14Test 期望 12→13）；混合方差页面补样本量和 0/负数、负方差校验；Dart/Kotlin
+  二分法改用 `safeMidpoint`（`lo/2 + hi/2`），±1e308 区间不再溢出误报；`lib/console_core.dart` 删除
+  无调用方的 `consolePlotError` / `consoleNPlan`。
+- **Dart 测试强化**：`test/tool_input_validation_test.dart` 上限用例记录下发表达式并断言没有
+  `Table[`；截断用例滚到提示卡断言「仅显示前 200 项」且无「概率分布」图表；新增
+  `test/batch31_core_fixes_test.dart`（宽区间二分 + 普通区间回归）。
+- **核销**：ToolsActivity 列表行全量状态（卷积行内容/统计图表行数与值/函数行数与范围/lineCurved/
+  symmetryCache）批次 27 已落 `onSaveInstanceState`，本批复核通过未改。
+- **未找到对应条目**：「图表虚拟化」在 review-A..E 中没有对应 medium（仅 ChartView/TexView 无障碍 low）。
+- **跳过**：第三方 action 固定 full commit SHA——NAS 无法访问 GitHub 核对真实 SHA，按 brief 不臆造。
+
+### 未修 / 留待后续（medium）
+- 求值架构/会话共享：ToolsActivity `SymjaEvalPool`、`PlotSampler`、Console 与 `SymjaEngine` 各自
+  evaluator，跨会话变量不可见（A:302 / B:299 / B:381）。
+- `SymjaEngine` preview 超时/合并（A:396）、`clearAllAsync` 逐符号 clear 无超时且吞失败（A:407）、
+  `SymjaMode.twoStage` 仅测试引用（A:458）。
+- `SessionHistoryStore` defs 导出/恢复（A:865 / B:864）、CalculatorActivity 启动历史同步读（A:876）。
+- `TexParser` 括号/花括号作为上下标底（A:970）；`ExprDocScientificTest` 真实 Symja 求值（A:1125）。
+- ToolsActivity 其余动作按钮 E-Ink 配色与 48dp 触控（A:312 余项 / A:913）；`ic_launcher.xml` 无引用（B:16）；
+  KeypadView 死代码（B:163）；NavRail 按钮 ripple 反馈（B:440）；Console 输出逐条增量渲染（B:874）。
+- `symja-audit` keep 规则过宽（C:42）；native-ci 源码契约用文本 split（C:129）；`main` 分支缺
+  release/report gate（C:169）。
+- Dart `formatNumber` 精度对齐（D:234）、golden 空 ops 用例（D:407）、`toolEps` 容差/注释（D:458）、
+  `group_allocation` n>20 上限（D:545）。
+
+### 测试 / CI 证据
+- JVM 单测 **tests=358 failures=0 errors=0 skipped=0**（348 + `Batch31Test` 10 条）。
+- 代码提交 `7990f79`；`Native (Android) CI` run **49793393286**：native 成功、release 成功、
+  report 成功、release-handoff 成功（`native-release` README：`commit: 7990f79`、`run: 49793393286`、
+  `tests=358 failures=0 errors=0 skipped=0`）。
+- release APK：**6,356,705 字节**（6.36 MB decimal，闸门 6,750,000 PASS，余量 393,295；
+  较批次 30 的 6,355,209 字节 +1,496）；签名 SHA-256 `50fb4b76…a64c55`；
+  versionCode 2022 / versionName `1.2.0-beta.14`。
+- 首轮红 run `49791745878`：`ArrayAdapter.getView` 的 `ViewGroup?` 签名不匹配；`3b95a1e` 修为非空。
+- 次轮红 run `49792392090`：仅两条既有源码契约断言（Batch27Test PlotView contentDescription 子串、
+  Ocr2MediumFixesTest ExprDocCodec coerceIn 子串）；`7990f79` 调整实现保留原语义与子串后全绿。
+- Dart golden 生成器在 native/release job 均以固定 Dart `3.13.5` 生成成功；Dart 侧新增
+  `test/batch31_core_fixes_test.dart` 并强化 `test/tool_input_validation_test.dart`；
+  `Analyze & Test` 为手动 dispatch，NAS 无 token 未触发。
+- 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；以上证据来自 GitHub Actions 产物分支。
