@@ -1653,7 +1653,7 @@ class ToolsActivity : AppCompatActivity() {
             override fun getView(
                 position: Int,
                 convertView: android.view.View?,
-                parent: android.view.ViewGroup?,
+                parent: android.view.ViewGroup,
             ): android.view.View {
                 val view = super.getView(position, convertView, parent)
                 (view as? TextView)?.setTextColor(textColor)
@@ -1663,7 +1663,7 @@ class ToolsActivity : AppCompatActivity() {
             override fun getDropDownView(
                 position: Int,
                 convertView: android.view.View?,
-                parent: android.view.ViewGroup?,
+                parent: android.view.ViewGroup,
             ): android.view.View {
                 val view = super.getDropDownView(position, convertView, parent)
                 (view as? TextView)?.setTextColor(textColor)
