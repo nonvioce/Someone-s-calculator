@@ -83,7 +83,11 @@ class Batch27Test {
         assertTrue("设置无障碍描述", plot.contains("contentDescription = \"函数图像："))
         val render = source("java/com/nonvioce/cal/ui/MathRender.kt")
         assertTrue("MathRender 复用 Paint", render.contains("private val paint = Paint(Paint.ANTI_ALIAS_FLAG)"))
-        assertFalse("drawInk 不再每笔 new Paint", render.contains("val paint = Paint(Paint.ANTI_ALIAS_FLAG)"))
+        assertEquals(
+            "drawInk 不再每笔 new Paint（仅 measurer 与 renderer 两个字段）",
+            2,
+            Regex("val paint = Paint\\(Paint.ANTI_ALIAS_FLAG\\)").findAll(render).count(),
+        )
         assertTrue("缓存 Typeface", render.contains("typefaces.getOrPut"))
     }
 
