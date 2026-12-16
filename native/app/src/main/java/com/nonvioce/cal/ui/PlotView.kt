@@ -170,10 +170,10 @@ class PlotView @JvmOverloads constructor(
                 viewY1 = 1.0
             }
             val hasFinite = spec.curves.any { segmentsHaveFinitePoints(it.segments) }
-            contentDescription = if (!hasFinite) {
-                "函数图像：没有可绘制的有限点"
+            if (!hasFinite) {
+                contentDescription = "函数图像：没有可绘制的有限点"
             } else {
-                "函数图像：${spec.curves.size} 条曲线，" +
+                contentDescription = "函数图像：${spec.curves.size} 条曲线，" +
                     "x ∈ [${fmtBound(spec.xMin)}, ${fmtBound(spec.xMax)}]，" +
                     "y ∈ [${fmtBound(spec.yMin)}, ${fmtBound(spec.yMax)}]"
             }
