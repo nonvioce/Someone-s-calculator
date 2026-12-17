@@ -142,7 +142,7 @@ class McpService : Service() {
         try {
             startForeground(NOTIFICATION_ID, buildNotification(port, failed = true))
         } catch (_: Throwable) {
-            // 通知权限/渠道不可用时也要保证能干净退出。
+            // 渠道不可用等异常时也要保证能干净退出（未授通知权限本身不会抛异常，只是通知不显示）。
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -171,6 +171,9 @@ class McpService : Service() {
 
     // ── Notification ──────────────────────────────────────────────
 
+    // 最小权限（批次 34）：清单不声明 POST_NOTIFICATIONS，也不在运行时申请。
+    // Android 13+ 未授通知权限时，创建渠道与 startForeground 都合法（不抛异常），
+    // 系统只是不展示前台通知；服务本体与 HTTP 监听不受影响。
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(

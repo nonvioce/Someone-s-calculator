@@ -18,6 +18,7 @@ on:
       - feat/batch31
       - feat/batch32
       - release/1.2.0
+      - perm/minimal
       # 合并到 main 后跑 native CI + release/report gate（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:

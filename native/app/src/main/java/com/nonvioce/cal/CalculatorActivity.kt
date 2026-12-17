@@ -202,7 +202,8 @@ class CalculatorActivity : AppCompatActivity() {
                             Intent(this, McpService::class.java).setAction(McpService.ACTION_STOP),
                         )
                     } else {
-                        McpNotificationPermission.ensureRequested(this)
+                        // 最小权限（批次 34）：不申请 POST_NOTIFICATIONS，直接拉起前台服务；
+                        // Android 13+ 未授通知权限时 FGS 仍能启动，只是前台通知不显示。
                         ContextCompat.startForegroundService(
                             this,
                             Intent(this, McpService::class.java)
