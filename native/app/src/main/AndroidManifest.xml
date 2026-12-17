@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- MCP 服务器（批次 7）：内嵌 HTTP 监听 + 前台服务；不申请存储权限。
-         最小权限（批次 34）：不声明 POST_NOTIFICATIONS。Android 13+ 未授通知权限时
+         最小权限（批次 34）：清单不声明通知权限。Android 13+ 未授通知权限时
          前台服务仍可正常启动，只是前台通知不展示。 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
