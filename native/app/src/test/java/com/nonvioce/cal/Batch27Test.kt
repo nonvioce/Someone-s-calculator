@@ -110,10 +110,27 @@ class Batch27Test {
         assertTrue(nav.contains("dp(48)"))
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue("设置页申请通知权限走统一入口", settings.contains("McpNotificationPermission.ensureRequested(this)"))
-        assertTrue("主界面启动 MCP 也申请通知权限", calc.contains("McpNotificationPermission.ensureRequested(this)"))
+        assertTrue(
+            "设置页直接启动 MCP 前台服务，不再申请通知权限",
+            settings.contains("ContextCompat.startForegroundService(") &&
+                !settings.contains("requestPermissions("),
+        )
+        assertTrue(
+            "主界面直接启动 MCP 前台服务，不再申请通知权限",
+            calc.contains("ContextCompat.startForegroundService(") &&
+                !calc.contains("requestPermissions("),
+        )
         val manifest = source("AndroidManifest.xml")
-        assertTrue(manifest.contains("POST_NOTIFICATIONS"))
+        assertFalse("最小权限：清单不应声明 POST_NOTIFICATIONS", manifest.contains("POST_NOTIFICATIONS"))
+        val helperCandidates = listOf(
+            "src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
+            "app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
+            "native/app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
+        )
+        assertTrue(
+            "不再保留通知权限申请入口文件",
+            helperCandidates.none { File(it).exists() },
+        )
     }
 
     @Test

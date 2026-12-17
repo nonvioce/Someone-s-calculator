@@ -231,8 +231,8 @@ class Batch30Test {
             assertTrue("golden 新用例 $name", gen.contains("'$name'"))
         }
         val versionProps = repoFile("native/version.properties")
-        assertTrue(versionProps.contains("buildNumber=23"))
-        assertTrue(versionProps.contains("versionName=1.2.0"))
+        assertTrue(versionProps.contains("buildNumber=24"))
+        assertTrue(versionProps.contains("versionName=1.2.1"))
         val gradle = listOf("build.gradle.kts", "app/build.gradle.kts", "native/app/build.gradle.kts")
             .map(::File)
             .firstOrNull { it.isFile && it.readText().contains("versionProperties") }
