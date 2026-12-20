@@ -480,8 +480,145 @@ fun displayMultiplication(text: String): String = text.replace('*', '×')
 /** 纯文本里的乘法显示（历史/控制台）：`2*3` 显示为 `2 × 3`。 */
 private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
 
+/**
+ * 显示层函数名映射：键面标签与 Symja 函数名不一致时只改显示。
+ * 内部 Func.name、序列化与求值一律保持原 Symja 名称。
+ */
+private val FUNCTION_DISPLAY_NAMES = mapOf(
+    "Log" to "ln",
+    "Log10" to "lg",
+    "Binomial" to "C",
+    "FactorialPower" to "P",
+    "ArcSin" to "asin",
+    "ArcCos" to "acos",
+    "ArcTan" to "atan",
+    "Sin" to "sin",
+    "Cos" to "cos",
+    "Tan" to "tan",
+    "Solve" to "solve",
+)
+
+fun displayFunctionName(name: String): String = FUNCTION_DISPLAY_NAMES[name] ?: name
+
+private val SUPERSCRIPTS = mapOf(
+    '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
+    '5' to '⁵', '6' to '⁶', '7' to '⁷', '8' to '⁸', '9' to '⁹',
+    '-' to '⁻', '+' to '⁺', 'n' to 'ⁿ', 'i' to 'ⁱ', 'x' to 'ˣ',
+)
+
+private fun superscriptOf(text: String): String =
+    text.map { SUPERSCRIPTS[it]?.toString() ?: it.toString() }.joinToString("")
+
+private fun isIdentPart(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
+
+private fun isSimpleTextArg(s: String): Boolean = Regex("^[A-Za-z0-9.]+$").matches(s)
+
+private fun matchingDelimiter(text: String, openIndex: Int): Int {
+    val open = text[openIndex]
+    val close = when (open) {
+        '[' -> ']'
+        '(' -> ')'
+        '{' -> '}'
+        else -> return -1
+    }
+    var depth = 0
+    for (k in openIndex until text.length) {
+        val c = text[k]
+        if (c == open) {
+            depth++
+        } else if (c == close) {
+            depth--
+            if (depth == 0) return k
+        }
+    }
+    return -1
+}
+
+private fun splitDisplayArgs(inner: String): List<String> {
+    val out = mutableListOf<String>()
+    var depth = 0
+    var start = 0
+    for (i in inner.indices) {
+        when (inner[i]) {
+            '(', '[', '{' -> depth++
+            ')', ']', '}' -> depth--
+            ',' -> if (depth == 0) {
+                out.add(inner.substring(start, i))
+                start = i + 1
+            }
+        }
+    }
+    out.add(inner.substring(start))
+    return out
+}
+
+/** 纯文本显示层：把 Symja 函数调用改写成键面标签（`Log[9]` → `ln(9)`、`Surd[8, 3]` → `³√8`）。 */
+private fun rewriteFunctionCalls(text: String): String {
+    val sb = StringBuilder(text.length)
+    var i = 0
+    while (i < text.length) {
+        val c = text[i]
+        if (c.isLetter() && (i == 0 || !isIdentPart(text[i - 1]))) {
+            var j = i + 1
+            while (j < text.length && isIdentPart(text[j])) j++
+            val name = text.substring(i, j)
+            val mapped = FUNCTION_DISPLAY_NAMES[name]
+            if (mapped != null || name == "Sqrt" || name == "Abs" || name == "Surd") {
+                var k = j
+                while (k < text.length && text[k] == ' ') k++
+                if (k < text.length && (text[k] == '[' || text[k] == '(')) {
+                    val close = matchingDelimiter(text, k)
+                    if (close > k) {
+                        val args = splitDisplayArgs(text.substring(k + 1, close))
+                            .map { rewriteFunctionCalls(it).trim() }
+                        when {
+                            name == "Surd" && args.size >= 2 -> {
+                                val rad = args[0]
+                                sb.append(superscriptOf(args[1])).append('√')
+                                if (isSimpleTextArg(rad)) {
+                                    sb.append(rad)
+                                } else {
+                                    sb.append('(').append(rad).append(')')
+                                }
+                            }
+                            name == "Sqrt" && args.size == 1 -> {
+                                val rad = args[0]
+                                sb.append('√')
+                                if (isSimpleTextArg(rad)) {
+                                    sb.append(rad)
+                                } else {
+                                    sb.append('(').append(rad).append(')')
+                                }
+                            }
+                            name == "Abs" && args.size == 1 -> {
+                                sb.append('|').append(args[0]).append('|')
+                            }
+                            mapped != null -> {
+                                sb.append(mapped).append('(')
+                                    .append(args.joinToString(", ")).append(')')
+                            }
+                            else -> {
+                                sb.append(text, i, k).append(text[k])
+                                    .append(args.joinToString(", ")).append(text[close])
+                            }
+                        }
+                        i = close + 1
+                        continue
+                    }
+                }
+            }
+            sb.append(text, i, j)
+            i = j
+            continue
+        }
+        sb.append(c)
+        i++
+    }
+    return sb.toString()
+}
+
 fun displayMathText(text: String): String =
-    MUL_DISPLAY_TOKEN.replace(text) { " × " }
+    MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " }
 
 /** 一段文字在水平流里的原子类别。 */
 fun atomOfText(raw: String): MathAtom {
@@ -685,13 +822,17 @@ class ExprLayout(
             if (f.name == "Sqrt") return radical(f, parent, index, s)
             if (f.name == "Abs") return bars(f, parent, index, s)
         }
+        if (f.name == "Surd" && f.args.isNotEmpty()) return surd(f, parent, index, s)
         if (f.name == "D" && f.args.size == 2) return derivative(f, parent, index, s)
         if (f.name == "Integrate" && f.args.size == 2) return integral(f, parent, index, s)
 
         val args = argFlow(f, parent, index, s)
         return flowOf(
             listOf(
-                FlowItem(textOf(f.name, s * 0.9f, false, false, colors.primary), spaceAfter = 0.04f),
+                FlowItem(
+                    textOf(displayFunctionName(f.name), s * 0.9f, false, false, colors.primary),
+                    spaceAfter = 0.04f,
+                ),
                 FlowItem(delimited(args, "(", ")", s), MathAtom.ORD),
             ),
             s,
@@ -704,6 +845,30 @@ class ExprLayout(
             s,
             colors.onSurface,
         )
+
+    /** `Surd(x, n)` 显示成带指数的 n 次根号；指数槽可编辑。 */
+    private fun surd(f: Func, parent: SlotPath, index: Int, s: Float): MathBox {
+        val body = radicalBox(
+            slot(f.args[0], parent.push(index, 0), s, pad = 1f),
+            s,
+            colors.onSurface,
+        )
+        if (f.args.size < 2) return body
+        val idx = slot(f.args[1], parent.push(index, 1), shrink(s), pad = 1f, compact = true, hug = true)
+        if (idx.metrics.width <= 0f) return body
+        val dx = idx.metrics.width * 0.55f
+        val dy = idx.metrics.height * 0.30f
+        val width = dx + body.metrics.width
+        val ascent = dy + body.metrics.ascent
+        val descent = body.metrics.descent
+        return MathBox(
+            MathMetrics(width, ascent, descent),
+            children = listOf(
+                Placed(0f, 0f, idx),
+                Placed(dx, dy, body),
+            ),
+        )
+    }
 
     private fun bars(f: Func, parent: SlotPath, index: Int, s: Float): MathBox = flowOf(
         listOf(
