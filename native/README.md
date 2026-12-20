@@ -35,8 +35,8 @@ gradle -p native :app:testDebugUnitTest :app:assembleDebug
 ## 版本身份
 
 - `applicationId`：`com.nonvioce.cal`（释放变体）
-- `versionName`：`1.2.1`（与 tag / pubspec 一致，不再带 `-native.*` 后缀）
-- `versionCode`：`2000 + build`；本批 build=24 → **2024**（main beta.10 是 2018）
+- `versionName`：`1.2.2`（与 tag / pubspec 一致，不再带 `-native.*` 后缀）
+- `versionCode`：`2000 + build`；本批 build=25 → **2025**（main beta.10 是 2018）
 - Flutter 版止于 `flutter-final-1.2.0-beta.10`，已弃用；后续发布为 `native/` 原生实现
 - 签名：`native/key.properties`（CI 从 Secrets 还原；本地缺失时 release 退回 debug 签名）
 
