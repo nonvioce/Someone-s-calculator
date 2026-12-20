@@ -2,6 +2,7 @@ package com.nonvioce.cal.parity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.matheclipse.core.eval.ExprEvaluator
@@ -76,6 +77,28 @@ class SymjaApproximationTest {
     fun symbolicExpressionNeverApproximated() {
         val expr = "Expand[(x+1)^2]"
         assertEquals(run(expr, approximate = false), run(expr, approximate = true))
+    }
+
+    @Test
+    fun imaginaryPowerApproximatesInApproxModeButExactKeepsSymbolic() {
+        val exact = run("I^I", approximate = false)
+        assertEquals("I^I", exact)
+
+        val approx = run("I^I", approximate = true, digits = 12)
+        assertDecimal(approx, "0.2078795763")
+        assertEquals("应按 12 位小数格式化：$approx", 12, approx.substringAfter('.').length)
+    }
+
+    @Test
+    fun imaginarySquareIsUnaffectedByApproximation() {
+        assertEquals("-1", run("I*I", approximate = false))
+        assertEquals("-1", run("I*I", approximate = true))
+    }
+
+    @Test
+    fun nonZeroImaginaryComplexIsNotTruncatedToReal() {
+        val value = evaluator.evaluate("N[2*I]")
+        assertNull("虚部非 0 的复数应交回精确结果", SymjaApproxFormatter.format(value, 10))
     }
 
     @Test

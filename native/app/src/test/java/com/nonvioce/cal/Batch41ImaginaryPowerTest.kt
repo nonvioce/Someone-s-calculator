@@ -17,7 +17,6 @@ import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.parity.preserveImaginaryPowerInTex
 import com.nonvioce.cal.parity.recentHistoryForPreview
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -125,7 +124,32 @@ class Batch41ImaginaryPowerTest {
             kotlin.math.abs(parsed!! - 0.20787957635076193) < 1e-4,
         )
 
-        // 精确模式结果文本含 I，当前 SymjaMode 白名单不含 I → 近似两段式当前不会放行。
-        assertFalse("当前 isApproximableResultText 不放行 I^I", SymjaMode.isApproximableResultText("I^I"))
+        // 批次 45：实测对比 Round 与 N 对复数的输出（CI 日志可见），并放行 I^I 进近似第二段。
+        val roundText = evaluator.evaluate("N[Round[I^I, 1/10^10]]").toString()
+        println("BATCH45 N[Round[I^I, 1/10^10]]=$roundText")
+        println("BATCH45 N[I^I]=$numeric")
+        assertTrue("isApproximableResultText 应放行 I^I", SymjaMode.isApproximableResultText("I^I"))
+    }
+
+    @Test
+    fun symjaEngineApproxModeFormatsImaginaryPower() {
+        val latch = CountDownLatch(1)
+        var result: SymjaEngine.Result? = null
+        SymjaEngine.evaluateAsync(
+            "I^I",
+            approximate = true,
+            preview = false,
+            approxDigits = 12,
+        ) { r ->
+            result = r
+            latch.countDown()
+        }
+        assertTrue("evaluateAsync 应在 15s 内回调", latch.await(15, TimeUnit.SECONDS))
+        val r = result!!
+        println("BATCH45 SymjaEngine approx I^I ok=${r.ok} text=${r.text} error=${r.error}")
+        assertTrue("求值应成功：${r.error}", r.ok)
+        val text = r.text!!.trim()
+        assertTrue("近似结果应是 0.2078795763… 小数：$text", text.matches(Regex("^0\\.2078795763\\d+$")))
+        assertEquals("应按 12 位小数格式化：$text", 12, text.substringAfter('.').length)
     }
 }

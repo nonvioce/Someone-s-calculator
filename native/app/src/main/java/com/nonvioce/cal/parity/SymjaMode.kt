@@ -20,6 +20,34 @@ object SymjaMode {
     private val NUMERIC_CHARS = Regex("^[0-9+\\-*/^.\\s]+$")
     private val HAS_DIGIT = Regex("[0-9]")
 
+    /**
+     * 去掉一层或多层「包住整个字符串」的圆括号：
+     * Symja 的复数数值 `toString()` 是 `(0.20788)`，`N[I^I]` 也走这个格式。
+     * 只在括号确实首尾配对且中间不提前闭合时剥离，`(1)+(2)` 不会被误当一层。
+     */
+    private fun stripOuterParens(text: String): String {
+        var t = text.trim()
+        while (t.length >= 2 && t.first() == '(' && t.last() == ')' && wrapsWhole(t)) {
+            t = t.substring(1, t.length - 1).trim()
+        }
+        return t
+    }
+
+    private fun wrapsWhole(t: String): Boolean {
+        var depth = 0
+        for (i in t.indices) {
+            when (t[i]) {
+                '(' -> depth++
+                ')' -> {
+                    depth--
+                    if (depth == 0 && i != t.lastIndex) return false
+                    if (depth < 0) return false
+                }
+            }
+        }
+        return depth == 0
+    }
+
     /** 这条**用户表达式**该不该走「取近似」这条路。 */
     fun shouldApplyApproximation(expr: String, approximate: Boolean): Boolean {
         if (!approximate) return false
@@ -30,7 +58,7 @@ object SymjaMode {
 
     /** 求值结果是不是**纯数值** —— 只有纯数值才允许被取近似。 */
     fun isNumericResultText(text: String): Boolean {
-        val t = text.trim()
+        val t = stripOuterParens(text)
         if (t.isEmpty()) return false
         if (!NUMERIC_CHARS.matches(t)) return false
         return HAS_DIGIT.containsMatchIn(t)
@@ -39,7 +67,7 @@ object SymjaMode {
     private val FORBIDDEN_IN_APPROX = Regex("[{},;=<>!_|]")
     private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
     private val ALLOWED_IDENTIFIERS = setOf(
-        "Pi", "E",
+        "Pi", "E", "I",
         "Sin", "Cos", "Tan", "Cot", "Sec", "Csc",
         "ArcSin", "ArcCos", "ArcTan", "ArcCot", "ArcSec", "ArcCsc",
         "Sinh", "Cosh", "Tanh", "Coth", "Sech", "Csch",
@@ -55,7 +83,8 @@ object SymjaMode {
      *
      * 比 [isNumericResultText] 放宽：除纯数字外，还接受「只由白名单数值函数/常量 +
      * 数字/运算符组成」的闭式数值表达式（`Log[9]`、`Sin[1]`、`Sqrt[2]`、`Pi/2`）。
-     * 仍拒绝自由变量（`x`）、列表/矩阵（`{1,2}`）、复数单位 `I`、`Infinity`、方程等。
+     * 仍拒绝自由变量（`x`）、列表/矩阵（`{1,2}`）、`Infinity`、方程等。
+     * 批次 45：放行复数单位 `I`（`I^I` 的精确结果要进第二段取近似）。
      * 第二段结果还会再用 [isNumericResultText] 验一遍，符号结果绝不被改坏。
      */
     fun isApproximableResultText(text: String): Boolean {
@@ -64,14 +93,27 @@ object SymjaMode {
         if (FORBIDDEN_IN_APPROX.containsMatchIn(t)) return false
         val identifiers = IDENTIFIER.findAll(t).map { it.value }.toList()
         if (identifiers.any { it !in ALLOWED_IDENTIFIERS }) return false
-        return HAS_DIGIT.containsMatchIn(t) || identifiers.any { it == "Pi" || it == "E" }
+        return HAS_DIGIT.containsMatchIn(t) ||
+            identifiers.any { it == "Pi" || it == "E" || it == "I" }
     }
 
     private val INTEGER_LITERAL = Regex("^-?\\d+$")
 
-    /** 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。 */
-    fun approximateResultExpr(resultText: String, digits: Int): String =
-        "N[Round[$resultText, 1/10^$digits]]"
+    /**
+     * 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。
+     *
+     * 含复数单位 `I` 的结果用 `N[...]`：Symja 的 `Round[复数, 1/10^d]` 对复数做逐部取整，
+     * 不能按设置位数保留小数；`N[I^I]` 直接得到数值复数（虚部 0 时由
+     * [SymjaApproxFormatter] 按 digits 格式化实部）。普通数值仍用 `Round[...]`。
+     */
+    fun approximateResultExpr(resultText: String, digits: Int): String {
+        val hasImaginaryUnit = IDENTIFIER.findAll(resultText).any { it.value == "I" }
+        return if (hasImaginaryUnit) {
+            "N[$resultText]"
+        } else {
+            "N[Round[$resultText, 1/10^$digits]]"
+        }
+    }
 
     /**
      * 两段式求值：先精确，只有「该近似且结果是纯数值」时才发起第二段。
