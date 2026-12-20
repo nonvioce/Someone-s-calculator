@@ -4,6 +4,7 @@ import android.util.Log
 import com.nonvioce.cal.parity.SymjaMode
 import com.nonvioce.cal.parity.SymjaApproxFormatter
 import com.nonvioce.cal.parity.SymjaScientific
+import com.nonvioce.cal.parity.preserveImaginaryPowerInTex
 import com.nonvioce.cal.parity.preserveNegativeSignInTex
 import com.nonvioce.cal.tools.SymjaEvalPool
 import org.matheclipse.core.eval.ExprEvaluator
@@ -189,7 +190,7 @@ object SymjaEngine {
             tex = if (formatted != null || text.length > TEX_MAX_TEXT) {
                 null
             } else {
-                preserveNegativeSignInTex(text, toTex(value))
+                preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, toTex(value)))
             },
         )
     }

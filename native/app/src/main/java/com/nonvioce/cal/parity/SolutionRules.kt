@@ -80,7 +80,9 @@ fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: St
  * 返回 (展示文本, TeX)；不是解列表时原样返回调用方给的 (text, tex)。
  */
 fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
-    val groups = parseSolutionRules(text) ?: return text to preserveNegativeSignInTex(text, tex)
+    val groups = parseSolutionRules(text)
+        ?: return displayImaginaryUnit(text) to
+            preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, tex))
     if (groups.isEmpty()) return "无解" to null
     val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
     return lines to null
@@ -96,6 +98,23 @@ fun preserveNegativeSignInTex(text: String, tex: String?): String? {
     if (!text.trim().startsWith("-")) return tex
     if (tex.contains('-') || tex.contains('−') || tex.contains("\\minus")) return tex
     return "-$tex"
+}
+
+private val IMAGINARY_UNIT_TOKEN = Regex("(?<![A-Za-z0-9_])I(?![A-Za-z0-9_])")
+private val IMAGINARY_POWER = Regex("(?<![A-Za-z0-9_])I\\s*\\^")
+
+/** 纯文本显示层：把 Symja 的虚数单位 `I` 显示成键面的小写 `i`（`I^I` → `i^i`）。 */
+fun displayImaginaryUnit(text: String): String = IMAGINARY_UNIT_TOKEN.replace(text, "i")
+
+/**
+ * 显示层兜底（批次 41）：Symja 的 TeXFormFactory 对 `I^I` 只输出底数（丢指数）。
+ * 纯文本里出现虚数单位幂时，用 [symjaValueToTex] 从 Symja 纯文本重新生成显示 TeX；
+ * 只影响显示用 TeX，纯文本、序列化与求值结果不变。
+ */
+fun preserveImaginaryPowerInTex(text: String, tex: String?): String? {
+    val t = text.trim()
+    if (!IMAGINARY_POWER.containsMatchIn(t)) return tex
+    return symjaValueToTex(t) ?: tex
 }
 
 fun solutionLineTex(groups: List<SolutionGroup>, groupIndex: Int): String? {

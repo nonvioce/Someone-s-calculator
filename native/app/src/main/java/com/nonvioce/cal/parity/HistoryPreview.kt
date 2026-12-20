@@ -72,7 +72,7 @@ fun recentHistoryForPreview(
         val resultText = e.text?.let(::displayMathText) ?: "（失败）"
         val shown = if (e.text != null) "= $resultText" else resultText
         val inputTex = historyExprToTex(e.input)
-        val resultTex = if (e.text != null) e.tex else null
+        val resultTex = if (e.text != null) preserveImaginaryPowerInTex(e.text, e.tex) else null
         HistoryPreviewLine(
             text = "$displayInput  $shown",
             fadeIndex = recent.lastIndex - i,
