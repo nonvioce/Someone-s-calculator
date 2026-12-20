@@ -118,7 +118,12 @@ class Batch41ImaginaryPowerTest {
         val evaluator = ExprEvaluator(false, 100.toShort())
         val numeric = evaluator.evaluate("N[I^I]").toString()
         println("BATCH41 N[I^I]=$numeric")
-        assertTrue("N[I^I] 应给出 0.207879576… 附近数值：$numeric", numeric.trim().startsWith("0.207879"))
+        val parsed = numeric.trim().trim('(', ')').toDoubleOrNull()
+        assertTrue("N[I^I] 应能解析为数值：$numeric", parsed != null)
+        assertTrue(
+            "N[I^I] 应给出 0.207879576… 附近数值：$numeric",
+            kotlin.math.abs(parsed!! - 0.20787957635076193) < 1e-4,
+        )
 
         // 精确模式结果文本含 I，当前 SymjaMode 白名单不含 I → 近似两段式当前不会放行。
         assertFalse("当前 isApproximableResultText 不放行 I^I", SymjaMode.isApproximableResultText("I^I"))

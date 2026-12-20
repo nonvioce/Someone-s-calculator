@@ -107,7 +107,11 @@ class Batch27Test {
         assertTrue("顶栏触控高度 48dp", xml.contains("android:layout_height=\"48dp\""))
         val nav = source("java/com/nonvioce/cal/ui/NavRailView.kt")
         assertFalse("图标按钮宽度不再 44dp", nav.contains("dp(44)"))
-        assertTrue(nav.contains("dp(48)"))
+        assertTrue("菜单按钮宽度使用 NavRailMetrics.MENU_BUTTON_DP", nav.contains("dp(NavRailMetrics.MENU_BUTTON_DP)"))
+        assertTrue("右侧动作按钮宽度使用 NavRailMetrics.ACTION_BUTTON_DP", nav.contains("dp(NavRailMetrics.ACTION_BUTTON_DP)"))
+        val metrics = source("java/com/nonvioce/cal/ui/NavRailMetrics.kt")
+        assertTrue("MENU_BUTTON_DP 为 48dp", metrics.contains("MENU_BUTTON_DP = 48"))
+        assertTrue("ACTION_BUTTON_DP 为 48dp", metrics.contains("ACTION_BUTTON_DP = 48"))
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
         assertTrue(
