@@ -35,6 +35,7 @@ import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SessionStore
+import com.nonvioce.cal.parity.displayMathText
 import com.nonvioce.cal.parity.displayMultiplication
 import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
 import com.nonvioce.cal.tools.ConsoleCommandPlan
@@ -772,7 +773,7 @@ class ConsoleActivity : AppCompatActivity() {
                         )
                     }
                     val dialog = MaterialAlertDialogBuilder(this)
-                        .setTitle("${displayMultiplication(expr)}  （${built.count} 点）")
+                        .setTitle("${displayMathText(expr)}  （${built.count} 点）")
                         .setView(container)
                         .setPositiveButton("关闭", null)
                         .create()
@@ -872,7 +873,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun entryHeader(index: Int, input: String): TextView =
         TextView(this).apply {
-            text = "[$index]: ${displayMultiplication(input)}"
+            text = "[$index]: ${displayMathText(input)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
             setTextColor(if (eInk) Color.BLACK else colorPrimary())
@@ -882,7 +883,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun resultRow(body: String): TextView =
         TextView(this).apply {
-            text = displayMultiplication(body)
+            text = displayMathText(body)
             textSize = 16f
             typeface = Typeface.MONOSPACE
             setTextColor(if (eInk) Color.BLACK else colorOnSurface())
@@ -893,7 +894,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun errorRow(message: String): TextView =
         TextView(this).apply {
-            text = "⛔ ${displayMultiplication(message)}"
+            text = "⛔ ${displayMathText(message)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
             setTextColor(
@@ -1068,8 +1069,8 @@ class ConsoleActivity : AppCompatActivity() {
             "（无历史）"
         } else {
             entries.takeLast(50).mapIndexed { i, e ->
-                val shownInput = displayMultiplication(e.input)
-                val body = e.text?.let { "= ${displayMultiplication(it)}" } ?: "（失败）"
+                val shownInput = displayMathText(e.input)
+                val body = e.text?.let { "= ${displayMathText(it)}" } ?: "（失败）"
                 "[${entries.size - entries.takeLast(50).size + i + 1}] $shownInput  $body"
             }.joinToString("\n")
         }

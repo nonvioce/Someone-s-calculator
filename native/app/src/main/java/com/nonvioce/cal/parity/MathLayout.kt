@@ -477,6 +477,12 @@ class MathColors(
  */
 fun displayMultiplication(text: String): String = text.replace('*', '×')
 
+/** 纯文本里的乘法显示（历史/控制台）：`2*3` 显示为 `2 × 3`。 */
+private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
+
+fun displayMathText(text: String): String =
+    MUL_DISPLAY_TOKEN.replace(text) { " × " }
+
 /** 一段文字在水平流里的原子类别。 */
 fun atomOfText(raw: String): MathAtom {
     val t = raw.trim()

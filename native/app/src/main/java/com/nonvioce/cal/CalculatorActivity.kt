@@ -499,8 +499,8 @@ class CalculatorActivity : AppCompatActivity() {
             "（无历史）"
         } else {
             entries.takeLast(50).mapIndexed { i, e ->
-                val shownInput = com.nonvioce.cal.parity.displayMultiplication(e.input)
-                val body = e.text?.let { "= ${com.nonvioce.cal.parity.displayMultiplication(it)}" } ?: "（失败）"
+                val shownInput = com.nonvioce.cal.parity.displayMathText(e.input)
+                val body = e.text?.let { "= ${com.nonvioce.cal.parity.displayMathText(it)}" } ?: "（失败）"
                 "[${entries.size - entries.takeLast(50).size + i + 1}] $shownInput  $body"
             }.joinToString("\n")
         }

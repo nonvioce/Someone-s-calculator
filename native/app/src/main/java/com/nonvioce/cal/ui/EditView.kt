@@ -194,7 +194,7 @@ class EditView @JvmOverloads constructor(
     }
 
     private fun updateContentDescription() {
-        val text = com.nonvioce.cal.parity.displayMultiplication(symjaText)
+        val text = com.nonvioce.cal.parity.displayMathText(symjaText)
         contentDescription = if (text.isEmpty()) {
             context.getString(com.nonvioce.cal.R.string.hint_input)
         } else {

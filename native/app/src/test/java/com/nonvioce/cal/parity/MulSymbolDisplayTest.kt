@@ -68,7 +68,7 @@ class MulSymbolDisplayTest {
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
         assertTrue("键面 × 键显式显示为 ×", calc.contains("\"*\" -> \"×\""))
         val edit = source("java/com/nonvioce/cal/ui/EditView.kt")
-        assertTrue("无障碍描述同样使用显示符号", edit.contains("displayMultiplication(symjaText)"))
+        assertTrue("无障碍描述同样使用显示符号", edit.contains("displayMathText(symjaText)"))
     }
 
     @Test
@@ -91,7 +91,9 @@ class MulSymbolDisplayTest {
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue("控制台输入框提交前还原 *", console.contains("replace('×', '*')"))
         assertTrue("控制台输入框显示 ×", console.contains("displayMultiplication(shown)"))
-        assertTrue("控制台条目头显示 ×", console.contains("[\$index]: \${displayMultiplication(input)}"))
-        assertTrue("控制台结果行显示 ×", console.contains("text = displayMultiplication(body)"))
+        assertTrue("控制台条目头显示 ×", console.contains("[\$index]: \${displayMathText(input)}"))
+        assertTrue("控制台结果行显示 ×", console.contains("text = displayMathText(body)"))
+        assertEquals("2 × 3", displayMathText("2*3"))
+        assertEquals("2 × 3", displayMathText("2 * 3"))
     }
 }

@@ -68,8 +68,8 @@ fun recentHistoryForPreview(
     if (max <= 0 || entries.isEmpty()) return emptyList()
     val recent = entries.takeLast(max)
     return recent.mapIndexed { i, e ->
-        val displayInput = displayMultiplication(e.input)
-        val resultText = e.text?.let(::displayMultiplication) ?: "（失败）"
+        val displayInput = displayMathText(e.input)
+        val resultText = e.text?.let(::displayMathText) ?: "（失败）"
         val shown = if (e.text != null) "= $resultText" else resultText
         val inputTex = historyExprToTex(e.input)
         val resultTex = if (e.text != null) e.tex else null
