@@ -59,7 +59,7 @@ class NavRailView @JvmOverloads constructor(
                 onToggle(expanded)
             }
         }
-        addView(menuButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(menuButton, LinearLayout.LayoutParams(dp(NavRailMetrics.MENU_BUTTON_DP), ViewGroup.LayoutParams.MATCH_PARENT))
 
         itemsScroll.apply {
             isHorizontalScrollBarEnabled = false
@@ -86,7 +86,7 @@ class NavRailView @JvmOverloads constructor(
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setOnClickListener { onApproxToggle() }
         }
-        addView(approxButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(approxButton, LinearLayout.LayoutParams(dp(NavRailMetrics.ACTION_BUTTON_DP), ViewGroup.LayoutParams.MATCH_PARENT))
 
         functionsButton.apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
@@ -96,7 +96,7 @@ class NavRailView @JvmOverloads constructor(
             background = rippleBackground(Color.TRANSPARENT, Color.TRANSPARENT)
             setOnClickListener { onFunctions() }
         }
-        addView(functionsButton, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
+        addView(functionsButton, LinearLayout.LayoutParams(dp(NavRailMetrics.ACTION_BUTTON_DP), ViewGroup.LayoutParams.MATCH_PARENT))
 
         renderState()
     }
@@ -127,14 +127,15 @@ class NavRailView @JvmOverloads constructor(
     private fun addItem(iconRes: Int, description: String, onClick: () -> Unit) {
         val button = ImageButton(context).apply {
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            val pad = dp(NavRailMetrics.ITEM_PADDING_DP)
+            setPadding(pad, pad, pad, pad)
             setImageResource(iconRes)
             contentDescription = description
             background = rippleBackground(Color.TRANSPARENT, Color.TRANSPARENT)
             setOnClickListener { onClick() }
             tag = description
         }
-        itemsRow.addView(button, LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT))
+        itemsRow.addView(button, LinearLayout.LayoutParams(dp(NavRailMetrics.ITEM_BUTTON_DP), ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     private fun runAndCollapse(action: () -> Unit) {
