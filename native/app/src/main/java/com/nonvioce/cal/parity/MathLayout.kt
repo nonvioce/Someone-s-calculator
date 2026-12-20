@@ -471,6 +471,12 @@ class MathColors(
     val focusedBackground: Int,
 )
 
+/**
+ * 显示层乘法符号：表达式输入区/历史/控制台一律把 `*` 显示成 `×`。
+ * 只用于显示；内部 `Lit.text`、Symja 序列化与求值仍保持 `*`。
+ */
+fun displayMultiplication(text: String): String = text.replace('*', '×')
+
 /** 一段文字在水平流里的原子类别。 */
 fun atomOfText(raw: String): MathAtom {
     val t = raw.trim()
@@ -637,7 +643,7 @@ class ExprLayout(
 
     private fun literal(l: Lit, s: Float): MathBox {
         val isLetter = l.display == null && LETTERS.matches(l.text)
-        val text = l.display ?: l.text
+        val text = displayMultiplication(l.display ?: l.text)
         val m = measurer.measure(text, s, italic = isLetter, serif = true)
         val w = max(m.width, baseSize * 0.55f)
         return MathBox(
@@ -855,7 +861,7 @@ class ExprLayout(
     }
 
     private fun atomOfNode(n: Node): MathAtom =
-        if (n is Lit) atomOfText(n.display ?: n.text)
+        if (n is Lit) atomOfText(displayMultiplication(n.display ?: n.text))
         else if (n is BigOp) MathAtom.BIG_OP
         else MathAtom.ORD
 

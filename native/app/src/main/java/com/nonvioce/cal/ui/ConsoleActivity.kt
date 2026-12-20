@@ -35,6 +35,7 @@ import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SessionStore
+import com.nonvioce.cal.parity.displayMultiplication
 import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
 import com.nonvioce.cal.tools.ConsoleCommandPlan
 import com.nonvioce.cal.tools.ConsoleHelpCommand
@@ -173,7 +174,7 @@ class ConsoleActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(STATE_TYPED, ArrayList(typed.takeLast(TYPED_MAX)))
         outState.putInt(STATE_RECALL, recall)
-        outState.putString(STATE_INPUT_TEXT, input.text?.toString().orEmpty())
+        outState.putString(STATE_INPUT_TEXT, rawInputText())
         outState.putString(STATE_ENTRIES, encodeEntries(entries))
     }
 
@@ -401,6 +402,14 @@ class ConsoleActivity : AppCompatActivity() {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(s: Editable?) {
+                    val shown = s?.toString().orEmpty()
+                    if (shown.contains('*')) {
+                        val start = input.selectionStart.coerceIn(0, shown.length)
+                        val replaced = displayMultiplication(shown)
+                        input.setText(replaced)
+                        input.setSelection(start.coerceIn(0, replaced.length))
+                        return
+                    }
                     refreshSuggestions()
                 }
             })
@@ -464,7 +473,7 @@ class ConsoleActivity : AppCompatActivity() {
             renderSuggestions()
             return
         }
-        val text = input.text.toString()
+        val text = rawInputText()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
         val next = consoleSuggestionsFor(text, cursor, cat)
         suggestions = next
@@ -521,11 +530,12 @@ class ConsoleActivity : AppCompatActivity() {
     }
 
     private fun pickSuggestion(s: ConsoleSuggestion) {
-        val text = input.text.toString()
+        val text = rawInputText()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
         val result = applyConsoleSuggestion(text, cursor, s)
-        input.setText(result.text)
-        input.setSelection(result.cursor.coerceIn(0, result.text.length))
+        val shown = displayMultiplication(result.text)
+        input.setText(shown)
+        input.setSelection(result.cursor.coerceIn(0, shown.length))
         input.requestFocus()
         refreshSuggestions()
     }
@@ -533,10 +543,15 @@ class ConsoleActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 历史回翻
 
     private fun setInputText(text: String) {
-        input.setText(text)
-        input.setSelection(text.length)
+        val shown = displayMultiplication(text)
+        input.setText(shown)
+        input.setSelection(shown.length)
         input.requestFocus()
     }
+
+    /** 输入框显示用 `×`，提交/补全前还原成内部 payload `*`。 */
+    private fun rawInputText(): String =
+        input.text?.toString().orEmpty().replace('×', '*')
 
     private fun recallPrev() {
         if (typed.isEmpty()) return
@@ -563,7 +578,7 @@ class ConsoleActivity : AppCompatActivity() {
             pendingSubmit = true
             return
         }
-        val raw = input.text.toString().trim()
+        val raw = rawInputText().trim()
         if (raw.isEmpty()) return
         if (typed.size >= TYPED_MAX) typed.removeAt(0)
         typed.add(raw)
@@ -757,7 +772,7 @@ class ConsoleActivity : AppCompatActivity() {
                         )
                     }
                     val dialog = MaterialAlertDialogBuilder(this)
-                        .setTitle("$expr  （${built.count} 点）")
+                        .setTitle("${displayMultiplication(expr)}  （${built.count} 点）")
                         .setView(container)
                         .setPositiveButton("关闭", null)
                         .create()
@@ -857,7 +872,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun entryHeader(index: Int, input: String): TextView =
         TextView(this).apply {
-            text = "[$index]: $input"
+            text = "[$index]: ${displayMultiplication(input)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
             setTextColor(if (eInk) Color.BLACK else colorPrimary())
@@ -867,7 +882,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun resultRow(body: String): TextView =
         TextView(this).apply {
-            text = body
+            text = displayMultiplication(body)
             textSize = 16f
             typeface = Typeface.MONOSPACE
             setTextColor(if (eInk) Color.BLACK else colorOnSurface())
@@ -878,7 +893,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun errorRow(message: String): TextView =
         TextView(this).apply {
-            text = "⛔ $message"
+            text = "⛔ ${displayMultiplication(message)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
             setTextColor(
@@ -1053,8 +1068,9 @@ class ConsoleActivity : AppCompatActivity() {
             "（无历史）"
         } else {
             entries.takeLast(50).mapIndexed { i, e ->
-                val body = e.text?.let { "= $it" } ?: "（失败）"
-                "[${entries.size - entries.takeLast(50).size + i + 1}] ${e.input}  $body"
+                val shownInput = displayMultiplication(e.input)
+                val body = e.text?.let { "= ${displayMultiplication(it)}" } ?: "（失败）"
+                "[${entries.size - entries.takeLast(50).size + i + 1}] $shownInput  $body"
             }.joinToString("\n")
         }
         val dialog = MaterialAlertDialogBuilder(this)

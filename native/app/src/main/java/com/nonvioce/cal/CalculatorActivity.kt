@@ -370,6 +370,7 @@ class CalculatorActivity : AppCompatActivity() {
         "E" -> "e"
         "I" -> "i"
         "Infinity" -> "∞"
+        "*" -> "×"
         else -> null
     }
 
@@ -498,8 +499,9 @@ class CalculatorActivity : AppCompatActivity() {
             "（无历史）"
         } else {
             entries.takeLast(50).mapIndexed { i, e ->
-                val body = e.text?.let { "= $it" } ?: "（失败）"
-                "[${entries.size - entries.takeLast(50).size + i + 1}] ${e.input}  $body"
+                val shownInput = com.nonvioce.cal.parity.displayMultiplication(e.input)
+                val body = e.text?.let { "= ${com.nonvioce.cal.parity.displayMultiplication(it)}" } ?: "（失败）"
+                "[${entries.size - entries.takeLast(50).size + i + 1}] $shownInput  $body"
             }.joinToString("\n")
         }
         val tv = TextView(this).apply {
