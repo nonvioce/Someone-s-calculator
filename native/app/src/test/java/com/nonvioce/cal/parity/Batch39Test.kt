@@ -2,8 +2,11 @@ package com.nonvioce.cal.parity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.matheclipse.core.eval.ExprEvaluator
+import org.matheclipse.core.form.tex.TeXFormFactory
 import java.io.File
 
 /** 批次 39：键面标签与编辑区/历史显示一致（只改显示，内部 Symja 名称/序列化不动）。 */
@@ -126,11 +129,69 @@ class Batch39Test {
         // 控制台/历史对话框/无障碍描述都走 displayMathText。
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
         assertTrue(calc.contains("displayMathText(e.input)"))
-        assertTrue(calc.contains("text = displayMathText(body)"))
+        assertTrue(calc.contains("displayMathText(it)"))
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue(console.contains("[\$index]: \${displayMathText(input)}"))
         assertTrue(console.contains("text = displayMathText(body)"))
         val edit = source("java/com/nonvioce/cal/ui/EditView.kt")
         assertTrue(edit.contains("displayMathText(symjaText)"))
+    }
+
+    @Test
+    fun imaginaryUnitSquaredDisplaysMinusOne() {
+        val evaluator = ExprEvaluator(false, 100.toShort())
+        val texFactory = TeXFormFactory()
+
+        fun rawTex(value: org.matheclipse.core.interfaces.IExpr): String {
+            val sb = StringBuilder()
+            texFactory.convert(sb, value)
+            return sb.toString()
+        }
+
+        for (expr in listOf("I*I", "I^2")) {
+            val value = evaluator.evaluate(expr)
+            val rawText = value.toString()
+            val tex = rawTex(value)
+            println("BATCH39 $expr Symja.toString=$rawText TeXFormFactory=$tex")
+
+            assertEquals("Symja 对 $expr 应给出 -1", "-1", rawText.trim())
+            val (text, displayTex) = formatCalculatorResult(rawText, tex)
+            println("BATCH39 $expr format=$text tex=$displayTex")
+            assertEquals("$expr text 应为 -1", "-1", text)
+            assertEquals("$expr tex 应为 -1", "-1", displayTex)
+            val shown = inkTexts(
+                TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
+            ).joinToString("")
+            assertEquals("$expr 显示应为 -1", "-1", shown)
+        }
+
+        // 键面 i 两次：内部 payload 是 I，序列化 I*I；显示仍为小写 i。
+        val doc = ExprDoc()
+        doc.insert(Lit("I", "i"))
+        doc.insert(Lit("I", "i"))
+        assertEquals("I*I", doc.toSymja())
+        assertEquals(listOf("i", "i"), inkTexts(ExprLayout(doc, measurer, 20f, colors).layout()))
+
+        // 普通负值链路正常。
+        for ((expr, expected) in listOf("0-1" to "-1", "2-5" to "-3")) {
+            val value = evaluator.evaluate(expr)
+            val rawText = value.toString()
+            val tex = rawTex(value)
+            val (text, displayTex) = formatCalculatorResult(rawText, tex)
+            assertEquals("$expr text", expected, text)
+            assertEquals("$expr tex", expected, displayTex)
+            val shown = inkTexts(
+                TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
+            ).joinToString("")
+            assertEquals("$expr 显示", expected, shown)
+        }
+    }
+
+    @Test
+    fun displayTexRestoresLeadingMinusWhenSymjaTexDropsIt() {
+        assertEquals("-1", preserveNegativeSignInTex("-1", "1"))
+        assertEquals("-1", preserveNegativeSignInTex("-1", "-1"))
+        assertNull(preserveNegativeSignInTex("-1", null))
+        assertEquals("x-1", preserveNegativeSignInTex("x-1", "x-1"))
     }
 }

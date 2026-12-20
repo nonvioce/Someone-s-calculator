@@ -80,10 +80,22 @@ fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: St
  * 返回 (展示文本, TeX)；不是解列表时原样返回调用方给的 (text, tex)。
  */
 fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
-    val groups = parseSolutionRules(text) ?: return text to tex
+    val groups = parseSolutionRules(text) ?: return text to preserveNegativeSignInTex(text, tex)
     if (groups.isEmpty()) return "无解" to null
     val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
     return lines to null
+}
+
+/**
+ * 显示层兜底：Symja 的 TeXFormFactory 对个别负值（如 `I*I`）可能丢掉负号。
+ * 以 Symja 的纯文本为准，纯文本是负数而 TeX 完全没有任何负号时把 `-` 补回去。
+ * 只影响显示用 TeX；纯文本、序列化与求值结果不变。
+ */
+fun preserveNegativeSignInTex(text: String, tex: String?): String? {
+    if (tex == null) return null
+    if (!text.trim().startsWith("-")) return tex
+    if (tex.contains('-') || tex.contains('−') || tex.contains("\\minus")) return tex
+    return "-$tex"
 }
 
 fun solutionLineTex(groups: List<SolutionGroup>, groupIndex: Int): String? {

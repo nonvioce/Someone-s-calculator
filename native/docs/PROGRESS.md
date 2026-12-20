@@ -1329,3 +1329,28 @@
   `AUDIT SUMMARY: fail=0/218`，BUILD SUCCESSFUL；后续提交未改 `symja-audit/**`/proguard/审计依赖。
 - Dart golden 生成器在 native/release job 均以固定 Dart `3.13.5` 成功生成并校验（exprDoc 63 例）。
 - 本机无 Android SDK/设备：未本地 gradle，未真机安装/目视；以上证据来自 GitHub Actions 产物分支。
+
+## 2026-12-20 · 批次 39：函数显示对齐键面 + i² 负号排查（fix/imag-sign）
+
+### 任务 A（已修，15a420b）
+- 显示层映射（仅显示，内部 `Func.name`/序列化/求值不动）：
+  `Log→ln`、`Log10→lg`、`Binomial→C`、`FactorialPower→P`、
+  `ArcSin/ArcCos/ArcTan→asin/acos/atan`、`Sin/Cos/Tan→sin/cos/tan`、`Solve→solve`。
+- `MathLayout.function()` 走 `displayFunctionName`；`Surd(x, n)` 走 `radicalBox` + 右上角可编辑指数槽
+  （`surd()`，复用 TexLayout 根指数偏移规则）；`Sqrt`/`Abs`/`D`/`Integrate`/BigOp 原有特殊排版不变。
+- 纯文本 `displayMathText` 递归改写函数调用并保留乘法 `×` 间隔（`Log[9]→ln(9)`、
+  `Binomial[5, 2]→C(5, 2)`、`Surd[8, 3]→³√8`、`Surd[x, n]→ⁿ√x`、`Sqrt/Abs` 也覆盖）；
+  历史/控制台/编辑区无障碍均走该入口。
+- 新增 `Batch39Test`（4 条）：映射与原名不变、Surd 根号+指数排版、纯文本/历史预览、
+  以及 i² 负号回归（见下）。
+- `native-ci.yml` 的 `on.push.branches` 加入 `fix/imag-sign`。
+
+### 任务 B（待 CI 实测确认；本机无 JDK/Android SDK，未本地 gradle）
+- 中间发现：`ExprDoc` 两次 i 键 → `I*I`（`Lit.text` 保留 `I`，仅显示 `i`）。
+- 新增 `Batch39Test.imaginaryUnitSquaredDisplaysMinusOne`：直接 `ExprEvaluator(false, 100)` 求
+  `I*I` / `I^2`，打印 `toString()` 与 `TeXFormFactory` 原始 TeX（CI 日志可见 `BATCH39` 行），
+  断言 text/tex/TexParser+TexLayout 显示均为 `-1`，并回归 `0-1`、`2-5`。
+- 显示链兜底：`SolutionRules.preserveNegativeSignInTex`——纯文本为负而 TeX 完全无负号时补 `-`；
+  `formatCalculatorResult` 与 `SymjaEngine` 的 tex 出口都接入（不改求值/纯文本）。
+- 若 CI 显示 Symja 原始 `toString()` 不是 `-1`（例如 `1`），再按 Dart 侧同款 `I` 处理路径继续定位；
+  当前未拿到运行期原始值，不臆造实测结论。
