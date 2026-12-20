@@ -23,6 +23,7 @@ on:
       - perm/minimal
       - fix/mul-symbol
       - fix/imag-sign
+      - fix/nav-rail-pow
       # 合并到 main 后跑 native CI + release/report gate（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
