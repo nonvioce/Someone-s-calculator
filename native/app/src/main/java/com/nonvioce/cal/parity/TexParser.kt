@@ -328,7 +328,7 @@ class TexParser(private val src: String) {
             "Pi" to "Π",
             "Omega" to "Ω",
             "infty" to "∞",
-            "cdot" to "·",
+            "cdot" to "×",
             "times" to "×",
             "div" to "÷",
             "pm" to "±",
