@@ -37,6 +37,11 @@ class SymjaModeTest {
         assertFalse(SymjaMode.isNumericResultText("Infinity"))
         assertFalse(SymjaMode.isNumericResultText("2*I"))
         assertFalse(SymjaMode.isNumericResultText(""))
+        // 批次 45：Symja 复数数值 toString() 带外层括号 `(0.20788)`。
+        assertTrue(SymjaMode.isNumericResultText("(0.20788)"))
+        assertTrue(SymjaMode.isNumericResultText("((1/3))"))
+        assertFalse(SymjaMode.isNumericResultText("(1)+(2)"))
+        assertFalse(SymjaMode.isNumericResultText("(2*I)"))
     }
 
     @Test
@@ -50,10 +55,12 @@ class SymjaModeTest {
         assertTrue(SymjaMode.isApproximableResultText("Pi/2"))
         assertTrue(SymjaMode.isApproximableResultText("1/3"))
         assertTrue(SymjaMode.isApproximableResultText("-3"))
+        // 批次 45：I 进入白名单，`I^I` 的精确结果可进第二段近似。
+        assertTrue(SymjaMode.isApproximableResultText("I^I"))
+        assertTrue(SymjaMode.isApproximableResultText("2*I"))
         assertFalse(SymjaMode.isApproximableResultText("x^2+2*x+1"))
         assertFalse(SymjaMode.isApproximableResultText("Log[x]"))
         assertFalse(SymjaMode.isApproximableResultText("{1,2}"))
-        assertFalse(SymjaMode.isApproximableResultText("2*I"))
         assertFalse(SymjaMode.isApproximableResultText("Infinity"))
         assertFalse(SymjaMode.isApproximableResultText("Solve[x^2-1==0, x]"))
         assertFalse(SymjaMode.isApproximableResultText(""))
@@ -100,6 +107,8 @@ class SymjaModeTest {
             "N[Round[1/3, 1/10^5]]",
             SymjaMode.approximateResultExpr("1/3", 5),
         )
+        // 含 I 的结果用 N[...]（Round 对复数按逐部取整，不保留设置位数）。
+        assertEquals("N[I^I]", SymjaMode.approximateResultExpr("I^I", 10))
     }
 
     @Test

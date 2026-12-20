@@ -1354,3 +1354,17 @@
   `formatCalculatorResult` 与 `SymjaEngine` 的 tex 出口都接入（不改求值/纯文本）。
 - 若 CI 显示 Symja 原始 `toString()` 不是 `-1`（例如 `1`），再按 Dart 侧同款 `I` 处理路径继续定位；
   当前未拿到运行期原始值，不臆造实测结论。
+
+## 2026-12-20 · 批次 45：近似模式支持 `i^i`（fix/imag-approx）
+
+- `SymjaMode`：`ALLOWED_IDENTIFIERS` 加入 `I`；`isApproximableResultText` 放行含 `I` 的结果；
+  `isNumericResultText` 先剥离一对/多层完整外层圆括号（Symja 复数数值 `toString()` 是 `(0.20788)`）；
+  `approximateResultExpr` 对含 `I` 的结果改用 `N[...]`（避免 `Round` 对复数逐部取整），其余仍用
+  `N[Round[..., 1/10^d]]`。
+- `SymjaApproxFormatter`：对 `IComplex` / `IComplexNum`，虚部为 0 时取实部走
+  `ExactApproxFormatter.decimal(re, digits)` 输出按 digits 对齐的小数；虚部非 0 返回 null，交回精确结果
+  （不截断现有复数显示）。
+- 测试：`SymjaModeTest` 更新 `2*I` 放行、补 `I^I`/括号数值断言；`SymjaApproximationTest` 补
+  `I^I` 精确仍 `I^I`、近似 `0.2078795763…`（12 位）与 `I*I=-1` 回归、虚部非 0 不格式化；
+  `Batch41ImaginaryPowerTest` 改掉「当前不放行 I^I」断言并打印 `N[Round[I^I,...]]` / `N[I^I]` 实测输出。
+- CI：`native-ci.yml` push 分支与 `release` / `release-handoff` / `report` 三处门控加入 `fix/imag-approx`。

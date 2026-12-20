@@ -2,7 +2,9 @@ package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.tools.ExactApproxFormatter
 import org.matheclipse.core.interfaces.IComplex
+import org.matheclipse.core.interfaces.IComplexNum
 import org.matheclipse.core.interfaces.INum
+import org.matheclipse.core.interfaces.INumber
 import org.matheclipse.core.interfaces.IExpr
 
 /**
@@ -22,13 +24,23 @@ object SymjaApproxFormatter {
         val raw = value.toString().trim()
         // 整数文本已经是精确值：再折成 double 会把 2^60 这类大整数的低位抹掉。
         if (INTEGER_LITERAL.matches(raw)) return raw
-        // 复数只有实部会被 doubleValue() 默默丢掉，交回精确结果。
-        if (value is IComplex) return null
-        val d = when (value) {
-            is INum -> value.doubleValue()
-            else -> raw.toDoubleOrNull()
+        // 复数：虚部为 0 时按实部走实数格式化（`N[I^I]` 得到实值复数）；
+        // 虚部非 0 交回精确结果（null），避免把复数截断成实部。
+        if (value is IComplex || value is IComplexNum) {
+            val number = value as INumber
+            if (number.imDoubleValue() == 0.0) {
+                val re = number.reDoubleValue()
+                if (re.isFinite()) ExactApproxFormatter.decimal(re, digits) else null
+            } else {
+                null
+            }
+        } else {
+            val d = when (value) {
+                is INum -> value.doubleValue()
+                else -> raw.toDoubleOrNull()
+            }
+            if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
         }
-        if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
     } catch (t: Throwable) {
         null
     }
