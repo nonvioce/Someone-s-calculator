@@ -164,6 +164,8 @@ android {
             it.systemProperty("parity.golden", goldenFile.absolutePath)
             it.inputs.file(goldenFile).optional()
             it.testLogging {
+                // 批次 46：BATCH* 诊断输出要进 native-build.log，便于无 token 拉日志核对。
+                showStandardStreams = true
                 events("passed", "skipped", "failed")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }
