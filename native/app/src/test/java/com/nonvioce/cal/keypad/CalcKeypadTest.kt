@@ -168,6 +168,15 @@ class CalcKeypadTest {
     }
 
     @Test
+    fun variableNKeyCyclesNToSToT() {
+        val variable = key(CalcKeypad.scientificPage, "n")
+        assertEquals(listOf("n", "s", "t"), variable.choices.map { it.label })
+        assertEquals(listOf("n", "s", "t"), variable.choices.map { it.payload })
+        assertTrue(variable.mathVar)
+        assertEquals(KeyAction.CHAR, variable.action)
+    }
+
+    @Test
     fun actionPayloadMappingMatchesDesign() {
         val page = CalcKeypad.scientificPage
         assertEquals("D", key(page, "dx").payload)

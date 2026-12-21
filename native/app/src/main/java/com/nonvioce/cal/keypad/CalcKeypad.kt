@@ -226,9 +226,14 @@ object CalcKeypad {
             choice("z", KeyAction.CHAR, "z"),
         ),
     )
-    /** 变量 n：与 Dart 键面第 3 排的 `n` 对齐（行首独立键，不参与 x/y/z 循环）。 */
+    /** 变量 n：批次 47 起与 x/y/z 一样长按循环 n → s → t（显示标签跟着切换）。 */
     val VAR_N = k(
         "n", KeyAction.CHAR, payload = "n", role = KeyRole.OPERATOR, mathVar = true,
+        choices = listOf(
+            choice("n", KeyAction.CHAR, "n"),
+            choice("s", KeyAction.CHAR, "s"),
+            choice("t", KeyAction.CHAR, "t"),
+        ),
     )
 
     val SOLVE = k(
