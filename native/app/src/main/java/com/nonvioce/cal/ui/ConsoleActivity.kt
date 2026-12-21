@@ -34,6 +34,7 @@ import com.nonvioce.cal.R
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.SessionHistoryStore
+import com.nonvioce.cal.parity.restoreConsoleTypedHistory
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.parity.displayMathText
 import com.nonvioce.cal.parity.displayMultiplication
@@ -160,6 +161,12 @@ class ConsoleActivity : AppCompatActivity() {
                         )
                     }
                     renderOutput()
+                }
+                // 批次 46：重进（无 savedInstanceState）时 typed 为空会让上下键直接失效；
+                // 用历史输入按旧→新回填（与 submit 的 typed.add(raw) 同口径），recall 保持 -1。
+                if (typed.isEmpty()) {
+                    typed.addAll(restoreConsoleTypedHistory(loadedHistory, TYPED_MAX))
+                    recall = -1
                 }
                 startupReady = true
                 refreshSuggestions()
