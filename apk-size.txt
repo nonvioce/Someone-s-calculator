@@ -1,0 +1,9 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=6367726 (6.37 MB decimal)
+compressed bytes by group:
+  dex: 5572379 (5.57 MB)
+  res: 230585 (0.23 MB)
+  assets: 10062 (0.01 MB)
+  other: 454798 (0.45 MB)
+  lib: 0 (0.00 MB)
+gate: PASS file-size=6367726 limit=6750000 delta=-382274
