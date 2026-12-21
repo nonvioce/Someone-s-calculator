@@ -1368,3 +1368,36 @@
   `I^I` 精确仍 `I^I`、近似 `0.2078795763…`（12 位）与 `I*I=-1` 回归、虚部非 0 不格式化；
   `Batch41ImaginaryPowerTest` 改掉「当前不放行 I^I」断言并打印 `N[Round[I^I,...]]` / `N[I^I]` 实测输出。
 - CI：`native-ci.yml` push 分支与 `release` / `release-handoff` / `report` 三处门控加入 `fix/imag-approx`。
+
+## 2026-12-21 · 批次 46：控制台历史回翻 + 函数面板诊断（fix/console-recall-palette）
+
+### 任务 A（已修，fd56b1d）
+- 根因：`ConsoleActivity.typed` 只来自本次 `submit()` 与 `savedInstanceState`；启动后台加载
+  `SessionHistoryStore.history()` 只填 `entries`，退出→重进（无 saved state）后 `typed` 为空，
+  `recallPrev()` 首行 `if (typed.isEmpty()) return` 导致 ↑/↓ 失效。
+- 修法：新增纯函数 `parity/ConsoleRecallHistory.kt#restoreConsoleTypedHistory`（取 `input`、旧→新、
+  `takeLast(max)`）；`ConsoleActivity` 启动加载回调里 `if (typed.isEmpty())` 回填 `typed`
+  （上限 `TYPED_MAX`），`recall = -1`。与 `submit()` 的 `typed.add(raw)` 同口径。
+- 测试：`Batch46Test` 3 条（回填顺序/上限、重进后上下翻、Activity 源码契约）。
+- CI 分支门控：`fix/console-recall-palette` 加入 `native-ci.yml` push 分支与 release /
+  release-handoff / report 三处 gate。
+
+### 任务 B（诊断；本批不改 proguard、不加 keep）
+- JVM 真 Symja 双路径诊断（`Batch46Test.diagnoseFunctionPanelExamplesOnPlainJvm`）：
+  - `LaplaceTransform[Exp[a*t], t, s]` → `1/(-a+s)`（两条路径一致）
+  - `InverseLaplaceTransform[1/s, s, t]` → `1`（一致）
+  - `ZTransform[1/(1-x), x, n]` → `Hold(ZTransform(1/(1-x),x,n))`（两条路径一致，未求值）
+  - `FourierTransform[Exp[-t^2], t, w]` → `fouriertransform(E^(-t^2),t,w)`（两条路径一致，未求值）
+  - `DSolve[y'[x] == y[x], y[x], x]` → `{{y(x)->E^x*C(1)}}`（一致）
+  - `Minimize[x^2 - 2*x, x]` → `{-1,{x->1}}`（一致）
+  - `Fit[{{1,2},{2,3}}, {1,x}, x]` → `1.0+x`（一致）
+- 结论：失败项在普通 JVM 就原样/未求值，属 Symja 本体实现问题，与 R8 收缩无关；
+  且 `symja-audit` 用同一份 `native/app/proguard-rules.pro` 的细粒度 ProGuard 产物已跑
+  `fail=0/218`，故本批不加 keep。（`FourierTransform` 不在 218 函数目录中。）
+- 另：`native/app/build.gradle.kts` testLogging 打开 `showStandardStreams = true`，
+  让 BATCH 诊断输出进入 CI 构建日志。
+
+### 测试 / CI 证据
+- A 提交 `fd56b1d`；B 提交 `dbfe3d2`；`Native (Android) CI` run **50699968063** 全绿
+  （native / release / report / release-handoff 成功；tests=389 failures=0 errors=0 skipped=0；
+  release APK 6,362,009 字节 < 6,750,000）。
