@@ -84,9 +84,11 @@ class Batch46Test {
             val sync = runCatching { SymjaEngine.evaluateSync(example) }
                 .fold({ it }, { "THROW ${it.javaClass.simpleName}: ${it.message}" })
             println("BATCH46 EXPR | $example | ExprEvaluator=$direct")
-            println("::warning::BATCH46 EXPR | $example | ExprEvaluator=${direct.replace('\n', ' ')}")
             println("BATCH46 SYNC | $example | evaluateSync=$sync")
-            println("::warning::BATCH46 SYNC | $example | evaluateSync=${sync.replace('\n', ' ')}")
+            if (example.startsWith("Minimize") || example.startsWith("Fit")) {
+                println("::warning::BATCH46 EXPR | $example | ExprEvaluator=${direct.replace('\n', ' ')}")
+                println("::warning::BATCH46 SYNC | $example | evaluateSync=${sync.replace('\n', ' ')}")
+            }
         }
     }
 }
