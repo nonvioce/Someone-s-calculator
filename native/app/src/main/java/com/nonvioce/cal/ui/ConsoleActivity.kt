@@ -35,7 +35,8 @@ import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
 import com.nonvioce.cal.parity.FunctionSignatureBook
 import com.nonvioce.cal.parity.SessionHistoryStore
-import com.nonvioce.cal.parity.consoleParamHint
+import com.nonvioce.cal.parity.consoleFunctionTemplate
+import com.nonvioce.cal.parity.consoleFunctionTemplateCursorOffset
 import com.nonvioce.cal.parity.restoreConsoleTypedHistory
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.parity.displayMathText
@@ -53,6 +54,7 @@ import com.nonvioce.cal.tools.applyConsoleSuggestion
 import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.consoleHelpTemplate
 import com.nonvioce.cal.tools.consoleHistoryListing
+import com.nonvioce.cal.tools.consoleCommandFor
 import com.nonvioce.cal.tools.consoleSuggestionsFor
 import com.nonvioce.cal.tools.consoleVarsListing
 import com.nonvioce.cal.tools.normalizeFunctionCase
@@ -81,7 +83,6 @@ class ConsoleActivity : AppCompatActivity() {
     private lateinit var outputScroll: ScrollView
     private lateinit var outputHost: LinearLayout
     private lateinit var suggestionsHost: LinearLayout
-    private lateinit var paramHintView: TextView
     private lateinit var input: EditText
     private lateinit var promptLabel: TextView
     private var catalog: FunctionCatalog? = null
@@ -344,25 +345,6 @@ class ConsoleActivity : AppCompatActivity() {
             ),
         )
 
-        // 批次 47：函数参数提示（未闭合 Name[ 时显示签名 + 当前第几个参数 + 示例）。
-        paramHintView = TextView(this).apply {
-            textSize = 12f
-            typeface = Typeface.MONOSPACE
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            visibility = View.GONE
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurfaceVariant())
-            setTextColor(if (eInk) Color.BLACK else colorOnSurfaceVariant())
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-        }
-        body.addView(
-            paramHintView,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
         val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -506,7 +488,6 @@ class ConsoleActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 补全
 
     private fun refreshSuggestions() {
-        updateParamHint()
         val cat = catalog
         if (cat == null) {
             suggestions = emptyList()
@@ -518,20 +499,6 @@ class ConsoleActivity : AppCompatActivity() {
         val next = consoleSuggestionsFor(text, cursor, cat)
         suggestions = next
         renderSuggestions()
-    }
-
-    /** 批次 47：控制台同款函数参数提示；没有未闭合的 `Name[` 时隐藏。 */
-    private fun updateParamHint() {
-        val text = rawInputText()
-        val cursor = input.selectionStart.let { if (it < 0) text.length else it }
-        val hint = consoleParamHint(text, cursor, signatureBook)
-        if (hint == null) {
-            paramHintView.visibility = View.GONE
-            return
-        }
-        val activeColor = if (eInk) Color.BLACK else colorPrimary()
-        paramHintView.text = buildParamHintSpannable(hint, activeColor, eInk)
-        paramHintView.visibility = View.VISIBLE
     }
 
     private fun renderSuggestions() {
@@ -586,7 +553,16 @@ class ConsoleActivity : AppCompatActivity() {
     private fun pickSuggestion(s: ConsoleSuggestion) {
         val text = rawInputText()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
-        val result = applyConsoleSuggestion(text, cursor, s)
+        // 批次 49：函数补全插空槽模板（Name[, , ]），命令仍用原模板。
+        val picked = if (consoleCommandFor(s.name) == null && signatureBook.get(s.name) != null) {
+            s.copy(
+                template = consoleFunctionTemplate(s.name, signatureBook),
+                cursorOffset = consoleFunctionTemplateCursorOffset(s.name),
+            )
+        } else {
+            s
+        }
+        val result = applyConsoleSuggestion(text, cursor, picked)
         val shown = displayMultiplication(result.text)
         input.setText(shown)
         input.setSelection(result.cursor.coerceIn(0, shown.length))
@@ -639,17 +615,13 @@ class ConsoleActivity : AppCompatActivity() {
         recall = -1
         input.setText("")
 
-        // 批次 47：`help <函数名>` 顺带显示签名与示例（未收录时退回普通 help）。
+        // 批次 47/49：`help <函数名>` 保留为主动查询，精简成一行签名（未收录时退回普通 help）。
         val helpFn = Regex("^(?:help|\\?)\\s+([A-Za-z][A-Za-z0-9_]*)\\s*$").matchEntire(raw)
         if (helpFn != null) {
             val name = helpFn.groupValues[1]
             val sig = signatureBook.get(name)
             if (sig != null) {
-                val lines = mutableListOf<String>()
-                val all = if (sig.signatures.isNotEmpty()) sig.signatures else listOf(sig.params)
-                for (p in all) lines.add("$name(${p.joinToString(", ")})")
-                if (sig.example.isNotBlank()) lines.add("例: ${sig.example}")
-                val text = lines.joinToString("\n")
+                val text = "$name(${sig.paramsFor(0).joinToString(", ")})"
                 appendEntry(UiEntry(raw, text = text))
                 historyStore?.record(raw, text, 0)
                 persistHistory()
