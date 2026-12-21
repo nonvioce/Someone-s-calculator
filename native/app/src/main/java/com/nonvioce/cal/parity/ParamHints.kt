@@ -4,12 +4,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 批次 47：函数参数提示的纯 Kotlin 逻辑（无 Android 依赖，JVM 可测）。
+ * 批次 47/49：静态函数签名资产（`assets/function_signatures.json`）的纯 Kotlin 模型。
  *
- * 数据来自静态资产 `assets/function_signatures.json`（离线从 Symja 文档生成）：
- *  · 计算器：从 [ExprDoc] 的光标槽路径向上找最近的 [Func]，正在填的槽号即参数下标；
- *  · 控制台：按未闭合的 `Name[` 与顶层逗号数算当前参数下标；
- *  · [buildParamHint] 统一拼出「签名 + 第几个参数 + 示例」。
+ * 批次 49 起不再显示常驻文字提示，签名只用来算模板的空槽个数：
+ *  · 计算器：[functionTemplatePrefill] 给 [ExprDoc.makeFunction] 生成 n 个空槽；
+ *  · 控制台：[consoleFunctionTemplate] 生成 `Name[, , ]` 模板，光标停到 `[` 后第一个参数位。
  */
 data class FunctionSignature(
     val params: List<String>,
@@ -70,124 +69,24 @@ class FunctionSignatureBook(private val entries: Map<String, FunctionSignature>)
     }
 }
 
-/** 光标当前所在的函数与第几个参数（0-based）。 */
-data class ActiveFunctionParam(
-    val functionName: String,
-    val index: Int,
-    val argCount: Int = index + 1,
-)
-
-/** 拼好的提示数据；UI 用 [signature] 的 params / activeIndex 做局部加粗换色。 */
-data class ParamHint(
-    val functionName: String,
-    val params: List<String>,
-    val activeIndex: Int,
-    val activeParam: String,
-    val signature: String,
-    val example: String,
-) {
-    /** 纯文本提示：`Name(a, b)　← 第 2 个参数 b　例: Name[1, 2]` */
-    val text: String
-        get() = buildString {
-            append(signature)
-            append("　← 第 ${activeIndex + 1} 个参数 $activeParam")
-            if (example.isNotEmpty()) append("　例: $example")
-        }
-}
-
-/** 计算器：从 [ExprDoc] 光标路径向上找最近的 [Func] 节点。 */
-fun activeFunctionParam(doc: ExprDoc): ActiveFunctionParam? {
-    val steps = doc.cursor.steps
-    for (d in steps.indices.reversed()) {
-        val step = steps[d]
-        val prefix = steps.subList(0, d)
-        val seq = doc.slotAt(SlotPath(prefix, 0))
-        val node = seq.children.getOrNull(step.child) ?: continue
-        if (node is Func) {
-            return ActiveFunctionParam(
-                functionName = node.name,
-                index = step.slot.coerceAtLeast(0),
-                argCount = node.args.size,
-            )
-        }
-    }
-    return null
-}
-
-fun buildParamHint(active: ActiveFunctionParam, signature: FunctionSignature?): ParamHint {
-    val index = active.index.coerceAtLeast(0)
-    val rawParams = signature?.paramsFor(index).orEmpty()
-    val params = when {
-        rawParams.isEmpty() -> listOf("…")
-        rawParams == listOf("...") -> listOf("…")
-        else -> rawParams
-    }
-    val activeParam = when {
-        index < params.size -> params[index]
-        else -> "参数 ${index + 1}"
-    }
-    val sigText = "${active.functionName}(${params.joinToString(", ")})"
-    return ParamHint(
-        functionName = active.functionName,
-        params = params,
-        activeIndex = index,
-        activeParam = activeParam,
-        signature = sigText,
-        example = signature?.example.orEmpty(),
-    )
-}
-
-fun paramHintForDoc(doc: ExprDoc, book: FunctionSignatureBook): ParamHint? =
-    activeFunctionParam(doc)?.let { buildParamHint(it, book.get(it.functionName)) }
-
-/** 计算器入口：从表达式文档直接生成提示；光标不在函数里返回 null。 */
-fun paramHintForCalculator(doc: ExprDoc, book: FunctionSignatureBook): ParamHint? =
-    paramHintForDoc(doc, book)
-
-private data class ConsoleCallFrame(
-    val name: String,
-    val index: Int,
-)
+/** 该签名的参数个数（多签名取第一条）；无签名返回 0。 */
+fun functionParamCount(name: String, book: FunctionSignatureBook): Int =
+    book.get(name)?.paramsFor(0)?.size ?: 0
 
 /**
- * 控制台：扫描光标之前的输入，找到最内层未闭合的 `Name[` 与顶层逗号数。
- * 无未闭合函数调用（或函数名不合法）返回 null。
+ * 按签名参数个数生成 [ExprDoc.makeFunction] 的 prefill：n 个空串 = n 个空槽。
+ * 查不到签名或参数为空返回 null，调用方保持默认（1 个空槽）。
  */
-fun activeConsoleFunctionParam(text: String, cursor: Int): ActiveFunctionParam? {
-    val end = cursor.coerceIn(0, text.length)
-    val stack = ArrayDeque<ConsoleCallFrame>()
-    var curly = 0
-    for (i in 0 until end) {
-        when (text[i]) {
-            '[' -> {
-                var j = i - 1
-                while (j >= 0 && text[j].isWhitespace()) j--
-                val nameEnd = j + 1
-                while (j >= 0 && (text[j].isLetterOrDigit() || text[j] == '_')) j--
-                val name = text.substring(j + 1, nameEnd)
-                stack.addLast(ConsoleCallFrame(name, 0))
-            }
-            '{' -> curly++
-            '}' -> if (curly > 0) curly--
-            ',' -> if (curly == 0 && stack.isNotEmpty()) {
-                val top = stack.removeLast()
-                stack.addLast(top.copy(index = top.index + 1))
-            }
-            ']' -> if (stack.isNotEmpty()) stack.removeLast()
-            else -> Unit
-        }
-    }
-    val top = stack.lastOrNull() ?: return null
-    if (top.name.isEmpty() || !top.name.first().isLetter()) return null
-    return ActiveFunctionParam(top.name, top.index, top.index + 1)
+fun functionTemplatePrefill(name: String, book: FunctionSignatureBook): List<String>? {
+    val n = functionParamCount(name, book)
+    return if (n > 0) List(n) { "" } else null
 }
 
-/** 控制台入口：从输入文本 + 光标生成提示；无未闭合函数调用返回 null。 */
-fun consoleParamHint(
-    text: String,
-    cursor: Int,
-    book: FunctionSignatureBook,
-): ParamHint? {
-    val active = activeConsoleFunctionParam(text, cursor) ?: return null
-    return buildParamHint(active, book.get(active.functionName))
+/** 控制台补全模板：`Name[, , ]`，n 个参数留 n 个空槽（n-1 个逗号）。 */
+fun consoleFunctionTemplate(name: String, book: FunctionSignatureBook): String {
+    val n = functionParamCount(name, book).takeIf { it > 0 } ?: 1
+    return name + "[" + List(n) { "" }.joinToString(", ") + "]"
 }
+
+/** 控制台模板插入后的光标偏移：落在 `[` 后第一个参数位置。 */
+fun consoleFunctionTemplateCursorOffset(name: String): Int = name.length + 1

@@ -86,23 +86,6 @@
             </HorizontalScrollView>
         </ScrollView>
 
-        <!-- 批次 47：函数参数提示（输入区下方一行；光标不在函数参数里时 GONE）。 -->
-        <TextView
-            android:id="@+id/paramHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:fontFamily="monospace"
-            android:maxLines="2"
-            android:paddingLeft="4dp"
-            android:paddingTop="2dp"
-            android:paddingRight="4dp"
-            android:paddingBottom="2dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
         <!-- 结果行：大号字、横向 + 纵向滚动、绝不缩字号（TexView 自绘 TeX）。
              批次 13：与表达式行只留 MD3 最小间距档位 4dp（space50），不再各占半屏。 -->
         <ScrollView
