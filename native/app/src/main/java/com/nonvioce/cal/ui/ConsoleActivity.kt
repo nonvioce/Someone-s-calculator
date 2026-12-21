@@ -33,7 +33,9 @@ import com.nonvioce.cal.AppThemes
 import com.nonvioce.cal.R
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
+import com.nonvioce.cal.parity.FunctionSignatureBook
 import com.nonvioce.cal.parity.SessionHistoryStore
+import com.nonvioce.cal.parity.consoleParamHint
 import com.nonvioce.cal.parity.restoreConsoleTypedHistory
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.parity.displayMathText
@@ -79,9 +81,11 @@ class ConsoleActivity : AppCompatActivity() {
     private lateinit var outputScroll: ScrollView
     private lateinit var outputHost: LinearLayout
     private lateinit var suggestionsHost: LinearLayout
+    private lateinit var paramHintView: TextView
     private lateinit var input: EditText
     private lateinit var promptLabel: TextView
     private var catalog: FunctionCatalog? = null
+    private var signatureBook: FunctionSignatureBook = FunctionSignatureBook.EMPTY
     private var historyStore: SessionHistoryStore? = null
     private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val historyExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -137,6 +141,12 @@ class ConsoleActivity : AppCompatActivity() {
         startupExecutor.execute {
             val loadedCatalog = runCatching { FunctionCatalog.fromAssets(applicationContext) }
                 .getOrElse { emptyCatalog }
+            val loadedSignatures = runCatching {
+                val json = applicationContext.assets.open("function_signatures.json")
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+                FunctionSignatureBook.parse(json)
+            }.getOrDefault(FunctionSignatureBook.EMPTY)
             // 与主计算页共用同一进程级 store，避免两边各写一份 session.json 互相覆盖。
             val store = SessionHistoryStore.shared(filesDir)
             val loadedHistory = store.history()
@@ -149,6 +159,7 @@ class ConsoleActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 catalog = loadedCatalog
+                signatureBook = loadedSignatures
                 historyStore = store
                 if (!hadSavedEntries && entries.isEmpty() && loadedHistory.isNotEmpty()) {
                     for (e in loadedHistory) {
@@ -333,6 +344,25 @@ class ConsoleActivity : AppCompatActivity() {
             ),
         )
 
+        // 批次 47：函数参数提示（未闭合 Name[ 时显示签名 + 当前第几个参数 + 示例）。
+        paramHintView = TextView(this).apply {
+            textSize = 12f
+            typeface = Typeface.MONOSPACE
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            visibility = View.GONE
+            setBackgroundColor(if (eInk) Color.WHITE else colorSurfaceVariant())
+            setTextColor(if (eInk) Color.BLACK else colorOnSurfaceVariant())
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }
+        body.addView(
+            paramHintView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
         val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -421,6 +451,7 @@ class ConsoleActivity : AppCompatActivity() {
                     refreshSuggestions()
                 }
             })
+            setOnClickListener { refreshSuggestions() }
         }
         inputRow.addView(
             input,
@@ -475,6 +506,7 @@ class ConsoleActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 补全
 
     private fun refreshSuggestions() {
+        updateParamHint()
         val cat = catalog
         if (cat == null) {
             suggestions = emptyList()
@@ -486,6 +518,20 @@ class ConsoleActivity : AppCompatActivity() {
         val next = consoleSuggestionsFor(text, cursor, cat)
         suggestions = next
         renderSuggestions()
+    }
+
+    /** 批次 47：控制台同款函数参数提示；没有未闭合的 `Name[` 时隐藏。 */
+    private fun updateParamHint() {
+        val text = rawInputText()
+        val cursor = input.selectionStart.let { if (it < 0) text.length else it }
+        val hint = consoleParamHint(text, cursor, signatureBook)
+        if (hint == null) {
+            paramHintView.visibility = View.GONE
+            return
+        }
+        val activeColor = if (eInk) Color.BLACK else colorPrimary()
+        paramHintView.text = buildParamHintSpannable(hint, activeColor, eInk)
+        paramHintView.visibility = View.VISIBLE
     }
 
     private fun renderSuggestions() {
@@ -592,6 +638,25 @@ class ConsoleActivity : AppCompatActivity() {
         typed.add(raw)
         recall = -1
         input.setText("")
+
+        // 批次 47：`help <函数名>` 顺带显示签名与示例（未收录时退回普通 help）。
+        val helpFn = Regex("^(?:help|\\?)\\s+([A-Za-z][A-Za-z0-9_]*)\\s*$").matchEntire(raw)
+        if (helpFn != null) {
+            val name = helpFn.groupValues[1]
+            val sig = signatureBook.get(name)
+            if (sig != null) {
+                val lines = mutableListOf<String>()
+                val all = if (sig.signatures.isNotEmpty()) sig.signatures else listOf(sig.params)
+                for (p in all) lines.add("$name(${p.joinToString(", ")})")
+                if (sig.example.isNotBlank()) lines.add("例: ${sig.example}")
+                val text = lines.joinToString("\n")
+                appendEntry(UiEntry(raw, text = text))
+                historyStore?.record(raw, text, 0)
+                persistHistory()
+                renderOutput()
+                return
+            }
+        }
 
         val plan = planConsoleCommand(raw, typed = typed)
         if (plan == null) {

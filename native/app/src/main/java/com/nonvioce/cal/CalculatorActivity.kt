@@ -25,16 +25,19 @@ import com.nonvioce.cal.keypad.CalcKey
 import com.nonvioce.cal.keypad.CalcKeypad
 import com.nonvioce.cal.keypad.KeyAction
 import com.nonvioce.cal.keypad.KeypadView
+import com.nonvioce.cal.parity.FunctionSignatureBook
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.recentHistoryForPreview
 import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.parity.SessionStore
+import com.nonvioce.cal.parity.paramHintForCalculator
 import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.DisplaySpec
 import com.nonvioce.cal.ui.EditView
 import com.nonvioce.cal.ui.MathPalette
 import com.nonvioce.cal.ui.NavRailView
 import com.nonvioce.cal.ui.TexView
+import com.nonvioce.cal.ui.buildParamHintSpannable
 
 /**
  * 主计算页（批次 1）。
@@ -57,6 +60,8 @@ class CalculatorActivity : AppCompatActivity() {
     private lateinit var display: LinearLayout
     private lateinit var navRail: NavRailView
     private lateinit var input: EditView
+    private lateinit var paramHintView: TextView
+    private var signatureBook: FunctionSignatureBook = FunctionSignatureBook.EMPTY
     private lateinit var historyScroll: ScrollView
     private lateinit var historyPreview: LinearLayout
     private lateinit var result: TexView
@@ -84,6 +89,13 @@ class CalculatorActivity : AppCompatActivity() {
         display = findViewById(R.id.display)
         navRail = findViewById(R.id.navRail)
         input = findViewById(R.id.input)
+        paramHintView = findViewById(R.id.paramHint)
+        signatureBook = runCatching {
+            val json = assets.open("function_signatures.json")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            FunctionSignatureBook.parse(json)
+        }.getOrDefault(FunctionSignatureBook.EMPTY)
         historyScroll = findViewById(R.id.historyScroll)
         historyPreview = findViewById(R.id.historyPreview)
         result = findViewById(R.id.result)
@@ -246,7 +258,33 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun setupInput() {
         // 键面就是键盘；输入区是自绘的 ExprDoc 编辑器。
-        input.onChanged = { schedulePreview() }
+        input.onChanged = {
+            schedulePreview()
+            updateParamHint()
+        }
+    }
+
+    /**
+     * 批次 47：光标在某个函数的参数槽里时，在输入区下方显示签名 + 当前第几个参数 + 示例，
+     * 当前参数加粗换色（E-Ink 再加下划线）；不在任何函数里则隐藏。
+     */
+    private fun updateParamHint() {
+        val hint = paramHintForCalculator(input.doc, signatureBook)
+        if (hint == null) {
+            paramHintView.visibility = View.GONE
+            return
+        }
+        val activeColor = if (eInk) {
+            Color.BLACK
+        } else {
+            MaterialColors.getColor(
+                display,
+                com.google.android.material.R.attr.colorPrimary,
+                Color.BLACK,
+            )
+        }
+        paramHintView.text = buildParamHintSpannable(hint, activeColor, eInk)
+        paramHintView.visibility = View.VISIBLE
     }
 
     private fun setupKeypad() {
@@ -569,6 +607,7 @@ class CalculatorActivity : AppCompatActivity() {
             input.mathColors = MathPalette.eInk()
             result.mathColors = MathPalette.eInk()
             result.errorTextColor = Color.BLACK
+            paramHintView.setTextColor(Color.BLACK)
             return
         }
         val surface = MaterialColors.getColor(
@@ -580,6 +619,13 @@ class CalculatorActivity : AppCompatActivity() {
             display,
             com.google.android.material.R.attr.colorOnSurface,
             Color.BLACK,
+        )
+        paramHintView.setTextColor(
+            MaterialColors.getColor(
+                display,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+                onSurface,
+            ),
         )
         val primary = MaterialColors.getColor(
             display,
