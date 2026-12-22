@@ -218,7 +218,10 @@ class Batch54ToolsTest {
             computeBisectionRows(listOf("x^3 - x - 2", "1", "2", "0.0001", "100")),
         )
         val root = row(r, "近似解").text
-        assertTrue("根应约 1.52138：$root", root.startsWith("1.5213"))
+        // 真根 x^3-x-2=0 为 1.5213797068；tol=1e-4，1.521423 误差 4.33e-5 < 1e-4。
+        val approx = root.toDoubleOrNull()
+        assertTrue("根应可解析：$root", approx != null)
+        assertEquals("根应约 1.52138（容差 1e-4）：$root", 1.5213797068045674, approx!!, 1e-4)
         assertTrue(row(r, "迭代次数").text.toInt() > 0)
         assertTrue(row(r, "迭代过程").text.contains("迭代 1:"))
     }

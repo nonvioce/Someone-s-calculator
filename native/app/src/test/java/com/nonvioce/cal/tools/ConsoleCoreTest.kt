@@ -63,12 +63,26 @@ class ConsoleCoreTest {
         val approx = consoleSuggestionsFor("ap", 2, catalog)
         assertTrue("ap 应提示 approx", approx.any { it.name == "approx" })
         assertTrue("de 应提示删除相关命令", consoleSuggestionsFor("de", 2, catalog).any { it.name == "del" })
+        for ((prefix, name) in listOf(
+            "he" to "help",
+            "cl" to "clear",
+            "va" to "vars",
+            "re" to "reset",
+            "de" to "del",
+            "ap" to "approx",
+            "hi" to "history",
+        )) {
+            assertTrue(
+                "$prefix 应提示新命令表里的 $name",
+                consoleSuggestionsFor(prefix, prefix.length, catalog).any { it.name == name },
+            )
+        }
         assertTrue("函数名大小写不敏感", consoleSuggestionsFor("Expa", 4, catalog).any { it.name == "Expand" })
         assertTrue(consoleSuggestionsFor("zzz", 3, catalog).isEmpty())
         assertTrue(consoleSuggestionsFor("", 0, catalog).isEmpty())
         assertTrue(consoleSuggestionsFor("   ", 3, catalog).isEmpty())
         assertTrue("已有完整命令时不再补全", consoleSuggestionsFor("vars", 4, catalog).isEmpty())
-        assertEquals("help", consoleQueryToken("  he", 4))
+        assertEquals("he", consoleQueryToken("  he", 4))
         assertEquals("", consoleQueryToken("1 + si", 6))
     }
 

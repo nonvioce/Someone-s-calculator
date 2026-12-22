@@ -182,12 +182,28 @@ class Batch31Test {
         assertEquals(0.0, r.error, 0.0)
         assertEquals(1, r.rows.size)
 
+        assertEquals(r.iterations, r.rows.size)
+
         val pageSrc = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
+        assertFalse(
+            "Kotlin 版二分法不再生成 Which/Break 表达式",
+            pageSrc.contains("Which[") || pageSrc.contains("Break[]"),
+        )
+        val countAt = pageSrc.indexOf("iterations++")
+        val rowsAt = pageSrc.indexOf("lines.add(")
         assertTrue(
-            "迭代计数在 Which/Break 之前递增",
-            pageSrc.contains("AppendTo[out,{i+1,aa,bb,c,fc}]; i++; ") &&
-                pageSrc.contains("Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; ") &&
-                !pageSrc.contains("fa=fc]; i++]"),
+            "迭代计数在记录迭代行之前递增",
+            countAt >= 0 && rowsAt > countAt,
+        )
+        val coreSrc = source("java/com/nonvioce/cal/tools/ToolCores.kt")
+        assertTrue(
+            "Kotlin 核心宽区间安全中点",
+            coreSrc.contains("private fun safeMidpoint(lo: Double, hi: Double)") &&
+                coreSrc.contains("lo / 2.0 + hi / 2.0"),
+        )
+        assertTrue(
+            "每次迭代同步记录一行（行数=迭代数）",
+            coreSrc.contains("rows.add(BisectionRow(iterations, lo, hi, c, fc))"),
         )
         val dart = repoFile("lib/tools/bisection_core.dart")
         assertTrue("Dart 侧宽区间安全中点", dart.contains("_safeMidpoint(lo, hi)") &&
