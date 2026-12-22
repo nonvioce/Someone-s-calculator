@@ -62,19 +62,38 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
         throw ToolInputException("各组频率之和必须为 1，当前为 $sum")
     }
 
-    fun quantileExpr(pRaw: String): String =
-        "With[{a=$aRaw,d=$dRaw,f=$fExpr,p=$pRaw}, " +
-            "Module[{cum=Accumulate[f],k}, " +
-            "k=First[FirstPosition[cum, q_ /; q>p]]; " +
-            "a+(k-1)*d+(p-If[k==1,0,cum[[k-1]]])/f[[k]]*d]]"
+    // 批次 54：区间/百分位/矩改用 Kotlin 展开成标量表达式，避开列表逐项运算。
+    val count = fTokens.size
+    fun midExpr(i: Int): String = "(a+($i)*d+d/2)"
+    val meanBody = (0 until count).joinToString(" + ") { i ->
+        "${midExpr(i)}*(${fTokens[i]})"
+    }
+    val meanExpr = "With[{a=$aRaw,d=$dRaw}, $meanBody]"
+    val meanExact = SymjaToolEval.exact(meanExpr).text.trim()
+    val varianceBody = (0 until count).joinToString(" + ") { i ->
+        "(${midExpr(i)}-($meanExact))^2*(${fTokens[i]})"
+    }
+    val varianceExpr = "With[{a=$aRaw,d=$dRaw}, $varianceBody]"
 
-    val meanExpr =
-        "With[{a=$aRaw,d=$dRaw,f=$fExpr}, " +
-            "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]"
-    val varianceExpr =
-        "With[{a=$aRaw,d=$dRaw,f=$fExpr}, " +
-            "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, " +
-            "Total[(mid-Total[mid*f])^2*f]]]"
+    fun cumExpr(k: Int): String =
+        "Total[{" + fTokens.take(k).joinToString(", ") + "}]"
+
+    fun quantileExpr(pRaw: String): String {
+        var k = 0
+        for (i in 1..count) {
+            val greater = SymjaToolEval.exact(
+                "With[{p=$pRaw}, Greater[${cumExpr(i)}, p]]",
+            ).text.trim()
+            if (greater == "True") {
+                k = i
+                break
+            }
+        }
+        if (k == 0) k = count
+        val prevCum = if (k == 1) "0" else SymjaToolEval.exact(cumExpr(k - 1)).text.trim()
+        return "With[{a=$aRaw,d=$dRaw}, " +
+            "a+((${k - 1})*d)+(($pRaw)-($prevCum))/(${fTokens[k - 1]})*d]"
+    }
 
     val rows = mutableListOf<ToolRow>()
     rows += ExactApproxFormatter.richRowsFor("均值", meanExpr, digits)
@@ -88,9 +107,10 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
         )
     }
 
-    val edgeExpr =
-        "With[{a=$aRaw,d=$dRaw,f=$fExpr}, " +
-            "Table[{a+i*d, a+(i+1)*d}, {i,0,Length[f]-1}]]"
+    val edgeExpr = "With[{a=$aRaw,d=$dRaw}, {" +
+        (0 until count).joinToString(", ") { i ->
+            "{a+($i)*d, a+(${i + 1})*d}"
+        } + "}]"
     val edgeLabels = runCatching {
         val pairs = parseSymjaNested(SymjaToolEval.exact(edgeExpr).text)
         val out = mutableListOf<String>()
@@ -124,19 +144,62 @@ val REGRESSION_LABELS = listOf(
     "决定系数 R²",
 )
 
-fun computeRegressionStatsExpr(xList: String, yList: String, digits: Int): String =
-    dartApproxExpr(
-        "With[{x=$xList, y=$yList}, " +
-            "Module[{xb, yb, sxx, syy, sxy, b, aa, se2}, " +
-            "xb=Mean[x]; yb=Mean[y]; " +
-            "sxx=Total[(x-xb)^2]; syy=Total[(y-yb)^2]; " +
-            "sxy=Total[(x-xb)*(y-yb)]; " +
-            "b=sxy/sxx; aa=yb-b*xb; se2=Total[(y-(aa+b*x))^2]; " +
-            "{xb, yb, sxx, syy, sxy, sxy/Sqrt[sxx*syy], b, aa, se2, 1-se2/syy}]]",
-        digits,
-    )
+fun computeRegressionStatsExpr(xList: String, yList: String, digits: Int): String {
+    // 批次 54：列表向量运算改由 computeRegressionRows 显式展开；
+    // 保留此入口时仍返回一条可求值的 Mathematica 表达式（逐项结果）。
+    val xs = ExactApproxFormatter.parseTopLevelList(xList).map { toolSymInput(it) }
+    val ys = ExactApproxFormatter.parseTopLevelList(yList).map { toolSymInput(it) }
+    val stats = regressionExactStats(xs, ys).map { toolApproxText(it, digits) }
+    return "{" + stats.joinToString(", ") + "}"
+}
 
-/** Dart `regression.dart` 的 compute：10 行全部来自 Symja `N[Round[With[...], ...]]`。 */
+private data class RegressionExactStats(
+    val xMean: String,
+    val yMean: String,
+    val sxx: String,
+    val syy: String,
+    val sxy: String,
+    val r: String,
+    val slope: String,
+    val intercept: String,
+    val sse: String,
+    val r2: String,
+)
+
+private fun regressionExactStats(xs: List<String>, ys: List<String>): RegressionExactStats {
+    val n = xs.size
+    val xb = toolSymEval("(${toolSymSum(xs)})/($n)")
+    val yb = toolSymEval("(${toolSymSum(ys)})/($n)")
+    val sxx = toolSymEval(
+        xs.joinToString("+") { "(($it)-($xb))^2" }.ifEmpty { "0" },
+    )
+    val syy = toolSymEval(
+        ys.joinToString("+") { "(($it)-($yb))^2" }.ifEmpty { "0" },
+    )
+    val sxy = toolSymEval(
+        xs.indices.joinToString("+") {
+            "((${xs[it]})-($xb))*((${ys[it]})-($yb))"
+        }.ifEmpty { "0" },
+    )
+    if (sxx.trim() == "0") {
+        throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
+    }
+    if (syy.trim() == "0") {
+        throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
+    }
+    val r = toolSymEval("($sxy)/sqrt(($sxx)*($syy))")
+    val b = toolSymEval("($sxy)/($sxx)")
+    val aa = toolSymEval("($yb)-($b)*($xb)")
+    val se2 = toolSymEval(
+        xs.indices.joinToString("+") {
+            "((${ys[it]})-(($aa)+($b)*(${xs[it]})))^2"
+        }.ifEmpty { "0" },
+    )
+    val r2 = toolSymEval("1-($se2)/($syy)")
+    return RegressionExactStats(xb, yb, sxx, syy, sxy, r, b, aa, se2, r2)
+}
+
+/** Dart `regression.dart` 的 compute：10 个统计量按设置位数取近似展示。 */
 fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val xTokens = pageTokens(inputs.getOrElse(0) { "" })
     val yTokens = pageTokens(inputs.getOrElse(1) { "" })
@@ -148,28 +211,13 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
             "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
         )
     }
-    val xList = pageList(inputs[0])
-    val yList = pageList(inputs[1])
-    val statsExpr = computeRegressionStatsExpr(xList, yList, digits)
-    // 同一条 Dart 表达式，但逐项按设置位数格式化 Symja 的数值结果：
-    // 直接用 Symja 的 toString 会把 0.9759000729 截成 0.9759（批次 14 实测）。
-    val stats = SymjaToolEval.formattedList(statsExpr, digits)
-    if (stats.size < 10) throw ToolInputException("回归计算没有返回预期结果")
-    // 守卫必须用未截断的 Symja 精确表达式：stats 已按 approxDigits Round，
-    // 低位数会把有效数据的 sxx/syy 截成 0（误报）或放过近似 0。
-    val xAllSame = SymjaToolEval.exact(
-        "With[{x=$xList}, Total[(x-Mean[x])^2] == 0]",
-    ).text
-    if (xAllSame == "True") {
-        throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
-    }
-    val yAllSame = SymjaToolEval.exact(
-        "With[{y=$yList}, Total[(y-Mean[y])^2] == 0]",
-    ).text
-    if (yAllSame == "True") {
-        throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
-    }
-    return REGRESSION_LABELS.mapIndexed { i, label -> ToolRow(label, stats[i]) }
+    if (xTokens.size < 2) throw ToolInputException("至少需要两个数据点")
+    val xs = xTokens.map { toolSymInput(it) }
+    val ys = yTokens.map { toolSymInput(it) }
+    val s = regressionExactStats(xs, ys)
+    val values = listOf(s.xMean, s.yMean, s.sxx, s.syy, s.sxy, s.r, s.slope, s.intercept, s.sse, s.r2)
+        .map { toolApproxText(it, digits) }
+    return REGRESSION_LABELS.mapIndexed { i, label -> ToolRow(label, values[i]) }
 }
 
 // ---------------------------------------------------------------------------
@@ -177,8 +225,8 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
 // ---------------------------------------------------------------------------
 
 fun computeChiSquareK2Expr(a: String, b: String, c: String, d: String): String =
-    "With[{a=$a,b=$b,c=$c,d=$d}, Module[{nn=a+b+c+d}, " +
-        "nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]"
+    "With[{a=$a,b=$b,c=$c,d=$d}, " +
+        "(a+b+c+d)*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]"
 
 fun computeChiSquareRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val labels = listOf("a", "b", "c", "d")
@@ -227,11 +275,20 @@ fun computeMixedVarianceRows(inputs: List<String>, digits: Int): List<ToolRow> {
         "2" -> throw ToolInputException("各层样本量之和不能为 0")
         "3" -> throw ToolInputException("各层方差必须是非负实数")
     }
-    val muExpr = "Total[$n*$m]/Total[$n]"
-    val mixedExpr = "Total[$n*($v+($m-($muExpr))^2)]/Total[$n]"
+    // 批次 54：列表逐项算改由 Kotlin 展开成 SymEngine 标量表达式。
+    val ns = nTokens.map { toolSymInput(it) }
+    val ms = mTokens.map { toolSymInput(it) }
+    val vs = vTokens.map { toolSymInput(it) }
+    val totalN = toolSymEval("(${toolSymSum(ns)})")
+    val mu = toolSymEval("(${toolSymSum(ns.indices.map { "(${ns[it]})*(${ms[it]})" })})/($totalN)")
+    val mixed = toolSymEval(
+        "(${toolSymSum(ns.indices.map {
+            "(${ns[it]})*((${vs[it]})+(((${ms[it]})-($mu))^2))"
+        })})/($totalN)",
+    )
     val rows = mutableListOf<ToolRow>()
-    rows += ExactApproxFormatter.richRowsFor("总均值 μ", muExpr, digits)
-    rows += ExactApproxFormatter.richRowsFor("混合方差", mixedExpr, digits)
+    rows += ExactApproxFormatter.richRowsForExact("总均值 μ", mu, digits)
+    rows += ExactApproxFormatter.richRowsForExact("混合方差", mixed, digits)
     return rows
 }
 

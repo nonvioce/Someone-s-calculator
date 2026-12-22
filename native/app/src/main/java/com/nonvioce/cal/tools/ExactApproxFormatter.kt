@@ -43,6 +43,25 @@ object ExactApproxFormatter {
     fun rowsFor(label: String, expr: String, digits: Int = 15): List<Pair<String, String>> =
         richRowsFor(label, expr, digits).map { it.label to it.text }
 
+    /** 批次 54：精确值已在 Kotlin/SymEngine 中算出时，直接组装精确 + 近似双行。 */
+    fun richRowsForExact(label: String, exact: String, digits: Int = 15): List<ToolRow> {
+        val exactText = exact.trim()
+        val approx = runCatching {
+            SymjaEvalPool.evaluateApprox(exactText, digits, TIMEOUT_MS)
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: rationalDecimal(exactText, digits)
+            ?: exactText
+        val tex = toTex(exactText)
+        return if (sameValue(exactText, approx)) {
+            listOf(ToolRow(label, exactText, tex))
+        } else {
+            listOf(
+                ToolRow(label, exactText, tex),
+                ToolRow("$label（近似）", approx, approxTex(approx)),
+            )
+        }
+    }
+
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val exact = try {
             boundedEval(expr).trim()
@@ -85,6 +104,17 @@ object ExactApproxFormatter {
         val a = approx.trim()
         if (a.isEmpty()) return exact
         return if (sameValue(exact.trim(), a)) exact else "$exact ≈ $a"
+    }
+
+    /** 批次 54：把单个精确表达式字符串转成 SymEngine 近似文本（失败回落精确串）。 */
+    fun approxText(exact: String, digits: Int): String {
+        val t = exact.trim()
+        if (t.isEmpty()) return t
+        return runCatching {
+            SymjaEvalPool.evaluateApprox(t, digits, TIMEOUT_MS)
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: rationalDecimal(t, digits)
+            ?: t
     }
 
     private fun approxTex(text: String): String? {

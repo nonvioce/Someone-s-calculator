@@ -11,28 +11,45 @@ package com.nonvioce.cal.tools
  */
 object ToolChartData {
 
-    /** 直方图柱高（频率密度）表达式：对齐 `histogram.dart`。 */
-    fun histogramDensityExpr(aRaw: String, dRaw: String, fList: String): String =
-        "With[{a=$aRaw,d=$dRaw,f=$fList}, " +
-            "N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]"
+    /** 直方图柱高（频率密度）表达式（批次 54：显式列表，避开 Part/列表逐项运算）。 */
+    fun histogramDensityExpr(aRaw: String, dRaw: String, fList: String): String {
+        val items = ExactApproxFormatter.parseTopLevelList(fList)
+        return "N[With[{d=$dRaw}, {" +
+            items.joinToString(", ") { "($it)/d" } + "}], 8]"
+    }
 
-    /** 直方图数值边界表达式：对齐 `histogram.dart`。 */
-    fun histogramEdgesExpr(aRaw: String, dRaw: String, fList: String): String =
-        "With[{a=$aRaw,d=$dRaw,f=$fList}, " +
-            "N[Table[a+i*d, {i,0,Length[f]}], 8]]"
+    /** 直方图数值边界表达式（批次 54：显式展开 `a + i*d`）。 */
+    fun histogramEdgesExpr(aRaw: String, dRaw: String, fList: String): String {
+        val items = ExactApproxFormatter.parseTopLevelList(fList)
+        val count = items.size
+        val edges = (0..count).joinToString(", ") { i -> "a+($i)*d" }
+        return "N[With[{a=$aRaw,d=$dRaw}, {$edges}], 8]"
+    }
 
     /** 回归散点坐标表达式：对齐 `regression.dart` 的 `{N[$x], N[$y]}`。 */
     fun regressionScatterExpr(xList: String, yList: String): String =
         "{N[$xList], N[$yList]}"
 
-    /** 回归直线两端点表达式：对齐 `regression.dart` 的 `approxExpr(...)` 原文。 */
-    fun regressionLineExpr(xList: String, yList: String, digits: Int): String =
-        "N[Round[With[{x=$xList, y=$yList}, " +
-            "Module[{xb, yb, sxy, sxx, b, aa}, " +
-            "xb=Mean[x]; yb=Mean[y]; sxx=Total[(x-xb)^2]; " +
-            "sxy=Total[(x-xb)*(y-yb)]; b=sxy/sxx; aa=yb-b*xb; " +
-            "{Min[x], Max[x], aa+b*Min[x], aa+b*Max[x]}]]" +
-            ", 1/10^$digits]]"
+    /**
+     * 回归直线两端点表达式（批次 54）：由核心数值计算直接拼出
+     * `{minX, maxX, lineStartY, lineEndY}` 的已舍入十进制列表。
+     * 与旧 `N[Round[With[...], 1/10^digits]]` 同口径（digits 位小数）。
+     */
+    fun regressionLineExpr(xList: String, yList: String, digits: Int): String {
+        val xs = ExactApproxFormatter.parseTopLevelList(xList)
+            .map { parseNumber(it, "x值") }
+        val ys = ExactApproxFormatter.parseTopLevelList(yList)
+            .map { parseNumber(it, "y值") }
+        if (xs.size != ys.size) {
+            throw ToolInputException(
+                "x 和 y 的个数必须一致（现在是 ${xs.size} 和 ${ys.size}）",
+            )
+        }
+        if (xs.isEmpty()) throw ToolInputException("请输入 x 和 y 的数据")
+        val reg = computeRegression(xs, ys)
+        val values = listOf(reg.minX, reg.maxX, reg.lineStartY, reg.lineEndY)
+        return "{" + values.joinToString(", ") { ExactApproxFormatter.decimal(it, digits) } + "}"
+    }
 
     /** 卡方各组比例表达式：对齐 `chi_square.dart` 的 `prop` 原文。 */
     fun chiSquareProportionsExpr(a: String, b: String, c: String, d: String): String =
@@ -116,6 +133,14 @@ object ToolChartData {
 
     /** 求值一个标量列表为 double 列表；不是 `{...}` 或含非数值项返回 null。 */
     fun numbers(expr: String): List<Double>? = try {
+        // 批次 54：已直接拼好的十进制列表（如 regressionLineExpr）不再回炉翻译，
+        // 避免 SymEngine 把十进制字面量规范成有理串。
+        val trimmed = expr.trim()
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+            val items = ExactApproxFormatter.parseTopLevelList(trimmed)
+            val parsed = items.map { toDouble(it) }
+            if (parsed.all { it != null }) return parsed.map { it!! }
+        }
         val raw = evaluate(expr).trim()
         if (!raw.startsWith("{") || !raw.endsWith("}")) return null
         val items = ExactApproxFormatter.parseTopLevelList(raw)

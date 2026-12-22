@@ -1,8 +1,23 @@
 package com.nonvioce.cal.tools
 
+import com.nonvioce.cal.engine.SymEngineCore
+import com.nonvioce.cal.engine.SymEngineNative
 import com.nonvioce.cal.parity.SymjaApproxFormatter
 import java.util.Locale
 import kotlin.math.abs
+
+/** 批次 54：已规范化的标量表达式直接交 SymEngine 化简/求值（走共享 worker 串行）。 */
+internal fun toolSymEval(expr: String): String =
+    SymjaEvalPool.evaluateSymEngine(expr)
+
+/** 把用户输入的一段 Mathematica 风格标量表达式求值成规范 SymEngine 串。 */
+internal fun toolSymInput(raw: String): String = SymjaToolEval.exact(raw).text.trim()
+
+internal fun toolSymSum(items: List<String>): String =
+    if (items.isEmpty()) "0" else toolSymEval(items.joinToString("+") { "($it)" })
+
+internal fun toolApproxText(exact: String, digits: Int): String =
+    ExactApproxFormatter.approxText(exact, digits)
 
 /**
  * 批次 52：工具页面层逻辑（已去掉 matheclipse 类型，改走 SymEngine 字符串门面）。
@@ -241,26 +256,28 @@ fun computeConvolutionRows(
     requireConvFilled("X", xRows)
     requireConvFilled("Y", yRows)
 
-    val xPairs = "{" + xRows.joinToString(", ") {
-        "{${it.value.trim()}, ${it.probability.trim()}}"
-    } + "}"
-    val yPairs = "{" + yRows.joinToString(", ") {
-        "{${it.value.trim()}, ${it.probability.trim()}}"
-    } + "}"
+    val xValues = xRows.map { toolSymInput(it.value) }
+    val xProbs = xRows.map { toolSymInput(it.probability) }
+    val yValues = yRows.map { toolSymInput(it.value) }
+    val yProbs = yRows.map { toolSymInput(it.probability) }
     requireSumOne("X", xRows)
     requireSumOne("Y", yRows)
 
-    val convExpr = "With[{x=$xPairs, y=$yPairs}, " +
-        "Flatten[Table[{x[[i,1]]+y[[j,1]], x[[i,2]]*y[[j,2]]}, " +
-        "{i,1,Length[x]}, {j,1,Length[y]}], 1]]"
-    val pairs = parseSymjaNested(SymjaToolEval.exact(convExpr).text)
+    // 批次 54：Table/Flatten/Part 改在 Kotlin 侧展开（数学等价，输出保持 `{值, 概率}`）。
+    val pairs = ArrayList<List<String>>()
+    for (i in xValues.indices) {
+        for (j in yValues.indices) {
+            val v = toolSymEval("(${xValues[i]})+(${yValues[j]})")
+            val p = toolSymEval("(${xProbs[i]})*(${yProbs[j]})")
+            pairs.add(listOf(v, p))
+        }
+    }
 
     val order = mutableListOf<String>()
     val groups = LinkedHashMap<String, MutableList<String>>()
     for (item in pairs) {
-        if (item !is List<*> || item.size < 2) continue
-        val v = item[0].toString()
-        val p = item[1].toString()
+        val v = item[0]
+        val p = item[1]
         groups.getOrPut(v) {
             order.add(v)
             mutableListOf()
@@ -422,8 +439,10 @@ fun computeSymmetryRows(
         val b = v[3]
         val c = v[4]
         rejectDegenerateLine(a, b)
+        // 批次 54：Module 局部变量改直接展开（与 t=(A*x+B*y+C)/(A^2+B^2) 数学等价）。
+        val t = "((A*x+B*y+C)/(A^2+B^2))"
         val expr = "With[{A=$a,B=$b,C=$c,x=$x,y=$y}, " +
-            "Module[{t=(A*x+B*y+C)/(A^2+B^2)}, {x-2*A*t, y-2*B*t}]]"
+            "{x-2*A*$t, y-2*B*$t}]"
         val r = parseSymjaNested(SymjaToolEval.exact(expr).text)
         val rN = approxListOf(expr, digits)
         fun pair(i: Int): String = ExactApproxFormatter.withApprox(
@@ -453,8 +472,9 @@ fun computeSymmetryRows(
     val b = v[4]
     val c = v[5]
     rejectDegenerateLine(a, b)
+    val k = "(2*(P*A+Q*B)/(A^2+B^2))"
     val expr = "With[{P=$p,Q=$q,R=$rr,A=$a,B=$b,C=$c}, " +
-        "Module[{k=2*(P*A+Q*B)/(A^2+B^2)}, {P-A*k, Q-B*k, R-C*k}]]"
+        "{P-A*$k, Q-B*$k, R-C*$k}]"
     val r = parseSymjaNested(SymjaToolEval.exact(expr).text)
     val n = approxListOf(expr, digits)
     return symmetryLineRows(r, n)
@@ -470,61 +490,53 @@ fun computeCircleEquationRows(inputs: List<String>, digits: Int): List<ToolRow> 
         needScalar(label, inputs.getOrElse(i) { "" })
     }
     val bind = "x1=${v[0]},y1=${v[1]},x2=${v[2]},y2=${v[3]},x3=${v[4]},y3=${v[5]}"
-    val eqs = "{x1^2+y1^2+dd*x1+ee*y1+ff==0, " +
-        "x2^2+y2^2+dd*x2+ee*y2+ff==0, " +
-        "x3^2+y3^2+dd*x3+ee*y3+ff==0}"
-    val noCircle = "\"三点共线（没有外接圆）\""
 
-    val defExpr = "With[{$bind}, Module[{s}, s=Solve[$eqs,{dd,ee,ff}]; " +
-        "If[s==={}, $noCircle, {dd,ee,ff} /. First[s]]]]"
-    val defs = parseSymjaNested(SymjaToolEval.exact(defExpr).text)
-    if (defs.size != 3) {
-        return listOf(ToolRow("结果", if (defs.isEmpty()) "" else defs.first().toString()))
+    // 批次 54：SymEngine 没有多元 Solve/ReplaceAll，圆方程直接用克拉默法则展开。
+    // x^2+y^2 + D*x + E*y + F = 0，三点代入得到关于 D/E/F 的三元线性方程组。
+    val rhs1 = "-(x1^2+y1^2)"
+    val rhs2 = "-(x2^2+y2^2)"
+    val rhs3 = "-(x3^2+y3^2)"
+    val detA = "x1*(y2-y3)-y1*(x2-x3)+(x2*y3-y2*x3)"
+    val detD = "$rhs1*(y2-y3)-y1*($rhs2-$rhs3)+($rhs2*y3-y2*$rhs3)"
+    val detE = "x1*($rhs2-$rhs3)-$rhs1*(x2-x3)+(x2*$rhs3-$rhs2*x3)"
+    val detF = "x1*(y2*$rhs3-$rhs2*y3)-y1*(x2*$rhs3-$rhs2*x3)+$rhs1*(x2*y3-y2*x3)"
+
+    fun withEval(body: String): String =
+        SymjaToolEval.exact("With[{$bind}, $body]").text.trim()
+
+    if (withEval(detA) == "0") {
+        return listOf(ToolRow("结果", "三点共线（没有外接圆）"))
     }
-
-    val centerExpr = "With[{$bind}, Module[{s}, s=Solve[$eqs,{dd,ee,ff}]; " +
-        "If[s==={}, $noCircle, " +
-        "{-dd/2, -ee/2, Sqrt[dd^2+ee^2-4*ff]/2} /. First[s]]]]"
-    val defsN = approxListOf(defExpr, digits)
-    val center = parseSymjaNested(SymjaToolEval.exact(centerExpr).text)
-    val centerN = approxListOf(centerExpr, digits)
-
-    fun at(list: List<String>, i: Int): String = if (i < list.size) list[i] else ""
+    val dB = "($detD)/($detA)"
+    val eB = "($detE)/($detA)"
+    val fB = "($detF)/($detA)"
+    val dx = withEval("$dB")
+    val ex = withEval("$eB")
+    val fx = withEval("$fB")
+    val centerX = withEval("(-($dB)/2)")
+    val centerY = withEval("(-($eB)/2)")
+    val radius = withEval("Sqrt[($dB)^2+($eB)^2-4*($fB)]/2")
 
     val general = polyEqualsZero(
         listOf(
             Triple("1", "x^{2}", "x^2"),
             Triple("1", "y^{2}", "y^2"),
-            Triple(defs[0].toString(), "x", "x"),
-            Triple(defs[1].toString(), "y", "y"),
-            Triple(defs[2].toString(), "", ""),
+            Triple(dx, "x", "x"),
+            Triple(ex, "y", "y"),
+            Triple(fx, "", ""),
         ),
     )
     val rows = mutableListOf<ToolRow>()
     rows += ToolRow("圆的一般方程", general.first, general.second)
+    rows += ToolRow("D", ExactApproxFormatter.withApprox(dx, toolApproxText(dx, digits)))
+    rows += ToolRow("E", ExactApproxFormatter.withApprox(ex, toolApproxText(ex, digits)))
+    rows += ToolRow("F", ExactApproxFormatter.withApprox(fx, toolApproxText(fx, digits)))
     rows += ToolRow(
-        "D",
-        ExactApproxFormatter.withApprox(defs[0].toString(), at(defsN, 0)),
+        "圆心",
+        "(${ExactApproxFormatter.withApprox(centerX, toolApproxText(centerX, digits))}, " +
+            "${ExactApproxFormatter.withApprox(centerY, toolApproxText(centerY, digits))})",
     )
-    rows += ToolRow(
-        "E",
-        ExactApproxFormatter.withApprox(defs[1].toString(), at(defsN, 1)),
-    )
-    rows += ToolRow(
-        "F",
-        ExactApproxFormatter.withApprox(defs[2].toString(), at(defsN, 2)),
-    )
-    if (center.size == 3) {
-        rows += ToolRow(
-            "圆心",
-            "(${ExactApproxFormatter.withApprox(center[0].toString(), at(centerN, 0))}, " +
-                "${ExactApproxFormatter.withApprox(center[1].toString(), at(centerN, 1))})",
-        )
-        rows += ToolRow(
-            "半径",
-            ExactApproxFormatter.withApprox(center[2].toString(), at(centerN, 2)),
-        )
-    }
+    rows += ToolRow("半径", ExactApproxFormatter.withApprox(radius, toolApproxText(radius, digits)))
     return rows
 }
 
@@ -582,22 +594,29 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         throw ToolInputException("精度 tolerance 必须大于 0")
     }
 
-    val ra = realLiteral(aRaw)
-    val rb = realLiteral(bRaw)
+    // 批次 54：While/Which/ReplaceAll 改在 Kotlin 循环（逐点仍由 SymEngine 求值）。
+    fun numericOf(exprRaw: String): Double? = runCatching {
+        val text = SymjaToolEval.formatted("N[$exprRaw]", 15).trim()
+        text.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }.getOrNull()
 
-    val guardExpr = "N[{$f /. x -> $ra, $f /. x -> $rb, $ra, $rb}]"
-    val guard = parseSymjaNested(SymjaToolEval.exact(guardExpr).text)
-    if (guard.size < 4) throw ToolInputException("无法计算区间端点处的函数值")
-    val fa = asNumberText(guard[0])
-    val fb = asNumberText(guard[1])
-    val aVal = asNumberText(guard[2])
-    val bVal = asNumberText(guard[3])
+    val xPattern = Regex("(?<![A-Za-z0-9_])x(?![A-Za-z0-9_])")
+    fun evalAt(pointRaw: String): Double? = runCatching {
+        val substituted = xPattern.replace(f, "($pointRaw)")
+        val text = SymjaToolEval.formatted("N[$substituted]", 15).trim()
+        text.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }.getOrNull()
+
+    val aVal = numericOf(aRaw)
+    val bVal = numericOf(bRaw)
+    val fa = evalAt(aRaw)
+    val fb = evalAt(bRaw)
     if (fa == null || fb == null) {
         throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
     }
     if (aVal == null || bVal == null || aVal >= bVal) {
         throw ToolInputException(
-            "区间左端点必须小于右端点（a = ${guard[2]}，b = ${guard[3]}）",
+            "区间左端点必须小于右端点（a = $aRaw，b = $bRaw）",
         )
     }
     if (fa * fb > 0) {
@@ -618,36 +637,34 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         )
     }
 
-    val tolLiteral = realLiteral(tolRaw)
-    val expr = "Module[{f=$f, aa=$ra, bb=$rb, tol=$tolLiteral, " +
-        "i=0, c=(aa+bb)/2, fa, fb, fc, out={}}, " +
-        "fa=N[f/.x->aa]; fb=N[f/.x->bb]; " +
-        "While[Abs[bb-aa]>tol && i<$maxIter, " +
-        "c=(aa+bb)/2; fc=N[f/.x->c]; AppendTo[out,{i+1,aa,bb,c,fc}]; i++; " +
-        "Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; " +
-        "{out, c, i, Abs[bb-aa]}]"
-    val parsed = parseSymjaNested(SymjaToolEval.exact(expr).text)
-    if (parsed.size < 4) throw ToolInputException("二分法计算没有返回预期结果")
-    val rowsItem = parsed[0]
-    val cText = parsed[1].toString()
-    val iterText = parsed[2].toString()
-    val errText = parsed[3].toString()
-
+    var aa = aVal
+    var bb = bVal
+    var fLow = fa
+    var c = (aa + bb) / 2.0 // 对应原表达式 c=(aa+bb)/2
+    var iterations = 0
     val lines = mutableListOf<String>()
-    if (rowsItem is List<*>) {
-        for (row in rowsItem) {
-            if (row !is List<*> || row.size < 5) continue
-            lines.add(
-                "迭代 ${row[0]}: " +
-                    "a=${fmt6(row[1])}, b=${fmt6(row[2])}, " +
-                    "c=${fmt6(row[3])}, f(c)=${fmt6(row[4])}",
-            )
+    while (abs(bb - aa) > tol && iterations < maxIter) {
+        c = (aa + bb) / 2.0
+        val fc = evalAt(c.toString())
+            ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
+        iterations++
+        lines.add(
+            "迭代 $iterations: " +
+                "a=${fmt6(aa)}, b=${fmt6(bb)}, " +
+                "c=${fmt6(c)}, f(c)=${fmt6(fc)}",
+        )
+        if (abs(fc) < tol) break
+        if (fLow * fc < 0) {
+            bb = c
+        } else {
+            aa = c
+            fLow = fc
         }
     }
     return listOf(
-        ToolRow("近似解", fmt6(cText)),
-        ToolRow("迭代次数", iterText),
-        ToolRow("最终误差", fmt6(errText)),
+        ToolRow("近似解", fmt6(c)),
+        ToolRow("迭代次数", iterations.toString()),
+        ToolRow("最终误差", fmt6(abs(bb - aa))),
         ToolRow(
             "迭代过程",
             if (lines.isEmpty()) "（区间长度一开始就不大于精度，未迭代）" else lines.joinToString("\n"),

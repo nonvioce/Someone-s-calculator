@@ -35,7 +35,9 @@ object SymEngineCore {
 
     private val ASSIGN = Regex("^\\s*([A-Za-z][A-Za-z0-9_]*)\\s*=(?!=)\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
     private val FUNC_DEF =
-        Regex("^\\s*([A-Za-z][A-Za-z0-9_]*)\\[([A-Za-z][A-Za-z0-9_]*)_\\]\\s*:=\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
+        Regex("^\\s*([A-Za-z][A-Za-z0-9_]*)\\[([A-Za-z][A-Za-z0-9_]*)_\\]\\s*:?=\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
+    private val FUNC_DEF_PAREN =
+        Regex("^\\s*([A-Za-z][A-Za-z0-9_]*)\\s*\\(\\s*([A-Za-z][A-Za-z0-9_]*)\\s*\\)\\s*:?=\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
     private val CLEAR_VAR = Regex("^\\s*Clear\\[\\s*([A-Za-z][A-Za-z0-9_]*)\\s*]\\s*$")
     private val CLEAR_ALL = Regex("^\\s*ClearAll\\[.*]\\s*$")
     private val SCI_POWER =
@@ -81,7 +83,7 @@ object SymEngineCore {
             clearVariable(it.groupValues[1])
             return "Null"
         }
-        FUNC_DEF.matchEntire(raw)?.let { m ->
+        (FUNC_DEF.matchEntire(raw) ?: FUNC_DEF_PAREN.matchEntire(raw))?.let { m ->
             val name = m.groupValues[1]
             val param = m.groupValues[2]
             val body = m.groupValues[3].trim()
@@ -99,6 +101,13 @@ object SymEngineCore {
             return rhs
         }
 
+        // 批次 54：列表 / 作用域 / 迭代等 Mathematica 结构在适配层求值，
+        // 标量代数再回落到 SymEngine 翻译路径。
+        return SymEngineRawEval.eval(raw)
+    }
+
+    /** 标量表达式翻译到 SymEngine 并求值（[SymEngineRawEval] 的兜底出口）。 */
+    internal fun evalTranslated(raw: String): String {
         val root = parseRoot(raw)
         if (root is Func) {
             when (root.name) {
@@ -352,9 +361,34 @@ object SymEngineCore {
                     return SymEngineCore.callNative { SymEngineNative.nativeSimplify(expr) }
                 }
                 "Rationalize" -> return seq(args.getOrNull(0) ?: Seq())
-                "D", "Solve", "Clear", "ClearAll", "With", "Module", "Table", "Total",
-                "Mean", "Min", "Max", "Length", "Sort", "Cross", "StirlingS2",
-                "While", "Which", "AppendTo", "Equal", "And", "Or", "Greater", "Less",
+                "Factorial" -> {
+                    val argExpr = seq(args.getOrNull(0) ?: Seq())
+                    val intVal = SymEngineRawEval.parseInteger(simplifyScalar(argExpr))
+                    if (intVal != null && intVal >= java.math.BigInteger.ZERO) {
+                        return SymEngineRawEval.factorialValue(intVal).toString()
+                    }
+                    return "gamma(($argExpr)+1)"
+                }
+                "Binomial" -> {
+                    val nExpr = seq(args.getOrNull(0) ?: Seq())
+                    val kExpr = seq(args.getOrNull(1) ?: Seq())
+                    val n = SymEngineRawEval.parseInteger(simplifyScalar(nExpr))
+                    val k = SymEngineRawEval.parseInteger(simplifyScalar(kExpr))
+                    if (n != null && k != null && n >= java.math.BigInteger.ZERO) {
+                        return SymEngineRawEval.binomialValue(n, k).toString()
+                    }
+                    return "gamma(($nExpr)+1)/(gamma(($kExpr)+1)*gamma(($nExpr)-($kExpr)+1))"
+                }
+                "StirlingS2" -> {
+                    val nExpr = seq(args.getOrNull(0) ?: Seq())
+                    val kExpr = seq(args.getOrNull(1) ?: Seq())
+                    val n = SymEngineRawEval.parseInteger(simplifyScalar(nExpr))
+                        ?: throw SymEngineException("StirlingS2 的第一个参数必须是非负整数")
+                    val k = SymEngineRawEval.parseInteger(simplifyScalar(kExpr))
+                        ?: throw SymEngineException("StirlingS2 的第二个参数必须是非负整数")
+                    return SymEngineRawEval.stirling2Value(n, k).toString()
+                }
+                "D", "Solve", "Clear", "ClearAll",
                 -> throw SymEngineException("暂不支持函数 $name（SymEngine 迁移中，后续批次补齐）")
             }
 
@@ -385,30 +419,75 @@ object SymEngineCore {
                 "Sign" -> return "sign(${seq(args.getOrNull(0) ?: Seq())})"
             }
 
-            // 用户定义的函数 f[x_] := body
+            // 用户定义的函数 f[x_] := body 或 f(x) = body
             userFunctions[name]?.let { (param, body) ->
                 if (args.size != 1) throw SymEngineException("函数 $name 只支持 1 个参数")
-                val bodyExpr = SymEngineCore.translateSeq(
-                    SymjaParser.parse(SymEngineCore.preprocess(body)),
-                    Translator(depth + 1),
-                )
-                val argExpr = seq(args[0])
-                val out = try {
-                    SymEngineNative.nativeSubs(bodyExpr, param, argExpr)
-                } catch (_: Throwable) {
-                    "ERROR: 函数 $name 展开失败"
-                }
-                if (out.startsWith("ERROR")) throw SymEngineException(out.removePrefix("ERROR:").trim())
-                return out.replace("**", "^")
+                return expandUserFunction(name, param, body, seq(args[0]))
             }
 
             throw SymEngineException("暂不支持函数 $name（SymEngine 迁移中）")
+        }
+
+        fun expandUserFunction(name: String, param: String, body: String, argExpr: String): String {
+            val bodyExpr = SymEngineCore.translateSeq(
+                SymjaParser.parse(SymEngineCore.preprocess(body)),
+                Translator(depth + 1),
+            )
+            val out = try {
+                SymEngineNative.nativeSubs(bodyExpr, param, argExpr)
+            } catch (_: Throwable) {
+                "ERROR: 函数 $name 展开失败"
+            }
+            if (out.startsWith("ERROR")) throw SymEngineException(out.removePrefix("ERROR:").trim())
+            return out.replace("**", "^")
+        }
+
+        private fun simplifyScalar(expr: String): String = try {
+            SymEngineCore.callNative { SymEngineNative.nativeEval(expr) }
+        } catch (_: Throwable) {
+            expr
         }
     }
 
     internal fun translateSeq(seq: Seq, translator: Translator): String {
         if (seq.children.isEmpty()) return "Null"
-        val parts = seq.children.map { translator.node(it) }
+        val children = seq.children
+        val parts = mutableListOf<String>()
+        var i = 0
+        while (i < children.size) {
+            val child = children[i]
+            // 控制台输入 `f(x)`：函数定义用 f(x) = body 时，调用也按圆括号展开。
+            if (child is Lit && i + 1 < children.size && children[i + 1] is Group) {
+                val group = children[i + 1] as Group
+                val user = functionDefs[child.text]
+                if (user != null) {
+                    val argExpr = translateSeq(group.inner, Translator())
+                    val bodyExpr = translateSeq(
+                        SymjaParser.parse(preprocess(user.second)),
+                        Translator(),
+                    )
+                    val out = try {
+                        SymEngineNative.nativeSubs(bodyExpr, user.first, argExpr)
+                    } catch (_: Throwable) {
+                        "ERROR: 函数 ${child.text} 展开失败"
+                    }
+                    if (out.startsWith("ERROR")) {
+                        throw SymEngineException(out.removePrefix("ERROR:").trim())
+                    }
+                    parts.add(out.replace("**", "^"))
+                    i += 2
+                    continue
+                }
+                val builtin = SIMPLE_FUNCTIONS[child.text]
+                if (builtin != null) {
+                    parts.add("$builtin(${translateSeq(group.inner, Translator())})")
+                    i += 2
+                    continue
+                }
+            }
+            parts.add(translator.node(child))
+            i++
+        }
         val sb = StringBuilder()
         for (k in parts.indices) {
             if (k > 0) sb.append(joiner(parts[k - 1], parts[k]))

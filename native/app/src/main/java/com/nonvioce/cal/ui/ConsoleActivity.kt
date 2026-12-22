@@ -88,7 +88,6 @@ class ConsoleActivity : AppCompatActivity() {
     private var catalog: FunctionCatalog? = null
     private var signatureBook: FunctionSignatureBook = FunctionSignatureBook.EMPTY
     private var historyStore: SessionHistoryStore? = null
-    private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val historyExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val startupExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var startupReady = false
@@ -615,22 +614,8 @@ class ConsoleActivity : AppCompatActivity() {
         recall = -1
         input.setText("")
 
-        // 批次 47/49：`help <函数名>` 保留为主动查询，精简成一行签名（未收录时退回普通 help）。
-        val helpFn = Regex("^(?:help|\\?)\\s+([A-Za-z][A-Za-z0-9_]*)\\s*$").matchEntire(raw)
-        if (helpFn != null) {
-            val name = helpFn.groupValues[1]
-            val sig = signatureBook.get(name)
-            if (sig != null) {
-                val text = "$name(${sig.paramsFor(0).joinToString(", ")})"
-                appendEntry(UiEntry(raw, text = text))
-                historyStore?.record(raw, text, 0)
-                persistHistory()
-                renderOutput()
-                return
-            }
-        }
-
-        val plan = planConsoleCommand(raw, typed = typed)
+        val currentApprox = AppSettings.prefs(this).getBoolean(AppSettings.KEY_APPROXIMATE, false)
+        val plan = planConsoleCommand(raw, typed = typed, currentApprox = currentApprox)
         if (plan == null) {
             evaluateExpression(raw)
             return
@@ -692,6 +677,8 @@ class ConsoleActivity : AppCompatActivity() {
 
             ConsoleOp.CLEAR_HISTORY -> {
                 entries.clear()
+                typed.clear()
+                recall = -1
                 historyStore?.clearHistory()
                 persistHistory()
                 renderOutput()
@@ -743,100 +730,15 @@ class ConsoleActivity : AppCompatActivity() {
                 }
             }
 
-            ConsoleOp.OPEN_MCP -> {
-                val msg = "MCP 服务器已弃用，已从本应用移除"
-                appendEntry(UiEntry(raw, text = msg))
-                historyStore?.record(raw, msg, 0)
+            ConsoleOp.APPROX -> {
+                val enabled = plan.approxOn ?: false
+                AppSettings.prefs(this).edit()
+                    .putBoolean(AppSettings.KEY_APPROXIMATE, enabled)
+                    .apply()
+                appendEntry(UiEntry(raw, text = plan.text))
+                historyStore?.record(raw, plan.text, 0)
                 persistHistory()
                 renderOutput()
-            }
-
-            ConsoleOp.OPEN_SETTINGS -> {
-                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
-            }
-
-            ConsoleOp.PLOT -> plot(raw, plan)
-            ConsoleOp.N -> {
-                val expr = plan.evalExpr.orEmpty()
-                SymjaEngine.evaluateAsync(expr, approximate = false, preview = false) { result ->
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (result.ok) {
-                            val text = result.text.orEmpty()
-                            appendEntry(UiEntry(raw, text = text))
-                            historyStore?.record(raw, text, result.elapsedMs)
-                            persistHistory()
-                        } else {
-                            appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
-                            historyStore?.record(raw, null, result.elapsedMs)
-                        }
-                        renderOutput()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun plot(raw: String, plan: ConsoleCommandPlan) {
-        val expr = plan.expr.orEmpty()
-        plotExecutor.execute {
-            val outcome = runCatching {
-                val ys = PlotSampler.sampleExplicit(expr, "x", -6.3, 6.3, 240)
-                val built = buildExplicitSeries(ys, -6.3, 6.3)
-                if (built.points.none { it.isFinite }) {
-                    throw IllegalStateException("表达式无法解析或没有可绘制的有限点")
-                }
-                built
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                outcome.onSuccess { built ->
-                    val win = autoPlotWindow(built.segments, equalAspect = false)
-                    val view = PlotView(this)
-                    view.setPlot(
-                        PlotSpec(
-                            curves = listOf(
-                                PlotCurveData(
-                                    label = expr,
-                                    colorIndex = 0,
-                                    segments = built.segments,
-                                ),
-                            ),
-                            xMin = -6.3,
-                            xMax = 6.3,
-                            yMin = win.y0,
-                            yMax = win.y1,
-                        ),
-                        plotColors(),
-                    )
-                    val container = LinearLayout(this).apply {
-                        setPadding(dp(12), dp(8), dp(12), dp(8))
-                        setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
-                        addView(
-                            view,
-                            LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                dp(320),
-                            ),
-                        )
-                    }
-                    val dialog = MaterialAlertDialogBuilder(this)
-                        .setTitle("${displayMathText(expr)}  （${built.count} 点）")
-                        .setView(container)
-                        .setPositiveButton("关闭", null)
-                        .create()
-                    activeDialog = dialog
-                    dialog.show()
-                    styleDialog(dialog)
-                    appendEntry(UiEntry(raw, text = plan.text))
-                    historyStore?.record(raw, plan.text, 0)
-                    persistHistory()
-                    renderOutput()
-                }.onFailure { e ->
-                    appendEntry(UiEntry(raw, error = e.message ?: "采样失败"))
-                    historyStore?.record(raw, null, 0)
-                    renderOutput()
-                }
             }
         }
     }
@@ -1146,7 +1048,6 @@ class ConsoleActivity : AppCompatActivity() {
     override fun onDestroy() {
         activeDialog?.dismiss()
         activeDialog = null
-        plotExecutor.shutdownNow()
         startupExecutor.shutdownNow()
         // 让已排队的历史保存跑完；recreate() 重建时不能丢掉刚记录的条目。
         historyExecutor.shutdown()

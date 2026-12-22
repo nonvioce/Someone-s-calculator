@@ -4,18 +4,18 @@ import java.util.Locale
 
 /** 与 Dart/ECMAScript `\s` 对齐的空白判定（含 U+00A0、U+3000、U+FEFF 等 Unicode 空白）。 */
 private fun isConsoleWhitespace(c: Char): Boolean =
-    c.isWhitespace() || c == '\u00A0' || c == '\uFEFF'
+    c.isWhitespace() || c == ' ' || c == '﻿'
 
 private val CONSOLE_WS = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
 
 private fun consoleTrim(s: String): String = s.trim(::isConsoleWhitespace)
 
 /**
- * 控制台 flutter-free 核心的 Kotlin 对照实现（批次 5）。
+ * 控制台命令层的纯逻辑（批次 54 重写：命令更少、参数更简单）。
  *
- * 语义以 Dart 版 `lib/console_commands.dart` + `lib/console_core.dart` 为准：
- * 命令清单、自动补全、帮助结构、N/plot/clear/history/vars 解析、函数头大小写纠正。
- * golden `console` 段由 Dart 现场生成，`ConsoleCoreTest` 逐条重放比对。
+ * 命令表：help / clear / vars / reset / del / approx / history。
+ * 其余输入一律当作表达式交给 SymEngine（`%` 上次结果、`a = 3`、`f(x) = x^2`
+ * 由引擎会话状态处理）。旧的 plot / N / settings / mcp 命令已移除。
  */
 data class ConsoleCommand(
     val name: String,
@@ -29,66 +29,55 @@ val CONSOLE_COMMANDS: List<ConsoleCommand> = listOf(
     ConsoleCommand(
         name = "help",
         usage = "help / ?",
-        desc = "显示这份帮助",
+        desc = "显示全部命令、示例与提示",
         template = "help ",
-        aliases = listOf("?"),
+        aliases = listOf("?", "h"),
     ),
     ConsoleCommand(
         name = "clear",
-        usage = "clear [变量] / cls",
-        desc = "清空历史或删除指定变量",
+        usage = "clear / cls",
+        desc = "清空屏幕输出与历史记录",
         template = "clear ",
         aliases = listOf("cls"),
     ),
     ConsoleCommand(
+        name = "vars",
+        usage = "vars",
+        desc = "列出当前变量与函数定义",
+        template = "vars ",
+    ),
+    ConsoleCommand(
         name = "reset",
         usage = "reset",
-        desc = "清空全部变量和历史，不可撤销",
+        desc = "清空全部变量、历史与上次结果",
         template = "reset ",
+    ),
+    ConsoleCommand(
+        name = "del",
+        usage = "del <变量名>",
+        desc = "删除一个变量或函数定义",
+        template = "del ",
+        aliases = listOf("delete", "rm"),
+    ),
+    ConsoleCommand(
+        name = "approx",
+        usage = "approx <on|off>",
+        desc = "开启或关闭近似输出（省略参数则切换）",
+        template = "approx ",
+        aliases = listOf("apx"),
     ),
     ConsoleCommand(
         name = "history",
         usage = "history",
         desc = "列出输入过的表达式",
         template = "history ",
-    ),
-    ConsoleCommand(
-        name = "vars",
-        usage = "vars",
-        desc = "列出当前变量",
-        template = "vars ",
-    ),
-    ConsoleCommand(
-        name = "plot",
-        usage = "plot <表达式>",
-        desc = "绘制单变量函数，x ∈ [-6.3, 6.3]",
-        template = "plot ",
-    ),
-    ConsoleCommand(
-        name = "N",
-        usage = "N <表达式> [位数]",
-        desc = "取近似值，第二参数可选，默认 30 位",
-        template = "N[]",
-    ),
-    ConsoleCommand(
-        name = "mcp",
-        usage = "mcp",
-        desc = "打开 MCP 服务器面板",
-        template = "mcp ",
-    ),
-    ConsoleCommand(
-        name = "settings",
-        usage = "settings",
-        desc = "打开设置面板",
-        template = "settings ",
+        aliases = listOf("hist"),
     ),
 )
 
 const val CONSOLE_MAX_SUGGESTIONS = 6
-const val CONSOLE_DEFAULT_N_DIGITS = "30"
 
-val CONSOLE_CORE_COMMAND_NAMES: Set<String> =
-    setOf("help", "clear", "reset", "history", "vars")
+val CONSOLE_CORE_COMMAND_NAMES: Set<String> = CONSOLE_COMMANDS.map { it.name }.toSet()
 
 /** 按名字或别名查命令。大小写敏感（大写开头的是 Symja 函数）。 */
 fun consoleCommandFor(token: String): ConsoleCommand? =
@@ -267,65 +256,25 @@ val CONSOLE_HELP_SECTIONS: List<ConsoleHelpSection> = listOf(
         items = listOf(
             ConsoleHelpCommand("Integrate[x^2, x]", "积分示例"),
             ConsoleHelpCommand("Solve[x^2-1==0, x]", "解方程示例"),
-            ConsoleHelpCommand("a = 42", "赋值示例"),
+            ConsoleHelpCommand("a = 42", "变量赋值示例"),
+            ConsoleHelpCommand("f(x) = x^2", "函数定义示例，之后输入 f(3)"),
             ConsoleHelpCommand("%", "上一次求值的结果"),
             ConsoleHelpCommand("↑ / ↓", "翻看输入历史", hint = true),
         ),
     ),
     ConsoleHelpSection(
         title = "命令",
-        items = CONSOLE_COMMANDS
-            .filter { it.name in CONSOLE_CORE_COMMAND_NAMES }
-            .map { ConsoleHelpCommand(it.usage, it.desc) },
-    ),
-    ConsoleHelpSection(
-        title = "图形与工具",
-        items = CONSOLE_COMMANDS
-            .filter { it.name !in CONSOLE_CORE_COMMAND_NAMES }
-            .map { ConsoleHelpCommand(it.usage, it.desc) },
+        items = CONSOLE_COMMANDS.map { ConsoleHelpCommand(it.usage, it.desc) },
     ),
     ConsoleHelpSection(
         title = "提示",
         items = listOf(
-            ConsoleHelpNote("长按结果可复制"),
-            ConsoleHelpNote("命令全小写，大写的是 Symja 函数"),
-            ConsoleHelpNote("变量和历史自动保存，重启恢复"),
+            ConsoleHelpNote("命令全小写，其余输入都交给 SymEngine 求值"),
+            ConsoleHelpNote("var / 函数定义与历史自动保存，重启恢复"),
+            ConsoleHelpNote("approx on / off 控制是否同时给出近似值"),
         ),
     ),
 )
-
-// ------------------------------------------------------------------ N 参数解析
-
-data class NArgs(val expr: String, val digits: String)
-
-private val DIGITS_TOKEN = Regex("\\d+")
-
-private val INCOMPLETE_TAILS: Set<Char> = setOf(
-    '+', '-', '*', '/', '^', ',', '(', '[', '{', '=', '<', '>', '!', '&', '|',
-)
-
-private fun looksIncomplete(expr: String): Boolean {
-    val t = expr.let(::consoleTrim)
-    if (t.isEmpty()) return true
-    var depth = 0
-    for (ch in t) {
-        if (ch == '[' || ch == '(' || ch == '{') depth++
-        if (ch == ']' || ch == ')' || ch == '}') depth--
-    }
-    if (depth != 0) return true
-    return t.last() in INCOMPLETE_TAILS
-}
-
-/** `N <表达式> [位数]` 的参数解析（与 Dart parseNArgs 逐条一致）。 */
-fun parseNArgs(args: List<String>): NArgs {
-    if (args.isEmpty()) return NArgs("", CONSOLE_DEFAULT_N_DIGITS)
-    val last = args.last()
-    if (args.size >= 2 && DIGITS_TOKEN.matches(last)) {
-        val head = args.subList(0, args.size - 1).joinToString(" ")
-        if (!looksIncomplete(head)) return NArgs(head, last)
-    }
-    return NArgs(args.joinToString(" "), CONSOLE_DEFAULT_N_DIGITS)
-}
 
 // ------------------------------------------------------------------ 命令语义
 
@@ -336,10 +285,7 @@ enum class ConsoleOp(val wireName: String) {
     RESET("reset"),
     HISTORY("history"),
     VARS("vars"),
-    OPEN_MCP("openMcp"),
-    OPEN_SETTINGS("openSettings"),
-    PLOT("plot"),
-    N("n"),
+    APPROX("approx"),
 }
 
 data class ConsoleCommandPlan(
@@ -349,9 +295,7 @@ data class ConsoleCommandPlan(
     val token: String,
     val args: List<String>,
     val varName: String? = null,
-    val expr: String? = null,
-    val digits: String? = null,
-    val evalExpr: String? = null,
+    val approxOn: Boolean? = null,
     val text: String? = null,
     val error: String? = null,
 )
@@ -366,10 +310,17 @@ fun consoleVarsListing(vars: List<Pair<String, String>>): String {
     return vars.joinToString("\n") { (name, value) -> "$name = $value" }
 }
 
+private fun parseApproxSwitch(raw: String): Boolean? = when (raw.trim().lowercase(Locale.ROOT)) {
+    "on", "true", "1", "yes", "开" -> true
+    "off", "false", "0", "no", "关" -> false
+    else -> null
+}
+
 fun planConsoleCommand(
     rawInput: String,
     typed: List<String> = emptyList(),
     vars: List<Pair<String, String>> = emptyList(),
+    currentApprox: Boolean = false,
 ): ConsoleCommandPlan? {
     val input = rawInput.let(::consoleTrim)
     if (input.isEmpty()) return null
@@ -381,9 +332,7 @@ fun planConsoleCommand(
     fun plan(
         op: ConsoleOp,
         varName: String? = null,
-        expr: String? = null,
-        digits: String? = null,
-        evalExpr: String? = null,
+        approxOn: Boolean? = null,
         text: String? = null,
         error: String? = null,
     ) = ConsoleCommandPlan(
@@ -393,56 +342,53 @@ fun planConsoleCommand(
         token = token,
         args = args,
         varName = varName,
-        expr = expr,
-        digits = digits,
-        evalExpr = evalExpr,
+        approxOn = approxOn,
         text = text,
         error = error,
     )
 
     return when (cmd.name) {
         "help" -> plan(ConsoleOp.HELP, text = "帮助")
-        "clear" -> {
-            if (token == "cls" || parts.size == 1) {
-                plan(ConsoleOp.CLEAR_HISTORY)
+        "clear" -> plan(ConsoleOp.CLEAR_HISTORY, text = "已清空屏幕与历史")
+        "vars" -> plan(ConsoleOp.VARS, text = consoleVarsListing(vars))
+        "reset" -> plan(ConsoleOp.RESET, text = "已清空全部变量与历史")
+        "del" -> {
+            if (args.isEmpty()) {
+                plan(ConsoleOp.CLEAR_VARIABLE, error = "用法：del <变量名>")
+            } else if (args.size > 1 || !Regex("[A-Za-z][A-Za-z0-9_]*").matches(args[0])) {
+                plan(ConsoleOp.CLEAR_VARIABLE, error = "变量名不合法：${args.joinToString(" ")}")
             } else {
                 plan(
                     ConsoleOp.CLEAR_VARIABLE,
-                    varName = parts[1],
-                    text = "已清除 ${parts[1]}",
+                    varName = args[0],
+                    text = "已删除 ${args[0]}",
                 )
             }
         }
-        "reset" -> plan(ConsoleOp.RESET, text = "已清空全部变量与历史")
+        "approx" -> {
+            if (args.size > 1) {
+                plan(ConsoleOp.APPROX, error = "用法：approx <on|off>")
+            } else if (args.isEmpty()) {
+                val enabled = !currentApprox
+                plan(
+                    ConsoleOp.APPROX,
+                    approxOn = enabled,
+                    text = if (enabled) "近似已开启" else "近似已关闭",
+                )
+            } else {
+                val enabled = parseApproxSwitch(args[0])
+                if (enabled == null) {
+                    plan(ConsoleOp.APPROX, error = "用法：approx <on|off>")
+                } else {
+                    plan(
+                        ConsoleOp.APPROX,
+                        approxOn = enabled,
+                        text = if (enabled) "近似已开启" else "近似已关闭",
+                    )
+                }
+            }
+        }
         "history" -> plan(ConsoleOp.HISTORY, text = consoleHistoryListing(typed))
-        "vars" -> plan(ConsoleOp.VARS, text = consoleVarsListing(vars))
-        "mcp" -> plan(ConsoleOp.OPEN_MCP)
-        "settings" -> plan(ConsoleOp.OPEN_SETTINGS)
-        "plot" -> {
-            val expr = input.substring(cmd.name.length).let(::consoleTrim)
-            if (expr.isEmpty()) {
-                plan(ConsoleOp.PLOT, error = "用法：plot <表达式>")
-            } else {
-                plan(
-                    ConsoleOp.PLOT,
-                    expr = expr,
-                    text = "$expr  （x ∈ [-6.3, 6.3]，240 个采样点）",
-                )
-            }
-        }
-        "N" -> {
-            if (parts.size < 2) {
-                plan(ConsoleOp.N, error = "用法：N <表达式> [位数]")
-            } else {
-                val n = parseNArgs(parts.drop(1))
-                plan(
-                    ConsoleOp.N,
-                    expr = n.expr,
-                    digits = n.digits,
-                    evalExpr = "N[${n.expr}, ${n.digits}]",
-                )
-            }
-        }
         else -> null
     }
 }

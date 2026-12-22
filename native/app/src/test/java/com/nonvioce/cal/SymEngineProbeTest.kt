@@ -136,8 +136,8 @@ class SymEngineProbeTest {
         assertTrue("近似求值应成功：${r.error}", r.ok)
         assertTrue("近似结果应为 1.4142135624：${r.text}", r.text!!.startsWith("1.414213562"))
 
-        val unsupported = SymjaEngine.evaluateSync("With[{x=1}, x]")
-        println("SYMENGINE_PROBE eval(With[...]) = $unsupported")
-        assertTrue("暂不支持的表达式应返回可读错误：$unsupported", unsupported.startsWith("Error: "))
+        val withExpr = SymjaEngine.evaluateSync("With[{x=1}, x+2]")
+        println("SYMENGINE_PROBE eval(With[{x=1}, x+2]) = $withExpr")
+        assertEquals("3", withExpr)
     }
 }

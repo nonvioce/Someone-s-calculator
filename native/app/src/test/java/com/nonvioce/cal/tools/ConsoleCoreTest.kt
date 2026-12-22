@@ -1,7 +1,7 @@
 package com.nonvioce.cal.tools
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,31 +10,18 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 批次 5：控制台核心 Dart / Kotlin 一致性。
+ * 批次 54：控制台命令层重写后的纯逻辑测试。
  *
- * golden `console` 段由 `parity/bin/generate_golden.dart` 调用 Dart 的
- * `lib/console_core.dart` + `lib/console_commands.dart` 现场生成；本测试逐条重放
- * 补全、点击回填、N 参数解析、命令解析、帮助结构与函数头大小写纠正。
- * 覆盖原 Dart 测试 `console_autocomplete_test.dart` 与 `console_n_args_test.dart`
- * 里的全部用例（逐条搬，不新增自定义口径）。
+ * 新命令表：help / clear / vars / reset / del / approx / history；
+ * 其余输入（含赋值、函数定义、% 上次结果）都作为表达式交给 SymEngine。
+ * 不再保留 plot / N / settings / mcp 旧命令断言，也不依赖旧 Dart golden。
  */
 class ConsoleCoreTest {
 
-    private lateinit var root: JSONObject
-    private lateinit var console: JSONObject
     private lateinit var catalog: FunctionCatalog
 
     @Before
-    fun loadGolden() {
-        val path = System.getProperty("parity.golden")
-            ?: error("缺少 -Dparity.golden；CI 里由 native-ci.yml 传入")
-        val file = File(path)
-        assertTrue(
-            "golden 文件不存在：$path（先在 parity/ 下执行 dart run bin/generate_golden.dart）",
-            file.isFile,
-        )
-        root = JSONObject(file.readText(Charsets.UTF_8))
-        console = root.getJSONObject("console")
+    fun loadCatalog() {
         val asset = listOf(
             File("src/main/assets/functions.json"),
             File("app/src/main/assets/functions.json"),
@@ -45,245 +32,190 @@ class ConsoleCoreTest {
     }
 
     @Test
-    fun commandsMatchDart() {
-        val commands = console.getJSONArray("commands")
-        assertEquals(CONSOLE_COMMANDS.size, commands.length())
-        for (i in 0 until commands.length()) {
-            val c = commands.getJSONObject(i)
-            val actual = CONSOLE_COMMANDS[i]
-            assertEquals(c.getString("name"), actual.name)
-            assertEquals(c.getString("usage"), actual.usage)
-            assertEquals(c.getString("desc"), actual.desc)
-            assertEquals(c.getString("template"), actual.template)
-            assertEquals(
-                c.getJSONArray("aliases").let { a -> List(a.length()) { a.getString(it) } },
-                actual.aliases,
-            )
+    fun commandTableIsSimpleAndChineseFriendly() {
+        assertEquals(
+            listOf("help", "clear", "vars", "reset", "del", "approx", "history"),
+            CONSOLE_COMMANDS.map { it.name },
+        )
+        assertEquals(CONSOLE_COMMANDS.size, CONSOLE_COMMANDS.map { it.name }.toSet().size)
+        for (c in CONSOLE_COMMANDS) {
+            assertTrue("${c.name} 需要说明", c.desc.isNotBlank())
+            assertTrue("${c.name} 的模板要以自身开头", c.template.startsWith(c.name))
         }
-        assertEquals(console.getInt("maxSuggestions"), CONSOLE_MAX_SUGGESTIONS)
-        assertEquals(console.getString("defaultNDigits"), CONSOLE_DEFAULT_N_DIGITS)
-        assertNull(consoleCommandFor("Help"))
+        assertNull("旧命令 mcp 已删除", consoleCommandFor("mcp"))
+        assertNull("旧命令 plot 已删除", consoleCommandFor("plot"))
+        assertNull("旧命令 settings 已删除", consoleCommandFor("settings"))
+        assertNull("N 不再作为控制台命令", consoleCommandFor("N"))
         assertEquals("help", consoleCommandFor("?")?.name)
+        assertEquals("help", consoleCommandFor("h")?.name)
         assertEquals("clear", consoleCommandFor("cls")?.name)
+        assertEquals("del", consoleCommandFor("delete")?.name)
+        assertEquals("del", consoleCommandFor("rm")?.name)
+        assertEquals("approx", consoleCommandFor("apx")?.name)
+        assertEquals("history", consoleCommandFor("hist")?.name)
+        assertEquals(CONSOLE_COMMANDS.map { it.name }.toSet(), CONSOLE_CORE_COMMAND_NAMES)
     }
 
     @Test
-    fun suggestionsMatchDart() {
-        val cases = console.getJSONArray("suggestions")
-        assertTrue("至少要有 console_autocomplete_test 的 6 条用例", cases.length() >= 6)
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            val text = c.getString("text")
-            val cursor = c.getInt("cursor")
-            val where = "console/suggestions[$i] '$text'@$cursor"
-            assertEquals(
-                "$where：查询词不一致",
-                c.getString("query"),
-                consoleQueryToken(text, cursor),
-            )
-            val expected = c.getJSONArray("suggestions")
-            val actual = consoleSuggestionsFor(text, cursor, catalog)
-            assertEquals("$where：候选数量不一致", expected.length(), actual.size)
-            for (j in 0 until expected.length()) {
-                val e = expected.getJSONObject(j)
-                val a = actual[j]
-                assertEquals("$where[$j].name", e.getString("name"), a.name)
-                assertEquals("$where[$j].desc", e.getString("desc"), a.desc)
-                assertEquals("$where[$j].template", e.getString("template"), a.template)
-                assertEquals(
-                    "$where[$j].cursorOffset",
-                    e.getInt("cursorOffset"),
-                    a.cursorOffset,
-                )
-                assertEquals(
-                    "$where[$j].ignoreCase",
-                    e.getBoolean("ignoreCase"),
-                    a.ignoreCase,
-                )
-                val aliases = e.getJSONArray("aliases")
-                assertEquals(
-                    "$where[$j].aliases",
-                    List(aliases.length()) { aliases.getString(it) },
-                    a.aliases,
-                )
-            }
-        }
-        // 直接钉住 console_autocomplete_test.dart 里的界面断言：
-        assertTrue(
-            consoleSuggestionsFor("pl", 2, catalog).any { it.name == "plot" },
-        )
-        assertTrue(
-            consoleSuggestionsFor("Expa", 4, catalog).any { it.name == "Expand" },
-        )
+    fun suggestionsCoverCommandsAndFunctions() {
+        val help = consoleSuggestionsFor("he", 2, catalog)
+        assertTrue("he 应提示 help", help.any { it.name == "help" })
+        val approx = consoleSuggestionsFor("ap", 2, catalog)
+        assertTrue("ap 应提示 approx", approx.any { it.name == "approx" })
+        assertTrue("de 应提示删除相关命令", consoleSuggestionsFor("de", 2, catalog).any { it.name == "del" })
+        assertTrue("函数名大小写不敏感", consoleSuggestionsFor("Expa", 4, catalog).any { it.name == "Expand" })
         assertTrue(consoleSuggestionsFor("zzz", 3, catalog).isEmpty())
         assertTrue(consoleSuggestionsFor("", 0, catalog).isEmpty())
         assertTrue(consoleSuggestionsFor("   ", 3, catalog).isEmpty())
-        assertTrue(consoleSuggestionsFor("vars", 4, catalog).isEmpty())
+        assertTrue("已有完整命令时不再补全", consoleSuggestionsFor("vars", 4, catalog).isEmpty())
+        assertEquals("help", consoleQueryToken("  he", 4))
+        assertEquals("", consoleQueryToken("1 + si", 6))
     }
 
     @Test
-    fun picksMatchDart() {
-        val picks = console.getJSONArray("picks")
-        assertTrue(picks.length() >= 4)
-        for (i in 0 until picks.length()) {
-            val c = picks.getJSONObject(i)
-            val s = c.getJSONObject("suggestion")
-            val sug = ConsoleSuggestion(
-                name = s.getString("name"),
-                desc = s.getString("desc"),
-                template = s.getString("template"),
-                cursorOffset = s.getInt("cursorOffset"),
-                aliases = s.getJSONArray("aliases").let { a ->
-                    List(a.length()) { a.getString(it) }
-                },
-                ignoreCase = s.getBoolean("ignoreCase"),
-            )
-            val r = applyConsoleSuggestion(
-                c.getString("text"),
-                c.getInt("cursor"),
-                sug,
-            )
-            assertEquals(c.getString("resultText"), r.text)
-            assertEquals(c.getInt("resultCursor"), r.cursor)
-        }
-        // 回归：点击 plot 后填入 `plot ` 并收起焦点留在输入框（光标在末尾）。
-        val plot = consoleSuggestionsFor("pl", 2, catalog).first { it.name == "plot" }
-        assertEquals(ConsolePickResult("plot ", 5), applyConsoleSuggestion("pl", 2, plot))
+    fun pickingSuggestionFillsTemplateAndCursor() {
+        val pick = consoleSuggestionsFor("de", 2, catalog).first { it.name == "del" }
+        assertEquals(ConsolePickResult("del ", 4), applyConsoleSuggestion("de", 2, pick))
         val expand = consoleSuggestionsFor("Expa", 4, catalog).first { it.name == "Expand" }
-        assertEquals(
-            ConsolePickResult("Expand[]", 7),
-            applyConsoleSuggestion("Expa", 4, expand),
+        assertEquals(ConsolePickResult("Expand[]", 7), applyConsoleSuggestion("Expa", 4, expand))
+        val custom = ConsoleSuggestion(
+            name = "Sin",
+            desc = "",
+            template = "Sin[]",
+            cursorOffset = 4,
+            ignoreCase = true,
         )
+        assertEquals(ConsolePickResult("Sin[]", 4), applyConsoleSuggestion("si", 2, custom))
     }
 
     @Test
-    fun nArgsCoverAllDartCases() {
-        val cases = console.getJSONArray("nArgs")
-        assertTrue(
-            "N 参数解析至少覆盖 console_n_args_test.dart 的 12 条用例",
-            cases.length() >= 12,
-        )
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            val args = c.getJSONArray("args").let { a ->
-                List(a.length()) { a.getString(it) }
-            }
-            val r = parseNArgs(args)
-            assertEquals("nArgs[$i] args=$args expr", c.getString("expr"), r.expr)
-            assertEquals("nArgs[$i] args=$args digits", c.getString("digits"), r.digits)
-        }
-        // 逐条钉死 Dart 测试里的两个回归点。
-        assertEquals(NArgs("Sin[1] + 2", "30"), parseNArgs(listOf("Sin[1]", "+", "2")))
-        assertEquals(NArgs("Sin[1] + Cos[1]", "8"), parseNArgs(listOf("Sin[1]", "+", "Cos[1]", "8")))
-        assertEquals(NArgs("5", "30"), parseNArgs(listOf("5")))
-        assertEquals(NArgs("", "30"), parseNArgs(emptyList()))
+    fun plansCoreCommands() {
+        val help = planConsoleCommand("help")!!
+        assertEquals(ConsoleOp.HELP, help.op)
+        assertEquals("帮助", help.text)
+        assertEquals(ConsoleOp.HELP, planConsoleCommand("?")!!.op)
+
+        val clear = planConsoleCommand("clear")!!
+        assertEquals(ConsoleOp.CLEAR_HISTORY, clear.op)
+        assertEquals(ConsoleOp.CLEAR_HISTORY, planConsoleCommand("cls")!!.op)
+
+        val vars = planConsoleCommand(
+            "vars",
+            vars = listOf("a" to "3", "b" to "1/2"),
+        )!!
+        assertEquals(ConsoleOp.VARS, vars.op)
+        assertEquals("a = 3\nb = 1/2", vars.text)
+
+        val reset = planConsoleCommand("reset")!!
+        assertEquals(ConsoleOp.RESET, reset.op)
+        assertTrue(reset.text!!.contains("清空"))
+
+        val history = planConsoleCommand("history", typed = listOf("1+1", "a=2"))!!
+        assertEquals(ConsoleOp.HISTORY, history.op)
+        assertEquals("[1] 1+1\n[2] a=2", history.text)
     }
 
     @Test
-    fun commandPlansMatchDart() {
-        val cases = console.getJSONArray("commandPlans")
-        assertTrue("至少要有 20 条命令解析用例", cases.length() >= 20)
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            val input = c.getString("input")
-            val typed = c.getJSONArray("typed").let { a ->
-                List(a.length()) { a.getString(it) }
-            }
-            val varsJson = c.getJSONArray("vars")
-            val vars = List(varsJson.length()) { idx ->
-                val v = varsJson.getJSONObject(idx)
-                v.getString("name") to v.getString("value")
-            }
-            val actual = planConsoleCommand(input, typed, vars)
-            if (c.isNull("plan")) {
-                assertNull("commandPlans[$i] '$input' 不应识别为命令", actual)
-                continue
-            }
-            assertNotNull("commandPlans[$i] '$input' 应识别为命令", actual)
-            val plan = actual!!
-            val p = c.getJSONObject("plan")
-            val where = "console/plan[$i] '$input'"
-            assertEquals("$where.commandName", p.getString("commandName"), plan.command.name)
-            assertEquals("$where.op", p.getString("op"), plan.op.wireName)
-            assertEquals("$where.input", p.getString("input"), plan.input)
-            assertEquals("$where.token", p.getString("token"), plan.token)
-            assertEquals(
-                "$where.args",
-                p.getJSONArray("args").let { a -> List(a.length()) { a.getString(it) } },
-                plan.args,
-            )
-            assertOptString(where, "varName", p, plan.varName)
-            assertOptString(where, "expr", p, plan.expr)
-            assertOptString(where, "digits", p, plan.digits)
-            assertOptString(where, "evalExpr", p, plan.evalExpr)
-            assertOptString(where, "text", p, plan.text)
-            assertOptString(where, "error", p, plan.error)
+    fun plansDelWithClearErrorMessages() {
+        val ok = planConsoleCommand("del a")!!
+        assertEquals(ConsoleOp.CLEAR_VARIABLE, ok.op)
+        assertEquals("a", ok.varName)
+        assertEquals("已删除 a", ok.text)
+        assertNull(ok.error)
+
+        val missing = planConsoleCommand("del")!!
+        assertEquals(ConsoleOp.CLEAR_VARIABLE, missing.op)
+        assertEquals("用法：del <变量名>", missing.error)
+
+        val invalid = planConsoleCommand("del 1abc")!!
+        assertNotNull(invalid.error)
+        assertTrue(invalid.error!!.contains("不合法"))
+
+        val extra = planConsoleCommand("del a b")!!
+        assertNotNull(extra.error)
+    }
+
+    @Test
+    fun plansApproxOnOffAndToggle() {
+        val on = planConsoleCommand("approx on", currentApprox = false)!!
+        assertEquals(ConsoleOp.APPROX, on.op)
+        assertEquals(true, on.approxOn)
+        assertEquals("近似已开启", on.text)
+
+        val off = planConsoleCommand("approx off", currentApprox = true)!!
+        assertEquals(false, off.approxOn)
+        assertEquals("近似已关闭", off.text)
+
+        val toggleOn = planConsoleCommand("approx", currentApprox = false)!!
+        assertEquals(true, toggleOn.approxOn)
+        val toggleOff = planConsoleCommand("approx", currentApprox = true)!!
+        assertEquals(false, toggleOff.approxOn)
+
+        val bad = planConsoleCommand("approx maybe")!!
+        assertEquals(ConsoleOp.APPROX, bad.op)
+        assertEquals("用法：approx <on|off>", bad.error)
+
+        val tooMany = planConsoleCommand("approx on off")!!
+        assertEquals("用法：approx <on|off>", tooMany.error)
+    }
+
+    @Test
+    fun expressionsAreNotCommands() {
+        assertNull(planConsoleCommand(""))
+        assertNull(planConsoleCommand("   "))
+        assertNull(planConsoleCommand("x^2"))
+        assertNull(planConsoleCommand("a = 3"))
+        assertNull(planConsoleCommand("f(x) = x^2"))
+        assertNull(planConsoleCommand("N[2]"))
+        assertNull(planConsoleCommand("% + 1"))
+        assertNull(planConsoleCommand("mcp"))
+        assertNull(planConsoleCommand("plot x^2"))
+        // Unicode 空白同样切词（与旧控制台口径一致）
+        for (sep in listOf("　", " ")) {
+            val del = planConsoleCommand("del${sep}a")
+            assertNotNull(del)
+            assertEquals("del", del!!.command.name)
+            assertEquals("a", del.varName)
+            val approx = planConsoleCommand("approx${sep}on")
+            assertEquals(true, approx?.approxOn)
+            assertEquals(null, planConsoleCommand("  ${sep} "))
         }
     }
 
     @Test
-    fun helpSectionsMatchDart() {
-        val sections = console.getJSONArray("helpSections")
-        assertEquals(CONSOLE_HELP_SECTIONS.size, sections.length())
-        for (i in 0 until sections.length()) {
-            val s = sections.getJSONObject(i)
-            val actual = CONSOLE_HELP_SECTIONS[i]
-            assertEquals(s.getString("title"), actual.title)
-            val items = s.getJSONArray("items")
-            assertEquals(items.length(), actual.items.size)
-            for (j in 0 until items.length()) {
-                val item = items.getJSONObject(j)
-                val a = actual.items[j]
-                if (item.getString("kind") == "command") {
-                    assertTrue("$i/$j 应为命令项", a is ConsoleHelpCommand)
-                    val cmd = a as ConsoleHelpCommand
-                    assertEquals(item.getString("syntax"), cmd.syntax)
-                    assertEquals(item.getString("desc"), cmd.desc)
-                    assertEquals(item.getBoolean("hint"), cmd.hint)
-                    assertEquals(item.getString("template"), consoleHelpTemplate(cmd.syntax))
-                } else {
-                    assertTrue("$i/$j 应为要点", a is ConsoleHelpNote)
-                    assertEquals(item.getString("text"), (a as ConsoleHelpNote).text)
-                }
+    fun helpSectionsAndTemplatesCoverNewCommands() {
+        assertEquals(listOf("输入", "命令", "提示"), CONSOLE_HELP_SECTIONS.map { it.title })
+        val commandItems = CONSOLE_HELP_SECTIONS
+            .flatMap { it.items }
+            .filterIsInstance<ConsoleHelpCommand>()
+            .map { it.syntax }
+        for (c in CONSOLE_COMMANDS) {
+            assertTrue("帮助里缺少命令 ${c.usage}", commandItems.any { it == c.usage })
+        }
+        val allText = CONSOLE_HELP_SECTIONS.flatMap { it.items }.joinToString(" ") {
+            when (it) {
+                is ConsoleHelpCommand -> it.syntax + " " + it.desc
+                is ConsoleHelpNote -> it.text
             }
         }
-        // console_autocomplete_test.dart 的 help 回归：四节齐全，plot 可点模板；
-        assertEquals(
-            listOf("输入", "命令", "图形与工具", "提示"),
-            CONSOLE_HELP_SECTIONS.map { it.title },
-        )
-        assertEquals("plot ", consoleHelpTemplate("plot <表达式>"))
+        assertFalse("帮助里不再宣传 mcp", allText.contains("mcp"))
+        assertFalse("帮助里不再有 plot 命令", Regex("\\bplot\\b").containsMatchIn(allText))
         assertEquals("help ", consoleHelpTemplate("help / ?"))
-        assertEquals("N ", consoleHelpTemplate("N <表达式> [位数]"))
+        assertEquals("clear ", consoleHelpTemplate("clear / cls"))
+        assertEquals("del ", consoleHelpTemplate("del <变量名>"))
+        assertEquals("approx ", consoleHelpTemplate("approx <on|off>"))
+        assertFalse("帮助说明含 approx 提示", allText.contains("appro x"))
     }
 
     @Test
-    fun normalizeFunctionCaseMatchesDart() {
-        val cases = console.getJSONArray("normalize")
-        assertTrue(cases.length() >= 6)
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            val input = c.getString("input")
-            val r = normalizeFunctionCase(input, catalog)
-            assertEquals("normalize[$i] '$input' expr", c.getString("expr"), r.expr)
-            if (c.isNull("note")) {
-                assertNull("normalize[$i] '$input' note", r.note)
-            } else {
-                assertEquals("normalize[$i] '$input' note", c.getString("note"), r.note)
-            }
-        }
-    }
-
-    private fun assertOptString(
-        where: String,
-        key: String,
-        p: JSONObject,
-        actual: String?,
-    ) {
-        if (p.isNull(key)) {
-            assertNull("$where.$key 应为 null", actual)
-        } else {
-            assertEquals("$where.$key", p.getString(key), actual)
-        }
+    fun normalizeFunctionCaseStillWorks() {
+        assertEquals("del ", normalizeFunctionCase("del Sin", catalog).expr.take(4))
+        val r = normalizeFunctionCase("sin[0]", catalog)
+        assertEquals("Sin[0]", r.expr)
+        assertNotNull(r.note)
+        val assign = normalizeFunctionCase("a = sin[0]", catalog)
+        assertEquals("a = Sin[0]", assign.expr)
+        assertEquals("x^2", normalizeFunctionCase("x^2", catalog).expr)
+        assertNull(normalizeFunctionCase("del sin", catalog).note)
     }
 }

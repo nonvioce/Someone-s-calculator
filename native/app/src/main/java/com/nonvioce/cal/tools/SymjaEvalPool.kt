@@ -2,6 +2,7 @@ package com.nonvioce.cal.tools
 
 import com.nonvioce.cal.engine.SymEngineCore
 import com.nonvioce.cal.engine.SymEngineException
+import com.nonvioce.cal.engine.SymEngineNative
 import com.nonvioce.cal.parity.SymjaScientific
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
@@ -65,21 +66,59 @@ object SymjaEvalPool {
             null
         }
 
-    /** 近似求值：优先按前端 Mathematica 语法翻译，失败再按 SymEngine 语法直接 evalf。 */
+    /**
+     * 近似求值（批次 54）：先走完整翻译/适配层（支持 With/Table/Round 等），
+     * 若得到的是精确表达式（如 `1/3`、`sqrt(2)`）再在 SymEngine 侧 evalf。
+     */
     fun evaluateApprox(
         expr: String,
         digits: Int,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     ): String = runOnWorker(timeoutMs) {
         val normalized = SymjaScientific.normalize(expr)
-        val raw = try {
-            SymEngineCore.evaluateNumeric(normalized, digits)
-        } catch (e: SymEngineException) {
-            SymEngineCore.evalfExpression(normalized, digits)
+        val evaluated = try {
+            SymEngineCore.evaluateExact(normalized)
+        } catch (_: Exception) {
+            null
         }
-        val d = raw.toDoubleOrNull()
+        val raw = when {
+            evaluated == null -> SymEngineCore.evalfExpression(normalized, digits)
+            isPlainNumber(evaluated) -> evaluated
+            else -> runCatching { SymEngineCore.evalfExpression(evaluated, digits) }
+                .getOrElse { SymEngineCore.evalfExpression(normalized, digits) }
+        }
+        val cleaned = cleanedNumber(raw)
+        val d = cleaned?.toDoubleOrNull()
         if (d != null && d.isFinite()) ExactApproxFormatter.decimal(d, digits) else raw
     }
+
+    private val PLAIN_NUMBER =
+        Regex("^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$")
+
+    private fun isPlainNumber(text: String): Boolean = PLAIN_NUMBER.matches(text.trim())
+
+    private fun cleanedNumber(raw: String): String? {
+        val t = raw.trim()
+        if (PLAIN_NUMBER.matches(t)) return t
+        if (t.contains("*^")) {
+            val fixed = t.replace("*^", "e")
+            if (PLAIN_NUMBER.matches(fixed)) return fixed
+        }
+        val frac = Regex("^([+-]?\\d+)/(\\d+)$").matchEntire(t)
+        if (frac != null) {
+            val den = frac.groupValues[2].toDoubleOrNull() ?: return null
+            val num = frac.groupValues[1].toDoubleOrNull() ?: return null
+            if (den == 0.0) return null
+            return (num / den).toString()
+        }
+        return null
+    }
+
+    /** 已经是 SymEngine 语法的标量表达式直接求值（工具层展开后的中间结果）。 */
+    fun evaluateSymEngine(expr: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): String =
+        runOnWorker(timeoutMs) {
+            SymEngineCore.callNative { SymEngineNative.nativeEval(expr) }
+        }
 
     /** 结果文本的 TeX（SymEngine latex；失败返回 null）。 */
     fun latexOf(resultText: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): String? =
