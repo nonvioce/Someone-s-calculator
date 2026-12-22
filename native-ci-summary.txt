@@ -1,0 +1,155 @@
+result=failure
+native_result=failure
+release_result=failure
+sha=aa04cef7c09742caf3a515ee3112790312c59223
+run_id=51106960839
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=failure
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+android-37.2-ext25
+android-38.0-beta1
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- ndk ---
+27.0.12077973
+27.3.13750724
+29.0.14206865
+30.0.16248370
+--- cmake ---
+cmake version 4.5.1
+
+--- boost ---
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+--- apk ---
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=8194176 (7.81 MB)
+  dex: 5536618 (5.28 MB)
+  lib: 1595280 (1.52 MB)
+  other: 587389 (0.56 MB)
+  res: 310197 (0.30 MB)
+  assets: 9035 (0.01 MB)
+--- symengine ---
+lib-size=1595280
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=1
+host_seconds=7
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- badging ---
+no badging.txt
+--- release apk ---
+no release apk-size.txt
+--- release badging (head) ---
+no release badging.txt
+--- release signing check ---
+no release signing-check.txt
+--- release tests ---
+tests=273 failures=2 errors=0 skipped=0
+--- release r8 mapping ---
+no release r8-mapping-info.txt
+--- symengine lib ---
+lib-size=1595280
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=1
+host_seconds=7
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- symengine probe ---
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[...]) = Error: ExecutionException
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+--- release symengine lib ---
+lib-size=1595280
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=2
+host_seconds=4
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- release symengine probe ---
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[...]) = Error: ExecutionException
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+--- golden ---
+version 2
+parse 35
+solutions 17
+valueTex 14
+exprDoc 63
+slotPath 2
