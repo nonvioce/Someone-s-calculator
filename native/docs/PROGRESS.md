@@ -1443,14 +1443,13 @@
   （避免 Actions 前缀 `restore-keys` 命中旧缓存后跳过编译）。
 - **组合开关**（Android `-Oz`、`-fvisibility-inlines-hidden`、链接 `-Wl,--icf=safe`、
   `-Wl,--build-id=none`）：lib **1,033,040**（较基线 -562,240 / -35.2%）；native job 编译 +
-  295 tests 全绿；release job 该次因 `maven.aliyun.com` 502 瞬时网络失败（与本改动无关），已推空提交前
-  的复跑记录见下方最终行。
+  295 tests 全绿；release job 该次因 `maven.aliyun.com` 502 瞬时网络失败（与本改动无关），复跑 run 51138708516 全绿。
 - 已有并确认：`-Os`、`-ffunction-sections -fdata-sections`、`-Wl,--gc-sections`、
   `-Wl,--exclude-libs,ALL`、`strip --strip-unneeded`、SymEngine CMake `WITH_*`/`BUILD_TESTS`/
   `BUILD_BENCHMARKS` 全关（仅 `boostmp` 所需 Boost 头保留）。
 - 未采用：`-fno-exceptions`（SymEngine 源码 101 处 throw，JNI 边界捕获异常）、`-fno-rtti`
   （`matrix.h` typeid / `rcp_dynamic_cast`）、`-Wl,-z,norelro`（安全/收益极小）。
-- 最终：release APK **RELEASE_APK_SIZE_PENDING** 字节（vs 2,928,111）。
+- 最终：release APK **2,382,255** 字节（vs 2,928,111，-545,856 / -18.64%；dex 588,330，lib 1,033,040）。
 
 ### 任务 B：218 函数可用性盘点（不删条目）
 - 测试 `Batch56FunctionAvailabilityTest`：按 `functions.json` 218 个函数取 `function_signatures.json`
@@ -1485,5 +1484,6 @@
 
 ### 测试 / CI 证据
 - 单测 **295 tests**（294 + Batch56 1 条），run **51132273757** 全绿。
-- run **51134320740**：native job success（295 tests），release job 因 aliyun maven 502 失败；
-  重跑 run **RUN3_PENDING**。
+- run **51134320740**：native job success（295 tests），release job 因 aliyun maven 502 失败（瞬时网络）。
+- run **51138708516**（提交 cbc060d）：native / release 全绿，295 tests 0 失败，
+  release APK **2,382,255** 字节，体积闸门 PASS。
