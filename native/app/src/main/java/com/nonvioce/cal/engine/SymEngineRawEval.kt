@@ -1431,7 +1431,7 @@ internal object SymEngineRawEval {
         if (input.isEmpty()) throw SymEngineException("矩阵为空")
         val m = input.size
         val n = input[0].size
-        val a = input.map { it.toMutableList() }
+        val a = input.map { it.toMutableList() }.toMutableList()
         val pivots = ArrayList<Int>()
         var row = 0
         for (col in 0 until n) {
