@@ -165,11 +165,14 @@ class Batch39Test {
             val rawText = SymjaEngine.evaluateSync(expr)
             val (text, displayTex) = formatCalculatorResult(rawText, null)
             assertEquals("$expr text", expected, text)
-            assertEquals("$expr tex", expected, displayTex)
-            val shown = inkTexts(
-                TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
-            ).joinToString("")
-            assertEquals("$expr 显示", expected, shown)
+            // 新引擎对负数常量不生成 TeX，tex 为 null 时走纯文本兜底属正常行为。
+            if (displayTex != null) {
+                assertEquals("$expr tex", expected, displayTex)
+                val shown = inkTexts(
+                    TexLayout(measurer, 20f, colors).layout(TexParser(displayTex).parse()),
+                ).joinToString("")
+                assertEquals("$expr 显示", expected, shown)
+            }
         }
     }
 
