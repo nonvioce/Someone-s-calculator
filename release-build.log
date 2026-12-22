@@ -1,0 +1,772 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:25:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:55:9: 'val resourceConfigurations: MutableSet<String>' is deprecated. Support for resource configurations will be removed. For language resource configurations in applications, use androidResources.localeFilters.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugRFile
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugManifestForPackage
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseArtProfile
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libsymengine_jni.so. Run with --info option to learn more.
+
+> Task :app:processDebugResources
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:buildKotlinToolingMetadata
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:parseReleaseLocalResources
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources
+> Task :app:generateReleaseRFile
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseResources
+> Task :app:compileDebugKotlin
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:102:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:103:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:243:79 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt:1398:50 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:89:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:117:50 'static fun obtain(p0: View!): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:126:46 'static fun obtain(): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:782:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/CoalescingTaskRunner.kt:13:24 This class is not recommended for use in Kotlin. Use 'kotlin.Any' instead.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:38:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:102:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:103:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:243:79 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt:1398:50 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:89:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:117:50 'static fun obtain(p0: View!): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:126:46 'static fun obtain(): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:782:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/CoalescingTaskRunner.kt:13:24 This class is not recommended for use in Kotlin. Use 'kotlin.Any' instead.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:38:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeReleaseJavaResource
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:30:57 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:40:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:42:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:129:60 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:133:75 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:136:69 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:144:70 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:162:73 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch41ImaginaryPowerTest.kt:72:98 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/SymEngineProbeTest.kt:23:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/SymEngineProbeTest.kt:24:24 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/parity/SymjaApproximationTest.kt:69:35 Unnecessary non-null assertion (!!) on a non-null receiver of type 'SymjaEngine.Result'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+AboutInfoTest > settingsDefaultsMatchDart PASSED
+
+AboutInfoTest > versionLineUsesPassedVersionAndIsNotHardcoded PASSED
+
+AboutInfoTest > aboutListsRequiredLicenses PASSED
+
+AboutInfoTest > aboutVersionMatchesVersionName PASSED
+
+Batch27Test > allAboutUrlsAreHttps PASSED
+
+Batch27Test > navigationAndNotificationTargets PASSED
+
+Batch27Test > consoleStateCapsAndTouchTargets PASSED
+
+Batch27Test > toolsStateSavesListInputsAndPlotRanges PASSED
+
+Batch27Test > aboutLinksUseClickableSpansAndOpenBrowser PASSED
+
+Batch27Test > consoleUnicodeWhitespaceMatchesDart PASSED
+
+Batch27Test > toolCoreBoundaryValidationMatchesDart PASSED
+
+Batch27Test > plotViewReusesPathAndMathRenderReusesPaint PASSED
+
+Batch29Test > consoleStartupLoadsCatalogAndHistoryOffMainThread PASSED
+
+Batch29Test > toolEvaluatorsSharePoolAndNoLongerCreateEnginesPerCall PASSED
+
+Batch29Test > consoleRecordsFailuresInMemoryButStoreSkipsPersistingThem PASSED
+
+Batch29Test > symjaEvalPoolSerializesSharedEvaluatorAndWorks PASSED
+
+Batch29Test > keypadLayoutKeepsMinimumTouchHeightAndScrollsWhenTight PASSED
+
+Batch30Test > aboutDropsNanoHttpdAfterMcpRemoval PASSED
+
+Batch30Test > keypadCachesThemeColorsAndTypefaces PASSED
+
+Batch30Test > coalescingRunnerKeepsOnlyLatestQueuedTask PASSED
+
+Batch30Test > discreteProbabilitiesStayInUnitRangeAndLogGammaGuardsDomain PASSED
+
+Batch30Test > toolsActivityUsesCoalescedBusyStateAndSymmetryCache PASSED
+
+Batch30Test > goldenAndCiVersionDerivationWired PASSED
+
+Batch30Test > circleConvolutionSymmetryAndVectorBoundaryMatchDart PASSED
+
+Batch30Test > regressionGuardsAllEqualAndClampsCorrelation PASSED
+
+Batch30Test > statisticalChartsRejectsNegativePieAndKeepsZeroTotal PASSED
+
+Batch31Test > dartConsoleDeadHelpersRemovedAndValidationTestsStrengthened PASSED
+
+Batch31Test > functionPaletteGuardsAssetLoadFailure PASSED
+
+Batch31Test > plotViewScalesMarginsAndExplainsNoFinitePoints PASSED
+
+Batch31Test > bisectionHandlesWideEndpointsAndPageCountMatchesRows PASSED
+
+Batch31Test > toolsActivitySpinnerThemesTextAndSnapshotsPlotRanges PASSED
+
+Batch31Test > editViewAccessibilityAndKeypadDisplayLabels PASSED
+
+Batch31Test > toolsActivityBindsModeLabelsByToolNameNotHardcodedIndex PASSED
+
+Batch31Test > exprDocCodecValidatesSelectionAndCursorPaths PASSED
+
+Batch31Test > appSettingsDropsMcpPortAndNoticeMatchesAbout PASSED
+
+Batch32Test > texParserTreatsBracketedGroupsAsScriptBase PASSED
+
+Batch32Test > ciAndAuditGatesAreRobustAndCoverMain PASSED
+
+Batch32Test > symjaModeTwoStageSkipsIntegerResults PASSED
+
+Batch32Test > sessionHistoryStoreExportsRestoresAndPreservesDefs PASSED
+
+Batch32Test > symjaEngineAndToolsShareEvaluatorAndDefs PASSED
+
+Batch32Test > dartPageAndGoldenBoundariesFixed PASSED
+
+Batch32Test > toolEpsIsAbsoluteAndConsistentAcrossDartKotlin PASSED
+
+Batch32Test > uiContractsRippleIncrementalConsoleActionButtonsAndNoStaleAssets PASSED
+
+Batch32Test > formatNumberMatchesDartTwelveSignificantDigitOutput PASSED
+
+Batch32Test > clearAllAsyncReportsSuccessAndClearsAssignedSymbols PASSED
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerDisplayKeepsFullExponent STANDARD_OUT
+    BATCH41 I^I formatText=i^i displayTex=\mathrm{i}^{\mathrm{i}}
+    BATCH41 I^I layoutInkTexts=[i, i]
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerDisplayKeepsFullExponent PASSED
+
+Batch41NavRailTest > navRailFourItemsFitTypical360dpScreen PASSED
+
+Batch46Test > recallAfterRestoreStepsThroughHistory PASSED
+
+Batch46Test > activityBackfillsTypedOnFreshLaunch PASSED
+
+Batch46Test > restoreTypedFromHistoryKeepsOldToNewAndLimit PASSED
+
+Batch47Test > calculatorTemplateParamCountMatchesSignature PASSED
+
+Batch47Test > activitiesWireTemplateAssetInsteadOfHints PASSED
+
+Batch47Test > varNKeyCyclesThroughNST PASSED
+
+Batch47Test > signatureAssetCoversFunctionsAndLaplaceTransform PASSED
+
+Batch49Test > consoleTemplateLeavesEmptySlotsAndCursorAfterBracket PASSED
+
+Batch49Test > makeFunctionWithThreeEmptySlotsLeavesCursorOnFirstSlot PASSED
+
+Batch49Test > calculatorPickUsesSignatureArity PASSED
+
+Batch49Test > signatureAssetGivesTemplateArity PASSED
+
+Ocr2HighFixesTest > keypadExposesVirtualNodesAndHandlesMultiTouch PASSED
+
+Ocr2HighFixesTest > inputLayoutFillViewportMatchesResultRow PASSED
+
+Ocr2HighFixesTest > symjaEngineUsesSymEngineCoreWithoutBlockingWorkerCancel PASSED
+
+Ocr2HighFixesTest > approxFormatterKeepsLargeIntegersAndRejectsComplex PASSED
+
+Ocr2HighFixesTest > plotSamplerHasTimeoutAndRejectsNonFinitePoints PASSED
+
+Ocr2HighFixesTest > releasePrereleaseFlagDerivedFromTag PASSED
+
+Ocr2HighFixesTest > solutionFormatterMultilineAndTexViewSupportsLines PASSED
+
+Ocr2HighFixesTest > bisectionAndCombinatoricPagesEnforceBounds PASSED
+
+Ocr2HighFixesTest > calculatorAndConsoleShareHistoryStore PASSED
+
+Ocr2MediumFixesTest > symjaModeWhitelistCoversHyperbolicAndInverseFunctions PASSED
+
+Ocr2MediumFixesTest > exprDocBoundsAndCodecClampAndTexStrayClose PASSED
+
+Ocr2MediumFixesTest > emptyKeypadStateDoesNotCrash PASSED
+
+Ocr2MediumFixesTest > mediumUiAndCoreContracts PASSED
+
+SettingsActivityLayoutTest > settingsHasNoMcpSectionAndKeepsApproxSlider PASSED
+
+SymEngineProbeTest STANDARD_OUT
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+
+SymEngineProbeTest > evalfSimplifySubsProbe STANDARD_OUT
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+
+SymEngineProbeTest > evalfSimplifySubsProbe PASSED
+
+SymEngineProbeTest > translationLayerProbe STANDARD_OUT
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[...]) = Error: ExecutionException
+
+SymEngineProbeTest > translationLayerProbe PASSED
+
+SymEngineProbeTest > solveProbe STANDARD_OUT
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+
+SymEngineProbeTest > solveProbe PASSED
+
+SymEngineProbeTest > latexProbe STANDARD_OUT
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+
+SymEngineProbeTest > latexProbe PASSED
+
+SymEngineProbeTest > evalProbe STANDARD_OUT
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+
+SymEngineProbeTest > evalProbe PASSED
+
+SymEngineProbeTest > diffProbe STANDARD_OUT
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+
+SymEngineProbeTest > diffProbe PASSED
+
+TopBarToolsNavTest > toolsHomePageIsIndependentSearchGridNav PASSED
+
+TopBarToolsNavTest > navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y PASSED
+
+TopBarToolsNavTest > mainTopBarHasNoTitleTextAndUses44dpIconRail PASSED
+
+TopBarToolsNavTest > calculatorActivityRemovesOptionsMenuAndWiresIconRail PASSED
+
+CalcKeypadTest > primarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > variableKeyCyclesXToYToZ PASSED
+
+CalcKeypadTest > removedKeysAreGone PASSED
+
+CalcKeypadTest > keypadMetricsMatchSpec PASSED
+
+CalcKeypadTest > singleScientificPageWithoutPaginationOrShift PASSED
+
+CalcKeypadTest > batch26SecondaryRowPositionsAndLongPresses PASSED
+
+CalcKeypadTest > variableNKeyCyclesNToSToT PASSED
+
+CalcKeypadTest > braceAndCommaSwappedPositions PASSED
+
+CalcKeypadTest > matrixAndStandaloneEKeysRemovedBracesAdded PASSED
+
+CalcKeypadTest > actionPayloadMappingMatchesDesign PASSED
+
+CalcKeypadTest > validateHasNoProblems PASSED
+
+CalcKeypadTest > divisionIsSingleFractionEntry PASSED
+
+CalcKeypadTest > newKeysAndLongPressTableMatchBossDesign PASSED
+
+CalcKeypadTest > eachPageHasUniqueKeyIdsAndAllFourRoles PASSED
+
+CalcKeypadTest > secondarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > batch26ClrLongPressResetsAndShortPressStaysClear PASSED
+
+CalcKeypadTest > returnSpansColumnsSixAndSeven PASSED
+
+CalcKeypadTest > everySectionCoversItsWholeGridExactlyOnce PASSED
+
+Batch25Test > chiSquareInputsUseTwoByTwoGrid PASSED
+
+Batch25Test > pairedAndGridInputsShareRows PASSED
+
+Batch25Test > historyShowsUpToSixEntries PASSED
+
+Batch25Test > monotoneCubicInterpolationPassesPointsAndNeverOvershoots PASSED
+
+Batch25Test > sakuraThemeUsesMd3RolesAndAllActivitiesApplyIt PASSED
+
+Batch25Test > themeEnumAndMigration PASSED
+
+Batch25Test > regressionLineToggleAndAxesTicks PASSED
+
+Batch26Test > clearHistoryAndSaveEmptyDefsProducesEmptySession PASSED
+
+Batch26Test > limKeyMatchesDartBigOpAndRenders PASSED
+
+Batch26Test > clrLongPressResetIsWiredToFullSessionReset PASSED
+
+Batch26Test > nAndLimKeyPayloadsMatchDartKeypad PASSED
+
+Batch26Test > nKeyInsertsVariableNSameAsDart PASSED
+
+Batch39Test > plainTextDisplayMatchesKeypadLabelsInHistoryAndConsole PASSED
+
+Batch39Test > surdRendersRadicalWithEditableIndexOfRoot PASSED
+
+Batch39Test > displayTexRestoresLeadingMinusWhenSymjaTexDropsIt PASSED
+
+Batch39Test > functionNamesDisplayKeypadLabelsButSerializeOriginalSymjaNames PASSED
+
+Batch39Test > imaginaryUnitSquaredDisplaysMinusOne STANDARD_OUT
+    BATCH39 I*I SymEngine=-1
+    BATCH39 I^2 SymEngine=-1
+
+Batch39Test > imaginaryUnitSquaredDisplaysMinusOne PASSED
+
+ExprDocCodecTest > roundTripsTreeCursorAndSelection PASSED
+
+ExprDocGoldenTest > slotPathSemanticsMatchDart PASSED
+
+ExprDocGoldenTest > exprDocMatchesDart PASSED
+
+ExprDocScientificTest > scientificLiteralParsesAsNumberInRealSymja PASSED
+
+ExprDocScientificTest > scientificMarkerWithoutNumberStandsAlone PASSED
+
+ExprDocScientificTest > negativeExponentAndBackspaceStayInLiteral PASSED
+
+ExprDocScientificTest > matrixKeyInsertsTwoByTwoTemplateAtFirstElement PASSED
+
+ExprDocScientificTest > scientificMarkerJoinsNumberLiteral PASSED
+
+MathLayoutTest > radicalMetricsCoverContent PASSED
+
+MathLayoutTest > flowUsesCommonBaselineAndRaise PASSED
+
+MathLayoutTest > hitTestMapsNodeHalvesToCursor PASSED
+
+MathLayoutTest > atomSpacingFollowsTexRules PASSED
+
+MathLayoutTest > slotHitPutsCursorAtSlotEnd PASSED
+
+MathLayoutTest > leadingBinaryOperatorBecomesUnary PASSED
+
+MathLayoutTest > delimitersStretchAboveThreshold PASSED
+
+MathLayoutTest > emptyFocusedSlotKeepsTapTarget PASSED
+
+MathLayoutTest > fractionBarSitsOnMathAxis PASSED
+
+MathLayoutTest > caretIsTransparentToSpacing PASSED
+
+MathLayoutTest > nestedFractionLaysOutWithoutCrash PASSED
+
+MulSymbolDisplayTest > explicitKeypadDisplayKeepsInternalStar PASSED
+
+MulSymbolDisplayTest > exprDocKeepsStarPayloadWhileLayoutDisplaysTimes PASSED
+
+MulSymbolDisplayTest > historyPreviewAndConsoleHideRawStarInDisplayOnly PASSED
+
+ParityGoldenTest > valueToTexMatchesDart PASSED
+
+ParityGoldenTest > solutionRulesMatchDart PASSED
+
+ParityGoldenTest > parseRoundTripMatchesDart PASSED
+
+ParityGoldenTest > goldenIsVersioned PASSED
+
+SessionHistoryStoreTest > onlySuccessfulEntriesArePersisted PASSED
+
+SessionHistoryStoreTest > overLimitEvictsOldestInMemoryAndOnDisk PASSED
+
+SessionHistoryStoreTest > restoringOversizedHistoryTrimsToLast200 PASSED
+
+SessionHistoryStoreTest > corruptedFileFallsBackToEmptyAndCanBeOverwritten PASSED
+
+SessionHistoryStoreTest > malformedHistoryEntriesAreSkipped PASSED
+
+SessionHistoryStoreTest > writeThenReadBackAcrossFreshInstance PASSED
+
+SessionHistoryStoreTest > versionMismatchFallsBackToEmpty PASSED
+
+SessionHistoryStoreTest > clearHistoryPersistsEmptyList PASSED
+
+SessionStoreTest > corruptedFileFallsBackToNull PASSED
+
+SessionStoreTest > concurrentSavesStayValidAndOrderedPerCall PASSED
+
+SessionStoreTest > missingFileReturnsNull PASSED
+
+SessionStoreTest > laterSaveWins PASSED
+
+SessionStoreTest > singleSaveRoundTrips PASSED
+
+SessionStoreTest > noTemporaryFilesRemain PASSED
+
+SessionStoreTest > versionMismatchFallsBackToNull PASSED
+
+SymjaApproximationTest > oneThirdApproximatesButExactModeKeepsRational PASSED
+
+SymjaApproximationTest > nonNumericTextIsNotFormattedAsReal PASSED
+
+SymjaApproximationTest > formatterHonorsApproxDigits PASSED
+
+SymjaApproximationTest > sqrtTwoApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > sinOneApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > lnNineApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > imaginarySquareIsUnaffectedByApproximation PASSED
+
+SymjaApproximationTest > symbolicExpressionNeverApproximated PASSED
+
+SymjaModeTest > secondStageSuccessWins PASSED
+
+SymjaModeTest > equationsAreNotMistakenForAssignments PASSED
+
+SymjaModeTest > onlyNumericResultsAreApproximated PASSED
+
+SymjaModeTest > symbolicResultDoesNotTriggerSecondStage PASSED
+
+SymjaModeTest > secondStageFailureKeepsExactResult PASSED
+
+SymjaModeTest > approximateWrapperUsesRoundNotN PASSED
+
+SymjaModeTest > numericFunctionResultTriggersSecondStage PASSED
+
+SymjaModeTest > assignmentExpressionsSkipApproximation PASSED
+
+SymjaModeTest > numericFunctionResultsAreApproximable PASSED
+
+SymjaModeTest > exactModeNeverCallsSecondStage PASSED
+
+SymjaModeTest > secondStageSymbolicResultStillKeepsExact PASSED
+
+TexParserTest > mergesSubAndSuperscript PASSED
+
+TexParserTest > parsesStretchableDelimiters PASSED
+
+TexParserTest > matrixEnvironmentIsRejected PASSED
+
+TexParserTest > mapsSymbolsAndFunctions PASSED
+
+TexParserTest > parsesSumWithLimits PASSED
+
+TexParserTest > parsesIntegralWithLimits PASSED
+
+TexParserTest > parsesSuperscript PASSED
+
+TexParserTest > unknownCommandFallsBackToUprightText PASSED
+
+TexParserTest > parsesFraction PASSED
+
+TexParserTest > integralLaysOutWithLimits PASSED
+
+TexParserTest > fractionLaysOutWithPositiveMetrics PASSED
+
+TexParserTest > parsesNthRoot PASSED
+
+TexParserTest > tallFractionStretchesParentheses PASSED
+
+UpdateCoreTest > jsonNullFieldsAreNotStringNull PASSED
+
+UpdateCoreTest > notNewerMeansUpToDate PASSED
+
+UpdateCoreTest > prereleaseDoesNotUpgradeStable PASSED
+
+UpdateCoreTest > coreSegmentsUse64BitRange PASSED
+
+UpdateCoreTest > networkTimeoutFailsWithoutThrowing PASSED
+
+UpdateCoreTest > http500Fails PASSED
+
+UpdateCoreTest > allDraftsMeansNoRelease PASSED
+
+UpdateCoreTest > invalidJsonFailsWithoutThrowing PASSED
+
+UpdateCoreTest > topLevelNonArrayJsonMeansNoRelease PASSED
+
+UpdateCoreTest > noApkFallsBackToReleasePage PASSED
+
+UpdateCoreTest > rateLimit403And429HaveExplicitMessage PASSED
+
+UpdateCoreTest > notFoundMeansNoRelease PASSED
+
+UpdateCoreTest > draftReleasesAreSkipped PASSED
+
+UpdateCoreTest > releasesAddressesMatchDartAndTask PASSED
+
+UpdateCoreTest > availableWithApkAsset PASSED
+
+UpdateCoreTest > emptyListMeansNoRelease PASSED
+
+UpdateCoreTest > compareVersionsMatchesDart PASSED
+
+UpdateCoreTest > picksHighestVersionNotFirst PASSED
+
+UpdateCoreTest > nonStringInterpolatedFieldsAreNotDropped PASSED
+
+ConsoleCoreTest > commandPlansMatchDart PASSED
+
+ConsoleCoreTest > commandsMatchDart PASSED
+
+ConsoleCoreTest > normalizeFunctionCaseMatchesDart PASSED
+
+ConsoleCoreTest > nArgsCoverAllDartCases PASSED
+
+ConsoleCoreTest > suggestionsMatchDart PASSED
+
+ConsoleCoreTest > helpSectionsMatchDart PASSED
+
+ConsoleCoreTest > picksMatchDart PASSED
+
+ExactApproxRegressionTest > rowsForIntegerResultOnlyOneLine PASSED
+
+ExactApproxRegressionTest > rowsForOneThirdGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > rowsForSqrtTwoOverTwoGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > oneThirdGivesExactAndApprox PASSED
+
+ExactApproxRegressionTest > sqrtTwoOverTwoGivesExactAndApprox PASSED
+
+FunctionCatalogTest > countsMatchDart PASSED
+
+FunctionCatalogTest > constantsMatchDart PASSED
+
+FunctionCatalogTest > groupsMatchDart PASSED
+
+FunctionCatalogTest > searchMatchesNameAndChineseHelp PASSED
+
+FunctionCatalogTest > namesAndHelpSetsAreExactlyEqual PASSED
+
+IconAssetsTest > legacyFallbackIsVectorWithRoundedSquare PASSED
+
+IconAssetsTest > foregroundKeysFitSafeZone PASSED
+
+IconAssetsTest > adaptiveMonochromeAndLegacyFallbackExist PASSED
+
+IconAssetsTest > manifestPointsToMipmapLauncher PASSED
+
+IconAssetsTest > adaptiveXmlReferencesAllLayers PASSED
+
+PlotSamplerTest > sampleAtMarksPoleAsNaN PASSED
+
+PlotSamplerTest > sampleAtEvaluatesExplicitPoints PASSED
+
+ToolCatalogTest > catalogMatchesDartKToolsNamesAndKeywords PASSED
+
+ToolCatalogTest > catalogHasSeventeenUniqueEntriesWithDrawableIcons PASSED
+
+ToolCatalogTest > searchMatchesNameAndPinyinInitialsCaseInsensitively PASSED
+
+ToolGoldenTest > mixedVarianceMatchesDart PASSED
+
+ToolGoldenTest > circleEquationMatchesDart PASSED
+
+ToolGoldenTest > plotGoldenHasAllGroups PASSED
+
+ToolGoldenTest > statisticalChartsMatchesDart PASSED
+
+ToolGoldenTest > hypergeometricMatchesDart PASSED
+
+ToolGoldenTest > vectorNormalMatchesDart PASSED
+
+ToolGoldenTest > cuoWeiXiangJianMatchesDart PASSED
+
+ToolGoldenTest > plotPlanParametricMatchesDart PASSED
+
+ToolGoldenTest > plotPlanExplicitMatchesDart PASSED
+
+ToolGoldenTest > regressionMatchesDart PASSED
+
+ToolGoldenTest > plotExplicitMatchesDart PASSED
+
+ToolGoldenTest > everyToolHasAtLeastThreeCases PASSED
+
+ToolGoldenTest > convolutionMatchesDart PASSED
+
+ToolGoldenTest > groupAllocationMatchesDart PASSED
+
+ToolGoldenTest > plotSamplerUsesSymjaAndMatchesCore PASSED
+
+ToolGoldenTest > symmetryMatchesDart PASSED
+
+ToolGoldenTest > binomialMatchesDart PASSED
+
+ToolGoldenTest > chiSquareMatchesDart PASSED
+
+ToolGoldenTest > cycleColoringMatchesDart PASSED
+
+ToolGoldenTest > bisectionMatchesDart PASSED
+
+ToolGoldenTest > plotParametricMatchesDart PASSED
+
+ToolGoldenTest > histogramMatchesDart PASSED
+
+ToolParityBatch9dTest > sameValueKeepsSingleRow PASSED
+
+ToolParityBatch9dTest > richRowsCarryTexAndApproximation PASSED
+
+ToolParityBatch9dTest > distributionTruncationMessageMatchesDart PASSED
+
+ToolParityBatch9dTest > toolsActivityRendersTexAndSeedRows PASSED
+
+ToolParityBatch9dTest > listParserHandlesNestedAndFlatLists PASSED
+
+ToolParityBatch9dTest > withApproxMatchesDartRule PASSED
+
+ToolParityBatch9dTest > goldenDistributionsCarryEveryTermProbability PASSED
+
+DisplaySpecTest > keypadViewUsesStateLayerAndTouchTargetMetrics PASSED
+
+DisplaySpecTest > layoutKeepsHiperLayersAndBothScrollAxes PASSED
+
+DisplaySpecTest > displayShareStaysInHiperPortraitRange PASSED
+
+DisplaySpecTest > typographyHierarchyMatchesHiperInputOutputLevels PASSED
+
+DisplaySpecTest > viewportMinimumsAndPaddingArePositive PASSED
+
+DisplaySpecTest > historyPreviewTakesRecentEntriesOldToNewWithCappedCount PASSED
+
+DisplaySpecTest > historyRegionHasMultiLineConstantsAndCountClamp PASSED
+
+DisplaySpecTest > activityWiresDisplaySpecFontsAndKeypadPages PASSED
+
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797956961837.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 30s
+78 actionable tasks: 78 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
