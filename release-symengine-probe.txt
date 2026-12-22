@@ -1,0 +1,73 @@
+    SYMENGINE_PROBE BATCH56 total=218 supported=163 unsupported=55
+    SYMENGINE_PROBE BATCH56_UNSUPPORTED TrigExpand,TrigReduce,TrigToExp,ExpToTrig,Derivative,Integrate,Limit,DSolve,Expand,Factor,Together,Apart,Cancel,ExpandAll,Collect,Coefficient,Reduce,Eliminate,LeastSquares,QRDecomposition,LUDecomposition,CholeskyDecomposition,SingularValueDecomposition,PolynomialQ,PolynomialQuotient,PolynomialRemainder,PolynomialGCD,PolynomialLCM,CoefficientList,Exponent,Variables,BesselJ,BesselY,BesselI,BesselK,Random,RandomInteger,RandomReal,RandomComplex,SeedRandom,RandomChoice,RandomSample,LaplaceTransform,InverseLaplaceTransform,ZTransform,InverseZTransform,Minimize,Maximize,FindMinimum,FindMaximum,NMinimize,NMaximize,Fit,LinearModelFit,FindFit
+    SYMENGINE_PROBE BATCH56_FAIL TrigExpand :: TrigExpand[Sin[2*x]] => Error: 暂不支持函数 TrigExpand（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL TrigReduce :: TrigReduce[Sin[x]^2] => Error: 暂不支持函数 TrigReduce（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL TrigToExp :: TrigToExp[Sin[x]] => Error: 暂不支持函数 TrigToExp（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ExpToTrig :: ExpToTrig[1] => Error: 暂不支持函数 ExpToTrig（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Derivative :: Derivative[1] => Error: 暂不支持函数 Derivative（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Integrate :: Integrate[x^2, x] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL Limit :: Limit[Sin[x]/x, x -> 0] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL DSolve :: DSolve[y'[x] == y[x], y[x], x] => Error: ExecutionException
+    SYMENGINE_PROBE BATCH56_FAIL Expand :: Expand[(x+1)^2] => Error: 暂不支持函数 Expand（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Factor :: Factor[x^2-1] => Error: 暂不支持函数 Factor（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Together :: Together[1/x + 1/y] => Error: 暂不支持函数 Together（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Apart :: Apart[1/(x^2-1)] => Error: 暂不支持函数 Apart（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Cancel :: Cancel[(x^2-1)/(x-1)] => Error: 暂不支持函数 Cancel（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ExpandAll :: ExpandAll[(x+1)^2*(y+1)] => Error: 暂不支持函数 ExpandAll（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Collect :: Collect[x^2+2*x+1, x] => Error: 暂不支持函数 Collect（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Coefficient :: Coefficient[x^2+2*x+1, x, 1] => Error: 暂不支持函数 Coefficient（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Reduce :: Reduce[x > 0 && x < 1, x] => Error: ExecutionException
+    SYMENGINE_PROBE BATCH56_FAIL Eliminate :: Eliminate[{x+y == 1, x-y == 0}, x] => Error: 暂不支持函数 Eliminate（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LeastSquares :: LeastSquares[{{1},{1}}, {1,2}] => Error: 暂不支持函数 LeastSquares（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL QRDecomposition :: QRDecomposition[{{1,0},{0,1}}] => Error: 暂不支持函数 QRDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LUDecomposition :: LUDecomposition[{{1,2},{3,4}}] => Error: 暂不支持函数 LUDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL CholeskyDecomposition :: CholeskyDecomposition[{{2,1},{1,2}}] => Error: 暂不支持函数 CholeskyDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL SingularValueDecomposition :: SingularValueDecomposition[{{1,0},{0,2}}] => Error: 暂不支持函数 SingularValueDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialQ :: PolynomialQ[x^2+1, x] => Error: 暂不支持函数 PolynomialQ（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialQuotient :: PolynomialQuotient[x^2-1, x-1, x] => Error: 暂不支持函数 PolynomialQuotient（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialRemainder :: PolynomialRemainder[x^2-1, x-1, x] => Error: 暂不支持函数 PolynomialRemainder（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialGCD :: PolynomialGCD[x^2-1, x-1] => Error: 暂不支持函数 PolynomialGCD（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialLCM :: PolynomialLCM[x^2-1, x-1] => Error: 暂不支持函数 PolynomialLCM（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL CoefficientList :: CoefficientList[x^2+2*x+1, x] => Error: 暂不支持函数 CoefficientList（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Exponent :: Exponent[x^3+2*x, x] => Error: 暂不支持函数 Exponent（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Variables :: Variables[x^2+y] => Error: 暂不支持函数 Variables（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselJ :: BesselJ[0, 0] => Error: 暂不支持函数 BesselJ（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselY :: BesselY[0, 1] => Error: 暂不支持函数 BesselY（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselI :: BesselI[0, 0] => Error: 暂不支持函数 BesselI（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselK :: BesselK[0, 1] => Error: 暂不支持函数 BesselK（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Random :: Random[] => Error: 暂不支持函数 Random（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomInteger :: RandomInteger[10] => Error: 暂不支持函数 RandomInteger（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomReal :: RandomReal[1] => Error: 暂不支持函数 RandomReal（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomComplex :: RandomComplex[1] => Error: 暂不支持函数 RandomComplex（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL SeedRandom :: SeedRandom[1] => Error: 暂不支持函数 SeedRandom（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomChoice :: RandomChoice[{1,2,3}] => Error: 暂不支持函数 RandomChoice（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomSample :: RandomSample[{1,2,3}, 2] => Error: 暂不支持函数 RandomSample（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LaplaceTransform :: LaplaceTransform[Exp[a*t], t, s] => Error: 暂不支持函数 LaplaceTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL InverseLaplaceTransform :: InverseLaplaceTransform[1/s, s, t] => Error: 暂不支持函数 InverseLaplaceTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ZTransform :: ZTransform[1, n, z] => Error: 暂不支持函数 ZTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL InverseZTransform :: InverseZTransform[z/(z-1), z, n] => Error: 暂不支持函数 InverseZTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Minimize :: Minimize[x^2, x] => Error: 暂不支持函数 Minimize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Maximize :: Maximize[-x^2, x] => Error: 暂不支持函数 Maximize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindMinimum :: FindMinimum[x^2, {x, 1}] => Error: 暂不支持函数 FindMinimum（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindMaximum :: FindMaximum[-x^2, {x, 1}] => Error: 暂不支持函数 FindMaximum（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NMinimize :: NMinimize[x^2, x] => Error: 暂不支持函数 NMinimize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NMaximize :: NMaximize[-x^2, x] => Error: 暂不支持函数 NMaximize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Fit :: Fit[{{1,1},{2,4},{3,9}}, {1,x}, x] => Error: 暂不支持函数 Fit（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LinearModelFit :: LinearModelFit[{{1,1},{2,3}}, x] => Error: 暂不支持函数 LinearModelFit（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindFit :: FindFit[{{1,1},{2,4}}, a*x^2, {a}, x] => Error: 暂不支持函数 FindFit（SymEngine 迁移中）
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[{x=1}, x+2]) = 3
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
