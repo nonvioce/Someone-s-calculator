@@ -611,21 +611,26 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     val bVal = numericOf(bRaw)
     val fa = evalAt(aRaw)
     val fb = evalAt(bRaw)
-    if (fa == null || fb == null) {
-        throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
-    }
-    if (aVal == null || bVal == null || aVal >= bVal) {
+    val faVal = fa
+        ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
+    val fbVal = fb
+        ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
+    val aNumber = aVal
+        ?: throw ToolInputException("区间左端点必须小于右端点（a = $aRaw，b = $bRaw）")
+    val bNumber = bVal
+        ?: throw ToolInputException("区间左端点必须小于右端点（a = $aRaw，b = $bRaw）")
+    if (aNumber >= bNumber) {
         throw ToolInputException(
             "区间左端点必须小于右端点（a = $aRaw，b = $bRaw）",
         )
     }
-    if (fa * fb > 0) {
-        throw ToolInputException("函数在区间两端点必须异号：f(a) = $fa，f(b) = $fb")
+    if (faVal * fbVal > 0) {
+        throw ToolInputException("函数在区间两端点必须异号：f(a) = $faVal，f(b) = $fbVal")
     }
 
-    if (fa == 0.0 || fb == 0.0) {
-        val hitA = fa == 0.0
-        val v = if (hitA) aVal else bVal
+    if (faVal == 0.0 || fbVal == 0.0) {
+        val hitA = faVal == 0.0
+        val v = if (hitA) aNumber else bNumber
         return listOf(
             ToolRow("近似解", fmt6(v)),
             ToolRow("迭代次数", "0"),
@@ -637,9 +642,9 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         )
     }
 
-    var aa = aVal
-    var bb = bVal
-    var fLow = fa
+    var aa = aNumber
+    var bb = bNumber
+    var fLow = faVal
     var c = (aa + bb) / 2.0 // 对应原表达式 c=(aa+bb)/2
     var iterations = 0
     val lines = mutableListOf<String>()

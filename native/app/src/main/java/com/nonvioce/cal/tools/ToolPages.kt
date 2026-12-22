@@ -149,7 +149,10 @@ fun computeRegressionStatsExpr(xList: String, yList: String, digits: Int): Strin
     // 保留此入口时仍返回一条可求值的 Mathematica 表达式（逐项结果）。
     val xs = ExactApproxFormatter.parseTopLevelList(xList).map { toolSymInput(it) }
     val ys = ExactApproxFormatter.parseTopLevelList(yList).map { toolSymInput(it) }
-    val stats = regressionExactStats(xs, ys).map { toolApproxText(it, digits) }
+    val s = regressionExactStats(xs, ys)
+    val stats = listOf(
+        s.xMean, s.yMean, s.sxx, s.syy, s.sxy, s.r, s.slope, s.intercept, s.sse, s.r2,
+    ).map { toolApproxText(it, digits) }
     return "{" + stats.joinToString(", ") + "}"
 }
 
