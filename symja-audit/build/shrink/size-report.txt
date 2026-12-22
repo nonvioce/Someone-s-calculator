@@ -1,0 +1,94 @@
+================ APK SHRINK SIZE REPORT ================
+proguard=7.4.2 jdk=17.0.21.1
+input-jars=59
+  - AdaptiveQuadrature-1.0.2.jar: 10,092
+  - Paguro-3.10.3.jar: 271,571
+  - annotations-23.0.0.jar: 29,371
+  - antlr4-runtime-4.13.2.jar: 326,307
+  - apfloat-1.16.0.jar: 738,551
+  - args4j-2.33.jar: 155,379
+  - ascii-table-1.9.0.jar: 26,442
+  - automaton-1.11-8.jar: 176,285
+  - choco-solver-5.0.1.jar: 2,177,610
+  - commons-codec-1.22.0.jar: 420,480
+  - commons-compiler-3.1.12.jar: 171,943
+  - commons-csv-1.14.1.jar: 60,964
+  - commons-io-2.22.0.jar: 609,182
+  - commons-lang3-3.20.0.jar: 713,862
+  - commons-text-1.15.0.jar: 264,873
+  - error_prone_annotations-2.41.0.jar: 20,389
+  - failureaccess-1.0.3.jar: 10,763
+  - fastutil-core-8.5.18.jar: 6,644,023
+  - geodesy-1.1.3.jar: 12,069
+  - guava-33.5.0-jre.jar: 3,017,283
+  - hipparchus-clustering-4.0.3.jar: 40,399
+  - hipparchus-core-4.0.3.jar: 1,959,795
+  - hipparchus-fft-4.0.3.jar: 29,476
+  - hipparchus-fitting-4.0.3.jar: 31,076
+  - hipparchus-geometry-4.0.3.jar: 276,264
+  - hipparchus-ode-4.0.3.jar: 282,008
+  - hipparchus-optim-4.0.3.jar: 228,802
+  - hipparchus-stat-4.0.3.jar: 222,980
+  - j2html-1.6.0.jar: 202,624
+  - j2objc-annotations-3.1.jar: 16,762
+  - jackson-annotations-2.21.jar: 82,104
+  - jackson-core-2.21.3.jar: 594,142
+  - jackson-databind-2.21.3.jar: 1,702,259
+  - jakarta.annotation-api-3.0.0.jar: 26,378
+  - janino-3.1.12.jar: 956,369
+  - javapoet-1.13.0.jar: 106,068
+  - jgrapht-core-1.5.3.jar: 1,307,308
+  - jgrapht-io-1.5.3.jar: 368,924
+  - jheaps-0.14.jar: 153,258
+  - jspecify-1.0.0.jar: 3,819
+  - kryo-5.6.2.jar: 373,885
+  - listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar: 2,199
+  - log4j-api-2.25.4.jar: 351,127
+  - log4j2-android-1.0.0.jar: 6,442
+  - logicng-2.6.0.jar: 799,503
+  - matheclipse-core-3.2.0.jar: 8,525,723
+  - matheclipse-external-3.2.0.jar: 2,824,484
+  - matheclipse-parser-3.2.0.jar: 224,334
+  - mfl-core-0.5.15.jar: 166,692
+  - minlog-1.3.1.jar: 5,923
+  - nanohttpd-2.3.1.jar: 51,211
+  - objenesis-3.4.jar: 49,076
+  - pebble-4.1.1.jar: 332,969
+  - reflectasm-1.11.9.jar: 72,265
+  - sizeof-0.4.3.jar: 75,210
+  - slf4j-api-2.0.17.jar: 69,908
+  - trove4j-3.0.3.jar: 2,523,218
+  - unbescape-1.1.6.RELEASE.jar: 173,935
+  - univocity-parsers-2.9.1.jar: 447,005
+raw-classpath: jar=41,523,363 (39.60 MB), class=89,012,048 (84.89 MB), classes=21289
+full-keep: jar=16,276,447 (15.52 MB), class=32,945,152 (31.42 MB), classes=10845
+fine-keep: jar=13,253,277 (12.64 MB), class=26,166,113 (24.95 MB), classes=9374
+fine vs full: class saved=6,779,039 (6.46 MB, 20.6%)
+fine vs raw:  class saved=62,845,935 (59.93 MB, 70.6%)
+---- fine-keep 里 class 字节最多的包（Top 25）----
+  7,590,217 ( 7.24 MB)  4735 classes  x
+  4,267,954 ( 4.07 MB)  1410 classes  org/matheclipse/core/builtin
+  4,034,115 ( 3.85 MB)  403 classes  org/matheclipse/core/integrate/rubi
+  1,231,101 ( 1.17 MB)  140 classes  org/matheclipse/core/expression
+   857,122 ( 0.82 MB)  153 classes  org/matheclipse/core/reflection/system
+   609,131 ( 0.58 MB)  278 classes  com/google/common/util/concurrent
+   598,381 ( 0.57 MB)  273 classes  org/apfloat/internal
+   445,125 ( 0.42 MB)  88 classes  com/fasterxml/jackson/databind/deser/std
+   392,948 ( 0.37 MB)  100 classes  org/apfloat
+   318,465 ( 0.30 MB)  36 classes  org/matheclipse/core/eval
+   308,691 ( 0.29 MB)  39 classes  com/fasterxml/jackson/databind/deser
+   278,565 ( 0.27 MB)  65 classes  com/fasterxml/jackson/databind/introspect
+   264,902 ( 0.25 MB)  76 classes  com/fasterxml/jackson/databind/ser/std
+   249,298 ( 0.24 MB)  68 classes  org/matheclipse/core/reflection/system/rules
+   187,240 ( 0.18 MB)  32 classes  org/matheclipse/core/builtin/graphics
+   183,885 ( 0.18 MB)  44 classes  com/fasterxml/jackson/databind
+   183,371 ( 0.17 MB)  23 classes  org/matheclipse/core/graphics
+   171,283 ( 0.16 MB)  23 classes  org/matheclipse/core/convert
+   166,660 ( 0.16 MB)  34 classes  org/matheclipse/core/expression/data
+   153,309 ( 0.15 MB)  26 classes  org/matheclipse/core/patternmatching
+   151,975 ( 0.14 MB)  55 classes  com/fasterxml/jackson/databind/deser/impl
+   145,685 ( 0.14 MB)  46 classes  org/matheclipse/core/interfaces
+   140,416 ( 0.13 MB)  23 classes  com/fasterxml/jackson/databind/ser
+   128,595 ( 0.12 MB)  49 classes  org/matheclipse/core/form/tex
+   128,191 ( 0.12 MB)  53 classes  com/fasterxml/jackson/databind/util
+========================================================
