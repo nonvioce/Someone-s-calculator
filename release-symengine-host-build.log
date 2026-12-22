@@ -1,0 +1,5 @@
+[symengine] source=/home/runner/.cache/symengine-probe/src/symengine-0.14.0 version=0.14.0 sha256=11c5f64e9eec998152437f288b8429ec001168277d55f3f5f1df78e3cf129707
+[symengine] boost=//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION include=/home/runner/.cache/symengine-probe/boost-include
+[symengine] build cache hit: /home/runner/.cache/symengine-probe/build-host
+[symengine] host=x86_64 cxx=g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0 so=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+[symengine] jni compile+strip done in 15s bytes=1031432

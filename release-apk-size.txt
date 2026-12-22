@@ -1,0 +1,22 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=2382255 (2.38 MB decimal)
+compressed bytes by group:
+  dex: 588330 (0.59 MB)
+  res: 227642 (0.23 MB)
+  assets: 9376 (0.01 MB)
+  other: 423378 (0.42 MB)
+  lib: 1033040 (1.03 MB)
+top entries:
+     1033040 lib/arm64-v8a/libsymengine_jni.so
+      523330 classes.dex
+      409052 resources.arsc
+       65000 classes2.dex
+        5578 kotlin/kotlin.kotlin_builtins
+        4524 assets/functions.json
+        3289 assets/function_signatures.json
+        2834 res/qD.9.png
+        2816 res/MF.9.png
+        2505 res/NA.9.png
+        2463 res/zV.9.png
+        2305 res/1I.9.png
+gate: PASS file-size=2382255 limit=6750000 delta=-4367745
