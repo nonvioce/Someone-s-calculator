@@ -10,7 +10,20 @@ object SymEngineNative {
         try {
             System.loadLibrary("symengine_jni")
         } catch (_: UnsatisfiedLinkError) {
-            // JVM 单测会先 System.load(host .so) 再触发本类初始化；Android 上库缺失会在调用时暴露。
+            // JVM 单测：CI 由 build_symengine_host.sh 生成 host .so，自动加载，
+            // 避免每个测试都手写 System.load。
+            val candidates = listOf(
+                "src/test/resources/native/linux-x86_64/libsymengine_jni.so",
+                "app/src/test/resources/native/linux-x86_64/libsymengine_jni.so",
+                "native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so",
+            ).map { java.io.File(it) }
+            val lib = candidates.firstOrNull { it.isFile }
+            if (lib != null) {
+                try {
+                    System.load(lib.absolutePath)
+                } catch (_: UnsatisfiedLinkError) {
+                }
+            }
         }
     }
 
