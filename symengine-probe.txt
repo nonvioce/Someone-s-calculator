@@ -1,0 +1,16 @@
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[{x=1}, x+2]) = 3
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
