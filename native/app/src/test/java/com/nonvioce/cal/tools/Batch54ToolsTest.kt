@@ -72,7 +72,7 @@ class Batch54ToolsTest {
 
     @Test
     fun binomialDistributionTool() {
-        val r = rows("二项分布", computeBinomialRows(listOf("4", "1/2"), 6))
+        val r = rows("二项分布", computeBinomialRows(listOf("4", "1/2"), 6).rows)
         assertEquals("2", row(r, "期望 EX").text)
         assertEquals("1", row(r, "方差 DX").text)
         assertTrue(row(r, "P(X = 2)").text.contains("3/8"))
@@ -81,7 +81,7 @@ class Batch54ToolsTest {
 
     @Test
     fun hypergeometricDistributionTool() {
-        val r = rows("超几何分布", computeHypergeometricRows(listOf("10", "4", "3"), 6))
+        val r = rows("超几何分布", computeHypergeometricRows(listOf("10", "4", "3"), 6).rows)
         val p0 = row(r, "P(X = 0)").text
         assertTrue("P(X = 0) 应为 1/6 或近似：$p0", p0.contains("1/6") || p0.contains("0.166"))
         assertTrue(row(r, "期望 EX").text.contains("6/5") || row(r, "期望 EX").text.contains("1.2"))
