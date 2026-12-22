@@ -23,6 +23,8 @@ ensure_boost_headers
 write_boost_shim
 
 BUILD_DIR="${SYMENGINE_CACHE_DIR}/build-android-arm64"
+# 批次 56：Android clang 用 -Oz（比 -Os 更偏体积）；host g++ 不支持 -Oz，保持 -Os。
+SYMENGINE_OPT_FLAG="-Oz"
 symengine_configure_and_build "${BUILD_DIR}" \
     -DCMAKE_TOOLCHAIN_FILE="${NDK}/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI=arm64-v8a \
@@ -44,13 +46,14 @@ mkdir -p "${OUT_DIR}"
 mapfile -t INCLUDES < <(symengine_include_flags "${BUILD_DIR}")
 
 JNI_START=$(date +%s)
-"${CXX}" -shared -fPIC -Os -flto \
+"${CXX}" -shared -fPIC -Oz -flto \
     -ffunction-sections -fdata-sections -fvisibility=hidden \
     -DSYMENGINE_STATIC_DEFINE -std=c++17 \
     "${INCLUDES[@]}" \
     "${JNI_SRC}" \
     "${BUILD_DIR}/symengine/libsymengine.a" \
     -Wl,--gc-sections -Wl,--exclude-libs,ALL \
+    -Wl,--icf=safe -Wl,--build-id=none \
     -Wl,-z,max-page-size=16384 \
     -lm \
     -o "${OUT}"

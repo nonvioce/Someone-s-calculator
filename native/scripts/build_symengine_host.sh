@@ -43,6 +43,7 @@ JNI_START=$(date +%s)
     "${JNI_SRC}" \
     "${BUILD_DIR}/symengine/libsymengine.a" \
     -Wl,--gc-sections -Wl,--exclude-libs,ALL \
+    -Wl,--build-id=none \
     -lpthread -ldl -lm \
     -o "${OUT}"
 strip --strip-unneeded "${OUT}"

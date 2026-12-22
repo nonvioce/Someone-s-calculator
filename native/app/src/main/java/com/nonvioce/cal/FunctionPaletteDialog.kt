@@ -8,7 +8,10 @@ import android.os.Looper
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.ViewGroup
 import android.widget.EditText
@@ -16,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nonvioce.cal.tools.FunctionAvailability
 import com.nonvioce.cal.tools.FunctionCatalog
 import com.nonvioce.cal.tools.FunctionEntry
 import com.nonvioce.cal.tools.FunctionGroup
@@ -121,7 +125,23 @@ object FunctionPaletteDialog {
 
         fun row(title: String, subtitle: String, titleColor: Int): TextView {
             return TextView(activity).apply {
-                text = if (subtitle.isEmpty()) title else "$title  —  $subtitle"
+                // 批次 56：不支持的函数保留条目，仅在名称后加灰色「（暂不支持）」轻标注。
+                val unsupported = title.isNotEmpty() && FunctionAvailability.isUnsupported(title)
+                if (unsupported) {
+                    val sb = SpannableStringBuilder(title)
+                    val start = sb.length
+                    sb.append("（暂不支持）")
+                    sb.setSpan(
+                        ForegroundColorSpan(Color.GRAY),
+                        start,
+                        sb.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                    if (subtitle.isNotEmpty()) sb.append("  —  $subtitle")
+                    text = sb
+                } else {
+                    text = if (subtitle.isEmpty()) title else "$title  —  $subtitle"
+                }
                 textSize = 15f
                 typeface = Typeface.MONOSPACE
                 setTextColor(if (eInk) Color.BLACK else titleColor)

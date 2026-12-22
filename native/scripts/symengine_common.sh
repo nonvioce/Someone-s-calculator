@@ -98,6 +98,7 @@ symengine_configure_and_build() {
         return 0
     fi
     local start end
+    local opt_flag="${SYMENGINE_OPT_FLAG:--Os}"
     start=$(date +%s)
     mkdir -p "${build_dir}"
     cmake -S "${SYMENGINE_SRC_DIR}" -B "${build_dir}" \
@@ -109,9 +110,9 @@ symengine_configure_and_build() {
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
         -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON \
-        -DCMAKE_C_FLAGS_RELEASE="-Os -DNDEBUG -ffunction-sections -fdata-sections" \
-        -DCMAKE_CXX_FLAGS_RELEASE="-Os -DNDEBUG -ffunction-sections -fdata-sections" \
-        -DCMAKE_CXX_FLAGS="-DSYMENGINE_STATIC_DEFINE -fvisibility=hidden" \
+        -DCMAKE_C_FLAGS_RELEASE="${opt_flag} -DNDEBUG -ffunction-sections -fdata-sections" \
+        -DCMAKE_CXX_FLAGS_RELEASE="${opt_flag} -DNDEBUG -ffunction-sections -fdata-sections" \
+        -DCMAKE_CXX_FLAGS="-DSYMENGINE_STATIC_DEFINE -fvisibility=hidden -fvisibility-inlines-hidden" \
         -DCMAKE_MODULE_PATH="${SYMENGINE_BOOST_SHIM}" \
         -DBoost_DIR="${SYMENGINE_BOOST_SHIM}" \
         -DINTEGER_CLASS=boostmp \

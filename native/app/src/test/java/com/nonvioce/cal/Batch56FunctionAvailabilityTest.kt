@@ -1,5 +1,6 @@
 package com.nonvioce.cal
 
+import com.nonvioce.cal.tools.FunctionAvailability
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,5 +73,7 @@ class Batch56FunctionAvailabilityTest {
         assertEquals("函数目录总数应为 218", 218, names.size)
         assertEquals("可算 + 不支持 应覆盖全部函数", names.size, supported.size + unsupported.size)
         assertTrue("函数名不重复", names.toSet().size == names.size)
+        // 面板/控制台标注用的静态清单必须与本次实测一致。
+        assertEquals("FunctionAvailability 清单应与实测一致", unsupported.toSet(), FunctionAvailability.unsupported)
     }
 }

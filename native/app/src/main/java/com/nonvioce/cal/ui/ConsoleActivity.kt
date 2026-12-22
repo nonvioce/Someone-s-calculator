@@ -47,6 +47,7 @@ import com.nonvioce.cal.tools.ConsoleHelpCommand
 import com.nonvioce.cal.tools.ConsoleHelpNote
 import com.nonvioce.cal.tools.ConsoleOp
 import com.nonvioce.cal.tools.ConsoleSuggestion
+import com.nonvioce.cal.tools.FunctionAvailability
 import com.nonvioce.cal.tools.FunctionCatalog
 import com.nonvioce.cal.tools.FunctionGroup
 import com.nonvioce.cal.tools.PlotSampler
@@ -566,6 +567,14 @@ class ConsoleActivity : AppCompatActivity() {
         input.setText(shown)
         input.setSelection(result.cursor.coerceIn(0, shown.length))
         input.requestFocus()
+        // 批次 56：选中暂不支持的函数时给一行轻提示（仍可继续编辑/提交）。
+        if (FunctionAvailability.isUnsupported(s.name)) {
+            android.widget.Toast.makeText(
+                this,
+                "${s.name} 暂不支持（SymEngine 迁移中）",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
         refreshSuggestions()
     }
 
