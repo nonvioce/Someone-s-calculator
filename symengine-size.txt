@@ -1,0 +1,10 @@
+lib-size=1595280
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=1
+host_seconds=3
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
