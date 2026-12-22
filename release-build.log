@@ -1,0 +1,978 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:25:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:55:9: 'val resourceConfigurations: MutableSet<String>' is deprecated. Support for resource configurations will be removed. For language resource configurations in applications, use androidResources.localeFilters.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources
+> Task :app:generateDebugRFile
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugManifestForPackage
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseArtProfile
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libsymengine_jni.so. Run with --info option to learn more.
+
+> Task :app:processDebugResources
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:buildKotlinToolingMetadata
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources
+> Task :app:parseReleaseLocalResources
+> Task :app:generateReleaseRFile
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:mergeReleaseResources
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:processReleaseResources
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:102:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:103:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:243:79 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt:1398:50 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:89:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:117:50 'static fun obtain(p0: View!): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:126:46 'static fun obtain(): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:782:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/CoalescingTaskRunner.kt:13:24 This class is not recommended for use in Kotlin. Use 'kotlin.Any' instead.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:38:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:102:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:103:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:243:79 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt:1398:50 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:89:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:117:50 'static fun obtain(p0: View!): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:126:46 'static fun obtain(): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:782:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/CoalescingTaskRunner.kt:13:24 This class is not recommended for use in Kotlin. Use 'kotlin.Any' instead.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:38:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeReleaseJavaResource
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:30:57 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:40:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:42:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:129:60 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:133:75 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:136:69 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:144:70 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:162:73 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch41ImaginaryPowerTest.kt:72:98 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/SymEngineProbeTest.kt:23:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/SymEngineProbeTest.kt:24:24 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/parity/SymjaApproximationTest.kt:69:35 Unnecessary non-null assertion (!!) on a non-null receiver of type 'SymjaEngine.Result'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+
+> Task :app:testDebugUnitTest
+
+AboutInfoTest > settingsDefaultsMatchDart PASSED
+
+AboutInfoTest > versionLineUsesPassedVersionAndIsNotHardcoded PASSED
+
+AboutInfoTest > aboutListsRequiredLicenses PASSED
+
+AboutInfoTest > aboutVersionMatchesVersionName PASSED
+
+Batch27Test > allAboutUrlsAreHttps PASSED
+
+Batch27Test > navigationAndNotificationTargets PASSED
+
+Batch27Test > consoleStateCapsAndTouchTargets PASSED
+
+Batch27Test > toolsStateSavesListInputsAndPlotRanges PASSED
+
+Batch27Test > aboutLinksUseClickableSpansAndOpenBrowser PASSED
+
+Batch27Test > consoleUnicodeWhitespaceMatchesDart PASSED
+
+Batch27Test > toolCoreBoundaryValidationMatchesDart PASSED
+
+Batch27Test > plotViewReusesPathAndMathRenderReusesPaint PASSED
+
+Batch29Test > consoleStartupLoadsCatalogAndHistoryOffMainThread PASSED
+
+Batch29Test > toolEvaluatorsSharePoolAndNoLongerCreateEnginesPerCall PASSED
+
+Batch29Test > consoleRecordsFailuresInMemoryButStoreSkipsPersistingThem PASSED
+
+Batch29Test > symjaEvalPoolSerializesSharedEvaluatorAndWorks PASSED
+
+Batch29Test > keypadLayoutKeepsMinimumTouchHeightAndScrollsWhenTight PASSED
+
+Batch30Test > aboutDropsNanoHttpdAfterMcpRemoval PASSED
+
+Batch30Test > keypadCachesThemeColorsAndTypefaces PASSED
+
+Batch30Test > coalescingRunnerKeepsOnlyLatestQueuedTask PASSED
+
+Batch30Test > discreteProbabilitiesStayInUnitRangeAndLogGammaGuardsDomain PASSED
+
+Batch30Test > toolsActivityUsesCoalescedBusyStateAndSymmetryCache PASSED
+
+Batch30Test > goldenAndCiVersionDerivationWired PASSED
+
+Batch30Test > circleConvolutionSymmetryAndVectorBoundaryMatchDart PASSED
+
+Batch30Test > regressionGuardsAllEqualAndClampsCorrelation PASSED
+
+Batch30Test > statisticalChartsRejectsNegativePieAndKeepsZeroTotal PASSED
+
+Batch31Test > dartConsoleDeadHelpersRemovedAndValidationTestsStrengthened PASSED
+
+Batch31Test > functionPaletteGuardsAssetLoadFailure PASSED
+
+Batch31Test > plotViewScalesMarginsAndExplainsNoFinitePoints PASSED
+
+Batch31Test > bisectionHandlesWideEndpointsAndPageCountMatchesRows PASSED
+
+Batch31Test > toolsActivitySpinnerThemesTextAndSnapshotsPlotRanges PASSED
+
+Batch31Test > editViewAccessibilityAndKeypadDisplayLabels PASSED
+
+Batch31Test > toolsActivityBindsModeLabelsByToolNameNotHardcodedIndex PASSED
+
+Batch31Test > exprDocCodecValidatesSelectionAndCursorPaths PASSED
+
+Batch31Test > appSettingsDropsMcpPortAndNoticeMatchesAbout PASSED
+
+Batch32Test > texParserTreatsBracketedGroupsAsScriptBase PASSED
+
+Batch32Test > ciAndAuditGatesAreRobustAndCoverMain PASSED
+
+Batch32Test > symjaModeTwoStageSkipsIntegerResults PASSED
+
+Batch32Test > sessionHistoryStoreExportsRestoresAndPreservesDefs PASSED
+
+Batch32Test > symjaEngineAndToolsShareEvaluatorAndDefs PASSED
+
+Batch32Test > dartPageAndGoldenBoundariesFixed PASSED
+
+Batch32Test > toolEpsIsAbsoluteAndConsistentAcrossDartKotlin PASSED
+
+Batch32Test > uiContractsRippleIncrementalConsoleActionButtonsAndNoStaleAssets PASSED
+
+Batch32Test > formatNumberMatchesDartTwelveSignificantDigitOutput PASSED
+
+Batch32Test > clearAllAsyncReportsSuccessAndClearsAssignedSymbols PASSED
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerDisplayKeepsFullExponent STANDARD_OUT
+    BATCH41 I^I formatText=i^i displayTex=\mathrm{i}^{\mathrm{i}}
+    BATCH41 I^I layoutInkTexts=[i, i]
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerDisplayKeepsFullExponent PASSED
+
+Batch41NavRailTest > navRailFourItemsFitTypical360dpScreen PASSED
+
+Batch46Test > recallAfterRestoreStepsThroughHistory PASSED
+
+Batch46Test > activityBackfillsTypedOnFreshLaunch PASSED
+
+Batch46Test > restoreTypedFromHistoryKeepsOldToNewAndLimit PASSED
+
+Batch47Test > calculatorTemplateParamCountMatchesSignature PASSED
+
+Batch47Test > activitiesWireTemplateAssetInsteadOfHints PASSED
+
+Batch47Test > varNKeyCyclesThroughNST PASSED
+
+Batch47Test > signatureAssetCoversFunctionsAndLaplaceTransform PASSED
+
+Batch49Test > consoleTemplateLeavesEmptySlotsAndCursorAfterBracket PASSED
+
+Batch49Test > makeFunctionWithThreeEmptySlotsLeavesCursorOnFirstSlot PASSED
+
+Batch49Test > calculatorPickUsesSignatureArity PASSED
+
+Batch49Test > signatureAssetGivesTemplateArity PASSED
+
+Batch56FunctionAvailabilityTest > auditAll218Functions STANDARD_OUT
+    SYMENGINE_PROBE BATCH56 total=218 supported=60 unsupported=158
+    SYMENGINE_PROBE BATCH56_UNSUPPORTED ArcCot,ArcSec,ArcCsc,ArcCoth,ArcSech,ArcCsch,TrigExpand,TrigReduce,TrigToExp,ExpToTrig,Derivative,Integrate,Limit,Sum,Product,Series,DSolve,Expand,Factor,FullSimplify,Together,Apart,Cancel,ExpandAll,Collect,Coefficient,Numerator,Denominator,NSolve,Reduce,FindRoot,Eliminate,Roots,Det,Inverse,Transpose,Eigenvalues,Eigenvectors,MatrixPower,MatrixRank,Tr,Norm,IdentityMatrix,DiagonalMatrix,RowReduce,Dot,LinearSolve,LeastSquares,QRDecomposition,LUDecomposition,CholeskyDecomposition,SingularValueDecomposition,PolynomialQ,PolynomialQuotient,PolynomialRemainder,PolynomialGCD,PolynomialLCM,CoefficientList,Exponent,Variables,Prime,PrimeQ,NextPrime,PrimePi,FactorInteger,GCD,LCM,Mod,Divisors,EulerPhi,MoebiusMu,DivisorSigma,JacobiSymbol,Multinomial,Permutations,Fibonacci,LucasL,BernoulliB,StirlingS1,CatalanNumber,PartitionsP,Beta,BesselJ,BesselY,BesselI,BesselK,HermiteH,LaguerreL,LegendreP,ChebyshevT,ChebyshevU,Zeta,PolyGamma,HarmonicNumber,Median,Variance,StandardDeviation,Covariance,Correlation,Quantile,Quartiles,Range,Rest,Most,Take,Drop,Join,Append,Prepend,Insert,Delete,Select,Map,Apply,Reverse,Partition,Riffle,Split,Union,Intersection,Complement,Xor,Implies,Equivalent,Unequal,Floor,Ceiling,RealDigits,Precision,Accuracy,Chop,Re,Im,Conjugate,Arg,ComplexExpand,Random,RandomInteger,RandomReal,RandomComplex,SeedRandom,RandomChoice,RandomSample,LaplaceTransform,InverseLaplaceTransform,ZTransform,InverseZTransform,Minimize,Maximize,FindMinimum,FindMaximum,NMinimize,NMaximize,Fit,LinearModelFit,FindFit,Subsets,MemberQ
+    SYMENGINE_PROBE BATCH56_FAIL ArcCot :: ArcCot[1] => Error: 暂不支持函数 ArcCot（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ArcSec :: ArcSec[1] => Error: 暂不支持函数 ArcSec（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ArcCsc :: ArcCsc[1] => Error: 暂不支持函数 ArcCsc（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ArcCoth :: ArcCoth[2] => Error: 暂不支持函数 ArcCoth（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ArcSech :: ArcSech[1] => Error: 暂不支持函数 ArcSech（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ArcCsch :: ArcCsch[1] => Error: 暂不支持函数 ArcCsch（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL TrigExpand :: TrigExpand[Sin[2*x]] => Error: 暂不支持函数 TrigExpand（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL TrigReduce :: TrigReduce[Sin[x]^2] => Error: 暂不支持函数 TrigReduce（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL TrigToExp :: TrigToExp[Sin[x]] => Error: 暂不支持函数 TrigToExp（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ExpToTrig :: ExpToTrig[1] => Error: 暂不支持函数 ExpToTrig（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Derivative :: Derivative[1] => Error: 暂不支持函数 Derivative（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Integrate :: Integrate[x^2, x] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL Limit :: Limit[Sin[x]/x, x -> 0] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL Sum :: Sum[k, {k, 1, 10}] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL Product :: Product[k, {k, 1, 5}] => Error: 暂不支持该表达式结构：BigOp
+    SYMENGINE_PROBE BATCH56_FAIL Series :: Series[Exp[x], {x, 0, 3}] => Error: 暂不支持函数 Series（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL DSolve :: DSolve[y'[x] == y[x], y[x], x] => Error: ExecutionException
+    SYMENGINE_PROBE BATCH56_FAIL Expand :: Expand[(x+1)^2] => Error: 暂不支持函数 Expand（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Factor :: Factor[x^2-1] => Error: 暂不支持函数 Factor（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FullSimplify :: FullSimplify[Sin[x]^2+Cos[x]^2] => Error: 暂不支持函数 FullSimplify（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Together :: Together[1/x + 1/y] => Error: 暂不支持函数 Together（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Apart :: Apart[1/(x^2-1)] => Error: 暂不支持函数 Apart（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Cancel :: Cancel[(x^2-1)/(x-1)] => Error: 暂不支持函数 Cancel（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ExpandAll :: ExpandAll[(x+1)^2*(y+1)] => Error: 暂不支持函数 ExpandAll（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Collect :: Collect[x^2+2*x+1, x] => Error: 暂不支持函数 Collect（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Coefficient :: Coefficient[x^2+2*x+1, x, 1] => Error: 暂不支持函数 Coefficient（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Numerator :: Numerator[(x+1)/y] => Error: 暂不支持函数 Numerator（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Denominator :: Denominator[(x+1)/y] => Error: 暂不支持函数 Denominator（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NSolve :: NSolve[x^2-2 == 0, x] => Error: 暂不支持函数 NSolve（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Reduce :: Reduce[x > 0 && x < 1, x] => Error: ExecutionException
+    SYMENGINE_PROBE BATCH56_FAIL FindRoot :: FindRoot[x^2-2 == 0, {x, 1}] => Error: 暂不支持函数 FindRoot（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Eliminate :: Eliminate[{x+y == 1, x-y == 0}, x] => Error: 暂不支持函数 Eliminate（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Roots :: Roots[x^2-1 == 0, x] => Error: 暂不支持函数 Roots（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Det :: Det[{{1,2},{3,4}}] => Error: 暂不支持函数 Det（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Inverse :: Inverse[{{1,0},{0,1}}] => Error: 暂不支持函数 Inverse（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Transpose :: Transpose[{{1,2},{3,4}}] => Error: 暂不支持函数 Transpose（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Eigenvalues :: Eigenvalues[{{1,0},{0,2}}] => Error: 暂不支持函数 Eigenvalues（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Eigenvectors :: Eigenvectors[{{1,0},{0,2}}] => Error: 暂不支持函数 Eigenvectors（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL MatrixPower :: MatrixPower[{{1,0},{0,1}}, 2] => Error: 暂不支持函数 MatrixPower（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL MatrixRank :: MatrixRank[{{1,2},{3,4}}] => Error: 暂不支持函数 MatrixRank（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Tr :: Tr[{{1,2},{3,4}}] => Error: 暂不支持函数 Tr（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Norm :: Norm[{3,4}] => Error: 暂不支持函数 Norm（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL IdentityMatrix :: IdentityMatrix[2] => Error: 暂不支持函数 IdentityMatrix（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL DiagonalMatrix :: DiagonalMatrix[{1,2}] => Error: 暂不支持函数 DiagonalMatrix（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RowReduce :: RowReduce[{{1,2},{3,4}}] => Error: 暂不支持函数 RowReduce（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Dot :: Dot[{{1,2}}, {{3},{4}}] => Error: 暂不支持函数 Dot（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LinearSolve :: LinearSolve[{{1,0},{0,1}}, {1,2}] => Error: 暂不支持函数 LinearSolve（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LeastSquares :: LeastSquares[{{1},{1}}, {1,2}] => Error: 暂不支持函数 LeastSquares（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL QRDecomposition :: QRDecomposition[{{1,0},{0,1}}] => Error: 暂不支持函数 QRDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LUDecomposition :: LUDecomposition[{{1,2},{3,4}}] => Error: 暂不支持函数 LUDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL CholeskyDecomposition :: CholeskyDecomposition[{{2,1},{1,2}}] => Error: 暂不支持函数 CholeskyDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL SingularValueDecomposition :: SingularValueDecomposition[{{1,0},{0,2}}] => Error: 暂不支持函数 SingularValueDecomposition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialQ :: PolynomialQ[x^2+1, x] => Error: 暂不支持函数 PolynomialQ（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialQuotient :: PolynomialQuotient[x^2-1, x-1, x] => Error: 暂不支持函数 PolynomialQuotient（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialRemainder :: PolynomialRemainder[x^2-1, x-1, x] => Error: 暂不支持函数 PolynomialRemainder（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialGCD :: PolynomialGCD[x^2-1, x-1] => Error: 暂不支持函数 PolynomialGCD（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolynomialLCM :: PolynomialLCM[x^2-1, x-1] => Error: 暂不支持函数 PolynomialLCM（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL CoefficientList :: CoefficientList[x^2+2*x+1, x] => Error: 暂不支持函数 CoefficientList（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Exponent :: Exponent[x^3+2*x, x] => Error: 暂不支持函数 Exponent（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Variables :: Variables[x^2+y] => Error: 暂不支持函数 Variables（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Prime :: Prime[10] => Error: 暂不支持函数 Prime（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PrimeQ :: PrimeQ[7] => Error: 暂不支持函数 PrimeQ（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NextPrime :: NextPrime[10] => Error: 暂不支持函数 NextPrime（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PrimePi :: PrimePi[10] => Error: 暂不支持函数 PrimePi（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FactorInteger :: FactorInteger[12] => Error: 暂不支持函数 FactorInteger（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL GCD :: GCD[12, 18] => Error: 暂不支持函数 GCD（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LCM :: LCM[4, 6] => Error: 暂不支持函数 LCM（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Mod :: Mod[7, 3] => Error: 暂不支持函数 Mod（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Divisors :: Divisors[12] => Error: 暂不支持函数 Divisors（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL EulerPhi :: EulerPhi[10] => Error: 暂不支持函数 EulerPhi（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL MoebiusMu :: MoebiusMu[6] => Error: 暂不支持函数 MoebiusMu（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL DivisorSigma :: DivisorSigma[1, 6] => Error: 暂不支持函数 DivisorSigma（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL JacobiSymbol :: JacobiSymbol[1, 3] => Error: 暂不支持函数 JacobiSymbol（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Multinomial :: Multinomial[2, 2] => Error: 暂不支持函数 Multinomial（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Permutations :: Permutations[{1,2}] => Error: 暂不支持函数 Permutations（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Fibonacci :: Fibonacci[10] => Error: 暂不支持函数 Fibonacci（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LucasL :: LucasL[5] => Error: 暂不支持函数 LucasL（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BernoulliB :: BernoulliB[2] => Error: 暂不支持函数 BernoulliB（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL StirlingS1 :: StirlingS1[3, 1] => Error: 暂不支持函数 StirlingS1（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL CatalanNumber :: CatalanNumber[4] => Error: 暂不支持函数 CatalanNumber（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PartitionsP :: PartitionsP[5] => Error: 暂不支持函数 PartitionsP（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Beta :: Beta[2, 3] => Error: 暂不支持函数 Beta（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselJ :: BesselJ[0, 0] => Error: 暂不支持函数 BesselJ（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselY :: BesselY[0, 1] => Error: 暂不支持函数 BesselY（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselI :: BesselI[0, 0] => Error: 暂不支持函数 BesselI（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL BesselK :: BesselK[0, 1] => Error: 暂不支持函数 BesselK（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL HermiteH :: HermiteH[2, x] => Error: 暂不支持函数 HermiteH（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LaguerreL :: LaguerreL[2, x] => Error: 暂不支持函数 LaguerreL（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LegendreP :: LegendreP[2, x] => Error: 暂不支持函数 LegendreP（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ChebyshevT :: ChebyshevT[2, x] => Error: 暂不支持函数 ChebyshevT（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ChebyshevU :: ChebyshevU[2, x] => Error: 暂不支持函数 ChebyshevU（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Zeta :: Zeta[2] => Error: 暂不支持函数 Zeta（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL PolyGamma :: PolyGamma[0, 1] => Error: 暂不支持函数 PolyGamma（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL HarmonicNumber :: HarmonicNumber[2] => Error: 暂不支持函数 HarmonicNumber（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Median :: Median[{1,2,3}] => Error: 暂不支持函数 Median（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Variance :: Variance[{1,2,3,4}] => Error: 暂不支持函数 Variance（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL StandardDeviation :: StandardDeviation[{1,2,3,4}] => Error: 暂不支持函数 StandardDeviation（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Covariance :: Covariance[{1,2,3}, {1,2,3}] => Error: 暂不支持函数 Covariance（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Correlation :: Correlation[{1,2,3}, {1,2,3}] => Error: 暂不支持函数 Correlation（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Quantile :: Quantile[{1,2,3,4}, 1/2] => Error: 暂不支持函数 Quantile（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Quartiles :: Quartiles[{1,2,3,4,5}] => Error: 暂不支持函数 Quartiles（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Range :: Range[3] => Error: 暂不支持函数 Range（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Rest :: Rest[{1,2,3}] => Error: 暂不支持函数 Rest（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Most :: Most[{1,2,3}] => Error: 暂不支持函数 Most（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Take :: Take[{1,2,3}, 2] => Error: 暂不支持函数 Take（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Drop :: Drop[{1,2,3}, 1] => Error: 暂不支持函数 Drop（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Join :: Join[{1,2}, {3}] => Error: 暂不支持函数 Join（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Append :: Append[{1,2}, 3] => Error: 暂不支持函数 Append（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Prepend :: Prepend[{1,2}, 3] => Error: 暂不支持函数 Prepend（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Insert :: Insert[{1,2,3}, 9, 2] => Error: 暂不支持函数 Insert（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Delete :: Delete[{1,2,3}, 2] => Error: 暂不支持函数 Delete（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Select :: Select[{1,2,3,4}, EvenQ] => Error: 暂不支持函数 Select（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Map :: Map[Sqrt, {1,4,9}] => Error: 暂不支持函数 Map（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Apply :: Apply[1] => Error: 暂不支持函数 Apply（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Reverse :: Reverse[{1,2,3}] => Error: 暂不支持函数 Reverse（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Partition :: Partition[{1,2,3,4}, 2] => Error: 暂不支持函数 Partition（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Riffle :: Riffle[{1,2,3}, 0] => Error: 暂不支持函数 Riffle（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Split :: Split[{1,1,2}] => Error: 暂不支持函数 Split（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Union :: Union[{1,2}, {2,3}] => Error: 暂不支持函数 Union（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Intersection :: Intersection[{1,2,3}, {2,3,4}] => Error: 暂不支持函数 Intersection（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Complement :: Complement[{1,2,3}, {2}] => Error: 暂不支持函数 Complement（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Xor :: Xor[True, False] => Error: 暂不支持函数 Xor（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Implies :: Implies[True, False] => Error: 暂不支持函数 Implies（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Equivalent :: Equivalent[True, True] => Error: 暂不支持函数 Equivalent（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Unequal :: Unequal[1, 2] => Error: 暂不支持函数 Unequal（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Floor :: Floor[2.7] => Error: 暂不支持函数 Floor（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Ceiling :: Ceiling[2.2] => Error: 暂不支持函数 Ceiling（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RealDigits :: RealDigits[1] => Error: 暂不支持函数 RealDigits（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Precision :: Precision[1] => Error: 暂不支持函数 Precision（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Accuracy :: Accuracy[1] => Error: 暂不支持函数 Accuracy（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Chop :: Chop[1.0*10^-10] => Error: 暂不支持函数 Chop（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Re :: Re[3+4*I] => re(3 + 4*I)
+    SYMENGINE_PROBE BATCH56_FAIL Im :: Im[3+4*I] => im(3 + 4*I)
+    SYMENGINE_PROBE BATCH56_FAIL Conjugate :: Conjugate[3+4*I] => conjugate(3 + 4*I)
+    SYMENGINE_PROBE BATCH56_FAIL Arg :: Arg[I] => Error: 暂不支持函数 Arg（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ComplexExpand :: ComplexExpand[Re[a+b*I]] => Error: 暂不支持函数 ComplexExpand（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Random :: Random[] => Error: 暂不支持函数 Random（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomInteger :: RandomInteger[10] => Error: 暂不支持函数 RandomInteger（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomReal :: RandomReal[1] => Error: 暂不支持函数 RandomReal（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomComplex :: RandomComplex[1] => Error: 暂不支持函数 RandomComplex（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL SeedRandom :: SeedRandom[1] => Error: 暂不支持函数 SeedRandom（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomChoice :: RandomChoice[{1,2,3}] => Error: 暂不支持函数 RandomChoice（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL RandomSample :: RandomSample[{1,2,3}, 2] => Error: 暂不支持函数 RandomSample（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LaplaceTransform :: LaplaceTransform[Exp[a*t], t, s] => Error: 暂不支持函数 LaplaceTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL InverseLaplaceTransform :: InverseLaplaceTransform[1/s, s, t] => Error: 暂不支持函数 InverseLaplaceTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL ZTransform :: ZTransform[1, n, z] => Error: 暂不支持函数 ZTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL InverseZTransform :: InverseZTransform[z/(z-1), z, n] => Error: 暂不支持函数 InverseZTransform（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Minimize :: Minimize[x^2, x] => Error: 暂不支持函数 Minimize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Maximize :: Maximize[-x^2, x] => Error: 暂不支持函数 Maximize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindMinimum :: FindMinimum[x^2, {x, 1}] => Error: 暂不支持函数 FindMinimum（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindMaximum :: FindMaximum[-x^2, {x, 1}] => Error: 暂不支持函数 FindMaximum（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NMinimize :: NMinimize[x^2, x] => Error: 暂不支持函数 NMinimize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL NMaximize :: NMaximize[-x^2, x] => Error: 暂不支持函数 NMaximize（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Fit :: Fit[{{1,1},{2,4},{3,9}}, {1,x}, x] => Error: 暂不支持函数 Fit（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL LinearModelFit :: LinearModelFit[{{1,1},{2,3}}, x] => Error: 暂不支持函数 LinearModelFit（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL FindFit :: FindFit[{{1,1},{2,4}}, a*x^2, {a}, x] => Error: 暂不支持函数 FindFit（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL Subsets :: Subsets[{1,2}] => Error: 暂不支持函数 Subsets（SymEngine 迁移中）
+    SYMENGINE_PROBE BATCH56_FAIL MemberQ :: MemberQ[{1,2,3}, 2] => Error: 暂不支持函数 MemberQ（SymEngine 迁移中）
+
+Batch56FunctionAvailabilityTest > auditAll218Functions PASSED
+
+Ocr2HighFixesTest > keypadExposesVirtualNodesAndHandlesMultiTouch PASSED
+
+Ocr2HighFixesTest > inputLayoutFillViewportMatchesResultRow PASSED
+
+Ocr2HighFixesTest > symjaEngineUsesSymEngineCoreWithoutBlockingWorkerCancel PASSED
+
+Ocr2HighFixesTest > approxFormatterKeepsLargeIntegersAndRejectsComplex PASSED
+
+Ocr2HighFixesTest > plotSamplerHasTimeoutAndRejectsNonFinitePoints PASSED
+
+Ocr2HighFixesTest > releasePrereleaseFlagDerivedFromTag PASSED
+
+Ocr2HighFixesTest > solutionFormatterMultilineAndTexViewSupportsLines PASSED
+
+Ocr2HighFixesTest > bisectionAndCombinatoricPagesEnforceBounds PASSED
+
+Ocr2HighFixesTest > calculatorAndConsoleShareHistoryStore PASSED
+
+Ocr2MediumFixesTest > symjaModeWhitelistCoversHyperbolicAndInverseFunctions PASSED
+
+Ocr2MediumFixesTest > exprDocBoundsAndCodecClampAndTexStrayClose PASSED
+
+Ocr2MediumFixesTest > emptyKeypadStateDoesNotCrash PASSED
+
+Ocr2MediumFixesTest > mediumUiAndCoreContracts PASSED
+
+SettingsActivityLayoutTest > settingsHasNoMcpSectionAndKeepsApproxSlider PASSED
+
+SymEngineProbeTest STANDARD_OUT
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+
+SymEngineProbeTest > evalfSimplifySubsProbe STANDARD_OUT
+    SYMENGINE_PROBE evalf(sqrt(2)) = 1.4142135623730951
+    SYMENGINE_PROBE simplify(x+x) = 2*x
+    SYMENGINE_PROBE subs(x^2+1, x=3) = 10
+    SYMENGINE_PROBE eval(2+) = ERROR: syntax error
+
+SymEngineProbeTest > evalfSimplifySubsProbe PASSED
+
+SymEngineProbeTest > translationLayerProbe STANDARD_OUT
+    SYMENGINE_PROBE eval(Sin[0]) = 0
+    SYMENGINE_PROBE eval(D[x^3, x]) = 3*x^2
+    SYMENGINE_PROBE eval(Solve[x^2 == 1, x]) = {1, -1}
+    SYMENGINE_PROBE eval(Sqrt[2]) = sqrt(2)
+    SYMENGINE_PROBE approx(Sqrt[2], 10) ok=true text=1.4142135624 tex=null error=null
+    SYMENGINE_PROBE eval(With[{x=1}, x+2]) = 3
+
+SymEngineProbeTest > translationLayerProbe PASSED
+
+SymEngineProbeTest > solveProbe STANDARD_OUT
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+
+SymEngineProbeTest > solveProbe PASSED
+
+SymEngineProbeTest > latexProbe STANDARD_OUT
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+
+SymEngineProbeTest > latexProbe PASSED
+
+SymEngineProbeTest > evalProbe STANDARD_OUT
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+
+SymEngineProbeTest > evalProbe PASSED
+
+SymEngineProbeTest > diffProbe STANDARD_OUT
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+
+SymEngineProbeTest > diffProbe PASSED
+
+TopBarToolsNavTest > toolsHomePageIsIndependentSearchGridNav PASSED
+
+TopBarToolsNavTest > navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y PASSED
+
+TopBarToolsNavTest > mainTopBarHasNoTitleTextAndUses44dpIconRail PASSED
+
+TopBarToolsNavTest > calculatorActivityRemovesOptionsMenuAndWiresIconRail PASSED
+
+CalcKeypadTest > primarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > variableKeyCyclesXToYToZ PASSED
+
+CalcKeypadTest > removedKeysAreGone PASSED
+
+CalcKeypadTest > keypadMetricsMatchSpec PASSED
+
+CalcKeypadTest > singleScientificPageWithoutPaginationOrShift PASSED
+
+CalcKeypadTest > batch26SecondaryRowPositionsAndLongPresses PASSED
+
+CalcKeypadTest > variableNKeyCyclesNToSToT PASSED
+
+CalcKeypadTest > braceAndCommaSwappedPositions PASSED
+
+CalcKeypadTest > matrixAndStandaloneEKeysRemovedBracesAdded PASSED
+
+CalcKeypadTest > actionPayloadMappingMatchesDesign PASSED
+
+CalcKeypadTest > validateHasNoProblems PASSED
+
+CalcKeypadTest > divisionIsSingleFractionEntry PASSED
+
+CalcKeypadTest > newKeysAndLongPressTableMatchBossDesign PASSED
+
+CalcKeypadTest > eachPageHasUniqueKeyIdsAndAllFourRoles PASSED
+
+CalcKeypadTest > secondarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > batch26ClrLongPressResetsAndShortPressStaysClear PASSED
+
+CalcKeypadTest > returnSpansColumnsSixAndSeven PASSED
+
+CalcKeypadTest > everySectionCoversItsWholeGridExactlyOnce PASSED
+
+Batch25Test > chiSquareInputsUseTwoByTwoGrid PASSED
+
+Batch25Test > pairedAndGridInputsShareRows PASSED
+
+Batch25Test > historyShowsUpToSixEntries PASSED
+
+Batch25Test > monotoneCubicInterpolationPassesPointsAndNeverOvershoots PASSED
+
+Batch25Test > sakuraThemeUsesMd3RolesAndAllActivitiesApplyIt PASSED
+
+Batch25Test > themeEnumAndMigration PASSED
+
+Batch25Test > regressionLineToggleAndAxesTicks PASSED
+
+Batch26Test > clearHistoryAndSaveEmptyDefsProducesEmptySession PASSED
+
+Batch26Test > limKeyMatchesDartBigOpAndRenders PASSED
+
+Batch26Test > clrLongPressResetIsWiredToFullSessionReset PASSED
+
+Batch26Test > nAndLimKeyPayloadsMatchDartKeypad PASSED
+
+Batch26Test > nKeyInsertsVariableNSameAsDart PASSED
+
+Batch39Test > plainTextDisplayMatchesKeypadLabelsInHistoryAndConsole PASSED
+
+Batch39Test > surdRendersRadicalWithEditableIndexOfRoot PASSED
+
+Batch39Test > displayTexRestoresLeadingMinusWhenSymjaTexDropsIt PASSED
+
+Batch39Test > functionNamesDisplayKeypadLabelsButSerializeOriginalSymjaNames PASSED
+
+Batch39Test > imaginaryUnitSquaredDisplaysMinusOne STANDARD_OUT
+    BATCH39 I*I SymEngine=-1
+    BATCH39 I^2 SymEngine=-1
+
+Batch39Test > imaginaryUnitSquaredDisplaysMinusOne PASSED
+
+ExprDocCodecTest > roundTripsTreeCursorAndSelection PASSED
+
+ExprDocGoldenTest > slotPathSemanticsMatchDart PASSED
+
+ExprDocGoldenTest > exprDocMatchesDart PASSED
+
+ExprDocScientificTest > scientificLiteralParsesAsNumberInRealSymja PASSED
+
+ExprDocScientificTest > scientificMarkerWithoutNumberStandsAlone PASSED
+
+ExprDocScientificTest > negativeExponentAndBackspaceStayInLiteral PASSED
+
+ExprDocScientificTest > matrixKeyInsertsTwoByTwoTemplateAtFirstElement PASSED
+
+ExprDocScientificTest > scientificMarkerJoinsNumberLiteral PASSED
+
+MathLayoutTest > radicalMetricsCoverContent PASSED
+
+MathLayoutTest > flowUsesCommonBaselineAndRaise PASSED
+
+MathLayoutTest > hitTestMapsNodeHalvesToCursor PASSED
+
+MathLayoutTest > atomSpacingFollowsTexRules PASSED
+
+MathLayoutTest > slotHitPutsCursorAtSlotEnd PASSED
+
+MathLayoutTest > leadingBinaryOperatorBecomesUnary PASSED
+
+MathLayoutTest > delimitersStretchAboveThreshold PASSED
+
+MathLayoutTest > emptyFocusedSlotKeepsTapTarget PASSED
+
+MathLayoutTest > fractionBarSitsOnMathAxis PASSED
+
+MathLayoutTest > caretIsTransparentToSpacing PASSED
+
+MathLayoutTest > nestedFractionLaysOutWithoutCrash PASSED
+
+MulSymbolDisplayTest > explicitKeypadDisplayKeepsInternalStar PASSED
+
+MulSymbolDisplayTest > exprDocKeepsStarPayloadWhileLayoutDisplaysTimes PASSED
+
+MulSymbolDisplayTest > historyPreviewAndConsoleHideRawStarInDisplayOnly PASSED
+
+ParityGoldenTest > valueToTexMatchesDart PASSED
+
+ParityGoldenTest > solutionRulesMatchDart PASSED
+
+ParityGoldenTest > parseRoundTripMatchesDart PASSED
+
+ParityGoldenTest > goldenIsVersioned PASSED
+
+SessionHistoryStoreTest > onlySuccessfulEntriesArePersisted PASSED
+
+SessionHistoryStoreTest > overLimitEvictsOldestInMemoryAndOnDisk PASSED
+
+SessionHistoryStoreTest > restoringOversizedHistoryTrimsToLast200 PASSED
+
+SessionHistoryStoreTest > corruptedFileFallsBackToEmptyAndCanBeOverwritten PASSED
+
+SessionHistoryStoreTest > malformedHistoryEntriesAreSkipped PASSED
+
+SessionHistoryStoreTest > writeThenReadBackAcrossFreshInstance PASSED
+
+SessionHistoryStoreTest > versionMismatchFallsBackToEmpty PASSED
+
+SessionHistoryStoreTest > clearHistoryPersistsEmptyList PASSED
+
+SessionStoreTest > corruptedFileFallsBackToNull PASSED
+
+SessionStoreTest > concurrentSavesStayValidAndOrderedPerCall PASSED
+
+SessionStoreTest > missingFileReturnsNull PASSED
+
+SessionStoreTest > laterSaveWins PASSED
+
+SessionStoreTest > singleSaveRoundTrips PASSED
+
+SessionStoreTest > noTemporaryFilesRemain PASSED
+
+SessionStoreTest > versionMismatchFallsBackToNull PASSED
+
+SymjaApproximationTest > oneThirdApproximatesButExactModeKeepsRational PASSED
+
+SymjaApproximationTest > nonNumericTextIsNotFormattedAsReal PASSED
+
+SymjaApproximationTest > formatterHonorsApproxDigits PASSED
+
+SymjaApproximationTest > sqrtTwoApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > sinOneApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > lnNineApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > imaginarySquareIsUnaffectedByApproximation PASSED
+
+SymjaApproximationTest > symbolicExpressionNeverApproximated PASSED
+
+SymjaModeTest > secondStageSuccessWins PASSED
+
+SymjaModeTest > equationsAreNotMistakenForAssignments PASSED
+
+SymjaModeTest > onlyNumericResultsAreApproximated PASSED
+
+SymjaModeTest > symbolicResultDoesNotTriggerSecondStage PASSED
+
+SymjaModeTest > secondStageFailureKeepsExactResult PASSED
+
+SymjaModeTest > approximateWrapperUsesRoundNotN PASSED
+
+SymjaModeTest > numericFunctionResultTriggersSecondStage PASSED
+
+SymjaModeTest > assignmentExpressionsSkipApproximation PASSED
+
+SymjaModeTest > numericFunctionResultsAreApproximable PASSED
+
+SymjaModeTest > exactModeNeverCallsSecondStage PASSED
+
+SymjaModeTest > secondStageSymbolicResultStillKeepsExact PASSED
+
+TexParserTest > mergesSubAndSuperscript PASSED
+
+TexParserTest > parsesStretchableDelimiters PASSED
+
+TexParserTest > matrixEnvironmentIsRejected PASSED
+
+TexParserTest > mapsSymbolsAndFunctions PASSED
+
+TexParserTest > parsesSumWithLimits PASSED
+
+TexParserTest > parsesIntegralWithLimits PASSED
+
+TexParserTest > parsesSuperscript PASSED
+
+TexParserTest > unknownCommandFallsBackToUprightText PASSED
+
+TexParserTest > parsesFraction PASSED
+
+TexParserTest > integralLaysOutWithLimits PASSED
+
+TexParserTest > fractionLaysOutWithPositiveMetrics PASSED
+
+TexParserTest > parsesNthRoot PASSED
+
+TexParserTest > tallFractionStretchesParentheses PASSED
+
+UpdateCoreTest > jsonNullFieldsAreNotStringNull PASSED
+
+UpdateCoreTest > notNewerMeansUpToDate PASSED
+
+UpdateCoreTest > prereleaseDoesNotUpgradeStable PASSED
+
+UpdateCoreTest > coreSegmentsUse64BitRange PASSED
+
+UpdateCoreTest > networkTimeoutFailsWithoutThrowing PASSED
+
+UpdateCoreTest > http500Fails PASSED
+
+UpdateCoreTest > allDraftsMeansNoRelease PASSED
+
+UpdateCoreTest > invalidJsonFailsWithoutThrowing PASSED
+
+UpdateCoreTest > topLevelNonArrayJsonMeansNoRelease PASSED
+
+UpdateCoreTest > noApkFallsBackToReleasePage PASSED
+
+UpdateCoreTest > rateLimit403And429HaveExplicitMessage PASSED
+
+UpdateCoreTest > notFoundMeansNoRelease PASSED
+
+UpdateCoreTest > draftReleasesAreSkipped PASSED
+
+UpdateCoreTest > releasesAddressesMatchDartAndTask PASSED
+
+UpdateCoreTest > availableWithApkAsset PASSED
+
+UpdateCoreTest > emptyListMeansNoRelease PASSED
+
+UpdateCoreTest > compareVersionsMatchesDart PASSED
+
+UpdateCoreTest > picksHighestVersionNotFirst PASSED
+
+UpdateCoreTest > nonStringInterpolatedFieldsAreNotDropped PASSED
+
+Batch54ToolsTest > cycleColoringTool PASSED
+
+Batch54ToolsTest > bisectionTool PASSED
+
+Batch54ToolsTest > hypergeometricDistributionTool PASSED
+
+Batch54ToolsTest > groupAllocationTool PASSED
+
+Batch54ToolsTest > convolutionTool PASSED
+
+Batch54ToolsTest > mixedVarianceTool PASSED
+
+Batch54ToolsTest > vectorNormalTool PASSED
+
+Batch54ToolsTest > circleEquationTool PASSED
+
+Batch54ToolsTest > histogramTool PASSED
+
+Batch54ToolsTest > engineAdapterSupportsMissingMathematicaForms PASSED
+
+Batch54ToolsTest > plotToolsSampleFinitePoints PASSED
+
+Batch54ToolsTest > toolChartDataQueriesWork PASSED
+
+Batch54ToolsTest > regressionTool PASSED
+
+Batch54ToolsTest > statisticalChartsTool PASSED
+
+Batch54ToolsTest > cuoWeiXiangJianToolProducesExactAndApproxRows PASSED
+
+Batch54ToolsTest > binomialDistributionTool PASSED
+
+Batch54ToolsTest > symmetryToolAllModes PASSED
+
+Batch54ToolsTest > consoleAssignmentsAndFunctionDefinitionsStaySupported PASSED
+
+Batch54ToolsTest > chiSquareTool PASSED
+
+ConsoleCoreTest > suggestionsCoverCommandsAndFunctions PASSED
+
+ConsoleCoreTest > plansDelWithClearErrorMessages PASSED
+
+ConsoleCoreTest > pickingSuggestionFillsTemplateAndCursor PASSED
+
+ConsoleCoreTest > expressionsAreNotCommands PASSED
+
+ConsoleCoreTest > helpSectionsAndTemplatesCoverNewCommands PASSED
+
+ConsoleCoreTest > plansApproxOnOffAndToggle PASSED
+
+ConsoleCoreTest > normalizeFunctionCaseStillWorks PASSED
+
+ConsoleCoreTest > plansCoreCommands PASSED
+
+ConsoleCoreTest > commandTableIsSimpleAndChineseFriendly PASSED
+
+ExactApproxRegressionTest > rowsForIntegerResultOnlyOneLine PASSED
+
+ExactApproxRegressionTest > rowsForOneThirdGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > rowsForSqrtTwoOverTwoGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > oneThirdGivesExactAndApprox PASSED
+
+ExactApproxRegressionTest > sqrtTwoOverTwoGivesExactAndApprox PASSED
+
+FunctionCatalogTest > countsMatchDart PASSED
+
+FunctionCatalogTest > constantsMatchDart PASSED
+
+FunctionCatalogTest > groupsMatchDart PASSED
+
+FunctionCatalogTest > searchMatchesNameAndChineseHelp PASSED
+
+FunctionCatalogTest > namesAndHelpSetsAreExactlyEqual PASSED
+
+IconAssetsTest > legacyFallbackIsVectorWithRoundedSquare PASSED
+
+IconAssetsTest > foregroundKeysFitSafeZone PASSED
+
+IconAssetsTest > adaptiveMonochromeAndLegacyFallbackExist PASSED
+
+IconAssetsTest > manifestPointsToMipmapLauncher PASSED
+
+IconAssetsTest > adaptiveXmlReferencesAllLayers PASSED
+
+PlotSamplerTest > sampleAtMarksPoleAsNaN PASSED
+
+PlotSamplerTest > sampleAtEvaluatesExplicitPoints PASSED
+
+ToolCatalogTest > catalogMatchesDartKToolsNamesAndKeywords PASSED
+
+ToolCatalogTest > catalogHasSeventeenUniqueEntriesWithDrawableIcons PASSED
+
+ToolCatalogTest > searchMatchesNameAndPinyinInitialsCaseInsensitively PASSED
+
+ToolGoldenTest > mixedVarianceMatchesDart PASSED
+
+ToolGoldenTest > circleEquationMatchesDart PASSED
+
+ToolGoldenTest > plotGoldenHasAllGroups PASSED
+
+ToolGoldenTest > statisticalChartsMatchesDart PASSED
+
+ToolGoldenTest > hypergeometricMatchesDart PASSED
+
+ToolGoldenTest > vectorNormalMatchesDart PASSED
+
+ToolGoldenTest > cuoWeiXiangJianMatchesDart PASSED
+
+ToolGoldenTest > plotPlanParametricMatchesDart PASSED
+
+ToolGoldenTest > plotPlanExplicitMatchesDart PASSED
+
+ToolGoldenTest > regressionMatchesDart PASSED
+
+ToolGoldenTest > plotExplicitMatchesDart PASSED
+
+ToolGoldenTest > everyToolHasAtLeastThreeCases PASSED
+
+ToolGoldenTest > convolutionMatchesDart PASSED
+
+ToolGoldenTest > groupAllocationMatchesDart PASSED
+
+ToolGoldenTest > plotSamplerUsesSymjaAndMatchesCore PASSED
+
+ToolGoldenTest > symmetryMatchesDart PASSED
+
+ToolGoldenTest > binomialMatchesDart PASSED
+
+ToolGoldenTest > chiSquareMatchesDart PASSED
+
+ToolGoldenTest > cycleColoringMatchesDart PASSED
+
+ToolGoldenTest > bisectionMatchesDart PASSED
+
+ToolGoldenTest > plotParametricMatchesDart PASSED
+
+ToolGoldenTest > histogramMatchesDart PASSED
+
+ToolParityBatch9dTest > sameValueKeepsSingleRow PASSED
+
+ToolParityBatch9dTest > richRowsCarryTexAndApproximation PASSED
+
+ToolParityBatch9dTest > distributionTruncationMessageMatchesDart PASSED
+
+ToolParityBatch9dTest > toolsActivityRendersTexAndSeedRows PASSED
+
+ToolParityBatch9dTest > listParserHandlesNestedAndFlatLists PASSED
+
+ToolParityBatch9dTest > withApproxMatchesDartRule PASSED
+
+ToolParityBatch9dTest > goldenDistributionsCarryEveryTermProbability PASSED
+
+DisplaySpecTest > keypadViewUsesStateLayerAndTouchTargetMetrics PASSED
+
+DisplaySpecTest > layoutKeepsHiperLayersAndBothScrollAxes PASSED
+
+DisplaySpecTest > displayShareStaysInHiperPortraitRange PASSED
+
+DisplaySpecTest > typographyHierarchyMatchesHiperInputOutputLevels PASSED
+
+DisplaySpecTest > viewportMinimumsAndPaddingArePositive PASSED
+
+DisplaySpecTest > historyPreviewTakesRecentEntriesOldToNewWithCappedCount PASSED
+
+DisplaySpecTest > historyRegionHasMultiLineConstantsAndCountClamp PASSED
+
+DisplaySpecTest > activityWiresDisplaySpecFontsAndKeypadPages PASSED
+
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:l8DexDesugarLibRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797963200904.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 37s
+78 actionable tasks: 78 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
