@@ -1,0 +1,5 @@
+[symengine] source=/home/runner/.cache/symengine-probe/src/symengine-0.14.0 version=0.14.0 sha256=11c5f64e9eec998152437f288b8429ec001168277d55f3f5f1df78e3cf129707
+[symengine] boost=//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION include=/home/runner/.cache/symengine-probe/boost-include
+[symengine] build cache hit: /home/runner/.cache/symengine-probe/build-android-arm64
+[symengine] ndk=27.0.12077973 abi=arm64-v8a so=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+[symengine] jni compile+strip done in 2s bytes=1595280
