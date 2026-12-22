@@ -1,0 +1,6 @@
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2

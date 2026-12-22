@@ -1,0 +1,186 @@
+result=failure
+native_result=success
+release_result=failure
+sha=5ac5958b97ea542309553f6273b67a8854b49a99
+run_id=51071995460
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=success
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+android-37.2-ext25
+android-38.0-beta1
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- ndk ---
+27.0.12077973
+27.3.13750724
+29.0.14206865
+30.0.16248370
+--- cmake ---
+cmake version 4.5.1
+
+--- boost ---
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+--- apk ---
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=25151286 (23.99 MB)
+  dex: 22590594 (21.54 MB)
+  lib: 1456896 (1.39 MB)
+  other: 614907 (0.59 MB)
+  res: 311198 (0.30 MB)
+  assets: 9060 (0.01 MB)
+--- symengine ---
+lib-size=1456896
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=2
+host_seconds=4
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- badging ---
+package: name='com.nonvioce.cal' versionCode='2028' versionName='1.2.5-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'
+uses-permission: name='com.nonvioce.cal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'某人的计算器2'
+application-icon-120:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-240:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-320:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-480:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-640:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='某人的计算器2' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+application-debuggable
+launchable-activity: name='com.nonvioce.cal.CalculatorActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+other-activities
+other-receivers
+other-services
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '120' '160' '240' '320' '480' '640' '65534'
+native-code: 'arm64-v8a'
+--- release apk ---
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=7836589 (7.84 MB decimal)
+compressed bytes by group:
+  dex: 5571696 (5.57 MB)
+  res: 230585 (0.23 MB)
+  assets: 10069 (0.01 MB)
+  other: 454798 (0.45 MB)
+  lib: 1456896 (1.46 MB)
+top entries:
+     5492528 classes.dex
+     1456896 lib/arm64-v8a/libsymengine_jni.so
+      413860 resources.arsc
+       79168 classes2.dex
+        5578 kotlin/kotlin.kotlin_builtins
+        4601 graphml.xsd
+        4524 assets/functions.json
+        3289 assets/function_signatures.json
+        2834 res/qD.9.png
+        2816 res/MF.9.png
+        2683 google_cheks.xml
+        2505 res/NA.9.png
+gate: FAIL file-size=7836589 limit=6750000 delta=+1086589
+::error title=size-gate file-size=7836589 limit=6750000 delta=+1086589 dex=5571696 res=230585 assets=10069 other=454798 lib=1456896
+--- release badging (head) ---
+no release badging.txt
+--- release signing check ---
+no release signing-check.txt
+--- release tests ---
+tests=402 failures=0 errors=0 skipped=0
+--- release r8 mapping ---
+mapping_bytes=129453340
+--- symengine lib ---
+lib-size=1456896
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=2
+host_seconds=4
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- symengine probe ---
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+--- release symengine lib ---
+lib-size=1456896
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=2
+host_seconds=6
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
+--- release symengine probe ---
+    SYMENGINE_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libsymengine_jni.so
+    SYMENGINE_PROBE solve(x^2-1, x) = {1, -1}
+    SYMENGINE_PROBE latex(x^2-1) = -1 + x^2
+    SYMENGINE_PROBE eval(2+3) = 5
+    SYMENGINE_PROBE eval(x+x) = 2*x
+    SYMENGINE_PROBE diff(x^3, x) = 3*x**2
+--- golden ---
+version 2
+parse 35
+solutions 17
+valueTex 14
+exprDoc 63
+slotPath 2

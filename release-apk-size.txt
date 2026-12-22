@@ -1,0 +1,23 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=7836589 (7.84 MB decimal)
+compressed bytes by group:
+  dex: 5571696 (5.57 MB)
+  res: 230585 (0.23 MB)
+  assets: 10069 (0.01 MB)
+  other: 454798 (0.45 MB)
+  lib: 1456896 (1.46 MB)
+top entries:
+     5492528 classes.dex
+     1456896 lib/arm64-v8a/libsymengine_jni.so
+      413860 resources.arsc
+       79168 classes2.dex
+        5578 kotlin/kotlin.kotlin_builtins
+        4601 graphml.xsd
+        4524 assets/functions.json
+        3289 assets/function_signatures.json
+        2834 res/qD.9.png
+        2816 res/MF.9.png
+        2683 google_cheks.xml
+        2505 res/NA.9.png
+gate: FAIL file-size=7836589 limit=6750000 delta=+1086589
+::error title=size-gate file-size=7836589 limit=6750000 delta=+1086589 dex=5571696 res=230585 assets=10069 other=454798 lib=1456896
