@@ -1431,3 +1431,59 @@
 4. **SymEngine 表达式输出**：`Solve` 直接输出 SymEngine 集合（如 `{-1, 1}`），尚未转成 `{{x -> ...}}`；
    显示层按数学等价展示即可。
 5. 清理 `build.gradle.kts` / packaging 中残留的 Symja 注释与资源排除项（不影响构建）。
+
+
+## 2026-12-23 · 批次 56：SymEngine 体积再压 + 218 函数可用性盘点（engine/symengine）
+
+### 任务 A：体积（每项均 CI 实测）
+- 基线：release APK **2,928,111** 字节，`libsymengine_jni.so` 1,595,280 字节，294 tests。
+- **LTO**（CMake `INTERPROCEDURAL_OPTIMIZATION=ON` + JNI 编译/链接 `-flto`）：
+  run **51132273757** → lib **1,501,552**（-93,728），release APK **2,834,383**（-93,728），
+  295 tests 全绿 → **保留**。同时修了缓存 stamp：签名纳入三份构建脚本，脚本一改强制重建
+  （避免 Actions 前缀 `restore-keys` 命中旧缓存后跳过编译）。
+- **组合开关**（Android `-Oz`、`-fvisibility-inlines-hidden`、链接 `-Wl,--icf=safe`、
+  `-Wl,--build-id=none`）：lib **1,033,040**（较基线 -562,240 / -35.2%）；native job 编译 +
+  295 tests 全绿；release job 该次因 `maven.aliyun.com` 502 瞬时网络失败（与本改动无关），已推空提交前
+  的复跑记录见下方最终行。
+- 已有并确认：`-Os`、`-ffunction-sections -fdata-sections`、`-Wl,--gc-sections`、
+  `-Wl,--exclude-libs,ALL`、`strip --strip-unneeded`、SymEngine CMake `WITH_*`/`BUILD_TESTS`/
+  `BUILD_BENCHMARKS` 全关（仅 `boostmp` 所需 Boost 头保留）。
+- 未采用：`-fno-exceptions`（SymEngine 源码 101 处 throw，JNI 边界捕获异常）、`-fno-rtti`
+  （`matrix.h` typeid / `rcp_dynamic_cast`）、`-Wl,-z,norelro`（安全/收益极小）。
+- 最终：release APK **RELEASE_APK_SIZE_PENDING** 字节（vs 2,928,111）。
+
+### 任务 B：218 函数可用性盘点（不删条目）
+- 测试 `Batch56FunctionAvailabilityTest`：按 `functions.json` 218 个函数取 `function_signatures.json`
+  的 `example`（缺签名 8 个用 `Name[1]`），`SymjaEngine.evaluateSync` 逐个求值；结果含
+  `Error:`/「暂不支持」/`ERROR:`/`Hold(`/原样未求值返回/同名函数未求值 → 不支持；只断言总数 = 218。
+- 实测：**可算 60 / 不支持 158**（总数 218）。静态清单写入 `tools/FunctionAvailability.kt`，
+  测试同时断言与实测一致。
+- 面板/控制台标注：`FunctionPaletteDialog` 对不支持函数保留条目，名称后加灰字「（暂不支持）」；
+  控制台补全选中不支持函数时 Toast 一行提示「X 暂不支持（SymEngine 迁移中）」。
+- 可算 60：Abs, Sign, Max, Min, Sqrt, Power, Exp, Log, Log10, Log2, Sin, Cos, Tan, Cot, Sec, Csc,
+  ArcSin, ArcCos, ArcTan, Sinh, Cosh, Tanh, Coth, Sech, Csch, ArcSinh, ArcCosh, ArcTanh, D,
+  Simplify, Solve, Cross, Factorial, Binomial, StirlingS2, Gamma, Erf, Erfc, Mean, Table, Length,
+  First, Last, Sort, Flatten, And, Or, Not, Equal, Less, Greater, LessEqual, GreaterEqual, If,
+  Which, N, Round, Rationalize, Total, Accumulate。
+- 不支持 158（按 `functions.json` 顺序）：
+- ArcCot, ArcSec, ArcCsc, ArcCoth, ArcSech, ArcCsch, TrigExpand, TrigReduce, TrigToExp, ExpToTrig
+- Derivative, Integrate, Limit, Sum, Product, Series, DSolve, Expand, Factor, FullSimplify
+- Together, Apart, Cancel, ExpandAll, Collect, Coefficient, Numerator, Denominator, NSolve, Reduce
+- FindRoot, Eliminate, Roots, Det, Inverse, Transpose, Eigenvalues, Eigenvectors, MatrixPower, MatrixRank
+- Tr, Norm, IdentityMatrix, DiagonalMatrix, RowReduce, Dot, LinearSolve, LeastSquares, QRDecomposition, LUDecomposition
+- CholeskyDecomposition, SingularValueDecomposition, PolynomialQ, PolynomialQuotient, PolynomialRemainder, PolynomialGCD, PolynomialLCM, CoefficientList, Exponent, Variables
+- Prime, PrimeQ, NextPrime, PrimePi, FactorInteger, GCD, LCM, Mod, Divisors, EulerPhi
+- MoebiusMu, DivisorSigma, JacobiSymbol, Multinomial, Permutations, Fibonacci, LucasL, BernoulliB, StirlingS1, CatalanNumber
+- PartitionsP, Beta, BesselJ, BesselY, BesselI, BesselK, HermiteH, LaguerreL, LegendreP, ChebyshevT
+- ChebyshevU, Zeta, PolyGamma, HarmonicNumber, Median, Variance, StandardDeviation, Covariance, Correlation, Quantile
+- Quartiles, Range, Rest, Most, Take, Drop, Join, Append, Prepend, Insert
+- Delete, Select, Map, Apply, Reverse, Partition, Riffle, Split, Union, Intersection
+- Complement, Xor, Implies, Equivalent, Unequal, Floor, Ceiling, RealDigits, Precision, Accuracy
+- Chop, Re, Im, Conjugate, Arg, ComplexExpand, Random, RandomInteger, RandomReal, RandomComplex
+- SeedRandom, RandomChoice, RandomSample, LaplaceTransform, InverseLaplaceTransform, ZTransform, InverseZTransform, Minimize, Maximize, FindMinimum
+- FindMaximum, NMinimize, NMaximize, Fit, LinearModelFit, FindFit, Subsets, MemberQ
+
+### 测试 / CI 证据
+- 单测 **295 tests**（294 + Batch56 1 条），run **51132273757** 全绿。
+- run **51134320740**：native job success（295 tests），release job 因 aliyun maven 502 失败；
+  重跑 run **RUN3_PENDING**。
