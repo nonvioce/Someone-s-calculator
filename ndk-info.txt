@@ -1,0 +1,4 @@
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
