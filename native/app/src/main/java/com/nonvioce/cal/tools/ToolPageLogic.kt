@@ -3,8 +3,33 @@ package com.nonvioce.cal.tools
 import com.nonvioce.cal.engine.SymEngineCore
 import com.nonvioce.cal.engine.SymEngineNative
 import com.nonvioce.cal.parity.SymjaApproxFormatter
+import java.math.BigInteger
 import java.util.Locale
 import kotlin.math.abs
+
+/** 若 [raw] 是非负有理数的完全平方，返回其有理平方根串；否则 null。 */
+internal fun toolPerfectSquareRoot(raw: String): String? {
+    val t = raw.trim()
+    val m = Regex("^(\\d+)(?:/(\\d+))?$").matchEntire(t) ?: return null
+    val num = m.groupValues[1].toBigIntegerOrNull() ?: return null
+    val den = m.groupValues[2].ifEmpty { "1" }.toBigIntegerOrNull() ?: return null
+    if (den == BigInteger.ZERO) return null
+    val sn = integerSqrt(num) ?: return null
+    val sd = integerSqrt(den) ?: return null
+    return if (sd == BigInteger.ONE) sn.toString() else "$sn/$sd"
+}
+
+private fun integerSqrt(n: BigInteger): BigInteger? {
+    if (n.signum() < 0) return null
+    if (n.signum() == 0) return BigInteger.ZERO
+    var x = n
+    var y = x.add(BigInteger.ONE).shiftRight(1)
+    while (y < x) {
+        x = y
+        y = x.add(n.divide(x)).shiftRight(1)
+    }
+    return if (x.multiply(x) == n) x else null
+}
 
 /** 批次 54：已规范化的标量表达式直接交 SymEngine 化简/求值（走共享 worker 串行）。 */
 internal fun toolSymEval(expr: String): String =
@@ -515,7 +540,13 @@ fun computeCircleEquationRows(inputs: List<String>, digits: Int): List<ToolRow> 
     val fx = withEval("$fB")
     val centerX = withEval("(-($dB)/2)")
     val centerY = withEval("(-($eB)/2)")
-    val radius = withEval("Sqrt[($dB)^2+($eB)^2-4*($fB)]/2")
+    val radicand = withEval("($dB)^2+($eB)^2-4*($fB)")
+    val sqrtRadicand = toolPerfectSquareRoot(radicand)
+    val radius = if (sqrtRadicand != null) {
+        toolSymEval("($sqrtRadicand)/2")
+    } else {
+        withEval("Sqrt[($dB)^2+($eB)^2-4*($fB)]/2")
+    }
 
     val general = polyEqualsZero(
         listOf(

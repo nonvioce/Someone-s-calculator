@@ -190,7 +190,13 @@ private fun regressionExactStats(xs: List<String>, ys: List<String>): Regression
     if (syy.trim() == "0") {
         throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
     }
-    val r = toolSymEval("($sxy)/sqrt(($sxx)*($syy))")
+    val product = toolSymEval("($sxx)*($syy)")
+    val sqrtProduct = toolPerfectSquareRoot(product)
+    val r = if (sqrtProduct != null) {
+        toolSymEval("($sxy)/($sqrtProduct)")
+    } else {
+        toolSymEval("($sxy)/sqrt(($sxx)*($syy))")
+    }
     val b = toolSymEval("($sxy)/($sxx)")
     val aa = toolSymEval("($yb)-($b)*($xb)")
     val se2 = toolSymEval(
