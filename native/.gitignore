@@ -4,3 +4,7 @@ local.properties
 key.properties
 *.jks
 *.keystore
+
+# 批次 51：SymEngine 探针产物由 CI 现场编译，不提交二进制。
+app/src/main/jniLibs/
+app/src/test/resources/native/

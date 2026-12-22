@@ -124,3 +124,8 @@
 # 只影响可读性，不影响行为。keepnames 的类（Symja 审计侧、Jackson、log4j、
 # apfloat、AndroidLoggerFix/Integrate 等反射入口）保持原包名。
 -repackageclasses 'x'
+
+# ---- SymEngine JNI（批次 51 探针）----
+# JNI 按类名/方法名查找 Java_com_nonvioce_cal_engine_SymEngineNative_*；
+# 被 R8 改名或裁掉后 native 方法会 UnsatisfiedLinkError。
+-keep class com.nonvioce.cal.engine.SymEngineNative { *; }

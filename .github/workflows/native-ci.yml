@@ -31,6 +31,7 @@ on:
       - fix/console-recall-palette
       - feat/param-hints-var-cycle
       - feat/param-templates
+      - engine/symengine
       # 合并到 main 后跑 native CI + release/report gate（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
@@ -50,7 +51,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: 检出源码
@@ -127,6 +128,42 @@ jobs:
           fi
           exit 0
 
+      - name: 恢复 SymEngine 构建缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/symengine-probe
+          key: symengine-v0.14.0-${{ runner.os }}-${{ hashFiles('native/scripts/symengine_common.sh', 'native/scripts/build_symengine_android.sh', 'native/scripts/build_symengine_host.sh') }}
+          restore-keys: |
+            symengine-v0.14.0-${{ runner.os }}-
+
+      - name: 准备 NDK 与 Boost 头文件
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          touch ndk-setup.log
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || true)
+            if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+            test -x "$sdkm"
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION" 2>&1 | tee -a ndk-setup.log
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -f /usr/include/boost/multiprecision/cpp_int.hpp ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libboost-dev 2>&1 | tee -a ndk-setup.log
+          fi
+          test -f /usr/include/boost/multiprecision/cpp_int.hpp
+          {
+            echo "ndk=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ndk_version=$NDK_VERSION"
+            grep -m1 'BOOST_LIB_VERSION' /usr/include/boost/version.hpp || true
+            cmake --version | head -n 1
+          } | tee ndk-info.txt
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
       - name: 安装 Dart（golden 生成器）
         id: dart_setup
         uses: dart-lang/setup-dart@v1
@@ -175,6 +212,38 @@ jobs:
           echo "version_code=$((2000 + build))" >> "$GITHUB_OUTPUT"
           echo "version_name=$name" >> "$GITHUB_OUTPUT"
 
+      - name: 构建 SymEngine 原生库（Android arm64 + host JVM）
+        id: symengine
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set -euo pipefail
+          t0=$(date +%s)
+          bash native/scripts/build_symengine_android.sh 2>&1 | tee symengine-android-build.log
+          t1=$(date +%s)
+          bash native/scripts/build_symengine_host.sh 2>&1 | tee symengine-host-build.log
+          t2=$(date +%s)
+          echo "android_seconds=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "host_seconds=$((t2 - t1))" >> "$GITHUB_OUTPUT"
+
+      - name: 记录 SymEngine .so 体积与构建耗时
+        run: |
+          set -euo pipefail
+          so=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+          test -s "$so"
+          bytes=$(wc -c < "$so")
+          {
+            echo "lib-size=$bytes"
+            echo "lib=$so"
+            echo "symengine_version=0.14.0"
+            echo "integer_class=boostmp"
+            echo "android_seconds=${{ steps.symengine.outputs.android_seconds }}"
+            echo "host_seconds=${{ steps.symengine.outputs.host_seconds }}"
+            if [ -f ndk-info.txt ]; then cat ndk-info.txt; fi
+          } > symengine-size.txt
+          cat symengine-size.txt
+
       - name: 编译 + 单元测试
         id: build
         env:
@@ -188,6 +257,16 @@ jobs:
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 提取 SymEngine 探针输出
+        if: always()
+        run: |
+          if [ -f native-build.log ]; then
+            grep -E 'SYMENGINE_PROBE' native-build.log > symengine-probe.txt || true
+          else
+            : > symengine-probe.txt
+          fi
+          cat symengine-probe.txt
 
       - name: 环境诊断（无论成败）
         if: always()
@@ -205,6 +284,12 @@ jobs:
             ls "$ANDROID_HOME/platforms" 2>&1 || true
             echo "--- build-tools ---"
             ls "$ANDROID_HOME/build-tools" 2>&1 || true
+            echo "--- ndk ---"
+            ls "$ANDROID_HOME/ndk" 2>&1 || true
+            echo "--- cmake ---"
+            cmake --version 2>&1 | head -2
+            echo "--- boost ---"
+            grep -m1 BOOST_LIB_VERSION /usr/include/boost/version.hpp 2>&1 || true
           } > native-env.txt
 
       - name: 校验包名与 versionCode
@@ -272,6 +357,12 @@ jobs:
           else
             echo "APK 不存在" | tee apk-size.txt
           fi
+          if [ -f symengine-size.txt ]; then
+            {
+              echo "--- symengine ---"
+              cat symengine-size.txt
+            } >> apk-size.txt
+          fi
 
       - name: 上传 golden（证据）
         uses: actions/upload-artifact@v4
@@ -302,20 +393,26 @@ jobs:
             apk-size.txt
             badging.txt
             parity/build/golden.json
+            symengine-size.txt
+            symengine-probe.txt
+            symengine-android-build.log
+            symengine-host-build.log
+            ndk-setup.log
+            ndk-info.txt
           if-no-files-found: ignore
 
   # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 6,750,000 字节）。
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/symengine' || github.ref == 'refs/heads/main')
     # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
     # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
     concurrency:
       group: native-release
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
 
@@ -348,6 +445,42 @@ jobs:
             echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
           fi
           exit 0
+
+      - name: 恢复 SymEngine 构建缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/symengine-probe
+          key: symengine-v0.14.0-${{ runner.os }}-${{ hashFiles('native/scripts/symengine_common.sh', 'native/scripts/build_symengine_android.sh', 'native/scripts/build_symengine_host.sh') }}
+          restore-keys: |
+            symengine-v0.14.0-${{ runner.os }}-
+
+      - name: 准备 NDK 与 Boost 头文件
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          touch ndk-setup.log
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || true)
+            if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+            test -x "$sdkm"
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION" 2>&1 | tee -a ndk-setup.log
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -f /usr/include/boost/multiprecision/cpp_int.hpp ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libboost-dev 2>&1 | tee -a ndk-setup.log
+          fi
+          test -f /usr/include/boost/multiprecision/cpp_int.hpp
+          {
+            echo "ndk=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ndk_version=$NDK_VERSION"
+            grep -m1 'BOOST_LIB_VERSION' /usr/include/boost/version.hpp || true
+            cmake --version | head -n 1
+          } | tee ndk-info.txt
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: 安装 Dart（golden 生成器）
         id: dart_setup
@@ -411,6 +544,38 @@ jobs:
           echo "version_code=$((2000 + build))" >> "$GITHUB_OUTPUT"
           echo "version_name=$name" >> "$GITHUB_OUTPUT"
 
+      - name: 构建 SymEngine 原生库（Android arm64 + host JVM）
+        id: symengine
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set -euo pipefail
+          t0=$(date +%s)
+          bash native/scripts/build_symengine_android.sh 2>&1 | tee symengine-android-build.log
+          t1=$(date +%s)
+          bash native/scripts/build_symengine_host.sh 2>&1 | tee symengine-host-build.log
+          t2=$(date +%s)
+          echo "android_seconds=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "host_seconds=$((t2 - t1))" >> "$GITHUB_OUTPUT"
+
+      - name: 记录 SymEngine .so 体积与构建耗时
+        run: |
+          set -euo pipefail
+          so=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+          test -s "$so"
+          bytes=$(wc -c < "$so")
+          {
+            echo "lib-size=$bytes"
+            echo "lib=$so"
+            echo "symengine_version=0.14.0"
+            echo "integer_class=boostmp"
+            echo "android_seconds=${{ steps.symengine.outputs.android_seconds }}"
+            echo "host_seconds=${{ steps.symengine.outputs.host_seconds }}"
+            if [ -f ndk-info.txt ]; then cat ndk-info.txt; fi
+          } > symengine-size.txt
+          cat symengine-size.txt
+
       - name: 编译 + JVM 单测 + release（R8）
         id: build
         env:
@@ -425,6 +590,16 @@ jobs:
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 提取 SymEngine 探针输出（release job）
+        if: always()
+        run: |
+          if [ -f release-build.log ]; then
+            grep -E 'SYMENGINE_PROBE' release-build.log > symengine-probe.txt || true
+          else
+            : > symengine-probe.txt
+          fi
+          cat symengine-probe.txt
 
       - name: 汇总单测
         if: always()
@@ -596,6 +771,12 @@ jobs:
             signing-check.txt
             test-summary.txt
             r8-mapping-info.txt
+            symengine-size.txt
+            symengine-probe.txt
+            symengine-android-build.log
+            symengine-host-build.log
+            ndk-setup.log
+            ndk-info.txt
             native/app/build/reports/tests/testDebugUnitTest/**
             native/app/build/test-results/testDebugUnitTest/**
             native/app/build/outputs/mapping/release/mapping.txt
@@ -605,7 +786,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/symengine' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -753,7 +934,7 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: [native, release]
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/symengine' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -809,6 +990,14 @@ jobs:
             test -f release-report/test-summary.txt && cat release-report/test-summary.txt || echo "no release test-summary.txt"
             echo "--- release r8 mapping ---"
             test -f release-report/r8-mapping-info.txt && cat release-report/r8-mapping-info.txt || echo "no release r8-mapping-info.txt"
+            echo "--- symengine lib ---"
+            test -f symengine-size.txt && cat symengine-size.txt || echo "no symengine-size.txt"
+            echo "--- symengine probe ---"
+            test -f symengine-probe.txt && cat symengine-probe.txt || echo "no symengine-probe.txt"
+            echo "--- release symengine lib ---"
+            test -f release-report/symengine-size.txt && cat release-report/symengine-size.txt || echo "no release symengine-size.txt"
+            echo "--- release symengine probe ---"
+            test -f release-report/symengine-probe.txt && cat release-report/symengine-probe.txt || echo "no release symengine-probe.txt"
             echo "--- golden ---"
             if [ -f parity/build/golden.json ]; then
               python3 -I - <<'PY'
@@ -849,6 +1038,11 @@ jobs:
             cp release-report/release-build.log release-build.log 2>/dev/null || true
             cp release-report/sdkmanager.log release-sdkmanager.log 2>/dev/null || true
             cp release-report/parity/golden.log release-golden.log 2>/dev/null || true
+            cp release-report/symengine-size.txt release-symengine-size.txt 2>/dev/null || true
+            cp release-report/symengine-probe.txt release-symengine-probe.txt 2>/dev/null || true
+            cp release-report/symengine-android-build.log release-symengine-android-build.log 2>/dev/null || true
+            cp release-report/symengine-host-build.log release-symengine-host-build.log 2>/dev/null || true
+            cp release-report/ndk-setup.log release-ndk-setup.log 2>/dev/null || true
           fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
@@ -860,6 +1054,9 @@ jobs:
             apk-size.txt badging.txt release-apk-size.txt release-badging.txt release-signing.txt \
             release-signing-check.txt release-test-summary.txt release-r8-mapping-info.txt \
             release-build.log release-sdkmanager.log release-golden.log \
+            symengine-size.txt symengine-probe.txt symengine-android-build.log symengine-host-build.log \
+            ndk-setup.log ndk-info.txt release-symengine-size.txt release-symengine-probe.txt \
+            release-symengine-android-build.log release-symengine-host-build.log release-ndk-setup.log \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done
