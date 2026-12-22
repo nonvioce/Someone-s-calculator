@@ -11,6 +11,11 @@ SYMENGINE_SHA256="11c5f64e9eec998152437f288b8429ec001168277d55f3f5f1df78e3cf1297
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+# 批次 56：构建缓存键加入脚本签名，避免 Actions 前缀 restore-keys 命中旧缓存后
+# stamp 仍在而跳过重新编译（改 LTO/可见性等编译参数时必须强制重建）。
+SYMENGINE_BUILD_SIG="$(cat "${SCRIPT_DIR}/symengine_common.sh" \
+    "${SCRIPT_DIR}/build_symengine_android.sh" \
+    "${SCRIPT_DIR}/build_symengine_host.sh" | sha256sum | cut -c1-12)"
 SYMENGINE_CACHE_DIR="${SYMENGINE_CACHE_DIR:-${HOME}/.cache/symengine-probe}"
 SYMENGINE_SRC_DIR="${SYMENGINE_CACHE_DIR}/src/symengine-${SYMENGINE_VERSION}"
 SYMENGINE_BOOST_INCLUDE="${SYMENGINE_CACHE_DIR}/boost-include"
@@ -87,7 +92,7 @@ EOF
 symengine_configure_and_build() {
     local build_dir="$1"
     shift
-    local stamp="${build_dir}/.symengine-stamp-${SYMENGINE_VERSION}"
+    local stamp="${build_dir}/.symengine-stamp-${SYMENGINE_VERSION}-${SYMENGINE_BUILD_SIG}"
     if [ -f "${stamp}" ] && [ -f "${build_dir}/symengine/libsymengine.a" ]; then
         log "build cache hit: ${build_dir}"
         return 0
@@ -102,6 +107,7 @@ symengine_configure_and_build() {
         -DCMAKE_CXX_STANDARD=17 \
         -DCMAKE_CXX_STANDARD_REQUIRED=ON \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
         -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON \
         -DCMAKE_C_FLAGS_RELEASE="-Os -DNDEBUG -ffunction-sections -fdata-sections" \
         -DCMAKE_CXX_FLAGS_RELEASE="-Os -DNDEBUG -ffunction-sections -fdata-sections" \

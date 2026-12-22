@@ -35,7 +35,7 @@ mkdir -p "${OUT_DIR}"
 mapfile -t INCLUDES < <(symengine_include_flags "${BUILD_DIR}")
 
 JNI_START=$(date +%s)
-"${CXX}" -shared -fPIC -Os \
+"${CXX}" -shared -fPIC -Os -flto \
     -ffunction-sections -fdata-sections -fvisibility=hidden \
     -DSYMENGINE_STATIC_DEFINE -std=c++17 \
     "${INCLUDES[@]}" \
