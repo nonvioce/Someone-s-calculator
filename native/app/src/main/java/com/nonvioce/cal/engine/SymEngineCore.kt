@@ -61,6 +61,18 @@ object SymEngineCore {
         "ArcSinh" to "asinh",
         "ArcCosh" to "acosh",
         "ArcTanh" to "atanh",
+        "ArcCot" to "acot",
+        "ArcSec" to "asec",
+        "ArcCsc" to "acsc",
+        "ArcCoth" to "acoth",
+        "ArcSech" to "asech",
+        "ArcCsch" to "acsch",
+        "Floor" to "floor",
+        "Ceiling" to "ceiling",
+        "Beta" to "beta",
+        "PolyGamma" to "polygamma",
+        "PrimePi" to "primepi",
+        "Zeta" to "zeta",
         "Exp" to "exp",
         "Sqrt" to "sqrt",
         "Abs" to "abs",
@@ -114,7 +126,7 @@ object SymEngineCore {
                 "Solve" -> return solveTopLevel(root)
                 "D" -> return diffTopLevel(root)
                 "N" -> return numericTopLevel(root)
-                "Simplify" -> {
+                "Simplify", "FullSimplify" -> {
                     val arg = translateSeq(root.args.getOrNull(0) ?: Seq(), Translator())
                     val expr = applyAssignments(arg)
                     return SymEngineCore.callNative { SymEngineNative.nativeSimplify(expr) }
@@ -356,7 +368,7 @@ object SymEngineCore {
                     val digits = args.getOrNull(1)?.let { seq(it).trim().toIntOrNull() } ?: 15
                     return SymEngineCore.callNative { SymEngineNative.nativeEvalf(expr, digits) }
                 }
-                "Simplify" -> {
+                "Simplify", "FullSimplify" -> {
                     val expr = SymEngineCore.applyAssignments(seq(args.getOrNull(0) ?: Seq()))
                     return SymEngineCore.callNative { SymEngineNative.nativeSimplify(expr) }
                 }
