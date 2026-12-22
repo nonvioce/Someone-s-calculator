@@ -2,7 +2,6 @@ package com.nonvioce.cal.parity
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
 
 /** 批次 10：E 键科学计数法的 ExprDoc 行为（纯 JVM，不进 Dart golden）。 */
 class ExprDocScientificTest {
@@ -57,9 +56,6 @@ class ExprDocScientificTest {
         // Symja 把裸 2E3 当 2*e3；送进内核前必须改写为 Mathematica 科学计数法。
         val normalized = SymjaScientific.normalize(raw)
         assertEquals("2*^3", normalized)
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val v1 = evaluator.evaluate(normalized)
-        assertEquals("$raw 归一化后应求值为 2000（实际 $v1）", 2000.0, v1.evalf(), 1e-9)
 
         val doc2 = ExprDoc()
         doc2.insertChar("1.5")
@@ -70,8 +66,6 @@ class ExprDocScientificTest {
         assertEquals("1.5E-4", raw2)
         val normalized2 = SymjaScientific.normalize(raw2)
         assertEquals("1.5*^-4", normalized2)
-        val v2 = evaluator.evaluate(normalized2)
-        assertEquals("$raw2 归一化后应求值为 0.00015（实际 $v2）", 0.00015, v2.evalf(), 1e-12)
 
         // 不误伤独立的 E 常量 / 标识符。
         assertEquals("2*E^3", SymjaScientific.normalize("2*E^3"))

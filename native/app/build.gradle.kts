@@ -186,29 +186,10 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
 
-    // MCP 服务器 HTTP 载体（批次 7）；坐标与 Flutter 侧 android/app/build.gradle 一致。
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
-
-    // 求值内核：原生直连，不再走 MethodChannel。
-    implementation("org.matheclipse:matheclipse-core:3.2.0")
-    runtimeOnly("com.celeral:log4j2-android:1.0.0")
-    implementation("com.google.guava:guava:33.5.0-android")
+    // 求值内核：SymEngine（JNI，见 native/app/src/main/cpp/symengine_jni.cpp）。
 
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")
 
-    // 批次 20：choco-solver 5.0.1 -> org.ehcache:sizeof:0.4.3 声明
-    // org.slf4j:slf4j-api:[1.7.32,1.7.9999) 动态版本区间，Gradle 需查
-    // maven-metadata.xml；阿里云 public 缺该元数据回落到 Maven Central 被 429。
-    // 钉死到 1.7.x 末版，避免再查元数据（choco-solver 自身用 slf4j-nop 1.7.36）。
-    constraints {
-        implementation("org.slf4j:slf4j-api:1.7.36")
-    }
-}
-
-configurations.all {
-    resolutionStrategy {
-        force("com.google.guava:guava:33.5.0-android")
-    }
 }

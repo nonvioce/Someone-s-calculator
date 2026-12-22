@@ -5,8 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
-import org.matheclipse.core.form.tex.TeXFormFactory
+import com.nonvioce.cal.SymjaEngine
 import java.io.File
 
 /** 批次 39：键面标签与编辑区/历史显示一致（只改显示，内部 Symja 名称/序列化不动）。 */
@@ -139,30 +138,17 @@ class Batch39Test {
 
     @Test
     fun imaginaryUnitSquaredDisplaysMinusOne() {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val texFactory = TeXFormFactory()
-
-        fun rawTex(value: org.matheclipse.core.interfaces.IExpr): String {
-            val sb = StringBuilder()
-            texFactory.convert(sb, value)
-            return sb.toString()
-        }
-
-        for (expr in listOf("I*I", "I^2")) {
-            val value = evaluator.evaluate(expr)
-            val rawText = value.toString()
-            val tex = rawTex(value)
-            println("BATCH39 $expr Symja.toString=$rawText TeXFormFactory=$tex")
-
-            assertEquals("Symja 对 $expr 应给出 -1", "-1", rawText.trim())
-            val (text, displayTex) = formatCalculatorResult(rawText, tex)
-            println("BATCH39 $expr format=$text tex=$displayTex")
-            assertEquals("$expr text 应为 -1", "-1", text)
-            assertEquals("$expr tex 应为 -1", "-1", displayTex)
+        for ((expr, expected) in listOf("I*I" to "-1", "I^2" to "-1")) {
+            val rawText = SymjaEngine.evaluateSync(expr)
+            println("BATCH39 $expr SymEngine=$rawText")
+            assertEquals("$expr 应给出 -1", expected, rawText.trim())
+            val (text, displayTex) = formatCalculatorResult(rawText, null)
+            assertEquals("$expr text 应为 -1", expected, text)
+            assertEquals("$expr tex 应为 -1", expected, displayTex)
             val shown = inkTexts(
                 TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
             ).joinToString("")
-            assertEquals("$expr 显示应为 -1", "-1", shown)
+            assertEquals("$expr 显示应为 -1", expected, shown)
         }
 
         // 键面 i 两次：内部 payload 是 I，序列化 I*I；显示仍为小写 i。
@@ -172,12 +158,9 @@ class Batch39Test {
         assertEquals("I*I", doc.toSymja())
         assertEquals(listOf("i", "i"), inkTexts(ExprLayout(doc, measurer, 20f, colors).layout()))
 
-        // 普通负值链路正常。
         for ((expr, expected) in listOf("0-1" to "-1", "2-5" to "-3")) {
-            val value = evaluator.evaluate(expr)
-            val rawText = value.toString()
-            val tex = rawTex(value)
-            val (text, displayTex) = formatCalculatorResult(rawText, tex)
+            val rawText = SymjaEngine.evaluateSync(expr)
+            val (text, displayTex) = formatCalculatorResult(rawText, null)
             assertEquals("$expr text", expected, text)
             assertEquals("$expr tex", expected, displayTex)
             val shown = inkTexts(

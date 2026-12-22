@@ -76,6 +76,11 @@ object SymjaMode {
         "Re", "Im", "Conjugate", "Sign",
         "Round", "Floor", "Ceiling", "FractionalPart",
         "Gamma", "Erf", "Erfc",
+        // 批次 52：SymEngine str() 输出的小写函数名/常量名。
+        "pi", "log", "log2", "log10", "sin", "cos", "tan", "cot", "sec", "csc",
+        "asin", "acos", "atan", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+        "asinh", "acosh", "atanh", "exp", "sqrt", "abs", "re", "im",
+        "conjugate", "sign", "gamma", "erf", "erfc", "factorial", "binomial",
     )
 
     /**

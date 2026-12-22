@@ -1,6 +1,5 @@
 package com.nonvioce.cal
 
-import com.nonvioce.cal.tools.McpConcurrencyGate
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeChiSquare
 import com.nonvioce.cal.tools.computeHistogram
@@ -59,22 +58,6 @@ class Batch27Test {
     }
 
     @Test
-    fun mcpConcurrencyGateCapsConcurrentRequests() {
-        val gate = McpConcurrencyGate(2)
-        assertTrue(gate.tryEnter())
-        assertTrue(gate.tryEnter())
-        assertFalse("超过上限应拒绝", gate.tryEnter())
-        assertEquals(0, gate.availablePermits)
-        gate.exit()
-        assertTrue("释放后可再次进入", gate.tryEnter())
-        assertFalse(gate.tryEnter())
-        val src = source("java/com/nonvioce/cal/McpServer.kt")
-        assertTrue("MCP POST 接入并发闸门", src.contains("McpConcurrencyGate()") && src.contains("requestGate.tryEnter()"))
-        assertTrue("并发超限回 -32603", src.contains("Server busy") && src.contains("-32603"))
-        assertTrue("finally 释放闸门", src.contains("finally") && src.contains("requestGate.exit()"))
-    }
-
-    @Test
     fun plotViewReusesPathAndMathRenderReusesPaint() {
         val plot = source("java/com/nonvioce/cal/ui/PlotView.kt")
         assertTrue("复用 Path.rewind", plot.contains("reusePath.rewind()"))
@@ -114,27 +97,12 @@ class Batch27Test {
         assertTrue("ACTION_BUTTON_DP 为 48dp", metrics.contains("ACTION_BUTTON_DP = 48"))
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue(
-            "设置页直接启动 MCP 前台服务，不再申请通知权限",
-            settings.contains("ContextCompat.startForegroundService(") &&
-                !settings.contains("requestPermissions("),
-        )
-        assertTrue(
-            "主界面直接启动 MCP 前台服务，不再申请通知权限",
-            calc.contains("ContextCompat.startForegroundService(") &&
-                !calc.contains("requestPermissions("),
-        )
+        assertFalse("设置页已移除 MCP 区块", settings.contains("MCP 服务器") || settings.contains("McpService"))
+        assertFalse("主界面已移除 MCP 对话框", calc.contains("showMcpDialog") || calc.contains("McpService"))
         val manifest = source("AndroidManifest.xml")
-        assertFalse("最小权限：清单不应声明 POST_NOTIFICATIONS", manifest.contains("POST_NOTIFICATIONS"))
-        val helperCandidates = listOf(
-            "src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-            "app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-            "native/app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-        )
-        assertTrue(
-            "不再保留通知权限申请入口文件",
-            helperCandidates.none { File(it).exists() },
-        )
+        assertFalse("清单不应声明 POST_NOTIFICATIONS", manifest.contains("POST_NOTIFICATIONS"))
+        assertFalse("清单不应再声明 FOREGROUND_SERVICE", manifest.contains("FOREGROUND_SERVICE"))
+        assertFalse("清单不应再声明 McpService", manifest.contains("McpService"))
     }
 
     @Test

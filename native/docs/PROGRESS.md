@@ -1401,3 +1401,33 @@
 - A 提交 `fd56b1d`；B 提交 `dbfe3d2`；`Native (Android) CI` run **50699968063** 全绿
   （native / release / report / release-handoff 成功；tests=389 failures=0 errors=0 skipped=0；
   release APK 6,362,009 字节 < 6,750,000）。
+
+
+## 2026-12-23 · 批次 52：弃用 MCP + 拆 Symja + 接入 SymEngine 引擎层（engine/symengine）
+
+### 已完成
+- **MCP 弃用**：删除 `McpServer.kt`、`McpService.kt`、`PlotImage.java`、`tools/McpProtocol.kt`、
+  `tools/McpHttpFraming.kt`、`tools/McpConcurrencyGate.kt`、MCP 测试与 `ic_nav_mcp`/`ic_stat_mcp`；
+  Manifest 只保留 `INTERNET`（移除 `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` 与 `<service .McpService>`）；
+  CalculatorActivity 的 MCP 对话框、SettingsActivity 的 MCP 区块/端口、NavRail 的 MCP 入口移除
+  （图标条 4 项）；控制台保留 `mcp` 命令名但只输出「MCP 服务器已弃用」提示（保持 console golden 兼容）。
+- **拆 Symja**：`build.gradle.kts` 移除 `matheclipse-core`、`guava`、`log4j2-android`、`nanohttpd`；
+  删除 `symja-audit/` 与 `.github/workflows/symja-audit.yml`；`proguard-rules.pro` 删除 Symja keep，
+  保留 `SymEngineNative` keep；16 个 `org.matheclipse.*` import 源文件已清零（9 main + 7 test 全部处理）。
+- **SymEngine 引擎层**：JNI 新增 `nativeEvalf` / `nativeSimplify` / `nativeSubs`（所有 C++ 异常 catch 成 `ERROR: ...`）；
+  新增 `engine/SymEngineCore.kt` 翻译层（Mathematica 风格 → SymEngine，支持 `Sin/Cos/...`、`Log`、`Sqrt`、`Abs`、
+  `^`、`Pi/E/I`、`D`、`Solve`（`==` 拆 lhs-rhs）、`N`/evalf、`Simplify`、`Rationalize`、赋值/`Clear`/`ClearAll`、
+  用户单参函数定义）；`SymjaEngine` 门面 API 保留，内部改走 `SymEngineCore`；工具池 `SymjaEvalPool` 改字符串门面。
+- **测试**：删除/改写与 Symja 强绑的测试（MCP 契约、With/Module/Table/Total 等工具表达式测试）；
+  保留纯逻辑测试；`SymEngineProbeTest` 扩展为批次 52 探针（输出 `SYMENGINE_PROBE` 前缀，含
+  `2+3`/`Sin[0]`/`D[x^3,x]`/`Solve[x^2==1,x]`/`Sqrt[2]` 近似与错误处理）。
+
+### 待办（下一轮）
+1. **控制台重写**（命令名/参数可改）；当前仍保留旧命令表与 MCP 提示分支。
+2. **工具缺口**：`With` / `Module` / `Table` / `Total` / `Mean` / `Round` / `Rationalize`（列表）/
+   `StirlingS2` / `Cross` / `While` 等 Mathematica 结构尚未映射到 SymEngine，17 个工具里依赖这些表达式的
+   页面目前会返回可读「暂不支持函数 …」错误，需按工具逐个用 SymEngine 支持的表达式重写或补求值器。
+3. **近似格式化**：当前 evalf 走 double（17 位有效数字）再按 `approxDigits` 格式化；高精度/复数结果后续补。
+4. **SymEngine 表达式输出**：`Solve` 直接输出 SymEngine 集合（如 `{-1, 1}`），尚未转成 `{{x -> ...}}`；
+   显示层按数学等价展示即可。
+5. 清理 `build.gradle.kts` / packaging 中残留的 Symja 注释与资源排除项（不影响构建）。

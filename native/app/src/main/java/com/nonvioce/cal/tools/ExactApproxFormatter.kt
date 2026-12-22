@@ -1,41 +1,23 @@
 package com.nonvioce.cal.tools
 
-import org.matheclipse.core.form.tex.TeXFormFactory
-import org.matheclipse.core.interfaces.IExpr
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * 精确值 + 近似值双输出（批次 3 回归修复；批次 9d 补 TeX）。
+ * 精确值 + 近似值双输出（批次 52 改为 SymEngine 字符串门面）。
  *
- * Dart 侧工具页用 `exactAndApprox` 向 Symja 要 `Rationalize[expr]` 与近似串；
- * 原生侧直连 Symja，用同样的两条语义产出 [ExactApprox]，不把精确表示折成 double。
- *
- * Symja 的文本求值路径（`N[...]` / `1.0*...`）固定只把数值打印成 6 位有效数字
- * （实测 0.333333 / 0.707107），所以近似串不走文本输出：对 `Rationalize[expr]`
- * 的 IExpr 直接 `evalf()` 取双精度，再用 BigDecimal 截到 digits 位小数。
- *
- * TeX（批次 9d）：Dart 的 `ToolText` 带 Symja 给的 `tex`，Flutter 用 math_layout
- * 渲染；这里用同一套 `TeXFormFactory` 生成，交给 `ui/TexView`。生成失败/过长时
- * 保持 null，结果区退回纯文本 —— 绝不画一半。
+ * 精确串来自 SymEngine `str()`；近似串来自 JNI `evalf` 后按设置位数格式化。
+ * TeX 由 SymEngine latex 生成；失败/过长时保持 null，结果区退回纯文本。
  */
 data class ExactApprox(val exact: String, val approx: String, val tex: String? = null)
 
 object ExactApproxFormatter {
-    /** 与 `SymjaEngine` 同一上限：超长 TeX 不生成，避免结果区排版爆炸。 */
     private const val TEX_MAX_TEXT = 2000
     private const val TIMEOUT_MS = 15_000L
 
-    /** 批次 29：统一走 [SymjaEvalPool]（共享 evaluator + 每次求值超时）。 */
-    private fun boundedEval(expr: String): IExpr =
+    private fun boundedEval(expr: String): String =
         SymjaEvalPool.evaluate(expr, TIMEOUT_MS)
 
-    private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
-
-    /**
-     * 两个显示串是不是同一个数（与 Dart `_sameValue` 同口径）。
-     * 都解析得出数字时按 1e-9 相对容差比较；否则退回字符串相等。
-     */
     fun sameValue(a: String, b: String): Boolean {
         val x0 = a.trim()
         val y0 = b.trim()
@@ -46,11 +28,6 @@ object ExactApproxFormatter {
         return kotlin.math.abs(x - y) <= 1e-9 * (1 + kotlin.math.abs(x))
     }
 
-    /**
-     * 工具结果的行：精确一行；与近似数值不同时再补一行 `标签（近似）`。
-     * 对应 Dart `exactAndApprox` 的 ToolText 标签文案与「相等只留一行」的规则。
-     * 精确行带 TeX（与 Dart `ToolText(label, exact.text, tex: exact.tex)` 对齐）。
-     */
     fun richRowsFor(label: String, expr: String, digits: Int = 15): List<ToolRow> {
         val r = evaluate(expr, digits)
         return if (sameValue(r.exact, r.approx)) {
@@ -58,120 +35,52 @@ object ExactApproxFormatter {
         } else {
             listOf(
                 ToolRow(label, r.exact, r.tex),
-                // Dart `exactAndApprox` 的近似行同样带 `tex: approx.tex`；这里用格式化后的
-                // 完整小数生成同值 TeX，避免 Symja 的 6 位短文本盖掉设置位数。
                 ToolRow("$label（近似）", r.approx, approxTex(r.approx)),
             )
         }
     }
 
-    /** 旧接口：只要「标签 to 文本」的行（批 9d 前的调用点与单测保留）。 */
     fun rowsFor(label: String, expr: String, digits: Int = 15): List<Pair<String, String>> =
         richRowsFor(label, expr, digits).map { it.label to it.text }
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
-        val exactExpr = boundedEval("Rationalize[$expr]")
-        val exact = exactExpr.toString().trim()
-
+        val exact = try {
+            boundedEval(expr).trim()
+        } catch (e: Exception) {
+            throw IllegalStateException("无法对 $expr 求值：${e.message ?: e.javaClass.simpleName}", e)
+        }
         val approx = runCatching {
-            // 照 Dart `exactAndApprox` 的原文：N[Round[Rationalize[expr], 1/10^digits]]；
-            // 取 Symja 数值对象再按设置位数格式化（Symja 文本常截成 6 位）。
-            val rounded = boundedEval("N[Round[Rationalize[$expr], 1/10^$digits]]")
-            formatDecimal(rounded.evalf(), digits)
-        }.getOrNull() ?: runCatching {
-            // 极少数 evalf 失败的表达式退回文本候选，取位数最长的一条。
-            val candidates = listOf(
-                "1.0*Rationalize[$expr]",
-                "Rationalize[$expr]+0.0",
-                "N[Rationalize[$expr], $digits]",
-                "N[Round[Rationalize[$expr], 1/10^$digits]]",
-            ).mapNotNull { command ->
-                runCatching {
-                    boundedEval(command).toString().substringBefore('`').trim()
-                }.getOrNull()
-            }.toMutableList()
-            rationalDecimal(exact, digits)?.let { candidates.add(it) }
-            candidates
-                .filter { s ->
-                    val v = s.toDoubleOrNull()
-                    v != null && v.isFinite()
-                }
-                .maxByOrNull { it.length }
-        }.getOrNull()
+            SymjaEvalPool.evaluateApprox(expr, digits, TIMEOUT_MS)
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: rationalDecimal(exact, digits)
             ?: throw IllegalStateException("无法对 $expr 求近似值")
-
-        return ExactApprox(exact, approx, toTex(exactExpr))
+        return ExactApprox(exact, approx, toTex(exact))
     }
 
-    /**
-     * 列表型求值（分布表的逐项概率）：`expr` 是尚未 Rationalize 的 Symja 列表表达式。
-     *
-     * 对应 Dart `Rationalize[expr]` + 整列近似；近似逐项走 `evalf()` + BigDecimal
-     * （理由同 [evaluate]：文本 N[] 只有 6 位）。返回顺序与输入列表一致。
-     */
     fun exactApproxList(expr: String, digits: Int = 15): List<ExactApprox> =
-        exactApproxListOf("Rationalize[$expr]", digits)
+        exactApproxListOf(expr, digits)
 
-    /**
-     * 批次 13：直接把 Dart 页面里的**完整精确表达式**（已含 `Rationalize[...]`）交给 Symja，
-     * 用返回的列表做逐项精确串。例如二项/超几何的
-     * `Rationalize[With[{n,p}, Table[Binomial[...], ...]]]`。
-     *
-     * 健壮性：部分 Symja 输入下 `Rationalize[list]` 不会逐项展开。此时回退为
-     * 「先算列表，再对每项单独 Rationalize」——结果仍是 Symja 给出的分数串，
-     * 绝不退回 Kotlin double；小数项（如 p 填 0.3）也会被还原成分数。
-     */
     fun exactApproxListOf(exactExpr: String, digits: Int = 15): List<ExactApprox> {
-        val raw = boundedEval(exactExpr).toString().trim()
-        val exactText = if (isSymjaList(raw)) {
-            raw
-        } else {
-            val listExpr = unwrapRationalize(exactExpr)
-            val list = runCatching { boundedEval(listExpr).toString().trim() }.getOrNull()
-            if (list != null && isSymjaList(list)) {
-                val rationalized = parseTopLevelList(list).map { item ->
-                    rationalizeItem(item)
-                }
-                "{" + rationalized.joinToString(", ") + "}"
-            } else {
-                raw
-            }
-        }
-        val items = parseTopLevelList(exactText)
+        val raw = boundedEval(exactExpr).trim()
+        val items = parseTopLevelList(raw)
         return items.map { rawItem ->
             val item = rationalizeItem(rawItem)
             val approx = runCatching {
-                formatDecimal(boundedEval(item).evalf(), digits)
+                SymjaEvalPool.evaluateApprox(item, digits, TIMEOUT_MS)
             }.getOrNull() ?: rationalDecimal(item, digits) ?: item
             ExactApprox(item, approx)
         }
     }
 
-    private fun isSymjaList(text: String): Boolean =
-        text.startsWith("{") && text.endsWith("}")
-
-    private fun unwrapRationalize(expr: String): String {
-        val t = expr.trim()
-        if (t.startsWith("Rationalize[") && t.endsWith("]")) {
-            return t.substring("Rationalize[".length, t.length - 1)
-        }
-        return t
-    }
-
-    /** 单个数/表达式做 Rationalize；已是精确分数/整数时原样返回（去掉精度反引号）。 */
     private fun rationalizeItem(raw: String): String {
         val item = raw.trim().substringBefore('`').trim()
         if (item.isEmpty()) return item
         if (Regex("^-?\\d+(/\\d+)?$").matches(item)) return item
         return runCatching {
-            boundedEval("Rationalize[$item]").toString().trim().substringBefore('`').trim()
+            boundedEval("Rationalize[$item]").trim().substringBefore('`').trim()
         }.getOrDefault(item)
     }
 
-    /**
-     * 把精确/近似缀成一行，规则照 Dart `withApprox`：
-     * 近似为空或与精确同值时只留精确，否则 `精确 ≈ 近似`。
-     */
     fun withApprox(exact: String, approx: String): String {
         val a = approx.trim()
         if (a.isEmpty()) return exact
@@ -189,14 +98,8 @@ object ExactApproxFormatter {
         }
     }
 
-    private fun toTex(expr: IExpr): String? = try {
-        val text = expr.toString()
-        if (text.length > TEX_MAX_TEXT) {
-            null
-        } else {
-            val sb = StringBuilder()
-            if (texFactory.convert(sb, expr)) sb.toString().ifBlank { null } else null
-        }
+    private fun toTex(expr: String): String? = try {
+        if (expr.length > TEX_MAX_TEXT) null else SymjaEvalPool.latexOf(expr, TIMEOUT_MS)
     } catch (t: Throwable) {
         null
     }
@@ -225,7 +128,6 @@ object ExactApproxFormatter {
         return out
     }
 
-    /** 纯数值结果（Dart `N[..., digits]` 的口径）：截到 digits 位小数并去掉尾零。 */
     fun decimal(value: Double, digits: Int): String =
         if (value.isFinite()) formatDecimal(value, digits) else value.toString()
 
@@ -237,7 +139,6 @@ object ExactApproxFormatter {
         return if (d.scale() < 0) d.setScale(0).toPlainString() else d.toPlainString()
     }
 
-    /** 精确串是有理数 a/b 时，用 BigDecimal 直接算出足够位数的十进制串。 */
     private fun rationalDecimal(exact: String, digits: Int): String? {
         val m = Regex("^(-?\\d+)/(\\d+)$").matchEntire(exact) ?: return null
         val num = BigDecimal(m.groupValues[1])

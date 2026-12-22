@@ -123,7 +123,7 @@ class Batch32Test {
         assertFalse("SymjaEngine 不再自建 worker", engine.contains("Executors.newSingleThreadExecutor"))
         assertTrue("SymjaEngine 复用 SymjaEvalPool 内核", engine.contains("SymjaEvalPool.kernelExecutor"))
         assertTrue("预览有令牌丢弃旧请求", engine.contains("previewToken") && engine.contains("PREVIEW_TIMEOUT_MS"))
-        assertTrue("clearAll 逐符号带超时", engine.contains("evaluateWithTimeout(") && engine.contains("清除变量失败"))
+        assertTrue("clearAll 走 SymEngineCore.clearAll", engine.contains("SymEngineCore.clearAll()"))
         assertTrue("近似两段式走 SymjaMode.twoStage", engine.contains("SymjaMode.twoStage("))
         assertTrue("E 键科学计数法送 Symja 前归一化", engine.contains("SymjaScientific.normalize"))
         assertEquals("2000", SymjaEvalPool.evaluate("2E3").toString())
@@ -235,9 +235,12 @@ class Batch32Test {
         for (name in listOf("release", "release-handoff", "report")) {
             assertTrue("$name 应覆盖 main 分支", block(name).contains("refs/heads/main"))
         }
-        val audit = repoFile("symja-audit/build.gradle.kts")
-        assertFalse("ExprEvaluator 不再整类 keep", audit.contains("ExprEvaluator { *; }"))
-        assertTrue("只保留 evaluate(String) 供测试链接", audit.contains("evaluate(java.lang.String)"))
+        assertTrue("symja-audit 目录已删除",
+            listOf("symja-audit/build.gradle.kts", "../symja-audit/build.gradle.kts", "../../symja-audit/build.gradle.kts")
+                .none { File(it).exists() })
+        val proguard = repoFile("native/app/proguard-rules.pro")
+        assertTrue("保留 SymEngineNative JNI keep", proguard.contains("com.nonvioce.cal.engine.SymEngineNative"))
+        assertFalse("Symja 专属 keep 已删除", proguard.contains("org.matheclipse"))
     }
 
     @Test

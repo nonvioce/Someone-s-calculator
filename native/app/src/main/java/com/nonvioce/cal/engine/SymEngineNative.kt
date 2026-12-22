@@ -1,10 +1,9 @@
 package com.nonvioce.cal.engine
 
 /**
- * 批次 51：SymEngine JNI 探针入口。
+ * 批次 52：SymEngine JNI 入口。
  *
- * 目前只暴露 eval / diff / solve / latex 四个最小方法，用于验证「能编、能跑、多大」；
- * 业务路径（SymjaEngine 等）本轮不改。
+ * 所有方法都把 C++ 侧异常捕获成 `ERROR: ...` 字符串返回，绝不让进程崩。
  */
 object SymEngineNative {
     init {
@@ -22,4 +21,10 @@ object SymEngineNative {
     external fun nativeSolve(expr: String, v: String): String
 
     external fun nativeLatex(expr: String): String
+
+    external fun nativeEvalf(expr: String, digits: Int): String
+
+    external fun nativeSimplify(expr: String): String
+
+    external fun nativeSubs(expr: String, v: String, replacement: String): String
 }

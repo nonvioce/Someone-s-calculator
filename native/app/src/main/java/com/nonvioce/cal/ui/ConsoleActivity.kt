@@ -744,7 +744,11 @@ class ConsoleActivity : AppCompatActivity() {
             }
 
             ConsoleOp.OPEN_MCP -> {
-                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
+                val msg = "MCP 服务器已弃用，已从本应用移除"
+                appendEntry(UiEntry(raw, text = msg))
+                historyStore?.record(raw, msg, 0)
+                persistHistory()
+                renderOutput()
             }
 
             ConsoleOp.OPEN_SETTINGS -> {

@@ -5,7 +5,6 @@ import com.nonvioce.cal.parity.restoreConsoleTypedHistory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
 import java.io.File
 
 /** 批次 46：任务 A 控制台历史回翻 + 任务 B 函数面板条目 JVM 双路径诊断。 */
@@ -66,25 +65,4 @@ class Batch46Test {
         )
     }
 
-    @Test
-    fun diagnoseFunctionPanelExamplesOnPlainJvm() {
-        val examples = listOf(
-            "LaplaceTransform[Exp[a*t], t, s]",
-            "InverseLaplaceTransform[1/s, s, t]",
-            "ZTransform[1/(1-x), x, n]",
-            "FourierTransform[Exp[-t^2], t, w]",
-            "DSolve[y'[x] == y[x], y[x], x]",
-            "Minimize[x^2 - 2*x, x]",
-            "Fit[{{1,2},{2,3}}, {1,x}, x]",
-        )
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        for (example in examples) {
-            val direct = runCatching { evaluator.evaluate(example)?.toString() }
-                .fold({ it ?: "null" }, { "THROW ${it.javaClass.simpleName}: ${it.message}" })
-            val sync = runCatching { SymjaEngine.evaluateSync(example) }
-                .fold({ it }, { "THROW ${it.javaClass.simpleName}: ${it.message}" })
-            println("BATCH46 EXPR | $example | ExprEvaluator=$direct")
-            println("BATCH46 SYNC | $example | evaluateSync=$sync")
-        }
-    }
 }

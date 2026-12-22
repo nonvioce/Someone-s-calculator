@@ -1,9 +1,5 @@
 package com.nonvioce.cal.tools
 
-import org.matheclipse.core.interfaces.IAST
-import org.matheclipse.core.interfaces.INum
-import org.matheclipse.core.interfaces.IExpr
-
 /**
  * 批次 16：图表专用数据也走 Symja（对齐 Dart 的图表表达式原文）。
  *
@@ -106,36 +102,26 @@ object ToolChartData {
     fun chiSquareProportions(a: String, b: String, c: String, d: String): List<Double>? =
         numbers(chiSquareProportionsExpr(a, b, c, d))?.takeIf { it.size >= 4 }?.take(4)
 
-    // ------------------------------------------------------------------ Symja 求值取数
+    // ------------------------------------------------------------------ SymEngine 求值取数
 
-    private fun toDouble(e: IExpr): Double? {
-        if (e is INum) {
-            val raw = e.toString().trim()
-            // 复数 / 无穷 / NaN 不画进图表。
-            if (raw.contains('I') ||
-                raw.contains("Infinity") ||
-                raw.contains("NaN")
-            ) {
-                return null
-            }
-            val d = e.doubleValue()
-            return if (d.isFinite()) d else null
-        }
-        val raw = e.toString().trim().substringBefore('`').trim()
+    private fun toDouble(rawText: String): Double? {
+        val raw = rawText.trim().substringBefore('`').trim()
+        if (raw.contains('I') || raw.contains("Infinity") || raw.contains("NaN")) return null
         val normalized = if (raw.contains("*^")) raw.replace("*^", "E") else raw
         val d = normalized.toDoubleOrNull() ?: return null
         return if (d.isFinite()) d else null
     }
 
-    private fun evaluate(expr: String): IExpr = SymjaEvalPool.evaluate(expr)
+    private fun evaluate(expr: String): String = SymjaEvalPool.evaluate(expr)
 
-    /** 求值一个 Symja 标量列表为 double 列表；不是 List 或含非数值项返回 null。 */
+    /** 求值一个标量列表为 double 列表；不是 `{...}` 或含非数值项返回 null。 */
     fun numbers(expr: String): List<Double>? = try {
-        val ast = evaluate(expr) as? IAST ?: return null
-        if (ast.head().toString() != "List") return null
-        val out = ArrayList<Double>(ast.size() - 1)
-        for (i in 1 until ast.size()) {
-            val d = toDouble(ast.get(i)) ?: return null
+        val raw = evaluate(expr).trim()
+        if (!raw.startsWith("{") || !raw.endsWith("}")) return null
+        val items = ExactApproxFormatter.parseTopLevelList(raw)
+        val out = ArrayList<Double>(items.size)
+        for (item in items) {
+            val d = toDouble(item) ?: return null
             out.add(d)
         }
         out
@@ -143,17 +129,18 @@ object ToolChartData {
         null
     }
 
-    /** 求值一个嵌套 Symja 列表（如 `{{1,2},{3,4}}`）；结构不符返回 null。 */
+    /** 求值一个嵌套列表（如 `{{1,2},{3,4}}`）；结构不符返回 null。 */
     fun nestedNumbers(expr: String): List<List<Double>>? = try {
-        val ast = evaluate(expr) as? IAST ?: return null
-        if (ast.head().toString() != "List") return null
-        val out = ArrayList<List<Double>>(ast.size() - 1)
-        for (i in 1 until ast.size()) {
-            val inner = ast.get(i) as? IAST ?: return null
-            if (inner.head().toString() != "List") return null
-            val row = ArrayList<Double>(inner.size() - 1)
-            for (j in 1 until inner.size()) {
-                val d = toDouble(inner.get(j)) ?: return null
+        val raw = evaluate(expr).trim()
+        if (!raw.startsWith("{") || !raw.endsWith("}")) return null
+        val rows = ExactApproxFormatter.parseTopLevelList(raw)
+        val out = ArrayList<List<Double>>(rows.size)
+        for (rowText in rows) {
+            if (!rowText.trim().startsWith("{") || !rowText.trim().endsWith("}")) return null
+            val cells = ExactApproxFormatter.parseTopLevelList(rowText)
+            val row = ArrayList<Double>(cells.size)
+            for (cell in cells) {
+                val d = toDouble(cell) ?: return null
                 row.add(d)
             }
             out.add(row)

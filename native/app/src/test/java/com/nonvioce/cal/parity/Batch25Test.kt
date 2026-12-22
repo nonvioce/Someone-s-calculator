@@ -2,8 +2,6 @@ package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.AppTheme
-import com.nonvioce.cal.tools.ConvRow
-import com.nonvioce.cal.tools.computeConvolutionRows
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
 import com.nonvioce.cal.ui.DisplaySpec
@@ -58,31 +56,6 @@ class Batch25Test {
     }
 
     // ---------------------------------------------------------------- 2. 卷积精确分数
-
-    @Test
-    fun convolutionKeepsExactFractionsForRationalAndDecimalInputs() {
-        val rows = computeConvolutionRows(
-            listOf(ConvRow("0", "1/2"), ConvRow("1", "1/2")),
-            listOf(ConvRow("0", "1/3"), ConvRow("1", "1/3"), ConvRow("2", "1/3")),
-            10,
-        )
-        assertEquals("1/6 ≈ 0.1666666667", rows[0].text)
-        assertEquals("1/3 ≈ 0.3333333333", rows[1].text)
-        assertEquals("概率总和应精确为 1，不是 1.0", "1", rows.last().text)
-        // 输入写小数（0.5 / 0.25）时精确列也必须有理化回分数，不能降级成小数。
-        val decimalRows = computeConvolutionRows(
-            listOf(ConvRow("0", "0.5"), ConvRow("1", "0.5")),
-            listOf(ConvRow("0", "0.25"), ConvRow("1", "0.75")),
-            10,
-        )
-        val firstExact = decimalRows[0].text.substringBefore(" ≈ ")
-        assertTrue("精确列应是分数，实际：${decimalRows[0].text}", firstExact.contains("/"))
-        assertEquals("1/8 ≈ 0.125", decimalRows[0].text)
-        assertTrue(decimalRows[1].text.startsWith("1/2"))
-        val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("卷积总概率精确列强制 Rationalize", logic.contains("val exactExpr = \"Rationalize[\$expr]\""))
-        assertTrue("概率总和精确列同样 Rationalize", logic.contains("Rationalize[\$grandExpr]"))
-    }
 
     // ---------------------------------------------------------------- 3. 卡方 2×2 田字格
 

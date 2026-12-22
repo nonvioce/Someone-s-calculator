@@ -37,7 +37,7 @@ class TopBarToolsNavTest {
         assertTrue("控制台入口保持可用", src.contains("ConsoleActivity::class.java"))
         assertTrue("设置入口保持可用", src.contains("SettingsActivity::class.java"))
         assertTrue("关于入口保持可用", src.contains("AboutActivity::class.java"))
-        assertTrue("MCP 入口提供状态/启停面板", src.contains("showMcpDialog"))
+        assertFalse("MCP 入口已移除", src.contains("showMcpDialog"))
         assertTrue("精确/近似切换保留并持久化", src.contains("KEY_APPROXIMATE") && src.contains("toggleApproximate"))
         assertTrue("函数面板入口保留", src.contains("FunctionPaletteDialog"))
     }
@@ -45,7 +45,7 @@ class TopBarToolsNavTest {
     @Test
     fun navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y() {
         val src = mainFile("java/com/nonvioce/cal/ui/NavRailView.kt").readText(Charsets.UTF_8)
-        val order = listOf("工具", "控制台", "MCP 服务器", "设置", "关于")
+        val order = listOf("工具", "控制台", "设置", "关于")
         var cursor = -1
         for (label in order) {
             val idx = src.indexOf("\"$label\"", cursor + 1)

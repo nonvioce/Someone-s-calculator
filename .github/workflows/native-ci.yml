@@ -94,8 +94,9 @@ jobs:
           assert 'STATE_ENTRIES' in cons, 'ConsoleActivity 未把 entries 存进 Bundle'
           tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
           assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
-          symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
-          assert 'Clear[$name]' in symja, 'SymjaEngine clearAll 未清函数定义'
+          engine = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
+          assert 'SymEngineCore.evaluateExact' in engine, 'SymjaEngine 未接到 SymEngineCore'
+          assert 'SymEngineCore.clearAll' in engine, 'SymjaEngine clearAll 未清会话状态'
           for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
                       'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
               assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel

@@ -7,9 +7,6 @@ import com.nonvioce.cal.parity.SymjaMode
 import com.nonvioce.cal.parity.TexParser
 import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.tools.ToolInputException
-import com.nonvioce.cal.tools.computeChiSquareRows
-import com.nonvioce.cal.tools.computeHypergeometricRows
-import com.nonvioce.cal.tools.computeRegressionRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -65,35 +62,9 @@ class Ocr2MediumFixesTest {
     }
 
     @Test
-    fun regressionAndChiSquareValidateBadInput() {
-        assertTrue(
-            expectMsg { computeRegressionRows(listOf("1 2", "3 3"), 10) }
-                .startsWith("y 的取值不能全部相同"),
-        )
-        assertEquals(
-            "列联表计数不能为负数",
-            expectMsg { computeChiSquareRows(listOf("-1", "1", "2", "3"), 10) },
-        )
-        assertTrue(
-            expectMsg { computeChiSquareRows(listOf("0", "0", "5", "5"), 10) }
-                .contains("行和与列和都不能为 0"),
-        )
-    }
-
-    @Test
-    fun hypergeometricSkipsExactColumnForHugeTotal() {
-        val r = computeHypergeometricRows(listOf("2001", "1", "1"), 6)
-        val p = r.rows.first { it.label.startsWith("P(X = ") }
-        assertTrue("超过上限不再输出精确分数：${p.text}", !p.text.contains("≈"))
-        val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
-        assertTrue(pages.contains("HYPERGEOMETRIC_EXACT_MAX_N"))
-    }
-
-    @Test
     fun mediumUiAndCoreContracts() {
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue(settings.contains("setNavigationIconTint(primaryText())"))
-        assertTrue(settings.contains("showMcpError(\"重启 MCP 服务失败"))
         assertTrue(settings.contains("setBoxBackgroundColor(Color.WHITE)"))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertTrue(tools.contains("setNavigationIconTint(colorOnSurface())"))

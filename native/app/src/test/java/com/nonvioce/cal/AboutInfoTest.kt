@@ -31,19 +31,10 @@ class AboutInfoTest {
 
     @Test
     fun settingsDefaultsMatchDart() {
-        // lib/settings.dart：defaultMcpPort=8734 / min=1024 / max=65535
-        assertEquals(8734, AppSettings.DEFAULT_MCP_PORT)
-        assertEquals(1024, AppSettings.MIN_PORT)
-        assertEquals(65535, AppSettings.MAX_PORT)
         // lib/settings.dart：defaultApproxDigits=10 / min=0 / max=15
         assertEquals(10, AppSettings.DEFAULT_APPROX_DIGITS)
         assertEquals(0, AppSettings.MIN_DIGITS)
         assertEquals(15, AppSettings.MAX_DIGITS)
-
-        assertTrue(AppSettings.isValidPort(1024))
-        assertTrue(AppSettings.isValidPort(65535))
-        assertFalse(AppSettings.isValidPort(1023))
-        assertFalse(AppSettings.isValidPort(65536))
 
         assertTrue(AppSettings.isValidDigits(0))
         assertTrue(AppSettings.isValidDigits(15))
@@ -55,10 +46,10 @@ class AboutInfoTest {
     fun aboutListsRequiredLicenses() {
         assertEquals("MIT", AboutInfo.LICENSE_NAME)
         assertEquals("nonvioce", AboutInfo.AUTHOR)
-        val symja = AboutInfo.DEPENDENCIES.firstOrNull { it.name.contains("Symja") }
-        assertTrue("第三方声明必须包含 Symja", symja != null)
-        assertEquals("LGPL-3.0", symja!!.license)
-        assertTrue(AboutInfo.LGPL_NOTE.contains("LGPL-3.0"))
+        val symengine = AboutInfo.DEPENDENCIES.firstOrNull { it.name.contains("SymEngine") }
+        assertTrue("第三方声明必须包含 SymEngine", symengine != null)
+        assertEquals("MIT", symengine!!.license)
+        assertTrue(AboutInfo.LGPL_NOTE.contains("SymEngine"))
         assertTrue(AboutInfo.LGPL_NOTE.contains("NOTICE.md"))
     }
 }

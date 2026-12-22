@@ -1,69 +1,47 @@
 package com.nonvioce.cal.tools
 
 import com.nonvioce.cal.parity.SymjaApproxFormatter
-import org.matheclipse.core.form.tex.TeXFormFactory
-import org.matheclipse.core.interfaces.IAST
-import org.matheclipse.core.interfaces.IExpr
 import java.util.Locale
 import kotlin.math.abs
 
 /**
- * 批次 9e：剩余 10 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
- *
- * 与 Dart `lib/tools/<name>.dart` 的 compute 回调逐条对齐：输入 `_need` 文案、
- * Symja 表达式原文、输出 label 顺序、`withApprox` / `exactAndApprox` 规则与 TeX。
- * `ToolsActivity` 只负责收集输入框文本并把这些行渲染成 [ToolRow]。
+ * 批次 52：工具页面层逻辑（已去掉 matheclipse 类型，改走 SymEngine 字符串门面）。
+ * 复杂 Mathematica 表达式（With/Module/Table/Total 等）暂不支持，会抛可读错误。
  */
 data class SymjaValue(val text: String, val tex: String?)
 
 object SymjaToolEval {
     private const val TEX_MAX_TEXT = 2000
-    private val texFactory: TeXFormFactory by lazy { TeXFormFactory() }
 
-    /** 与 Dart `session.compute(expr)` 同口径：同一个 Symja 内核 + `TeXFormFactory`。 */
     fun exact(expr: String): SymjaValue {
-        val result = SymjaEvalPool.evaluate(expr)
-        val text = result.toString().trim()
-        val tex = try {
-            val raw = result.toString()
-            if (raw.length > TEX_MAX_TEXT) {
-                null
-            } else {
-                val sb = StringBuilder()
-                if (texFactory.convert(sb, result)) sb.toString().ifBlank { null } else null
-            }
-        } catch (t: Throwable) {
-            null
-        }
+        val text = SymjaEvalPool.evaluate(expr).trim()
+        val tex = if (text.length > TEX_MAX_TEXT) null else SymjaEvalPool.latexOf(text)
         return SymjaValue(text, tex)
     }
 
-    /**
-     * 批次 14：照 Dart 表达式原文求值后，把 Symja 返回的数值对象按 [digits] 位小数
-     * 格式化（Symja 的 toString 对单值常截成 6 位有效数字，如 `0.9759`；
-     * Dart 的 `N[Round[..., 1/10^digits]]` 需要显示到设置位数）。
-     * 只做格式化，数值仍来自 Symja 求值结果，绝不回 Kotlin double 重算。
-     */
-    fun formatted(expr: String, digits: Int): String =
-        formatValue(SymjaEvalPool.evaluate(expr), digits)
-
-    /** 列表结果逐项按 [digits] 位小数格式化（顺序与 Symja 返回一致）。 */
-    fun formattedList(expr: String, digits: Int): List<String> {
-        val value = SymjaEvalPool.evaluate(expr)
-        if (value is IAST && value.head().toString() == "List") {
-            return (1 until value.size()).map { i -> formatValue(value.get(i), digits) }
-        }
-        val raw = value.toString().trim()
-        return parseSymjaNested(raw).map { item ->
-            val s = item.toString().substringBefore('`').trim()
-            val d = s.toDoubleOrNull()
-            if (d != null) ExactApproxFormatter.decimal(d, digits) else s
+    fun formatted(expr: String, digits: Int): String {
+        return try {
+            SymjaEvalPool.evaluateApprox(expr, digits)
+        } catch (e: Exception) {
+            val text = SymjaEvalPool.evaluate(expr).trim()
+            SymjaApproxFormatter.format(text, digits) ?: text
         }
     }
 
-    private fun formatValue(value: IExpr, digits: Int): String =
-        SymjaApproxFormatter.format(value, digits)
-            ?: value.toString().trim().substringBefore('`').trim()
+    fun formattedList(expr: String, digits: Int): List<String> {
+        val raw = SymjaEvalPool.evaluate(expr).trim()
+        return parseSymjaNested(raw).map { item ->
+            val s = item.toString().substringBefore('`').trim()
+            val d = s.toDoubleOrNull()
+            if (d != null) {
+                ExactApproxFormatter.decimal(d, digits)
+            } else {
+                runCatching { SymjaEvalPool.evaluateApprox(s, digits) }.getOrNull()
+                    ?: SymjaApproxFormatter.format(s, digits)
+                    ?: s
+            }
+        }
+    }
 }
 
 /** 解析 Symja 列表为嵌套结构（对应 Dart `parseSymjaList`）。 */

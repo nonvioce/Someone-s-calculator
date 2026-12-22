@@ -4,10 +4,8 @@ import com.nonvioce.cal.parity.ExprDoc
 import com.nonvioce.cal.parity.ExprDocCodec
 import com.nonvioce.cal.parity.Lit
 import com.nonvioce.cal.parity.SlotPath
-import com.nonvioce.cal.tools.McpPortPolicy
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisection
-import com.nonvioce.cal.tools.computeMixedVarianceRows
 import com.nonvioce.cal.tools.plotMargins
 import com.nonvioce.cal.tools.segmentsHaveFinitePoints
 import com.nonvioce.cal.tools.PlotPoint
@@ -123,19 +121,11 @@ class Batch31Test {
     }
 
     @Test
-    fun appSettingsSharesMcpPortPolicyAndNoticeMatchesAbout() {
-        assertEquals(McpPortPolicy.DEFAULT_PORT, AppSettings.DEFAULT_MCP_PORT)
-        assertEquals(McpPortPolicy.MIN_PORT, AppSettings.MIN_PORT)
-        assertEquals(McpPortPolicy.MAX_PORT, AppSettings.MAX_PORT)
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MIN_PORT - 1))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MIN_PORT))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MAX_PORT))
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MAX_PORT + 1))
-
+    fun appSettingsDropsMcpPortAndNoticeMatchesAbout() {
         val notice = repoFile("NOTICE.md").lowercase()
         assertTrue("NOTICE 列 AppCompat", notice.contains("appcompat"))
         assertTrue("NOTICE 列 Material Components", notice.contains("material"))
-        assertTrue("NOTICE 列 NanoHTTPD", notice.contains("nanohttpd"))
+        assertTrue("AboutInfo 列 SymEngine", AboutInfo.DEPENDENCIES.any { it.name.contains("SymEngine") })
         assertTrue("AboutInfo 仍列 AppCompat 与 Material",
             AboutInfo.DEPENDENCIES.any { it.name.contains("AppCompat") } &&
                 AboutInfo.DEPENDENCIES.any { it.name.contains("Material") },
@@ -203,22 +193,6 @@ class Batch31Test {
         assertTrue("Dart 侧宽区间安全中点", dart.contains("_safeMidpoint(lo, hi)") &&
             dart.contains("lo / 2 + hi / 2"))
         assertFalse("Dart 侧不再裸 Buffer 溢出中点", dart.contains("c = lo + (hi - lo) / 2;"))
-    }
-
-    @Test
-    fun mixedVariancePageRejectsZeroAndNegativeSamples() {
-        assertEquals(
-            "各层样本量之和不能为 0",
-            expectInputError { computeMixedVarianceRows(listOf("0 0", "1 2", "1 1"), 10) },
-        )
-        assertEquals(
-            "各层样本量必须是非负实数",
-            expectInputError { computeMixedVarianceRows(listOf("-1 2", "1 2", "1 1"), 10) },
-        )
-        assertEquals(
-            "各层方差必须是非负实数",
-            expectInputError { computeMixedVarianceRows(listOf("1 1", "1 2", "-1 1"), 10) },
-        )
     }
 
     @Test

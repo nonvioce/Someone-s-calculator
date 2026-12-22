@@ -5,26 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 批次 9a：设置页闪退回归。
- *
- * Material 1.12 `TextInputLayout.addView(child, params)` 会把 params 原样赋给内部
- * inputFrame，再在 `updateInputLayoutMargins()` 中强转为 `LinearLayout.LayoutParams`；
- * 传普通 `ViewGroup.LayoutParams` 会 ClassCastException。这里做源码级契约断言，
- * 防止后续重构再把参数类型改回去。
- */
+/** 批次 52：设置页移除 MCP 端口输入框后的布局回归。 */
 class SettingsActivityLayoutTest {
 
     @Test
-    fun portFieldChildUsesLinearLayoutLayoutParams() {
+    fun settingsHasNoMcpSectionAndKeepsApproxSlider() {
         val file = candidates("SettingsActivity.kt").firstOrNull()
             ?: error("找不到 SettingsActivity.kt：${File(".").absolutePath}")
         val src = file.readText()
-        val start = src.indexOf("portLayout.addView(")
-        assertTrue("找不到 portLayout.addView 调用", start >= 0)
-        val block = src.substring(start, minOf(src.length, start + 700))
-        assertTrue("TextInputLayout 子视图必须用 LinearLayout.LayoutParams：$block", block.contains("LinearLayout.LayoutParams("))
-        assertFalse("不能给 TextInputLayout 传裸 ViewGroup.LayoutParams", block.contains("ViewGroup.LayoutParams("))
+        assertFalse("设置页不应再有 MCP 区块", src.contains("MCP 服务器"))
+        assertFalse("设置页不应再引用 McpService", src.contains("McpService"))
+        assertTrue("近似位数滑杆保留", src.contains("buildApproxDigits()"))
+        assertTrue("主题选择保留", src.contains("buildThemeSelector()"))
     }
 
     private fun candidates(name: String) = listOf(
