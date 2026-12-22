@@ -65,7 +65,7 @@ class Ocr2MediumFixesTest {
     fun mediumUiAndCoreContracts() {
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue(settings.contains("setNavigationIconTint(primaryText())"))
-        assertTrue(settings.contains("setBoxBackgroundColor(Color.WHITE)"))
+        assertTrue(settings.contains("setBackgroundColor(pageBg())"))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertTrue(tools.contains("setNavigationIconTint(colorOnSurface())"))
         assertTrue(tools.contains("curveSpinner.setSelection(1)"))

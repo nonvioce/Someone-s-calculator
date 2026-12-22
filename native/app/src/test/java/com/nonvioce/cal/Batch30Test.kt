@@ -12,7 +12,7 @@ import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.logGamma
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -114,11 +114,9 @@ class Batch30Test {
     }
 
     @Test
-    fun aboutListsNanoHttpdForNoticeParity() {
-        val dep = AboutInfo.DEPENDENCIES.firstOrNull { it.name == "NanoHTTPD" }
-        assertNotNull("关于页必须列 NanoHTTPD（与 NOTICE.md 对齐）", dep)
-        assertEquals("2.3.1", dep!!.version)
-        assertEquals("BSD-3-Clause", dep.license)
+    fun aboutDropsNanoHttpdAfterMcpRemoval() {
+        val dep = AboutInfo.DEPENDENCIES.firstOrNull { it.name.contains("NanoHTTPD", ignoreCase = true) }
+        assertNull("MCP 已弃用，关于页不应再列 NanoHTTPD", dep)
     }
 
     @Test
