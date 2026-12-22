@@ -93,7 +93,7 @@ object SymjaEngine {
                 expr = prepared,
                 approximate = approximate,
                 digits = approxDigits,
-                evalExact = { exact },
+                evalExact = { _ -> exact },
                 evalApprox = { _ ->
                     evalApproxOnce(exact.text.orEmpty(), approxDigits)
                 },
