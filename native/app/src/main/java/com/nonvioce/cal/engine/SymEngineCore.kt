@@ -86,7 +86,7 @@ object SymEngineCore {
             val param = m.groupValues[2]
             val body = m.groupValues[3].trim()
             functionDefs[name] = param to body
-            rawDefs[name] = "$name[$param_] := $body"
+            rawDefs[name] = "$name[${param}_] := $body"
             totalChars += rawDefs[name]!!.length
             return "Null"
         }
