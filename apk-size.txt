@@ -1,0 +1,18 @@
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=8226944 (7.85 MB)
+  dex: 5562793 (5.31 MB)
+  lib: 1595280 (1.52 MB)
+  other: 587389 (0.56 MB)
+  res: 310197 (0.30 MB)
+  assets: 9035 (0.01 MB)
+--- symengine ---
+lib-size=1595280
+lib=native/app/src/main/jniLibs/arm64-v8a/libsymengine_jni.so
+symengine_version=0.14.0
+integer_class=boostmp
+android_seconds=2
+host_seconds=4
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+//  BOOST_LIB_VERSION must be defined to be the same as BOOST_VERSION
+cmake version 4.5.1
