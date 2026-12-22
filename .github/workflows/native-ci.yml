@@ -1063,3 +1063,27 @@ jobs:
           git status --short | head -n 30
           git commit -q -m "ci: native ${result} for ${{ github.sha }}"
           git push -f origin "HEAD:refs/heads/native-${result}-${{ github.run_id }}"
+
+      # 批次 51：原有 native-* 回传分支近期 push 失败（历史 run 也 exit 1），
+      # 单独回传体积更小的探针结果分支，保证无 token 的 NAS 能读到实测数字。
+      - name: 回传 SymEngine 探针结果（小分支）
+        if: always()
+        run: |
+          set -euxo pipefail
+          if [ -d release-report ]; then
+            cp release-report/apk-size.txt release-apk-size.txt 2>/dev/null || true
+            cp release-report/symengine-size.txt release-symengine-size.txt 2>/dev/null || true
+            cp release-report/symengine-probe.txt release-symengine-probe.txt 2>/dev/null || true
+          fi
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -f --orphan "symengine-probe-${{ github.run_id }}"
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          for f in symengine-size.txt symengine-probe.txt apk-size.txt release-apk-size.txt \
+            release-symengine-size.txt release-symengine-probe.txt native-ci-summary.txt \
+            native-env.txt release-test-summary.txt; do
+            if [ -f "$f" ]; then git add -f "$f"; fi
+          done
+          git status --short
+          git commit -q -m "ci: symengine probe result for ${{ github.sha }}"
+          git push -f origin "HEAD:refs/heads/symengine-probe-${{ github.run_id }}"
