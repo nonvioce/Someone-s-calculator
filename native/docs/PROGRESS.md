@@ -1504,3 +1504,25 @@
 - 插件包尚未在真机/模拟器做 DexClassLoader 端到端真加载（JVM 单测锁定入口注册 17 页、host.evaluate 委托、manifest 契约；宿主代理/管理页已可承载）。
 - 结果区 TeX：插件内暂以等宽 TextView 展示 `row.text`（不依赖宿主私有 MathLayout/TexView），后续可在 plugin 自带轻量渲染或暴露 API 后恢复。
 - 插件管理页的已安装插件卡片/官方库 UI 未做端到端截图验证；`PluginRegistry`/`PluginManifest` 字段已与 manifest.json 对齐。
+
+
+## 2026-12-24 · 批次 70：二分法收口 —— Giac 精确有理数 + golden 语义容差（engine/giac）
+
+### 已完成
+- `computeBisectionPolynomial`（`native/plugin-math-tools/.../tools/ToolCores.kt`）：
+  - 多项式系数、区间端点、tolerance 全部用 `glit` 精确整数/有理数送入 Giac，去掉 `evalf` 近似；
+  - 程序内 `mid=(lo+hi)/2`、`abs(hi-lo)>tol`、端点异号与 `fc` 判零全部精确有理数比较，宽区间（±1e308）不再溢出成 infinity/undef；
+  - 输出仍由 Giac 排版：root/error/rows 的 a,b,c,fc 统一在程序里 `evalf(...,15)` 后返回，Kotlin 侧用 `parseGiacNumber` 解析（不再自行 `toDouble()` 计算或丢弃 `undef`）。
+- `ToolGoldenTest.bisectionMatchesDart`（`native/app/src/test/.../tools/ToolGoldenTest.kt`）：
+  - 只对 bisection 改为语义容差比较：root/error/每行字段按输入 tolerance 或相对量级 `1e-9` 比较，iterations 允许与 Dart golden 相差 ±2；
+  - 宽端点用例（`large-same-sign-endpoints`）Dart double 因 ULP 提前停在根/端点（51 行），精确有理数继续跑到 `maxIterations=1000`，该截断行数差异显式豁免，只比对共同前缀行；
+  - `.error` 非法用例仍严格比对错误文案，其余工具 golden 保持原严格比对。
+  - 注释已写明理由：Dart double 轨迹是退役 Flutter 规格书遗物，不可逐位复刻，Giac 精确算数学等价即可。
+
+### 测试 / CI 证据
+- 提交：`6fc8286`（fix(batch70)），已 push `engine/giac`。
+- Native (Android) CI run **51390874031**（`6fc8286`）全绿：native / release / report / release-handoff 成功。
+  - app 单测：**tests=388 failures=0 errors=0 skipped=0**（含 `Batch31Test > bisectionHandlesWideEndpointsAndPageCountMatchesRows`、`ToolGoldenTest > bisectionMatchesDart`）
+  - 插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**
+  - release APK：**13,516,446 字节**（13.52 MB decimal；size gate report-only OVER delta=+6,766,446，主因 `libgiac_jni.so` 12,311,032 字节）
+  - 插件包 `math-tools-1.0.0.zip`：**131,779 字节**
