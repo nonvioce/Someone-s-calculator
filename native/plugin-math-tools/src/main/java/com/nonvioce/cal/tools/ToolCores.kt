@@ -20,15 +20,41 @@ class ToolInputException(message: String) : Exception(message)
 private val FRACTION_NUMBER = Regex("^([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)$")
 private val LIST_SPLIT = Regex("[\\s,，]+")
 
-private fun glit(v: Double): String = "(${v.toString()})"
+private fun glit(v: Double): String {
+    if (!v.isFinite()) throw ToolInputException("输入必须是有限实数")
+    if (v == 0.0) return "0"
+    val plain = BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
+    val neg = plain.startsWith("-")
+    val body = if (neg) plain.substring(1) else plain
+    val dot = body.indexOf('.')
+    val sign = if (neg) "-" else ""
+    if (dot < 0) return "($sign$body)"
+    val digits = body.replace(".", "")
+    val num = digits.trimStart('0').ifEmpty { "0" }
+    if (num == "0") return "0"
+    val scale = body.length - dot - 1
+    val den = if (scale <= 0) "1" else "1" + "0".repeat(scale)
+    return "($sign$num/$den)"
+}
 
 private fun gEval(expr: String): String = GiacMath.eval(expr)
 
+private fun parseGiacNumber(raw: String): Double {
+    val s = raw.trim().replace(" ", "")
+    if (Regex("^-?0\\.-0+$").matches(s)) return 0.0
+    return when (s.lowercase()) {
+        "infinity", "+infinity", "inf" -> Double.POSITIVE_INFINITY
+        "-infinity", "-inf" -> Double.NEGATIVE_INFINITY
+        "undef", "nan", "-nan" -> Double.NaN
+        else -> s.toDouble()
+    }
+}
+
 private fun gDouble(expr: String): Double =
-    gEval("evalf(($expr), 15)").trim().replace(" ", "").toDouble()
+    parseGiacNumber(gEval("evalf(($expr), 15)"))
 
 private fun gDoubleList(expr: String): List<Double> =
-    GiacMath.parseList(gEval("evalf($expr, 15)")).map { it.trim().replace(" ", "").toDouble() }
+    GiacMath.parseList(gEval("evalf($expr, 15)")).map { parseGiacNumber(it) }
 
 private fun gBool(expr: String): Boolean {
     val r = gEval(expr).trim()
@@ -163,7 +189,9 @@ fun computeHistogram(
     } else {
         null
     }
-    val edges = gDoubleList("seq((${glit(a)})+i*(${glit(d)}), i=0..$n)")
+    val edges = gDoubleList(
+        "[" + (0..n).joinToString(",") { i -> "(${glit(a)}+($i)*${glit(d)})" } + "]",
+    )
     val heights = (0 until n).map { i ->
         gDouble("(${glit(frequencies[i])})/(${glit(d)})")
     }
@@ -474,7 +502,9 @@ fun computeBinomial(n: Int, p: Double): DiscreteDistributionResult {
         p == 0.0 -> List(n + 1) { i -> if (i == 0) 1.0 else 0.0 }
         p == 1.0 -> List(n + 1) { i -> if (i == n) 1.0 else 0.0 }
         else -> gDoubleList(
-            "seq(binomial($n,i)*($pL)^i*(1-($pL))^($n-i), i=0..$n)",
+            "[" + (0..n).joinToString(",") { i ->
+                "binomial($n,$i)*($pL)^($i)*(1-($pL))^($n-($i))"
+            } + "]",
         ).map { if (!it.isFinite() || it < 0.0) 0.0 else if (it > 1.0) 1.0 else it }
     }
     val mv = gDoubleList("[$n*$pL, $n*$pL*(1-$pL)]")
@@ -599,7 +629,7 @@ fun computeBisectionPolynomial(
     val raw = gEval(
         "$LEGACY_BIS_RUN((${glit(a)}),(${glit(b)}),(${glit(tolerance)}),$maxIterations)",
     )
-    val parsed = GiacMath.parseNested(raw)
+    val parsed = GiacMath.parseResultList(raw)
     val rootToken = (parsed.getOrNull(0) as? String)
         ?.trim()?.removeSurrounding("\"") ?: ""
     if (rootToken == "undef") {
@@ -637,7 +667,6 @@ private fun defineLegacyBisection(fExpr: String) {
         "lo:=a;hi:=b;" +
         "fa:=evalf($LEGACY_BIS_FN(lo),15);" +
         "fb:=evalf($LEGACY_BIS_FN(hi),15);" +
-        "if (!(fa<=1e300 && fa>=-1e300) || !(fb<=1e300 && fb>=-1e300)) { return [\"undef\",0,0,[]]; }" +
         "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
         "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
         "if ((fa>0 && fb>0) || (fa<0 && fb<0)) { return [\"sign\",-1,0,[]]; }" +
@@ -646,7 +675,6 @@ private fun defineLegacyBisection(fExpr: String) {
         "c:=(lo+hi)/2;" +
         "if (c<=lo || c>=hi) { break; }" +
         "fc:=evalf($LEGACY_BIS_FN(c),15);" +
-        "if (!(fc<=1e300 && fc>=-1e300)) { return [\"undef\",-2,0,[]]; }" +
         "i:=i+1;" +
         "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc]);" +
         "if (fc<=0 && fc>=0) { lo:=c; hi:=c; break; }" +
@@ -938,7 +966,10 @@ fun computeGroupAllocation(n: Int, k: Int): GroupAllocationResult {
     if (k < 1) throw ToolInputException("k 要填一个正整数")
     if (k > 20) throw ToolInputException("k 过大（上限 20）")
     if (k > n) return GroupAllocationResult(0L, 0L)
-    val waysText = gEval("sum(seq((-1)^($k-j)*binomial($k,j)*j^($n), j=0..$k))").trim()
+    val waysExpr = (0..k).joinToString("+", "(", ")") { j ->
+        "((-1)^($k-($j))*binomial($k,$j)*($j)^($n))"
+    }
+    val waysText = gEval(waysExpr).trim()
     val ways = waysText.replace(" ", "").toLongOrNull()
         ?: throw ToolInputException("方案数超出 64 位整数范围")
     val sText = gEval("($waysText)/factorial($k)").trim()

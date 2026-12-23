@@ -170,16 +170,22 @@ val REGRESSION_LABELS = listOf(
 
 /** Giac 写法的回归统计表达式（小写函数名 + `()` + `^`）。 */
 fun computeRegressionStatsExpr(xList: String, yList: String, digits: Int): String {
-    val x = giacListLiteralOfTokens(pageTokens(xList.trim().trim('[', ']', '{', '}')))
-    val y = giacListLiteralOfTokens(pageTokens(yList.trim().trim('[', ']', '{', '}')))
+    val xT = pageTokens(xList.trim().trim('[', ']', '{', '}'))
+    val yT = pageTokens(yList.trim().trim('[', ']', '{', '}'))
+    val x = giacListLiteralOfTokens(xT)
+    val y = giacListLiteralOfTokens(yT)
     val mx = "mean($x)"
     val my = "mean($y)"
-    val sxx = "sum(seq((($x)[i]-($mx))^2, i=0..size($x)-1))"
-    val syy = "sum(seq((($y)[i]-($my))^2, i=0..size($y)-1))"
-    val sxy = "sum(seq((($x)[i]-($mx))*(($y)[i]-($my)), i=0..size($x)-1))"
+    val sxx = sumExpr(xT.map { "(($it)-($mx))^2" })
+    val syy = sumExpr(yT.map { "(($it)-($my))^2" })
+    val sxy = sumExpr(xT.indices.map { i ->
+        "((${xT[i]})-($mx))*(((${yT.getOrElse(i) { "0" }})-($my)))"
+    })
     val b = "($sxy)/($sxx)"
     val a = "($my)-($b)*($mx)"
-    val sse = "sum(seq((($y)[i]-(($a)+($b)*($x)[i]))^2, i=0..size($x)-1))"
+    val sse = sumExpr(xT.indices.map { i ->
+        "(((${yT.getOrElse(i) { "0" }})-(($a)+($b)*(${xT[i]})))^2)"
+    })
     return "evalf([$mx, $my, $sxx, $syy, $sxy, ($sxy)/sqrt(($sxx)*($syy)), " +
         "$b, $a, $sse, 1-($sse)/($syy)], $digits)"
 }
@@ -333,7 +339,9 @@ const val HYPERGEOMETRIC_EXACT_MAX_N = 2000
 fun binomialExactTableExpr(nRaw: String, pRaw: String, shown: Int): String {
     val n = nRaw.trim()
     val p = pRaw.trim()
-    return "seq(binomial($n, i)*($p)^i*(1-($p))^($n-i), i=0..${shown - 1})"
+    return "[" + (0 until shown).joinToString(", ") { i ->
+        "binomial($n, $i)*(($p)^$i)*(1-($p))^($n-($i))"
+    } + "]"
 }
 
 fun binomialNumericTableExpr(nRaw: String, pRaw: String, shown: Int, digits: Int): String =
@@ -385,16 +393,13 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     val probsExact: List<String>? = when {
         !exactAvailable -> null
         direct.isNotEmpty() -> direct
-        else -> GiacMath.exactList(
-            "seq(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), i=0..${shown - 1})",
-        )
+        else -> GiacMath.exactList(binomialExactTableExpr(n.toString(), pExact, shown))
     }
     val nums: List<String> = when {
         probsExact != null -> approxListOfExact(probsExact, digits)
         else -> GiacMath.parseList(
             GiacMath.eval(
-                "evalf(seq(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), " +
-                    "i=0..${shown - 1}), ${digits + 10})",
+                "evalf(" + binomialExactTableExpr(n.toString(), pExact, shown) + ", ${digits + 10})",
             ),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
@@ -432,8 +437,9 @@ fun hypergeometricExactTableExpr(
     val total = totalRaw.trim()
     val good = goodRaw.trim()
     val draw = drawRaw.trim()
-    return "seq(binomial($good, j)*binomial($total-$good, $draw-j)/" +
-        "binomial($total, $draw), j=$start..${start + shown - 1})"
+    return "[" + (start until start + shown).joinToString(", ") { j ->
+        "binomial($good, $j)*binomial($total-$good, $draw-($j))/binomial($total, $draw)"
+    } + "]"
 }
 
 fun hypergeometricNumericTableExpr(
@@ -483,11 +489,11 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
     val supportCount = supportEnd - start + 1
     val shown = minOf(supportCount, DISTRIBUTION_DISPLAY_LIMIT)
     val exactAvailable = total <= HYPERGEOMETRIC_EXACT_MAX_N
+    val tableExpr = hypergeometricExactTableExpr(
+        total.toString(), good.toString(), draw.toString(), start, shown,
+    )
     val probsExact: List<String>? = if (exactAvailable) {
-        GiacMath.exactList(
-            "seq(binomial($good,k)*binomial($total-$good,$draw-k)/binomial($total,$draw), " +
-                "k=$start..${start + shown - 1})",
-        )
+        GiacMath.exactList(tableExpr)
     } else {
         null
     }
@@ -495,10 +501,7 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         approxListOfExact(probsExact, digits)
     } else {
         GiacMath.parseList(
-            GiacMath.eval(
-                "evalf(seq(binomial($good,k)*binomial($total-$good,$draw-k)/" +
-                    "binomial($total,$draw), k=$start..${start + shown - 1}), ${digits + 10})",
-            ),
+            GiacMath.eval("evalf($tableExpr, ${digits + 10})"),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
     for (i in 0 until shown) {

@@ -14,7 +14,7 @@ object ExactApproxFormatter {
     private const val TIMEOUT_MS = 15_000L
 
     private fun boundedEval(expr: String): String =
-        PluginEval.evaluate(expr, TIMEOUT_MS)
+        GiacMath.normalizeOutput(PluginEval.evaluate(expr, TIMEOUT_MS))
 
     fun sameValue(a: String, b: String): Boolean {
         val x0 = a.trim()

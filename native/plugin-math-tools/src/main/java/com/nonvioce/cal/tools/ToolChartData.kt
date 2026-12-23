@@ -22,17 +22,30 @@ object ToolChartData {
     private fun toDoubles(rawList: List<String>): List<Double> =
         rawList.map { it.trim().replace(" ", "").toDouble() }
 
+    private fun tokenList(raw: String): List<String> {
+        val t = raw.trim()
+        val inner = when {
+            t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
+            t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
+            else -> t
+        }
+        return inner.trim().split(TOKEN_SPLIT).filter { it.isNotEmpty() }
+    }
+
+    private fun sumTerms(terms: List<String>): String =
+        if (terms.isEmpty()) "0" else terms.joinToString("+", "(", ")")
+
     fun histogramDensityExpr(aRaw: String, dRaw: String, fList: String): String {
-        val vec = giacVector(fList)
         val d = dRaw.trim()
-        return "seq($vec[i]/($d), i=0..size($vec)-1)"
+        val tokens = tokenList(fList)
+        return "[" + tokens.joinToString(", ") { "($it)/($d)" } + "]"
     }
 
     fun histogramEdgesExpr(aRaw: String, dRaw: String, fList: String): String {
-        val vec = giacVector(fList)
         val a = aRaw.trim()
         val d = dRaw.trim()
-        return "seq(($a)+i*($d), i=0..size($vec))"
+        val n = tokenList(fList).size
+        return "[" + (0..n).joinToString(", ") { i -> "(($a)+($i)*($d))" } + "]"
     }
 
     fun regressionScatterExpr(xList: String, yList: String): String =
@@ -41,10 +54,14 @@ object ToolChartData {
     fun regressionLineExpr(xList: String, yList: String, digits: Int): String {
         val x = giacVector(xList)
         val y = giacVector(yList)
+        val xT = tokenList(xList)
+        val yT = tokenList(yList)
         val mx = "mean($x)"
         val my = "mean($y)"
-        val sxx = "sum(seq((($x)[i]-($mx))^2, i=0..size($x)-1))"
-        val sxy = "sum(seq((($x)[i]-($mx))*(($y)[i]-($my)), i=0..size($x)-1))"
+        val sxx = sumTerms(xT.map { "(($it)-($mx))^2" })
+        val sxy = sumTerms(xT.indices.map { i ->
+            "((${xT[i]})-($mx))*(((${yT.getOrElse(i) { "0" }})-($my)))"
+        })
         val b = "($sxy)/($sxx)"
         val a = "($my)-($b)*($mx)"
         return "evalf([min($x), max($x), ($a)+($b)*min($x), ($a)+($b)*max($x)], $digits)"

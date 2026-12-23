@@ -35,11 +35,11 @@ class Batch16Test {
     fun histogramChartHeightsAndEdgesComeFromDartSymjaExpressions() {
         val fList = "{1/2, 1/3, 1/6}"
         assertEquals(
-            "seq([1/2, 1/3, 1/6][i]/(1), i=0..size([1/2, 1/3, 1/6])-1)",
+            "[(1/2)/(1), (1/3)/(1), (1/6)/(1)]",
             ToolChartData.histogramDensityExpr("0", "1", fList),
         )
         assertEquals(
-            "seq((0)+i*(1), i=0..size([1/2, 1/3, 1/6]))",
+            "[((0)+(0)*(1)), ((0)+(1)*(1)), ((0)+(2)*(1)), ((0)+(3)*(1))]",
             ToolChartData.histogramEdgesExpr("0", "1", fList),
         )
         // 兜底传明显不同的值：结果若来自 Symja 就不会是兜底值。

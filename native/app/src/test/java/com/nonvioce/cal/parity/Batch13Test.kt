@@ -165,21 +165,19 @@ class Batch13Test {
 
     @Test
     fun toolExpressionsMirrorDartSymjaSource() {
-        assertEquals(
-            "seq(binomial(4, i)*(1/3)^i*(1-(1/3))^(4-i), i=0..4)",
-            binomialExactTableExpr("4", "1/3", 5),
-        )
-        assertEquals(
-            "seq(binomial(4, j)*binomial(10-4, 3-j)/binomial(10, 3), j=0..3)",
-            hypergeometricExactTableExpr("10", "4", "3", 0, 4),
-        )
+        val binomExpr = binomialExactTableExpr("4", "1/3", 5)
+        assertTrue(binomExpr.startsWith("[binomial(4, 0)*((1/3)^0)*(1-(1/3))^(4-(0))"))
+        assertTrue(binomExpr.endsWith("binomial(4, 4)*((1/3)^4)*(1-(1/3))^(4-(4))]"))
+        val hyperExpr = hypergeometricExactTableExpr("10", "4", "3", 0, 4)
+        assertTrue(hyperExpr.startsWith("[binomial(4, 0)*binomial(10-4, 3-(0))/binomial(10, 3)"))
+        assertTrue(hyperExpr.endsWith("binomial(4, 3)*binomial(10-4, 3-(3))/binomial(10, 3)]"))
         val stats = computeRegressionStatsExpr("[1, 2, 3]", "[2, 4, 6]", 10)
         assertTrue(stats.startsWith("evalf([mean([1, 2, 3])"))
         assertTrue(stats.endsWith(", 10)"))
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(pages.contains("fun binomialExactTableExpr"))
-        assertTrue(pages.contains("seq(binomial("))
+        assertTrue(pages.contains("binomial($n, $i)"))
         assertTrue(pages.contains("exactApproxRows"))
         assertFalse("ToolPages 不再生成 Mathematica 表达式", pages.contains("With["))
         assertFalse("ToolPageLogic 不再用 Rationalize 表达式", logic.contains("Rationalize["))
@@ -236,8 +234,8 @@ class Batch13Test {
     @Test
     fun binomialTruncatesAt200LikeDart() {
         val expr = binomialExactTableExpr("300", "1/3", 200)
-        assertTrue(expr.contains("i=0..199"))
-        assertFalse(expr.contains("i=0..300"))
+        assertTrue(expr.contains("binomial(300, 199)"))
+        assertFalse(expr.contains("binomial(300, 200)"))
         assertEquals(200, com.nonvioce.cal.tools.DISTRIBUTION_DISPLAY_LIMIT)
     }
 

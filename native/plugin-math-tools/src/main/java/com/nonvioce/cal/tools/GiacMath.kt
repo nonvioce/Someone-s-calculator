@@ -26,7 +26,26 @@ internal object GiacMath {
             throw ToolInputException(t.removePrefix("ERROR:").removePrefix("Error:").trim())
         }
         if (t.isEmpty()) throw ToolInputException("Giac 返回空结果")
-        return t
+        return normalizeOutput(t)
+    }
+
+    /** 把 Giac 文本输出里的 Unicode 根式 `√2` / `√(2)` 归一成 `sqrt(2)`（纯文本替换）。 */
+    fun normalizeOutput(raw: String): String {
+        var s = raw.trim()
+        s = Regex("√\\(([^()]*)\\)").replace(s) { "sqrt(${it.groupValues[1]})" }
+        s = Regex("√(\\d+(?:\\.\\d+)?)").replace(s) { "sqrt(${it.groupValues[1]})" }
+        return s
+    }
+
+    /** 解析程序返回值列表：兼容 Giac 有时省略最外层方括号的输出形态。 */
+    fun parseResultList(raw: String): List<Any> {
+        val t = raw.trim()
+        val wrapped = if (t.startsWith("[") || t.startsWith("{") || t.startsWith("list[")) {
+            t
+        } else {
+            "[$t]"
+        }
+        return parseNested(wrapped)
     }
 
     /** 校验并返回清洗后的数值字面量（支持整数、小数、分数，纯字符串规则）。 */

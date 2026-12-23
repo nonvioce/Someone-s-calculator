@@ -253,7 +253,9 @@ fun computeGroupAllocationRows(inputs: List<String>, digits: Int): List<ToolRow>
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
     if (n > 20) throw ToolInputException("n 过大（上限 20）")
     if (k > 20) throw ToolInputException("k 过大（上限 20）")
-    val waysExpr = "sum(seq((-1)^($k-j)*binomial($k,j)*j^($n), j=0..$k))"
+    val waysExpr = (0..k).joinToString("+", "(", ")") { j ->
+        "((-1)^($k-($j))*binomial($k,$j)*($j)^($n))"
+    }
     val ways = GiacMath.exactOf(waysExpr)
     val stirling = GiacMath.exactOf("($ways)/factorial($k)")
     val rows = mutableListOf<ToolRow>()
@@ -644,7 +646,7 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
 
     defineBisectionPrograms(f)
     val raw = GiacMath.eval("$BISECTION_RUN(($aRaw0),($bRaw0),($tolRaw),$maxIter)")
-    val parsed = GiacMath.parseNested(raw)
+    val parsed = GiacMath.parseResultList(raw)
     val rootRaw = parsed.getOrNull(0) as? String ?: ""
     val iterRaw = parsed.getOrNull(1) as? String ?: "0"
     val errRaw = parsed.getOrNull(2) as? String ?: ""
