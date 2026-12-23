@@ -8,6 +8,7 @@ import com.nonvioce.cal.parity.TexParser
 import com.nonvioce.cal.parity.TexScript
 import com.nonvioce.cal.parity.TexSeq
 import com.nonvioce.cal.tools.SymjaEvalPool
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.TOOL_EPS
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeGroupAllocation
@@ -24,6 +25,9 @@ import java.util.concurrent.TimeUnit
 
 /** 批次 32：ocr2 剩余 medium（共享求值内核、Symja 稳定性、会话 defs、解析/UI/CI/Dart 边界）。 */
 class Batch32Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",

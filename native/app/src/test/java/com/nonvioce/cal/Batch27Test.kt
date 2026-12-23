@@ -6,6 +6,7 @@ import com.nonvioce.cal.tools.computeHistogram
 import com.nonvioce.cal.tools.computeLineAboutLine
 import com.nonvioce.cal.tools.computeMixedVariance
 import com.nonvioce.cal.tools.computePointAboutLine
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.planConsoleCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +16,9 @@ import java.io.File
 
 /** 批次 27：关于页链接可点 + ocr2 medium 回归（纯 JVM / 源码契约）。 */
 class Batch27Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",

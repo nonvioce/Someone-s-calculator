@@ -185,7 +185,10 @@ class Ocr2HighFixesTest {
         val cuoWei = expectInputError { computeCuoWeiRows(listOf("1", "0", "2", "1024"), 6) }
         assertTrue("错位相减指数偏移上限：$cuoWei", cuoWei.contains("|m+1|"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("二分法中点与计数口径", logic.contains("c = (lo + hi) / 2.0"))
+        assertTrue("二分法中点与迭代在 Giac 程序中执行", logic.contains("c:=(lo+hi)/2") &&
+            logic.contains("while (abs(hi-lo)>tol && i<maxi)"))
+        assertTrue("二分法用 Giac 程序而不是 Kotlin 循环",
+            logic.contains("pua_bis_run_66") && !logic.contains("var lo = aVal"))
         assertTrue("对称变换行数不足不越界", logic.contains("if (exact.size < 3)"))
         assertTrue("未知模式快速失败", logic.contains("未知对称变换模式"))
     }

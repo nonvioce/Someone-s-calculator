@@ -20,6 +20,9 @@ import kotlin.math.max
  * 浮点比较：`abs(a-b) <= 1e-9 * max(1, |a|, |b|)`。1e-9 的依据见 [TOOL_EPS]。
  */
 class ToolGoldenTest {
+    init {
+        TestEngineBridge.install()
+    }
 
     private lateinit var root: JSONObject
     private lateinit var tools: JSONObject
@@ -128,12 +131,12 @@ class ToolGoldenTest {
     @Test
     fun bisectionMatchesDart() = runCases("bisection") { input ->
         val coefficients = input.getJSONArray("coefficients").toDoubleList()
-        computeBisection(
+        computeBisectionPolynomial(
+            coefficients = coefficients,
             a = input.getDouble("a"),
             b = input.getDouble("b"),
             tolerance = input.getDouble("tolerance"),
             maxIterations = input.getInt("maxIterations"),
-            f = { x -> evalPolynomial(coefficients, x) },
         ).toJson()
     }
 

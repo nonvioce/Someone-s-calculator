@@ -10,6 +10,7 @@ import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHypergeometricRows
 import com.nonvioce.cal.tools.computeRegressionRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,6 +20,9 @@ import java.io.File
 
 /** 批次 23：ocr2 medium（bug/security/performance）回归。 */
 class Ocr2MediumFixesTest {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",

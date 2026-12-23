@@ -1,5 +1,6 @@
 package com.nonvioce.cal.parity
 
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.ToolChartData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,9 @@ import java.io.File
  * Symja 求值核对数值。
  */
 class Batch16Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",

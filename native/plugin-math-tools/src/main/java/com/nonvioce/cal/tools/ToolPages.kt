@@ -1,21 +1,23 @@
 package com.nonvioce.cal.tools
 
-import java.math.BigInteger
-import kotlin.math.max
-import kotlin.math.min
+import com.nonvioce.cal.mathplugin.SymjaApproxFormatter
 
 /**
- * 批次 13：统计/分布 7 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
+ * 批次 13/66：统计/分布 7 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
  *
- * 批次 64：页面统计量改为 Kotlin 精确有理数计算（精确行 + 近似行 + 本地 TeX），
- * 对外表达式构造器返回 Giac 语法（小写函数名、`()`、`*`、`^`、`seq`），不再生成 Mathematica 表达式。
+ * 批次 66：所有数值计算（求和、均值、方差、分位数、卡方、回归、二项/超几何概率）
+ * 都构造 Giac 表达式交宿主/测试 Giac 求值；Kotlin 只做输入语法校验、拼表达式、
+ * 解析 Giac 返回串与排版（精确/近似/TeX）。
  */
 private val PAGE_TOKEN_SPLIT = Regex("[\\s,，]+")
 
 private fun pageTokens(raw: String): List<String> =
     raw.trim().split(PAGE_TOKEN_SPLIT).filter { it.isNotEmpty() }
 
-private fun giacListLiteral(raw: String): String {
+private fun giacListLiteralOfTokens(tokens: List<String>): String =
+    "[" + tokens.joinToString(", ") + "]"
+
+private fun giacVector(raw: String): String {
     val t = raw.trim()
     val inner = when {
         t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
@@ -26,15 +28,56 @@ private fun giacListLiteral(raw: String): String {
     return parts.joinToString(", ", "[", "]")
 }
 
+private fun giacBool(expr: String): Boolean {
+    val r = GiacMath.exactOf(expr).trim()
+    return r == "1" || r.equals("true", ignoreCase = true)
+}
+
+private fun approxOf(exact: String, digits: Int): String =
+    GiacMath.approxOf(exact, digits)
+
+/** 对一组精确有理字面量列表求 evalf 近似列表。 */
+private fun approxListOfExact(exacts: List<String>, digits: Int): List<String> {
+    if (exacts.isEmpty()) return emptyList()
+    val literal = "[" + exacts.joinToString(", ") + "]"
+    return GiacMath.approxList(literal, digits)
+}
+
 // ---------------------------------------------------------------------------
 // 8. 直方图统计
 // ---------------------------------------------------------------------------
 
 data class HistogramPageResult(
     val rows: List<ToolRow>,
-    /** 图表横轴边界标签（精确分数原文，如 1/2）；解析失败为空，由调用方回退数值轴。 */
+    /** 图表横轴边界标签（Giac 精确结果原文，如 1/2）；解析失败为空，由调用方回退数值轴。 */
     val edgeLabels: List<String>,
 )
+
+private fun sumExpr(terms: List<String>): String =
+    if (terms.isEmpty()) "0" else terms.joinToString("+", "(", ")")
+
+private fun quantileExact(
+    aExpr: String,
+    dExpr: String,
+    fExprs: List<String>,
+    pExpr: String,
+): String {
+    val n = fExprs.size
+    val cums = (0 until n).map { i ->
+        val terms = (0..i).map { j -> "(${fExprs[j]})" }
+        GiacMath.exactOf(sumExpr(terms))
+    }
+    var idx = n - 1
+    for (i in 0 until n) {
+        if (giacBool("(${cums[i]})>($pExpr)")) {
+            idx = i
+            break
+        }
+    }
+    val prev = if (idx == 0) "0" else cums[idx - 1]
+    val expr = "(($aExpr)+($idx)*($dExpr)+(($pExpr)-($prev))/(${fExprs[idx]})*($dExpr))"
+    return GiacMath.exactOf(expr)
+}
 
 fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult {
     val aRaw = inputs.getOrElse(0) { "" }.trim()
@@ -47,63 +90,60 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
     }
     val fTokens = pageTokens(fRawField)
     if (fTokens.isEmpty()) throw ToolInputException("请至少填一个频率")
-    val pct = if (pctRaw.isNotEmpty()) {
-        val p = Rat.parse(pctRaw)
-        if (p == null || !(p > Rat.ZERO && p < Rat.ONE)) {
+
+    val pctExpr = if (pctRaw.isNotEmpty()) {
+        val p = GiacMath.requireFraction(pctRaw, "百分位数")
+        val pE = GiacMath.exactOf(GiacMath.exactLit(p))
+        if (!giacBool("($pE)>0 && ($pE)<1")) {
             throw ToolInputException(
                 "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$pctRaw」",
             )
         }
-        p
+        pE
     } else {
         null
     }
-    val a = parseRatInput(aRaw, "左端点 a")
-    val d = parseRatInput(dRaw, "组距 d")
+
+    val a = GiacMath.requireFraction(aRaw, "左端点 a")
+    val d = GiacMath.requireFraction(dRaw, "组距 d")
     val f = fTokens.map { tok ->
-        Rat.parse(tok) ?: throw ToolInputException("各组频率不是有效数字：$tok")
+        val t = tok.trim()
+        if (!Regex("^[+-]?\\s*(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s*/\\s*[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))?$").matches(t)) {
+            throw ToolInputException("各组频率不是有效数字：$tok")
+        }
+        GiacMath.exactOf(GiacMath.exactLit(t))
     }
-    var sum = Rat.ZERO
-    for (v in f) sum += v
-    if (sum != Rat.ONE) {
+    val aExpr = GiacMath.exactOf(GiacMath.exactLit(a))
+    val dExpr = GiacMath.exactOf(GiacMath.exactLit(d))
+
+    val sum = GiacMath.exactOf(sumExpr(f))
+    if (sum != "1") {
         throw ToolInputException("各组频率之和必须为 1，当前为 $sum")
     }
 
-    val mids = f.indices.map { i -> a + d * i + d / 2 }
-    var mean = Rat.ZERO
-    for (i in f.indices) mean += mids[i] * f[i]
-    var variance = Rat.ZERO
-    for (i in f.indices) {
-        val delta = mids[i] - mean
-        variance += delta * delta * f[i]
-    }
-
-    fun quantile(p: Rat): Rat {
-        var cum = Rat.ZERO
-        for (i in f.indices) {
-            cum += f[i]
-            if (cum > p) {
-                val prev = if (i == 0) Rat.ZERO else cum - f[i]
-                return a + d * i + (p - prev) / f[i] * d
-            }
-        }
-        return a + d * f.size
-    }
+    val n = f.size
+    val midTerms = (0 until n).map { i -> "((($aExpr)+($i)*($dExpr)+($dExpr)/2))" }
+    val meanExpr = sumExpr((0 until n).map { i -> "(${midTerms[i]})*(${f[i]})" })
+    val mean = GiacMath.exactOf(meanExpr)
+    val varExpr = sumExpr(
+        (0 until n).map { i -> "(((${midTerms[i]})-($mean))^2)*(${f[i]})" },
+    )
+    val variance = GiacMath.exactOf(varExpr)
+    val median = quantileExact(aExpr, dExpr, f, "1/2")
 
     val rows = mutableListOf<ToolRow>()
-    val meanExact = mean.toString()
-    rows += exactApproxRows("均值", meanExact, mean.approx(digits))
-    val varianceExact = variance.toString()
-    rows += exactApproxRows("方差", varianceExact, variance.approx(digits))
-    val median = quantile(Rat.of(1L, 2L))
-    rows += exactApproxRows("中位数", median.toString(), median.approx(digits))
-    if (pct != null) {
-        val q = quantile(pct)
-        rows += exactApproxRows("$pctRaw 百分位数", q.toString(), q.approx(digits))
+    rows += exactApproxRows("均值", mean, approxOf(mean, digits))
+    rows += exactApproxRows("方差", variance, approxOf(variance, digits))
+    rows += exactApproxRows("中位数", median, approxOf(median, digits))
+    if (pctExpr != null) {
+        val q = quantileExact(aExpr, dExpr, f, pctExpr)
+        rows += exactApproxRows("$pctRaw 百分位数", q, approxOf(q, digits))
     }
 
-    val edgeLabels = (0..f.size).map { i -> (a + d * i).toString() }
-    return HistogramPageResult(rows, edgeLabels)
+    val edges = GiacMath.evalList(
+        "[" + (0..n).joinToString(", ") { i -> "(($aExpr)+($i)*($dExpr))" } + "]",
+    )
+    return HistogramPageResult(rows, edges)
 }
 
 // ---------------------------------------------------------------------------
@@ -125,21 +165,21 @@ val REGRESSION_LABELS = listOf(
 
 /** Giac 写法的回归统计表达式（小写函数名 + `()` + `^`）。 */
 fun computeRegressionStatsExpr(xList: String, yList: String, digits: Int): String {
-    val x = giacListLiteral(xList)
-    val y = giacListLiteral(yList)
+    val x = giacListLiteralOfTokens(pageTokens(xList.trim().trim('[', ']', '{', '}')))
+    val y = giacListLiteralOfTokens(pageTokens(yList.trim().trim('[', ']', '{', '}')))
     val mx = "mean($x)"
     val my = "mean($y)"
-    val sxx = "sum(($x-($mx))^2)"
-    val syy = "sum(($y-($my))^2)"
-    val sxy = "sum(($x-($mx))*($y-($my)))"
+    val sxx = "sum(seq((($x)[i]-($mx))^2, i=0..size($x)-1))"
+    val syy = "sum(seq((($y)[i]-($my))^2, i=0..size($y)-1))"
+    val sxy = "sum(seq((($x)[i]-($mx))*(($y)[i]-($my)), i=0..size($x)-1))"
     val b = "($sxy)/($sxx)"
     val a = "($my)-($b)*($mx)"
-    val sse = "sum(($y-(($a)+($b)*($x)))^2)"
+    val sse = "sum(seq((($y)[i]-(($a)+($b)*($x)[i]))^2, i=0..size($x)-1))"
     return "evalf([$mx, $my, $sxx, $syy, $sxy, ($sxy)/sqrt(($sxx)*($syy)), " +
         "$b, $a, $sse, 1-($sse)/($syy)], $digits)"
 }
 
-/** Dart `regression.dart` 的 compute：10 行按设置位数取数值，不出 TeX。 */
+/** Dart regression.dart 的 compute：10 行按设置位数取数值，不出 TeX（数值由 Giac evalf）。 */
 fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val xTokens = pageTokens(inputs.getOrElse(0) { "" })
     val yTokens = pageTokens(inputs.getOrElse(1) { "" })
@@ -151,14 +191,37 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
             "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
         )
     }
-    val xs = xTokens.map { parseNumber(it, "x 值") }
-    val ys = yTokens.map { parseNumber(it, "y 值") }
-    val r = computeRegression(xs, ys)
-    val values = listOf(
-        r.xMean, r.yMean, r.sxx, r.syy, r.sxy, r.r, r.slope, r.intercept, r.sse, r.r2,
+    val xs = xTokens.map { GiacMath.requireNum(it, "x 值") }
+    val ys = yTokens.map { GiacMath.requireNum(it, "y 值") }
+    if (xs.size < 2) throw ToolInputException("至少需要两个数据点")
+
+    val xExact = xs.map { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    val yExact = ys.map { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    if (xExact.all { it == xExact[0] }) {
+        throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
+    }
+    if (yExact.all { it == yExact[0] }) {
+        throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
+    }
+
+    val n = xs.size
+    val xSum = sumExpr(xs.map { "($it)" })
+    val ySum = sumExpr(ys.map { "($it)" })
+    val mx = "(($xSum)/($n))"
+    val my = "(($ySum)/($n))"
+    val sxx = sumExpr((0 until n).map { i -> "(((${xs[i]})-($mx))^2)" })
+    val syy = sumExpr((0 until n).map { i -> "(((${ys[i]})-($my))^2)" })
+    val sxy = sumExpr((0 until n).map { i -> "(((${xs[i]})-($mx))*(((${ys[i]})-($my))))" })
+    val b = "(($sxy)/($sxx))"
+    val a = "(($my)-($b)*($mx))"
+    val sse = sumExpr(
+        (0 until n).map { i -> "(((${ys[i]})-(($a)+($b)*(${xs[i]})))^2)" },
     )
+    val expr = "[$mx, $my, $sxx, $syy, $sxy, (($sxy)/sqrt(($sxx)*($syy))), $b, $a, $sse, 1-($sse)/($syy)]"
+    val raw = GiacMath.evalList("evalf($expr, $digits)")
     return REGRESSION_LABELS.mapIndexed { i, label ->
-        ToolRow(label, ExactApproxFormatter.decimal(values[i], digits))
+        val value = raw.getOrElse(i) { "" }
+        ToolRow(label, SymjaApproxFormatter.format(value, digits) ?: value.trim())
     }
 }
 
@@ -174,18 +237,27 @@ fun computeChiSquareRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val raw = labels.mapIndexed { i, label ->
         needScalar(label, inputs.getOrElse(i) { "" })
     }
-    val v = labels.mapIndexed { i, label -> parseRatInput(raw[i], label) }
-    if (v.any { it < Rat.ZERO }) throw ToolInputException("列联表计数不能为负数")
+    val v = labels.mapIndexed { i, label ->
+        val t = GiacMath.requireFraction(raw[i], label)
+        GiacMath.exactOf(GiacMath.exactLit(t))
+    }
+    if (v.any { it.startsWith("-") && !GiacMath.isZeroText(it) }) {
+        throw ToolInputException("列联表计数不能为负数")
+    }
     val (a, b, c, d) = v
-    if (a + b == Rat.ZERO || c + d == Rat.ZERO ||
-        a + c == Rat.ZERO || b + d == Rat.ZERO
+    val row1 = GiacMath.exactOf("(($a)+($b))")
+    val row2 = GiacMath.exactOf("(($c)+($d))")
+    val col1 = GiacMath.exactOf("(($a)+($c))")
+    val col2 = GiacMath.exactOf("(($b)+($d))")
+    if (GiacMath.isZeroText(row1) || GiacMath.isZeroText(row2) ||
+        GiacMath.isZeroText(col1) || GiacMath.isZeroText(col2)
     ) {
         throw ToolInputException("列联表的行和与列和都不能为 0（无法计算卡方检验）")
     }
-    val n = a + b + c + d
-    val diff = a * d - b * c
-    val k2 = n * diff * diff / ((a + b) * (c + d) * (a + c) * (b + d))
-    return exactApproxRows("K²", k2.toString(), k2.approx(digits))
+    val expr = "((($a)+($b)+($c)+($d))*((($a)*($d)-($b)*($c))^2)/" +
+        "((($a)+($b))*(($c)+($d))*(($a)+($c))*(($b)+($d))))"
+    val k2 = GiacMath.exactOf(expr)
+    return exactApproxRows("K²", k2, approxOf(k2, digits))
 }
 
 // ---------------------------------------------------------------------------
@@ -204,27 +276,30 @@ fun computeMixedVarianceRows(inputs: List<String>, digits: Int): List<ToolRow> {
             "三组数据的个数必须一致（现在是 ${nTokens.size}、${mTokens.size}、${vTokens.size}）",
         )
     }
-    val n = nTokens.map { parseRatInput(it, "各层样本量") }
-    val m = mTokens.map { parseRatInput(it, "各层均值") }
-    val v = vTokens.map { parseRatInput(it, "各层方差") }
-    if (n.any { it < Rat.ZERO }) throw ToolInputException("各层样本量必须是非负实数")
-    var total = Rat.ZERO
-    for (x in n) total += x
-    if (total == Rat.ZERO) throw ToolInputException("各层样本量之和不能为 0")
-    if (v.any { it < Rat.ZERO }) throw ToolInputException("各层方差必须是非负实数")
-
-    var weighted = Rat.ZERO
-    for (i in n.indices) weighted += n[i] * m[i]
-    val mu = weighted / total
-    var mixed = Rat.ZERO
-    for (i in n.indices) {
-        val delta = m[i] - mu
-        mixed += n[i] * (v[i] + delta * delta)
+    val nRaw = nTokens.map { GiacMath.requireFraction(it, "各层样本量") }
+    val mRaw = mTokens.map { GiacMath.requireFraction(it, "各层均值") }
+    val vRaw = vTokens.map { GiacMath.requireFraction(it, "各层方差") }
+    val nExact = nRaw.map { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    val mExact = mRaw.map { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    val vExact = vRaw.map { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    if (nExact.any { it.startsWith("-") && !GiacMath.isZeroText(it) }) {
+        throw ToolInputException("各层样本量必须是非负实数")
     }
-    mixed /= total
+    val total = GiacMath.exactOf(sumExpr(nExact))
+    if (GiacMath.isZeroText(total)) throw ToolInputException("各层样本量之和不能为 0")
+    if (vExact.any { it.startsWith("-") && !GiacMath.isZeroText(it) }) {
+        throw ToolInputException("各层方差必须是非负实数")
+    }
+
+    val weighted = GiacMath.exactOf(sumExpr((nExact.indices).map { i -> "(${nExact[i]})*(${mExact[i]})" }))
+    val mu = GiacMath.exactOf("(($weighted)/($total))")
+    val mixedTerms = nExact.indices.map { i ->
+        "((${nExact[i]})*((${vExact[i]})+(((${mExact[i]})-($mu))^2)))"
+    }
+    val mixed = GiacMath.exactOf("(${sumExpr(mixedTerms)})/($total)")
     val rows = mutableListOf<ToolRow>()
-    rows += exactApproxRows("总均值 μ", mu.toString(), mu.approx(digits))
-    rows += exactApproxRows("混合方差", mixed.toString(), mixed.approx(digits))
+    rows += exactApproxRows("总均值 μ", mu, approxOf(mu, digits))
+    rows += exactApproxRows("混合方差", mixed, approxOf(mixed, digits))
     return rows
 }
 
@@ -237,7 +312,7 @@ data class DistributionPageResult(
     val start: Int,
     val total: Int,
     val shown: Int,
-    /** 图表用 double（来自精确/数值概率的近似格式化，不是精确行来源）。 */
+    /** 图表用 double（解析 Giac 近似串，不是精确行来源）。 */
     val chartProbabilities: List<Double>,
 )
 
@@ -259,51 +334,20 @@ fun binomialExactTableExpr(nRaw: String, pRaw: String, shown: Int): String {
 fun binomialNumericTableExpr(nRaw: String, pRaw: String, shown: Int, digits: Int): String =
     "evalf(${binomialExactTableExpr(nRaw, pRaw, shown)}, $digits)"
 
-private fun bigChoose(n: Int, k: Int): BigInteger {
-    if (k < 0 || k > n) return BigInteger.ZERO
-    val kk = min(k, n - k)
-    var result = BigInteger.ONE
-    for (i in 1..kk) {
-        result = result.multiply(BigInteger.valueOf((n - kk + i).toLong()))
-            .divide(BigInteger.valueOf(i.toLong()))
-    }
-    return result
-}
-
-private fun binomialExactProbabilities(n: Int, p: Rat, shown: Int): List<Rat> {
-    if (p.isZero) return List(shown) { i -> if (i == 0) Rat.ONE else Rat.ZERO }
-    if (p == Rat.ONE) return List(shown) { i -> if (i == n) Rat.ONE else Rat.ZERO }
-    val q = Rat.ONE - p
-    var cur = q.pow(n)
-    val out = ArrayList<Rat>(shown)
-    for (i in 0 until shown) {
-        out.add(cur)
-        if (i + 1 < shown) {
-            cur = cur * Rat.of((n - i).toLong()) / Rat.of((i + 1).toLong()) * p / q
-        }
-    }
-    return out
-}
-
-private fun binomialNumericProbabilities(n: Int, p: Rat, shown: Int, digits: Int): List<String> {
-    if (p.isZero) return List(shown) { i -> if (i == 0) "1" else "0" }
-    if (p == Rat.ONE) return List(shown) { i -> if (i == n) "1" else "0" }
-    val pd = p.toDouble()
-    val qd = 1.0 - pd
-    val lp = kotlin.math.ln(pd)
-    val lq = kotlin.math.ln(qd)
-    return List(shown) { i ->
-        val logP = logChoose(n, i) + i * lp + (n - i) * lq
-        val v = kotlin.math.exp(logP).coerceIn(0.0, 1.0)
-        ExactApproxFormatter.decimal(v, digits)
-    }
+private fun binomialExactProbabilitiesDirect(
+    n: Int,
+    pExact: String,
+    shown: Int,
+): List<String> {
+    if (pExact == "0") return List(shown) { i -> if (i == 0) "1" else "0" }
+    if (pExact == "1") return List(shown) { i -> if (i == n) "1" else "0" }
+    return emptyList()
 }
 
 /**
  * `binomial_distribution` 的 compute：
- *  · p 原样解析为精确有理数（允许 1/3，不先转 double）；
- *  · EX/DX 精确 + 近似；
- *  · 每项概率「精确 ≈ 近似」；n > 2000 时只给数值列。
+ *  · p 由 Giac `exact(...)` 转精确有理数（0.3 → 3/10）；
+ *  · EX/DX 精确 + 近似；每项概率「精确 ≈ 近似」；n > 2000 只给数值列。
  */
 fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResult {
     val nRaw = inputs.getOrElse(0) { "" }.trim()
@@ -314,29 +358,44 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     if (n > 100000) throw ToolInputException("试验次数 n 过大（上限 100000）")
     val pRaw = inputs.getOrElse(1) { "" }.trim()
     if (pRaw.isEmpty()) throw ToolInputException("请填写成功概率 p")
-    val p = Rat.parse(pRaw)
-    if (p == null || p < Rat.ZERO || p > Rat.ONE) {
+    val pToken = runCatching { GiacMath.requireFraction(pRaw, "成功概率 p") }.getOrNull()
+    val pExact = pToken?.let { GiacMath.exactOf(GiacMath.exactLit(it)) }
+    if (pExact == null || !giacBool("($pExact)>=0 && ($pExact)<=1")) {
         throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
     }
 
+    val exExpr = "($n)*($pExact)"
+    val dxExpr = "($n)*($pExact)*(1-($pExact))"
+    val exactPair = GiacMath.exactList("[$exExpr, $dxExpr]")
+    val approxPair = approxListOfExact(exactPair, digits)
+
     val rows = mutableListOf<ToolRow>()
-    val ex = p * n
-    val dx = p * (Rat.ONE - p) * n
-    rows += exactApproxRows("期望 EX", ex.toString(), ex.approx(digits))
-    rows += exactApproxRows("方差 DX", dx.toString(), dx.approx(digits))
+    rows += exactApproxRows("期望 EX", exactPair[0], approxPair[0])
+    rows += exactApproxRows("方差 DX", exactPair[1], approxPair[1])
 
     val totalCount = n + 1
-    val shown = min(totalCount, DISTRIBUTION_DISPLAY_LIMIT)
+    val shown = minOf(totalCount, DISTRIBUTION_DISPLAY_LIMIT)
     val exactAvailable = n <= BINOMIAL_EXACT_MAX_N
-    val probsExact = if (exactAvailable) binomialExactProbabilities(n, p, shown) else null
-    val nums = if (probsExact != null) {
-        probsExact.map { it.approx(digits) }
-    } else {
-        binomialNumericProbabilities(n, p, shown, digits)
+    val direct = binomialExactProbabilitiesDirect(n, pExact, shown)
+    val probsExact: List<String>? = when {
+        !exactAvailable -> null
+        direct.isNotEmpty() -> direct
+        else -> GiacMath.exactList(
+            "seq(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), i=0..${shown - 1})",
+        )
+    }
+    val nums: List<String> = when {
+        probsExact != null -> approxListOfExact(probsExact, digits)
+        else -> GiacMath.parseList(
+            GiacMath.eval(
+                "seq(evalf(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), $digits), " +
+                    "i=0..${shown - 1})",
+            ),
+        ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
     for (i in 0 until shown) {
         val text = if (probsExact != null) {
-            ExactApproxFormatter.withApprox(probsExact[i].toString(), nums[i])
+            ExactApproxFormatter.withApprox(probsExact[i], nums[i])
         } else {
             nums[i]
         }
@@ -402,45 +461,44 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         throw ToolInputException("抽取数 n 必须在 0 到 N 之间（现在是 $draw，N = $total）")
     }
 
+    val exExpr = "($draw)*($good)/($total)"
+    val dxExpr = "($draw)*($good)*(($total)-($good))*(($total)-($draw))/" +
+        "(($total)*($total)*(($total)-1))"
+    val exactPair = GiacMath.exactList("[$exExpr, $dxExpr]")
+    val approxPair = approxListOfExact(exactPair, digits)
     val rows = mutableListOf<ToolRow>()
-    val ex = Rat.of((draw.toLong() * good.toLong()), total.toLong())
-    val dx = Rat.of(
-        draw.toLong() * good.toLong() * (total - good).toLong() * (total - draw).toLong(),
-        total.toLong() * total.toLong() * (total - 1).toLong(),
-    )
-    rows += exactApproxRows("期望 EX", ex.toString(), ex.approx(digits))
-    rows += exactApproxRows("方差 DX", dx.toString(), dx.approx(digits))
+    rows += exactApproxRows("期望 EX", exactPair[0], approxPair[0])
+    rows += exactApproxRows("方差 DX", exactPair[1], approxPair[1])
 
-    val start = max(0, draw - (total - good))
-    val supportEnd = min(draw, good)
+    val bounds = GiacMath.exactList(
+        "[max(0, ($draw)-(($total)-($good))), min(($draw), ($good))]",
+    )
+    val start = bounds[0].toInt()
+    val supportEnd = bounds[1].toInt()
     val supportCount = supportEnd - start + 1
-    val shown = min(supportCount, DISTRIBUTION_DISPLAY_LIMIT)
+    val shown = minOf(supportCount, DISTRIBUTION_DISPLAY_LIMIT)
     val exactAvailable = total <= HYPERGEOMETRIC_EXACT_MAX_N
-    val denominator = bigChoose(total, draw)
-    val probsExact = if (exactAvailable) {
-        List(shown) { i ->
-            val k = start + i
-            Rat.of(bigChoose(good, k).multiply(bigChoose(total - good, draw - k)), denominator)
-        }
+    val probsExact: List<String>? = if (exactAvailable) {
+        GiacMath.exactList(
+            "seq(binomial($good,k)*binomial($total-$good,$draw-k)/binomial($total,$draw), " +
+                "k=$start..${start + shown - 1})",
+        )
     } else {
         null
     }
-    val nums = if (probsExact != null) {
-        probsExact.map { it.approx(digits) }
+    val nums: List<String> = if (probsExact != null) {
+        approxListOfExact(probsExact, digits)
     } else {
-        val denomLog = logChoose(total, draw)
-        List(shown) { i ->
-            val k = start + i
-            val v = kotlin.math.exp(
-                (logChoose(good, k) + logChoose(total - good, draw - k) - denomLog)
-                    .coerceAtMost(0.0),
-            ).coerceIn(0.0, 1.0)
-            ExactApproxFormatter.decimal(v, digits)
-        }
+        GiacMath.parseList(
+            GiacMath.eval(
+                "seq(evalf(binomial($good,k)*binomial($total-$good,$draw-k)/" +
+                    "binomial($total,$draw), $digits), k=$start..${start + shown - 1})",
+            ),
+        ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
     for (i in 0 until shown) {
         val text = if (probsExact != null) {
-            ExactApproxFormatter.withApprox(probsExact[i].toString(), nums[i])
+            ExactApproxFormatter.withApprox(probsExact[i], nums[i])
         } else {
             nums[i]
         }

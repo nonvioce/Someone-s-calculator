@@ -43,15 +43,12 @@ object ExactApproxFormatter {
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val exact = boundedEval(expr).trim()
-        // 有理数精确结果直接用 BigDecimal 按设置位数取近似，避免 evalf 有效数字位数差异。
-        val approx = rationalDecimal(exact, digits) ?: runCatching {
-            val raw = boundedEval("evalf($exact, $digits)")
-            SymjaApproxFormatter.format(raw, digits) ?: raw
-        }.getOrNull() ?: runCatching {
-            val d = exact.toDoubleOrNull()
-            if (d != null && d.isFinite()) formatDecimal(d, digits) else null
-        }.getOrNull() ?: throw IllegalStateException("无法对 $expr 求近似值")
-        val tex = if (exact.length > TEX_MAX_TEXT) null else PluginEval.latex(exact)
+        // 批次 66：近似值也统一交给 Giac evalf，Kotlin 只做数字文本排版。
+        val raw = boundedEval("evalf(($exact), $digits)")
+        val approx = SymjaApproxFormatter.format(raw, digits) ?: raw.trim()
+        val tex = if (exact.length > TEX_MAX_TEXT) null else {
+            PluginEval.latex(exact) ?: GiacMath.texOf(exact)
+        }
         return ExactApprox(exact, approx, tex)
     }
 
@@ -63,10 +60,8 @@ object ExactApproxFormatter {
         val items = parseTopLevelList(raw)
         return items.map { rawItem ->
             val item = rawItem.trim()
-            val approx = runCatching {
-                val rawApprox = boundedEval("evalf($item, $digits)")
-                SymjaApproxFormatter.format(rawApprox, digits) ?: rawApprox
-            }.getOrNull() ?: rationalDecimal(item, digits) ?: item
+            val rawApprox = boundedEval("evalf(($item), $digits)")
+            val approx = SymjaApproxFormatter.format(rawApprox, digits) ?: rawApprox.trim()
             ExactApprox(item, approx)
         }
     }
@@ -128,15 +123,6 @@ object ExactApproxFormatter {
         val d = BigDecimal.valueOf(value)
             .setScale(digits, RoundingMode.HALF_UP)
             .stripTrailingZeros()
-        return if (d.scale() < 0) d.setScale(0).toPlainString() else d.toPlainString()
-    }
-
-    private fun rationalDecimal(exact: String, digits: Int): String? {
-        val m = Regex("^(-?\\d+)/(\\d+)$").matchEntire(exact) ?: return null
-        val num = BigDecimal(m.groupValues[1])
-        val den = BigDecimal(m.groupValues[2])
-        if (den.signum() == 0) return null
-        val d = num.divide(den, digits, RoundingMode.HALF_UP).stripTrailingZeros()
         return if (d.scale() < 0) d.setScale(0).toPlainString() else d.toPlainString()
     }
 }

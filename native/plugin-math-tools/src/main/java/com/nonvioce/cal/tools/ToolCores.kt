@@ -3,27 +3,15 @@ package com.nonvioce.cal.tools
 import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigDecimal
-import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /**
- * 工具页的纯计算层（批次 2）。
+ * 工具页的纯计算层（批次 2；批次 66 改走 Giac）。
  *
- * 与 Dart 侧 `lib/tools/xxx_core.dart` 逐函数对应：同样的校验文案、同样的求和
- * 顺序、同样的 log 空间组合数。golden 由 Dart 生成，本文件在 JVM 单测里重放，
- * 不依赖 Android 框架。
- *
- * 浮点比较统一用 [TOOL_EPS] = 1e-9（**绝对**容差，不是相对容差）。double 机器精度约 2.2e-16，
- * 两端只是求和/连乘顺序不同，误差远小于 1e-9；再放宽会掩盖真实算错。
- * 与 Dart `toolEps` 数值和口径一致（频率/概率和校验用绝对差 `> TOOL_EPS`）。
+ * 保留 Dart parity 的公开 API/返回结构/校验文案；所有数值公式（统计量、概率、
+ * 卷积、几何、组合数、二分迭代、方差等）都拼成 Giac 表达式交 Giac 求值，
+ * Kotlin 只做输入校验、表达式拼接与结果解析/排版。
  */
 const val TOOL_EPS = 1e-9
 
@@ -32,18 +20,31 @@ class ToolInputException(message: String) : Exception(message)
 private val FRACTION_NUMBER = Regex("^([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)$")
 private val LIST_SPLIT = Regex("[\\s,，]+")
 
+private fun glit(v: Double): String = "(${v.toString()})"
+
+private fun gEval(expr: String): String = GiacMath.eval(expr)
+
+private fun gDouble(expr: String): Double =
+    gEval("evalf(($expr), 15)").trim().replace(" ", "").toDouble()
+
+private fun gDoubleList(expr: String): List<Double> =
+    GiacMath.parseList(gEval("evalf($expr, 15)")).map { it.trim().replace(" ", "").toDouble() }
+
+private fun gBool(expr: String): Boolean {
+    val r = gEval(expr).trim()
+    return r == "1" || r.equals("true", ignoreCase = true)
+}
+
+private fun sumOf(terms: List<String>): String =
+    if (terms.isEmpty()) "0" else terms.joinToString("+", "(", ")")
+
 fun parseNumber(raw: String, label: String): Double {
     val t = raw.trim()
     if (t.isEmpty()) throw ToolInputException("请填写「$label」")
     val fraction = FRACTION_NUMBER.find(t)
     if (fraction != null) {
-        val numerator = fraction.groupValues[1].toDouble()
-        val denominator = fraction.groupValues[2].toDouble()
-        if (denominator == 0.0) {
-            throw ToolInputException("「$label」的分母不能为 0：$t")
-        }
-        val v = numerator / denominator
-        if (!v.isFinite()) throw ToolInputException("「$label」不是有效数字：$t")
+        val v = runCatching { gDouble("($t)") }.getOrNull()
+        if (v == null || !v.isFinite()) throw ToolInputException("「$label」不是有效数字：$t")
         return v
     }
     val v = t.toDoubleOrNull()
@@ -72,8 +73,6 @@ fun formatNumber(v: Double): String {
     if (v == 0.0) return "0"
     if (v.isNaN()) return "NaN"
     if (v.isInfinite()) return if (v > 0) "Infinity" else "-Infinity"
-    // 与 Dart `v.toStringAsPrecision(12)` 对齐：12 位有效数字，十进制指数
-    // < -6 或 >= 12 时走 e±N 指数形式（尾数保留 12 位），其余用普通小数并去尾零。
     val rounded = BigDecimal.valueOf(v)
         .round(MathContext(12, RoundingMode.HALF_EVEN))
         .stripTrailingZeros()
@@ -123,47 +122,58 @@ fun computeHistogram(
     if (percentile != null && !(percentile > 0 && percentile < 1)) {
         throw ToolInputException("百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75）")
     }
-
-    var sum = 0.0
     for (f in frequencies) {
         if (!f.isFinite() || f < 0) throw ToolInputException("各组频率必须是非负有限实数")
-        sum += f
     }
-    if (abs(sum - 1) > TOOL_EPS) {
-        throw ToolInputException("各组频率之和必须为 1，当前为 ${formatNumber(sum)}")
+    val fTerms = frequencies.map { glit(it) }
+    val sumExpr = sumOf(fTerms)
+    val sumDiff = gDouble("abs(($sumExpr)-1)")
+    if (sumDiff > TOOL_EPS) {
+        throw ToolInputException("各组频率之和必须为 1，当前为 ${formatNumber(gDouble(sumExpr))}")
     }
 
     val n = frequencies.size
-    val mids = List(n) { i -> a + i * d + d / 2 }
-
-    var mean = 0.0
-    for (i in 0 until n) mean += mids[i] * frequencies[i]
-
-    var variance = 0.0
-    for (i in 0 until n) {
-        val delta = mids[i] - mean
-        variance += delta * delta * frequencies[i]
-    }
-
-    fun quantile(p: Double): Double {
-        var cum = 0.0
+    fun midLit(i: Int): String = "(${glit(a)}+($i)*${glit(d)}+${glit(d)}/2)"
+    val meanExpr = sumOf((0 until n).map { i -> "(${midLit(i)})*${glit(frequencies[i])}" })
+    val meanRaw = gEval("evalf(($meanExpr), 15)")
+    val varianceExpr = sumOf(
+        (0 until n).map { i -> "(((${midLit(i)})-($meanRaw))^2)*${glit(frequencies[i])}" },
+    )
+    val quantileIdx = { p: Double ->
+        var idx = n - 1
+        var acc = "0"
         for (i in 0 until n) {
-            cum += frequencies[i]
-            if (cum > p) {
-                val prev = if (i == 0) 0.0 else cum - frequencies[i]
-                return a + i * d + (p - prev) / frequencies[i] * d
+            acc = "($acc)+${glit(frequencies[i])}"
+            if (gBool("(($acc))>(${glit(p)})")) {
+                idx = i
+                break
             }
         }
-        return a + n * d
+        idx
     }
-
+    val medianIdx = quantileIdx(0.5)
+    val pctIdx = percentile?.let { quantileIdx(it) }
+    fun quantileExpr(idx: Int, p: Double): String {
+        val prev = sumOf((0 until idx).map { i -> glit(frequencies[i]) })
+        return "(${glit(a)}+($idx)*${glit(d)}+((${glit(p)})-($prev))/${glit(frequencies[idx])}*${glit(d)})"
+    }
+    val median = gDouble(quantileExpr(medianIdx, 0.5))
+    val pctVal = if (percentile != null && pctIdx != null) {
+        gDouble(quantileExpr(pctIdx, percentile))
+    } else {
+        null
+    }
+    val edges = gDoubleList("seq((${glit(a)})+i*(${glit(d)}), i=0..$n)")
+    val heights = (0 until n).map { i ->
+        gDouble("(${glit(frequencies[i])})/(${glit(d)})")
+    }
     return HistogramResult(
-        mean = mean,
-        variance = variance,
-        median = quantile(0.5),
-        percentile = percentile?.let { quantile(it) },
-        edges = List(n + 1) { i -> a + i * d },
-        heights = frequencies.map { it / d },
+        mean = gDouble(meanExpr),
+        variance = gDouble(varianceExpr),
+        median = median,
+        percentile = pctVal,
+        edges = edges,
+        heights = heights,
     )
 }
 
@@ -206,9 +216,7 @@ class RegressionResult(
         put("intercept", intercept)
         put("sse", sse)
         put("r2", r2)
-        put("points", JSONArray().apply {
-            for (p in points) put(p.toJson())
-        })
+        put("points", JSONArray().apply { for (p in points) put(p.toJson()) })
         put("line", JSONObject().apply {
             put("x0", minX)
             put("y0", lineStartY)
@@ -223,30 +231,8 @@ fun computeRegression(x: List<Double>, y: List<Double>): RegressionResult {
     if (x.size != y.size) {
         throw ToolInputException("x 和 y 的个数必须一致（现在是 ${x.size} 和 ${y.size}）")
     }
-
     val n = x.size
     if (n < 2) throw ToolInputException("至少需要两个数据点")
-    var xMean = 0.0
-    var yMean = 0.0
-    for (i in 0 until n) {
-        xMean += x[i]
-        yMean += y[i]
-    }
-    xMean /= n
-    yMean /= n
-
-    var sxx = 0.0
-    var syy = 0.0
-    var sxy = 0.0
-    for (i in 0 until n) {
-        val dx = x[i] - xMean
-        val dy = y[i] - yMean
-        sxx += dx * dx
-        syy += dy * dy
-        sxy += dx * dy
-    }
-
-    // 退化判据看输入是否全相等，而不是方差精确为 0（0.1 求和误差会让 sxx 非 0）。
     if (x.all { it == x[0] }) {
         throw ToolInputException("x 的取值不能全部相同（Σ(x−x̄)² = 0，无法拟合）")
     }
@@ -254,47 +240,50 @@ fun computeRegression(x: List<Double>, y: List<Double>): RegressionResult {
         throw ToolInputException("y 的取值不能全部相同（Σ(y−ȳ)² = 0，无法计算相关系数）")
     }
 
-    val slope = sxy / sxx
-    val intercept = yMean - slope * xMean
-    // 分开开方避免 sxx·syy 溢出；再 clamp 到 [-1, 1] 抵消舍入误差。
-    var r = sxy / sqrt(sxx) / sqrt(syy)
+    val xs = x.map { glit(it) }
+    val ys = y.map { glit(it) }
+    val mx = sumOf(xs)
+    val my = sumOf(ys)
+    val xMeanExpr = "(($mx)/($n))"
+    val yMeanExpr = "(($my)/($n))"
+    val sxxExpr = sumOf((0 until n).map { i -> "(((${xs[i]})-($xMeanExpr))^2)" })
+    val syyExpr = sumOf((0 until n).map { i -> "(((${ys[i]})-($yMeanExpr))^2)" })
+    val sxyExpr = sumOf((0 until n).map { i -> "(((${xs[i]})-($xMeanExpr))*(((${ys[i]})-($yMeanExpr))))" })
+    val bExpr = "(($sxyExpr)/($sxxExpr))"
+    val aExpr = "(($yMeanExpr)-($bExpr)*($xMeanExpr))"
+    val sseExpr = sumOf((0 until n).map { i -> "(((${ys[i]})-(($aExpr)+($bExpr)*(${xs[i]})))^2)" })
+    val rExpr = "(($sxyExpr)/sqrt(($sxxExpr)*($syyExpr)))"
+    val r2Expr = "1-($sseExpr)/($syyExpr)"
+    val vals = gDoubleList("[$xMeanExpr, $yMeanExpr, $sxxExpr, $syyExpr, $sxyExpr, $rExpr, $bExpr, $aExpr, $sseExpr, $r2Expr]")
+    val lineVals = gDoubleList(
+        "[min([${xs.joinToString(",")}]), max([${xs.joinToString(",")}]), " +
+            "($aExpr)+($bExpr)*min([${xs.joinToString(",")}]), " +
+            "($aExpr)+($bExpr)*max([${xs.joinToString(",")}])]",
+    )
+    var r = vals[5]
     if (!r.isFinite()) r = 0.0
     if (r < -1.0) r = -1.0
     if (r > 1.0) r = 1.0
-
-    var sse = 0.0
-    for (i in 0 until n) {
-        val e = y[i] - (intercept + slope * x[i])
-        sse += e * e
-    }
-    var r2 = 1.0 - sse / syy
+    var r2 = vals[9]
     if (!r2.isFinite()) r2 = 0.0
     if (r2 < 0.0) r2 = 0.0
     if (r2 > 1.0) r2 = 1.0
-
-    var minX = x[0]
-    var maxX = x[0]
-    for (v in x) {
-        if (v < minX) minX = v
-        if (v > maxX) maxX = v
-    }
-
     return RegressionResult(
-        xMean = xMean,
-        yMean = yMean,
-        sxx = sxx,
-        syy = syy,
-        sxy = sxy,
+        xMean = vals[0],
+        yMean = vals[1],
+        sxx = vals[2],
+        syy = vals[3],
+        sxy = vals[4],
         r = r,
-        slope = slope,
-        intercept = intercept,
-        sse = sse,
+        slope = vals[6],
+        intercept = vals[7],
+        sse = vals[8],
         r2 = r2,
         points = List(n) { i -> DataPoint(x[i], y[i]) },
-        minX = minX,
-        maxX = maxX,
-        lineStartY = intercept + slope * minX,
-        lineEndY = intercept + slope * maxX,
+        minX = lineVals[0],
+        maxX = lineVals[1],
+        lineStartY = lineVals[2],
+        lineEndY = lineVals[3],
     )
 }
 
@@ -314,19 +303,17 @@ fun computeChiSquare(a: Double, b: Double, c: Double, d: Double): ChiSquareResul
         if (!v.isFinite()) throw ToolInputException("列联表计数必须是有限实数")
         if (v < 0) throw ToolInputException("列联表计数不能为负数")
     }
-    if (a + b == 0.0) throw ToolInputException("第一行的计数不能全为 0（a+b = 0）")
-    if (c + d == 0.0) throw ToolInputException("第二行的计数不能全为 0（c+d = 0）")
-    if (a + c == 0.0) throw ToolInputException("第一列的计数不能全为 0（a+c = 0）")
-    if (b + d == 0.0) throw ToolInputException("第二列的计数不能全为 0（b+d = 0）")
+    if (gDouble("(${glit(a)}+${glit(b)})") == 0.0) throw ToolInputException("第一行的计数不能全为 0（a+b = 0）")
+    if (gDouble("(${glit(c)}+${glit(d)})") == 0.0) throw ToolInputException("第二行的计数不能全为 0（c+d = 0）")
+    if (gDouble("(${glit(a)}+${glit(c)})") == 0.0) throw ToolInputException("第一列的计数不能全为 0（a+c = 0）")
+    if (gDouble("(${glit(b)}+${glit(d)})") == 0.0) throw ToolInputException("第二列的计数不能全为 0（b+d = 0）")
 
-    val n = a + b + c + d
-    val k2 = n * (a * d - b * c) * (a * d - b * c) /
-        ((a + b) * (c + d) * (a + c) * (b + d))
-
-    return ChiSquareResult(
-        k2 = k2,
-        proportions = listOf(a / (a + b), b / (a + b), c / (c + d), d / (c + d)),
-    )
+    val A = glit(a); val B = glit(b); val C = glit(c); val D = glit(d)
+    val k2Expr = "(($A+$B+$C+$D)*(($A*$D-$B*$C)^2)/(($A+$B)*($C+$D)*($A+$C)*($B+$D)))"
+    val propExpr = "[($A)/(($A)+($B)), ($B)/(($A)+($B)), ($C)/(($C)+($D)), ($D)/(($C)+($D))]"
+    val vals = gDoubleList("[$k2Expr]")
+    val props = gDoubleList(propExpr)
+    return ChiSquareResult(k2 = vals[0], proportions = props)
 }
 
 // ---------------------------------------------------------------------------
@@ -353,11 +340,8 @@ fun computeMixedVariance(
             "三组数据的个数必须一致（现在是 ${sizes.size}、${means.size}、${variances.size}）",
         )
     }
-
-    var total = 0.0
     for (n in sizes) {
         if (!n.isFinite() || n < 0) throw ToolInputException("各层样本量必须是非负实数")
-        total += n
     }
     for (m in means) {
         if (!m.isFinite()) throw ToolInputException("各层均值必须是有限实数")
@@ -365,20 +349,18 @@ fun computeMixedVariance(
     for (v in variances) {
         if (!v.isFinite() || v < 0) throw ToolInputException("各层方差必须是非负实数")
     }
-    if (total == 0.0) throw ToolInputException("各层样本量之和不能为 0")
-
-    var weighted = 0.0
-    for (i in sizes.indices) weighted += sizes[i] * means[i]
-    val mean = weighted / total
-
-    var variance = 0.0
-    for (i in sizes.indices) {
-        val delta = means[i] - mean
-        variance += sizes[i] * (variances[i] + delta * delta)
-    }
-    variance /= total
-
-    return MixedVarianceResult(mean = mean, variance = variance)
+    val ns = sizes.map { glit(it) }
+    val ms = means.map { glit(it) }
+    val vs = variances.map { glit(it) }
+    val totalExpr = sumOf(ns)
+    if (gDouble(totalExpr) == 0.0) throw ToolInputException("各层样本量之和不能为 0")
+    val weightedExpr = sumOf(ns.indices.map { i -> "(${ns[i]})*(${ms[i]})" })
+    val meanExpr = "(($weightedExpr)/($totalExpr))"
+    val varianceExpr = "(${sumOf(ns.indices.map { i ->
+        "(${ns[i]})*(${vs[i]}+((${ms[i]})-($meanExpr))^2)"
+    })})/($totalExpr)"
+    val vals = gDoubleList("[$meanExpr, $varianceExpr]")
+    return MixedVarianceResult(vals[0], vals[1])
 }
 
 // ---------------------------------------------------------------------------
@@ -433,28 +415,31 @@ fun computeStatisticalCharts(
     }
     if (values.isEmpty()) throw ToolInputException("请至少填写一行有效数据")
 
-    var maxV = values.first()
-    var minV = values.first()
-    for (v in values) {
-        if (v > maxV) maxV = v
-        if (v < minV) minV = v
-    }
-
+    val vec = "[" + values.joinToString(",") { glit(it) } + "]"
+    val minExpr = "min($vec)"
+    val maxExpr = "max($vec)"
+    val minVal = gDouble(minExpr)
+    val maxVal = gDouble(maxExpr)
+    val minY = if (minVal >= 0) 0.0 else gDouble("($minExpr)*1.2")
+    val maxY = if (maxVal <= 0) 1.0 else gDouble("($maxExpr)*1.2")
     val percentages = if (type == "pie") {
-        var total = 0.0
-        for (v in values) total += v
+        val totalExpr = sumOf(values.map { glit(it) })
+        val total = gDouble("($totalExpr)")
         if (!total.isFinite()) throw ToolInputException("饼图数值之和过大")
-        if (total == 0.0) emptyList() else values.map { it / total * 100 }
+        if (total == 0.0) {
+            emptyList()
+        } else {
+            gDoubleList("[${values.joinToString(",") { "(${glit(it)})/($totalExpr)*100" }}]")
+        }
     } else {
         null
     }
-
     return StatisticalChartsResult(
         type = type,
         labels = labels,
         values = values,
-        minY = if (minV >= 0) 0.0 else minV * 1.2,
-        maxY = if (maxV <= 0) 1.0 else maxV * 1.2,
+        minY = minY,
+        maxY = maxY,
         percentages = percentages,
         radarSupported = values.size >= 3,
     )
@@ -484,22 +469,18 @@ fun computeBinomial(n: Int, p: Double): DiscreteDistributionResult {
     if (!(p >= 0 && p <= 1)) {
         throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$p」")
     }
-
+    val pL = glit(p)
     val probabilities = when {
         p == 0.0 -> List(n + 1) { i -> if (i == 0) 1.0 else 0.0 }
         p == 1.0 -> List(n + 1) { i -> if (i == n) 1.0 else 0.0 }
-        else -> {
-            val logP = ln(p)
-            val logQ = ln(1 - p)
-            List(n + 1) { i ->
-                unitClamp(exp(logChoose(n, i) + i * logP + (n - i) * logQ))
-            }
-        }
+        else -> gDoubleList(
+            "seq(binomial($n,i)*($pL)^i*(1-($pL))^($n-i), i=0..$n)",
+        ).map { if (!it.isFinite() || it < 0.0) 0.0 else if (it > 1.0) 1.0 else it }
     }
-
+    val mv = gDoubleList("[$n*$pL, $n*$pL*(1-$pL)]")
     return DiscreteDistributionResult(
-        mean = n * p,
-        variance = n * p * (1 - p),
+        mean = mv[0],
+        variance = mv[1],
         start = 0,
         probabilities = probabilities,
     )
@@ -522,72 +503,48 @@ fun computeHypergeometric(
     if (draw < 0 || draw > total) {
         throw ToolInputException("抽取数 n 必须在 0 到 N 之间（现在是 $draw，N = $total）")
     }
-
-    val start = max(0, draw - (total - good))
-    val end = min(draw, good)
-    val denominator = logChoose(total, draw)
+    val bounds = gDoubleList(
+        "[max(0,($draw)-(($total)-($good))), min(($draw),($good))]",
+    )
+    val start = bounds[0].toInt()
+    val end = bounds[1].toInt()
     val probabilities = (start..end).map { k ->
-        unitClamp(exp(logChoose(good, k) + logChoose(total - good, draw - k) - denominator))
-    }
-
+        gDouble(
+            "(binomial($good,$k)*binomial($total-$good,$draw-$k))/binomial($total,$draw)",
+        )
+    }.map { if (!it.isFinite() || it < 0.0) 0.0 else if (it > 1.0) 1.0 else it }
+    val mv = gDoubleList(
+        "[(($draw)*($good))/($total), " +
+            "(($draw)*($good)*(($total)-($good))*(($total)-($draw)))/(($total)*($total)*(($total)-1))]",
+    )
     return DiscreteDistributionResult(
-        mean = draw.toDouble() * good / total,
-        variance = draw.toDouble() * good * (total - good) * (total - draw) /
-            (total.toDouble() * total * (total - 1)),
+        mean = mv[0],
+        variance = mv[1],
         start = start,
         probabilities = probabilities,
     )
-}
-
-private val LANCZOS = doubleArrayOf(
-    0.99999999999980993,
-    676.5203681218851,
-    -1259.1392167224028,
-    771.32342877765313,
-    -176.61502916214059,
-    12.507343278686905,
-    -0.13857109526572012,
-    9.9843695780195716e-6,
-    1.5056327351493116e-7,
-)
-
-/** 概率必须落在 [0, 1]：大 n 的浮点误差可能让值略超界或成 NaN。 */
-private fun unitClamp(v: Double): Double {
-    if (!v.isFinite() || v < 0.0) return 0.0
-    if (v > 1.0) return 1.0
-    return v
 }
 
 fun logGamma(x0: Double): Double {
     if (!x0.isFinite() || x0 <= 0.0) {
         throw IllegalArgumentException("logGamma 只定义在正实数上：$x0")
     }
-    if (x0 < 0.5) {
-        return ln(Math.PI / sin(Math.PI * x0)) - logGamma(1 - x0)
-    }
-    val x = x0 - 1
-    var a = LANCZOS[0]
-    val t = x + 7.5
-    for (i in 1 until LANCZOS.size) a += LANCZOS[i] / (x + i)
-    return 0.5 * ln(2 * Math.PI) + (x + 0.5) * ln(t) - t + ln(a)
+    return gDouble("log(gamma(${glit(x0)}))")
 }
 
 fun logChoose(n: Int, k: Int): Double {
     if (k < 0 || k > n) return Double.NEGATIVE_INFINITY
-    return logGamma(n + 1.0) - logGamma(k + 1.0) - logGamma(n - k + 1.0)
+    return gDouble("log(gamma(${n + 1})/(gamma(${k + 1})*gamma(${n - k + 1})))")
 }
 
 // ---------------------------------------------------------------------------
-// 批次 3：数值与几何 8 个工具
+// 数值与几何
 // ---------------------------------------------------------------------------
 
 fun evalPolynomial(coefficients: List<Double>, x: Double): Double {
     if (coefficients.isEmpty()) throw ToolInputException("请至少填一个多项式系数")
-    var acc = 0.0
-    for (i in coefficients.indices.reversed()) {
-        acc = acc * x + coefficients[i]
-    }
-    return acc
+    val terms = coefficients.mapIndexed { i, c -> "(${glit(c)})*(${glit(x)})^($i)" }
+    return gDouble(sumOf(terms))
 }
 
 class BisectionRow(
@@ -620,92 +577,93 @@ class BisectionResult(
     }
 }
 
-fun computeBisection(
+/** 多项式系数版二分法（表达式由 Giac 执行；替代旧 Kotlin lambda 迭代）。 */
+fun computeBisectionPolynomial(
+    coefficients: List<Double>,
     a: Double,
     b: Double,
     tolerance: Double,
     maxIterations: Int,
-    f: (Double) -> Double,
 ): BisectionResult {
     if (tolerance <= 0.0 || !tolerance.isFinite()) {
         throw ToolInputException("精度 tolerance 必须大于 0")
     }
-    if (maxIterations <= 0) {
-        throw ToolInputException("最大迭代次数必须是正整数")
-    }
-    if (maxIterations > 100000) {
-        throw ToolInputException("最大迭代次数过大（上限 100000）")
-    }
+    if (maxIterations <= 0) throw ToolInputException("最大迭代次数必须是正整数")
+    if (maxIterations > 100000) throw ToolInputException("最大迭代次数过大（上限 100000）")
     if (!a.isFinite() || !b.isFinite() || a >= b) {
         throw ToolInputException("区间左端点必须小于右端点")
     }
-
-    val fa = f(a)
-    val fb = f(b)
-    if (!fa.isFinite() || !fb.isFinite()) {
+    val terms = coefficients.mapIndexed { i, c -> "(${glit(c)})*(x)^($i)" }
+    val fExpr = if (terms.isEmpty()) "0" else sumOf(terms)
+    defineLegacyBisection(fExpr)
+    val raw = gEval(
+        "$LEGACY_BIS_RUN((${glit(a)}),(${glit(b)}),(${glit(tolerance)}),$maxIterations)",
+    )
+    val parsed = GiacMath.parseNested(raw)
+    val rootToken = (parsed.getOrNull(0) as? String)
+        ?.trim()?.removeSurrounding("\"") ?: ""
+    if (rootToken == "undef") {
         throw ToolInputException("函数在区间端点处无定义或不是实数")
     }
-    if (fa == 0.0) {
-        return BisectionResult(a, 0, 0.0, emptyList())
-    }
-    if (fb == 0.0) {
-        return BisectionResult(b, 0, 0.0, emptyList())
-    }
-    if ((fa > 0.0 && fb > 0.0) || (fa < 0.0 && fb < 0.0)) {
+    if (rootToken == "sign") {
         throw ToolInputException("函数在区间两端点必须异号")
     }
-
-    var lo = a
-    var hi = b
-    var flo = fa
-    var c = safeMidpoint(lo, hi)
-    var iterations = 0
-    val rows = mutableListOf<BisectionRow>()
-
-    while ((!((hi - lo).isFinite()) || abs(hi - lo) > tolerance) &&
-        iterations < maxIterations
-    ) {
-        c = safeMidpoint(lo, hi)
-        if (c == lo || c == hi) break
-        val fc = f(c)
-        if (!fc.isFinite()) {
-            throw ToolInputException("函数在区间端点处无定义或不是实数")
-        }
-        iterations++
-        rows.add(BisectionRow(iterations, lo, hi, c, fc))
-        if (fc == 0.0) {
-            lo = c
-            hi = c
-            break
-        }
-        if ((flo < 0.0) != (fc < 0.0)) {
-            hi = c
-        } else {
-            lo = c
-            flo = fc
-        }
+    val root = rootToken.toDoubleOrNull()
+        ?: throw ToolInputException("函数在区间端点处无定义或不是实数")
+    if (!root.isFinite()) throw ToolInputException("函数在区间端点处无定义或不是实数")
+    val iterations = (parsed.getOrNull(1) as? String)?.trim()?.toIntOrNull() ?: 0
+    val error = (parsed.getOrNull(2) as? String)?.trim()?.toDoubleOrNull() ?: Double.POSITIVE_INFINITY
+    val rowItems = parsed.getOrNull(3) as? List<*> ?: emptyList<Any>()
+    val rows = rowItems.mapNotNull { item ->
+        val r = item as? List<*> ?: return@mapNotNull null
+        BisectionRow(
+            iteration = r[0].toString().trim().toInt(),
+            a = r[1].toString().trim().toDouble(),
+            b = r[2].toString().trim().toDouble(),
+            c = r[3].toString().trim().toDouble(),
+            fc = r[4].toString().trim().toDouble(),
+        )
     }
-
-    val finalWidth = hi - lo
-    return BisectionResult(
-        c,
-        iterations,
-        if (finalWidth.isFinite()) abs(finalWidth) else Double.POSITIVE_INFINITY,
-        rows,
-    )
+    return BisectionResult(root, iterations, error, rows)
 }
 
-/** 宽区间两端异号（如 ±1e308）时 `hi - lo` 溢出为 Infinity，改用两端半值求和。 */
-private fun safeMidpoint(lo: Double, hi: Double): Double {
-    val w = hi - lo
-    return if (w.isFinite()) lo + w / 2.0 else lo / 2.0 + hi / 2.0
+private const val LEGACY_BIS_FN = "pua_legacy_bis_f_66"
+private const val LEGACY_BIS_RUN = "pua_legacy_bis_66"
+
+private fun defineLegacyBisection(fExpr: String) {
+    gEval("$LEGACY_BIS_FN(x) := ($fExpr)")
+    val body = "{" +
+        "local lo,hi,fa,fb,c,fc,i,rows;" +
+        "lo:=a;hi:=b;" +
+        "fa:=evalf($LEGACY_BIS_FN(lo),15);" +
+        "fb:=evalf($LEGACY_BIS_FN(hi),15);" +
+        "if (!(fa<=1e300 && fa>=-1e300) || !(fb<=1e300 && fb>=-1e300)) { return [\"undef\",0,0,[]]; }" +
+        "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
+        "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
+        "if ((fa>0 && fb>0) || (fa<0 && fb<0)) { return [\"sign\",-1,0,[]]; }" +
+        "rows:=[];i:=0;c:=(lo+hi)/2;" +
+        "while (abs(hi-lo)>tol && i<maxi) {" +
+        "c:=(lo+hi)/2;" +
+        "if (c<=lo || c>=hi) { break; }" +
+        "fc:=evalf($LEGACY_BIS_FN(c),15);" +
+        "if (!(fc<=1e300 && fc>=-1e300)) { return [\"undef\",-2,0,[]]; }" +
+        "i:=i+1;" +
+        "rows:=append(rows,[i,lo,hi,c,fc]);" +
+        "if (fc<=0 && fc>=0) { lo:=c; hi:=c; break; }" +
+        "if ((fa<0 && fc>0) || (fa>0 && fc<0)) { hi:=c; } else { lo:=c; fa:=fc; }" +
+        "};" +
+        "return [evalf(c,15),i,evalf(abs(hi-lo),15),rows];" +
+        "}"
+    gEval("$LEGACY_BIS_RUN(a,b,tol,maxi) := $body")
 }
+
+// ---------------------------------------------------------------------------
+// 法向量 / 卷积 / 圆 / 对称 / 组合
+// ---------------------------------------------------------------------------
 
 class VectorNormalResult(val x: Double, val y: Double, val z: Double) {
     fun toJson(): JSONObject = JSONObject().apply {
-        put("x", x)
-        put("y", y)
-        put("z", z)
+        put("x", x); put("y", y); put("z", z)
     }
 }
 
@@ -726,22 +684,22 @@ fun computeVectorNormal(
     if (bx == cx && by == cy && bz == cz) {
         throw ToolInputException("B 与 C 不能是同一个点（BC 为零向量）")
     }
-    val abx = bx - ax
-    val aby = by - ay
-    val abz = bz - az
-    val acx = cx - ax
-    val acy = cy - ay
-    val acz = cz - az
-    val nx = aby * acz - abz * acy
-    val ny = abz * acx - abx * acz
-    val nz = abx * acy - aby * acx
-    val normAb = sqrt(abx * abx + aby * aby + abz * abz)
-    val normAc = sqrt(acx * acx + acy * acy + acz * acz)
-    val normCross = sqrt(nx * nx + ny * ny + nz * nz)
-    if (!normCross.isFinite() || normCross / normAb / normAc <= 1e-12) {
+    val A = listOf(ax, ay, az).map { glit(it) }
+    val B = listOf(bx, by, bz).map { glit(it) }
+    val C = listOf(cx, cy, cz).map { glit(it) }
+    val ab = (0..2).map { i -> "((${B[i]})-(${A[i]}))" }
+    val ac = (0..2).map { i -> "((${C[i]})-(${A[i]}))" }
+    val nx = "((${ab[1]})*(${ac[2]})-(${ab[2]})*(${ac[1]}))"
+    val ny = "((${ab[2]})*(${ac[0]})-(${ab[0]})*(${ac[2]}))"
+    val nz = "((${ab[0]})*(${ac[1]})-(${ab[1]})*(${ac[0]}))"
+    val normRatio = "sqrt(($nx)^2+($ny)^2+($nz)^2)/sqrt((${ab[0]})^2+(${ab[1]})^2+(${ab[2]})^2)/" +
+        "sqrt((${ac[0]})^2+(${ac[1]})^2+(${ac[2]})^2)"
+    val normalized = gDouble(normRatio)
+    if (!normalized.isFinite() || normalized <= 1e-12) {
         throw ToolInputException("三点共线（AB × AC 为零向量）")
     }
-    return VectorNormalResult(nx, ny, nz)
+    val n = gDoubleList("[$nx,$ny,$nz]")
+    return VectorNormalResult(n[0], n[1], n[2])
 }
 
 class ConvolutionResult(
@@ -755,8 +713,6 @@ class ConvolutionResult(
         put("total", total)
     }
 }
-
-private data class ConvPair(val index: Int, val sum: Double, val prob: Double)
 
 fun computeConvolution(
     xValues: List<Double>,
@@ -779,44 +735,40 @@ fun computeConvolution(
     for (p in xProbabilities + yProbabilities) {
         if (p < 0.0) throw ToolInputException("概率不能为负数")
     }
+    val sumX = gDouble(sumOf(xProbabilities.map { glit(it) }))
+    if (kotlin.math.abs(sumX - 1.0) > TOOL_EPS) {
+        throw ToolInputException("X 的概率之和必须为 1")
+    }
+    val sumY = gDouble(sumOf(yProbabilities.map { glit(it) }))
+    if (kotlin.math.abs(sumY - 1.0) > TOOL_EPS) {
+        throw ToolInputException("Y 的概率之和必须为 1")
+    }
 
-    var sumX = 0.0
-    for (p in xProbabilities) sumX += p
-    if (abs(sumX - 1.0) > TOOL_EPS) throw ToolInputException("X 的概率之和必须为 1")
-    var sumY = 0.0
-    for (p in yProbabilities) sumY += p
-    if (abs(sumY - 1.0) > TOOL_EPS) throw ToolInputException("Y 的概率之和必须为 1")
-
-    val pairs = mutableListOf<ConvPair>()
-    var index = 0
+    val sums = mutableListOf<Double>()
+    val probs = mutableListOf<Double>()
     for (i in xValues.indices) {
         for (j in yValues.indices) {
-            pairs.add(
-                ConvPair(
-                    index++,
-                    xValues[i] + yValues[j],
-                    xProbabilities[i] * yProbabilities[j],
-                ),
-            )
+            sums.add(gDouble("(${glit(xValues[i])})+(${glit(yValues[j])})"))
+            probs.add(gDouble("(${glit(xProbabilities[i])})*(${glit(yProbabilities[j])})"))
         }
     }
-    pairs.sortWith(compareBy<ConvPair> { it.sum }.thenBy { it.index })
-
+    val order = sums.indices.sortedWith(compareBy<Int> { sums[it] }.thenBy { it })
     val values = mutableListOf<Double>()
-    val probs = mutableListOf<Double>()
-    for (p in pairs) {
+    val outProbs = mutableListOf<Double>()
+    for (k in order) {
+        val s = sums[k]
         if (values.isNotEmpty() &&
-            abs(p.sum - values.last()) <= 1e-15 * (1.0 + abs(values.last()))
+            gBool("abs((${glit(s)})-(${glit(values.last())}))<=1e-15*(1+abs(${glit(values.last())}))")
         ) {
-            probs[probs.size - 1] = probs[probs.size - 1] + p.prob
+            val idx = outProbs.size - 1
+            outProbs[idx] = gDouble("(${glit(outProbs[idx])})+(${glit(probs[k])})")
         } else {
-            values.add(p.sum)
-            probs.add(p.prob)
+            values.add(s)
+            outProbs.add(probs[k])
         }
     }
-    var total = 0.0
-    for (p in probs) total += p
-    return ConvolutionResult(values, probs, total)
+    val total = gDouble(sumOf(outProbs.map { glit(it) }))
+    return ConvolutionResult(values, outProbs, total)
 }
 
 class CircleEquationResult(
@@ -828,12 +780,8 @@ class CircleEquationResult(
     val radius: Double,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
-        put("d", d)
-        put("e", e)
-        put("f", f)
-        put("centerX", centerX)
-        put("centerY", centerY)
-        put("radius", radius)
+        put("d", d); put("e", e); put("f", f)
+        put("centerX", centerX); put("centerY", centerY); put("radius", radius)
     }
 }
 
@@ -845,57 +793,40 @@ fun computeCircleEquation(
     for (v in listOf(x1, y1, x2, y2, x3, y3)) {
         if (!v.isFinite()) throw ToolInputException("坐标必须是有限实数")
     }
-    // 平移到点1为原点再解圆：远离原点时避免大数相减的灾难性抵消。
-    val x2r = x2 - x1
-    val y2r = y2 - y1
-    val x3r = x3 - x1
-    val y3r = y3 - y1
-    val det = x2r * y3r - x3r * y2r
-    // 共线判据按三点边跨度缩放，而不是绝对坐标。
-    var span = 0.0
-    for (v in listOf(
-        abs(x2r), abs(x3r), abs(x2r - x3r),
-        abs(y2r), abs(y3r), abs(y2r - y3r),
-    )) {
-        if (v > span) span = v
-    }
-    if (!det.isFinite() || abs(det) <= 1e-12 * span * span) {
+    val X1 = glit(x1); val Y1 = glit(y1)
+    val X2 = glit(x2); val Y2 = glit(y2)
+    val X3 = glit(x3); val Y3 = glit(y3)
+    val x2r = "(($X2)-($X1))"; val y2r = "(($Y2)-($Y1))"
+    val x3r = "(($X3)-($X1))"; val y3r = "(($Y3)-($Y1))"
+    val detExpr = "(($x2r)*($y3r)-($x3r)*($y2r))"
+    val det = gDouble(detExpr)
+    val spanList = listOf(
+        "abs($x2r)", "abs($x3r)", "abs(($x2r)-($x3r))",
+        "abs($y2r)", "abs($y3r)", "abs(($y2r)-($y3r))",
+    )
+    val span = gDouble("max([${spanList.joinToString(",")}])")
+    if (!det.isFinite() || gBool("abs($detExpr)<=1e-12*(${glit(span)})*(${glit(span)})")) {
         throw ToolInputException("三点共线（没有外接圆）")
     }
-    val r2 = -(x2r * x2r + y2r * y2r)
-    val r3 = -(x3r * x3r + y3r * y3r)
-    val relD = (r2 * y3r - y2r * r3) / det
-    val relE = (x2r * r3 - r2 * x3r) / det
-    val d = relD - 2 * x1
-    val e = relE - 2 * y1
-    val f = x1 * x1 + y1 * y1 - relD * x1 - relE * y1
-    val radius = sqrt(relD * relD + relE * relE) / 2.0
-    if (!d.isFinite() || !e.isFinite() || !f.isFinite() || !radius.isFinite()) {
-        throw ToolInputException("圆的半径不是实数")
-    }
-    return CircleEquationResult(
-        d = d,
-        e = e,
-        f = f,
-        centerX = -d / 2.0,
-        centerY = -e / 2.0,
-        radius = radius,
-    )
+    val r2 = "-((($x2r)^2)+(($y2r)^2))"
+    val r3 = "-((($x3r)^2)+(($y3r)^2))"
+    val relD = "((($r2)*($y3r)-($y2r)*($r3))/($detExpr))"
+    val relE = "((($x2r)*($r3)-($r2)*($x3r))/($detExpr))"
+    val dExpr = "(($relD)-2*($X1))"
+    val eExpr = "(($relE)-2*($Y1))"
+    val fExpr = "(($X1)*($X1)+($Y1)*($Y1)-($relD)*($X1)-($relE)*($Y1))"
+    val radiusExpr = "sqrt(($relD)^2+($relE)^2)/2"
+    val vals = gDoubleList("[$dExpr, $eExpr, $fExpr, -($dExpr)/2, -($eExpr)/2, $radiusExpr]")
+    if (vals.any { !it.isFinite() }) throw ToolInputException("圆的半径不是实数")
+    return CircleEquationResult(vals[0], vals[1], vals[2], vals[3], vals[4], vals[5])
 }
 
 class SymmetryPointResult(val x: Double, val y: Double) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("x", x)
-        put("y", y)
-    }
+    fun toJson(): JSONObject = JSONObject().apply { put("x", x); put("y", y) }
 }
 
 class SymmetryLineResult(val a: Double, val b: Double, val c: Double) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("a", a)
-        put("b", b)
-        put("c", c)
-    }
+    fun toJson(): JSONObject = JSONObject().apply { put("a", a); put("b", b); put("c", c) }
 }
 
 private fun requireFinite(values: List<Double>) {
@@ -903,7 +834,6 @@ private fun requireFinite(values: List<Double>) {
 }
 
 private fun requireLine(a: Double, b: Double) {
-    // 直线系数只定到比例常数：只拒绝真正的零系数，极小系数仍是一条合法直线。
     if (a == 0.0 && b == 0.0) {
         throw ToolInputException("A 和 B 不能同时为 0（那不是一条直线）")
     }
@@ -918,13 +848,17 @@ fun computePointAboutLine(
 ): SymmetryPointResult {
     requireFinite(listOf(x, y, lineA, lineB, lineC))
     requireLine(lineA, lineB)
-    val denom = lineA * lineA + lineB * lineB
+    val A = glit(lineA); val B = glit(lineB); val C = glit(lineC)
+    val X = glit(x); val Y = glit(y)
+    val denomExpr = "(($A)^2+($B)^2)"
+    val denom = gDouble(denomExpr)
     if (!denom.isFinite()) throw ToolInputException("直线系数的绝对值过大（A²+B² 溢出）")
-    val t = (lineA * x + lineB * y + lineC) / denom
-    val rx = x - 2 * lineA * t
-    val ry = y - 2 * lineB * t
-    if (!rx.isFinite() || !ry.isFinite()) throw ToolInputException("对称点坐标溢出")
-    return SymmetryPointResult(rx, ry)
+    val tExpr = "((($A)*($X)+($B)*($Y)+($C))/($denomExpr))"
+    val rxExpr = "(($X)-2*($A)*($tExpr))"
+    val ryExpr = "(($Y)-2*($B)*($tExpr))"
+    val vals = gDoubleList("[$rxExpr,$ryExpr]")
+    if (vals.any { !it.isFinite() }) throw ToolInputException("对称点坐标溢出")
+    return SymmetryPointResult(vals[0], vals[1])
 }
 
 fun computeLineAboutPoint(
@@ -936,7 +870,8 @@ fun computeLineAboutPoint(
 ): SymmetryLineResult {
     requireFinite(listOf(lineA, lineB, lineC, x, y))
     requireLine(lineA, lineB)
-    val c = -2 * lineA * x - 2 * lineB * y - lineC
+    val cExpr = "-2*(${glit(lineA)})*(${glit(x)})-2*(${glit(lineB)})*(${glit(y)})-(${glit(lineC)})"
+    val c = gDouble(cExpr)
     if (!c.isFinite()) throw ToolInputException("对称直线系数溢出")
     return SymmetryLineResult(lineA, lineB, c)
 }
@@ -952,15 +887,19 @@ fun computeLineAboutLine(
     requireFinite(listOf(p, q, r, axisA, axisB, axisC))
     requireLine(axisA, axisB)
     requireLine(p, q)
-    val denom = axisA * axisA + axisB * axisB
+    val P = glit(p); val Q = glit(q); val R = glit(r)
+    val A = glit(axisA); val B = glit(axisB); val C = glit(axisC)
+    val denomExpr = "(($A)^2+($B)^2)"
+    val denom = gDouble(denomExpr)
     if (!denom.isFinite()) throw ToolInputException("直线系数的绝对值过大（A²+B² 溢出）")
-    val k = 2 * (p * axisA + q * axisB) / denom
+    val kExpr = "(2*(($P)*($A)+($Q)*($B))/($denomExpr))"
+    val k = gDouble(kExpr)
     if (!k.isFinite()) throw ToolInputException("对称轴系数溢出")
-    val ra = p - axisA * k
-    val rb = q - axisB * k
-    val rc = r - axisC * k
-    if (!ra.isFinite() || !rb.isFinite() || !rc.isFinite()) throw ToolInputException("对称直线系数溢出")
-    return SymmetryLineResult(ra, rb, rc)
+    val vals = gDoubleList(
+        "[($P)-($A)*($kExpr), ($Q)-($B)*($kExpr), ($R)-($C)*($kExpr)]",
+    )
+    if (vals.any { !it.isFinite() }) throw ToolInputException("对称直线系数溢出")
+    return SymmetryLineResult(vals[0], vals[1], vals[2])
 }
 
 class CycleColoringResult(val count: Long) {
@@ -970,26 +909,26 @@ class CycleColoringResult(val count: Long) {
 fun computeCycleColoring(n: Int, k: Int): CycleColoringResult {
     if (n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
     if (k < 1) throw ToolInputException("k 要填一个正整数")
+    val even = n.toString().last() in "02468"
     if (k <= 2) {
-        val count = if (k == 1) 0L else if (n % 2 == 0) 2L else 0L
+        val count = if (k == 1) 0L else if (even) 2L else 0L
         return CycleColoringResult(count)
     }
     if (n > 63) throw ToolInputException("n 过大（上限 63）")
-    val base = BigInteger.valueOf((k - 1).toLong())
-    val term = base.pow(n)
-    val count = if (n % 2 == 0) term.add(base) else term.subtract(base)
-    if (count > BIG_LONG_MAX) {
-        throw ToolInputException("结果超出 64 位整数范围，请减小 n 或 k")
+    val countExpr = if (even) {
+        "((($k)-1)^($n)+(($k)-1))"
+    } else {
+        "((($k)-1)^($n)-(($k)-1))"
     }
-    return CycleColoringResult(count.longValueExact())
+    val countText = gEval(countExpr).trim()
+    val count = countText.replace(" ", "").toLongOrNull()
+        ?: throw ToolInputException("结果超出 64 位整数范围，请减小 n 或 k")
+    return CycleColoringResult(count)
 }
-
-private val BIG_LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE)
 
 class GroupAllocationResult(val stirling: Long, val ways: Long) {
     fun toJson(): JSONObject = JSONObject().apply {
-        put("stirling", stirling)
-        put("ways", ways)
+        put("stirling", stirling); put("ways", ways)
     }
 }
 
@@ -999,35 +938,24 @@ fun computeGroupAllocation(n: Int, k: Int): GroupAllocationResult {
     if (k < 1) throw ToolInputException("k 要填一个正整数")
     if (k > 20) throw ToolInputException("k 过大（上限 20）")
     if (k > n) return GroupAllocationResult(0L, 0L)
-    val dp = Array(n + 1) { LongArray(k + 1) }
-    dp[0][0] = 1L
-    for (i in 1..n) {
-        for (j in 1..min(k, i)) {
-            dp[i][j] = dp[i - 1][j - 1] + j * dp[i - 1][j]
-        }
-    }
-    val s = dp[n][k]
-    var factorial = 1L
-    for (i in 2..k) factorial *= i
-    if (s != 0L && factorial > Long.MAX_VALUE / s) {
-        throw ToolInputException("方案数超出 64 位整数范围")
-    }
-    return GroupAllocationResult(s, factorial * s)
+    val waysText = gEval("sum(seq((-1)^($k-j)*binomial($k,j)*j^($n), j=0..$k))").trim()
+    val ways = waysText.replace(" ", "").toLongOrNull()
+        ?: throw ToolInputException("方案数超出 64 位整数范围")
+    val sText = gEval("($waysText)/factorial($k)").trim()
+    val s = sText.replace(" ", "").toLongOrNull()
+        ?: throw ToolInputException("方案数超出 64 位整数范围")
+    return GroupAllocationResult(s, ways)
 }
 
 class CuoWeiXiangJianResult(val a: Double, val b: Double, val q: Double) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("a", a)
-        put("b", b)
-        put("q", q)
-    }
+    fun toJson(): JSONObject = JSONObject().apply { put("a", a); put("b", b); put("q", q) }
 }
 
 fun computeCuoWeiXiangJian(a: Double, b: Double, q: Double, m: Int): CuoWeiXiangJianResult {
     for (v in listOf(a, b, q)) {
         if (!v.isFinite()) throw ToolInputException("输入必须是有限实数")
     }
-    if (abs(q - 1) <= 1e-12) {
+    if (gBool("abs((${glit(q)})-1)<=1e-12")) {
         throw ToolInputException("公比 q 不能等于 1（公式要除以 q−1）")
     }
     if (a == 0.0 && b == 0.0) {
@@ -1036,19 +964,16 @@ fun computeCuoWeiXiangJian(a: Double, b: Double, q: Double, m: Int): CuoWeiXiang
     if (m < -1025 || m > 1023) {
         throw ToolInputException("指数偏移 m 过大（|m+1| 不能超过 1024）")
     }
-    var qPow = 1.0
-    val exp = m.toLong() + 1L
-    if (exp >= 0) {
-        repeat(exp.toInt()) { qPow *= q }
-    } else {
-        if (q == 0.0) throw ToolInputException("公比 q = 0 且指数为负时无定义")
-        val inv = 1.0 / q
-        repeat((-exp).toInt()) { qPow *= inv }
-    }
-    val av = a * qPow / (q - 1)
-    val bv = (b * qPow - av) / (q - 1)
-    if (!av.isFinite() || !bv.isFinite()) {
+    val exp = m + 1
+    if (q == 0.0 && exp < 0) throw ToolInputException("公比 q = 0 且指数为负时无定义")
+    val qL = glit(q)
+    val aL = glit(a)
+    val bL = glit(b)
+    val avExpr = "(($aL)*(($qL)^($exp))/(($qL)-1))"
+    val bvExpr = "((($bL)*(($qL)^($exp))-($avExpr))/(($qL)-1))"
+    val vals = gDoubleList("[$avExpr, $bvExpr]")
+    if (vals.any { !it.isFinite() }) {
         throw ToolInputException("公比和指数导致结果不是有限实数")
     }
-    return CuoWeiXiangJianResult(av, bv, q)
+    return CuoWeiXiangJianResult(vals[0], vals[1], q)
 }

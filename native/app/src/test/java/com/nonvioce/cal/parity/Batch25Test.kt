@@ -3,6 +3,7 @@ package com.nonvioce.cal.parity
 import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.AppTheme
 import com.nonvioce.cal.tools.ConvRow
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.computeConvolutionRows
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
@@ -21,6 +22,9 @@ import java.io.File
  * 5 单调三次平滑；6 输入行重排；7 主题（默认/E-Ink/樱花 + 迁移）。
  */
 class Batch25Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",

@@ -24,7 +24,6 @@ import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.ToolChartData
 import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeChiSquareRows
-import com.nonvioce.cal.tools.computeHistogram
 import com.nonvioce.cal.tools.computeHistogramRows
 import com.nonvioce.cal.tools.computeHypergeometricRows
 import com.nonvioce.cal.tools.computeMixedVarianceRows
@@ -43,10 +42,8 @@ import com.nonvioce.cal.tools.computeGroupAllocationRows
 import com.nonvioce.cal.tools.computeSymmetryRows
 import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
-import com.nonvioce.cal.tools.formatNumber
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
-import com.nonvioce.cal.tools.parseNumberList
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
 
@@ -200,22 +197,17 @@ class MathToolsPageView(
                 FieldSpec("百分位数（可选）", "留空则不算，如 3/4 或 0.75"),
             ),
         ) { f, _ ->
-            // 批次 64：校验/精确行统一走 Kotlin 精确有理数（ToolPages.computeHistogramRows）。
+            // 批次 66：页面精确/近似行与图表高度/边界统一由 Giac 计算。
             val page = computeHistogramRows(f, approxDigits)
             val fTokens = splitTokens(f[2])
-            val a = parseNumber(f[0], "左端点 a")
-            val d = parseNumber(f[1], "组距 d")
-            val freq = parseNumberList(f[2], "各组频率")
-            val pct = if (f[3].isBlank()) null else parseNumber(f[3], "百分位数")
-            val r = computeHistogram(a, d, freq, pct)
             val aRaw = f[0].trim()
             val dRaw = f[1].trim()
             val fExpr = "{" + fTokens.joinToString(", ") + "}"
-            val edgeLabels = page.edgeLabels.takeIf { it.size == r.edges.size }
-                ?: r.edges.map { formatNumber(it) }
             val chartData = ToolChartData.histogramChartData(
-                aRaw, dRaw, fExpr, r.edges, r.heights,
+                aRaw, dRaw, fExpr, emptyList(), emptyList(),
             )
+            val edgeLabels = page.edgeLabels.takeIf { it.size == chartData.edges.size }
+                ?: emptyList()
             ToolUiResult(
                 page.rows,
                 ChartSpec(

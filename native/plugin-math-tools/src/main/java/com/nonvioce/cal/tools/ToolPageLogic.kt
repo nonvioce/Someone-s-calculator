@@ -1,59 +1,17 @@
 package com.nonvioce.cal.tools
 
-import com.nonvioce.cal.mathplugin.SymjaApproxFormatter
-import java.math.BigDecimal
-import java.math.BigInteger
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
- * 批次 9e：剩余 10 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
+ * 批次 9e/66：剩余 10 个工具的页面层纯逻辑（无 Android 依赖，JVM 单测直接跑）。
  *
- * 批次 64：17 工具表达式迁 Giac 口径；页面层数值改 Kotlin 精确计算（有理数 + 根式），
- * 不再依赖 Mathematica/Symja 表达式；用户可见公式统一 Giac 写法（小写名、`()`、`*`、`^`）。
+ * 批次 66：全部数学（错位相减、卷积概率、分组分配、染色计数、对称变换、圆的方程、
+ * 法向量、二分迭代）构造 Giac 表达式/程序交宿主求值；Kotlin 只做校验、拼表达式、
+ * 解析 Giac 文本与排版（含 TeX 字符串格式化）。
  */
-/** 解析列表（`[...]` / `list[...]` / `{...}`）为嵌套结构。 */
-fun parseSymjaNested(raw: String): List<Any> {
-    val t = raw.trim()
-    val body = when {
-        t.startsWith("list[") && t.endsWith("]") -> t.substring(5, t.length - 1)
-        t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
-        t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
-        else -> return listOf(t)
-    }
-    if (body.isBlank()) return emptyList()
-    val out = mutableListOf<Any>()
-    val buf = StringBuilder()
-    var depth = 0
-    for (c in body) {
-        when (c) {
-            '{', '[', '(' -> depth++
-            '}', ']', ')' -> depth--
-        }
-        if (c == ',' && depth == 0) {
-            out.add(parseItem(buf.toString()))
-            buf.setLength(0)
-            continue
-        }
-        buf.append(c)
-    }
-    if (buf.isNotEmpty() || out.isNotEmpty()) out.add(parseItem(buf.toString()))
-    return out
-}
 
-private fun parseItem(raw: String): Any {
-    val t = raw.trim()
-    return if ((t.startsWith("{") && t.endsWith("}")) ||
-        (t.startsWith("[") && t.endsWith("]")) ||
-        (t.startsWith("list[") && t.endsWith("]"))
-    ) {
-        parseSymjaNested(t)
-    } else {
-        t
-    }
-}
+/** 解析列表（`[...]` / `list[...]` / `{...}`）为嵌套结构。 */
+fun parseSymjaNested(raw: String): List<Any> = GiacMath.parseNested(raw)
 
 /** 解析显示数字串（整数 / 分数 / 小数）。 */
 fun asNumberText(item: Any?): Double? {
@@ -85,8 +43,7 @@ fun polyEqualsZero(
 
     for ((coef, varTex, varPlain) in terms) {
         val t = coef.trim()
-        val n = asNumberText(t)
-        if (n != null && n == 0.0) continue
+        if (GiacMath.isZeroText(t)) continue
 
         val neg = t.startsWith("-")
         val mag = if (neg) t.substring(1) else t
@@ -116,6 +73,12 @@ fun polyEqualsZero(
     }
     return ("$plain = 0") to ("$tex = 0")
 }
+
+private fun sumExprOf(terms: List<String>): String =
+    if (terms.isEmpty()) "0" else terms.joinToString("+", "(", ")")
+
+private fun withApproxOf(exact: String, approx: String): String =
+    ExactApproxFormatter.withApprox(exact, approx)
 
 // ---------------------------------------------------------------------------
 // 1. 错位相减法
@@ -148,32 +111,34 @@ fun computeCuoWeiRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val qRaw = needScalar("q (公比)", inputs.getOrElse(2) { "" })
     val mRaw = needScalar("m (指数偏移)", inputs.getOrElse(3) { "" })
     val m = mRaw.toIntOrNull() ?: throw ToolInputException("「m (指数偏移)」必须是整数")
-    if (abs(m + 1) > 1024) {
+    if (m < -1025 || m > 1023) {
         throw ToolInputException("指数偏移 m 过大（|m+1| 不能超过 1024）")
     }
-    val a = parseRatInput(aRaw, "a (系数)")
-    val b = parseRatInput(bRaw, "b (常数)")
-    val q = parseRatInput(qRaw, "q (公比)")
-    if (q == Rat.ONE) {
+    val aT = GiacMath.requireFraction(aRaw, "a (系数)")
+    val bT = GiacMath.requireFraction(bRaw, "b (常数)")
+    val qT = GiacMath.requireFraction(qRaw, "q (公比)")
+    val aE = GiacMath.exactOf(GiacMath.exactLit(aT))
+    val bE = GiacMath.exactOf(GiacMath.exactLit(bT))
+    val qE = GiacMath.exactOf(GiacMath.exactLit(qT))
+    if (qE == "1") {
         throw ToolInputException("公比 q 不能等于 1（公式要除以 q−1），现在是「$qRaw」")
     }
     val exp = m + 1
-    if (q.isZero && exp < 0) throw ToolInputException("公比 q = 0 且指数为负时无定义")
-    val qPow = q.pow(exp)
-    val A = a * qPow / (q - Rat.ONE)
-    val B = (b * qPow - A) / (q - Rat.ONE)
-
-    val aExact = A.toString()
-    val bExact = B.toString()
-    val qExact = q.toString()
-    val formula = cuoWeiFormula(aExact, bExact, qExact)
-    val aApprox = A.approx(digits)
-    val bApprox = B.approx(digits)
+    if (GiacMath.isZeroText(qE) && exp < 0) {
+        throw ToolInputException("公比 q = 0 且指数为负时无定义")
+    }
+    val qPow = "((${qE})^($exp))"
+    val aExpr = "((${aE})*$qPow/((${qE})-1))"
+    val bExpr = "(((${bE})*$qPow)-($aExpr))/((${qE})-1)"
+    val exactPair = GiacMath.exactList("[$aExpr, $bExpr]")
+    val approxA = GiacMath.approxOf(exactPair[0], digits)
+    val approxB = GiacMath.approxOf(exactPair[1], digits)
 
     val rows = mutableListOf<ToolRow>()
+    val formula = cuoWeiFormula(exactPair[0], exactPair[1], qE)
     rows += ToolRow("结果 S(n) = (A*n + B)*q^n - B", formula.first, formula.second)
-    rows += exactApproxRows("A", aExact, aApprox)
-    rows += exactApproxRows("B", bExact, bApprox)
+    rows += exactApproxRows("A", exactPair[0], approxA)
+    rows += exactApproxRows("B", exactPair[1], approxB)
     return rows
 }
 
@@ -183,8 +148,6 @@ fun computeCuoWeiRows(inputs: List<String>, digits: Int): List<ToolRow> {
 
 data class ConvRow(val value: String, val probability: String)
 
-private data class ConvPairItem(val sum: Rat, val prob: Rat, val order: Int)
-
 private fun requireConvFilled(name: String, rows: List<ConvRow>) {
     for ((i, row) in rows.withIndex()) {
         if (row.value.trim().isEmpty() || row.probability.trim().isEmpty()) {
@@ -193,20 +156,25 @@ private fun requireConvFilled(name: String, rows: List<ConvRow>) {
     }
 }
 
-private fun parseConvRows(name: String, rows: List<ConvRow>): List<Pair<Rat, Rat>> =
+private fun parseConvRows(name: String, rows: List<ConvRow>): List<Pair<String, String>> =
     rows.mapIndexed { i, row ->
-        val v = Rat.parse(row.value.trim())
-            ?: throw ToolInputException("$name 第 ${i + 1} 行的取值不是有效数字：${row.value.trim()}")
-        val p = Rat.parse(row.probability.trim())
-            ?: throw ToolInputException("$name 第 ${i + 1} 行的概率不是有效数字：${row.probability.trim()}")
-        if (p.n.signum() < 0) throw ToolInputException("$name 的概率不能为负数")
-        v to p
+        val vRaw = row.value.trim()
+        val pRaw = row.probability.trim()
+        val v = runCatching { GiacMath.requireFraction(vRaw, "取值") }.getOrNull()
+            ?: throw ToolInputException("$name 第 ${i + 1} 行的取值不是有效数字：$vRaw")
+        val p = runCatching { GiacMath.requireFraction(pRaw, "概率") }.getOrNull()
+            ?: throw ToolInputException("$name 第 ${i + 1} 行的概率不是有效数字：$pRaw")
+        val vE = GiacMath.exactOf(GiacMath.exactLit(v))
+        val pE = GiacMath.exactOf(GiacMath.exactLit(p))
+        if (pE.startsWith("-") && !GiacMath.isZeroText(pE)) {
+            throw ToolInputException("$name 的概率不能为负数")
+        }
+        vE to pE
     }
 
-private fun requireSumOne(name: String, parsed: List<Pair<Rat, Rat>>) {
-    var sum = Rat.ZERO
-    for ((_, p) in parsed) sum += p
-    if (sum == Rat.ONE) return
+private fun requireSumOne(name: String, parsed: List<Pair<String, String>>) {
+    val sum = GiacMath.exactOf(sumExprOf(parsed.map { "(${it.second})" }))
+    if (sum == "1") return
     throw ToolInputException("$name 的概率之和必须为 1，当前为 $sum")
 }
 
@@ -222,42 +190,39 @@ fun computeConvolutionRows(
     requireSumOne("X", xs)
     requireSumOne("Y", ys)
 
-    val items = mutableListOf<ConvPairItem>()
-    var order = 0
+    val pairSums = mutableListOf<String>()
+    val pairProbs = mutableListOf<String>()
     for ((xv, xp) in xs) {
         for ((yv, yp) in ys) {
-            items.add(ConvPairItem(xv + yv, xp * yp, order++))
+            pairSums.add("(($xv)+($yv))")
+            pairProbs.add("(($xp)*($yp))")
         }
     }
-    items.sortWith(compareBy<ConvPairItem> { it.sum }.thenBy { it.order })
+    if (pairSums.isEmpty()) {
+        throw ToolInputException("请至少填写一行分布数据")
+    }
+    val exactSums = GiacMath.exactList("[" + pairSums.joinToString(",") + "]")
+    val sortedSums = GiacMath.evalList("sort([" + exactSums.joinToString(",") + "])")
 
-    val values = mutableListOf<Rat>()
-    val probs = mutableListOf<Rat>()
-    for (item in items) {
-        if (values.isNotEmpty() && item.sum == values.last()) {
-            probs[probs.size - 1] = probs[probs.size - 1] + item.prob
-        } else {
-            values.add(item.sum)
-            probs.add(item.prob)
-        }
+    val uniqueSums = mutableListOf<String>()
+    for (s in sortedSums) {
+        if (uniqueSums.isEmpty() || uniqueSums.last() != s) uniqueSums.add(s)
     }
+    val probsExact = uniqueSums.map { sum ->
+        val terms = exactSums.indices.filter { exactSums[it] == sum }.map { "(${pairProbs[it]})" }
+        GiacMath.exactOf(sumExprOf(terms))
+    }
+    val grandExact = GiacMath.exactOf(sumExprOf(probsExact.map { "($it)" }))
 
     val rows = mutableListOf<ToolRow>()
-    var grand = Rat.ZERO
-    for (i in values.indices) {
-        val exact = probs[i].toString()
-        val approx = probs[i].approx(digits)
-        grand += probs[i]
-        rows += ToolRow(
-            "X + Y = ${values[i]}",
-            ExactApproxFormatter.withApprox(exact, approx),
-        )
+    for (i in uniqueSums.indices) {
+        val exact = probsExact[i]
+        val approx = GiacMath.approxOf(exact, digits)
+        rows += ToolRow("X + Y = ${uniqueSums[i]}", withApproxOf(exact, approx))
     }
-    val grandExact = grand.toString()
-    val grandApprox = grand.approx(digits)
     rows += ToolRow(
         "概率总和",
-        ExactApproxFormatter.withApprox(grandExact, grandApprox),
+        withApproxOf(grandExact, GiacMath.approxOf(grandExact, digits)),
     )
     return rows
 }
@@ -288,9 +253,9 @@ fun computeGroupAllocationRows(inputs: List<String>, digits: Int): List<ToolRow>
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
     if (n > 20) throw ToolInputException("n 过大（上限 20）")
     if (k > 20) throw ToolInputException("k 过大（上限 20）")
-    val result = computeGroupAllocation(n, k)
-    val ways = result.ways.toString()
-    val stirling = result.stirling.toString()
+    val waysExpr = "sum(seq((-1)^($k-j)*binomial($k,j)*j^($n), j=0..$k))"
+    val ways = GiacMath.exactOf(waysExpr)
+    val stirling = GiacMath.exactOf("($ways)/factorial($k)")
     val rows = mutableListOf<ToolRow>()
     rows += exactApproxRows("方案数 k!·S($n,$k)", ways, ways)
     rows += ToolRow("斯特林数 S($n,$k)", stirling, exactTexOf(stirling))
@@ -301,12 +266,31 @@ fun computeGroupAllocationRows(inputs: List<String>, digits: Int): List<ToolRow>
 // 11. n 边形染色
 // ---------------------------------------------------------------------------
 
+private fun isEvenInt(v: Int): Boolean = v.toString().last() in "02468"
+
 fun computeCycleColoringRows(inputs: List<String>, digits: Int): List<ToolRow> {
     val n = inputs.getOrElse(0) { "" }.trim().toIntOrNull()
     val k = inputs.getOrElse(1) { "" }.trim().toIntOrNull()
     if (n == null || n < 3) throw ToolInputException("n 要填一个不小于 3 的整数")
     if (k == null || k < 1) throw ToolInputException("k 要填一个正整数")
-    val count = computeCycleColoring(n, k).count.toString()
+    if (k <= 2) {
+        val count = when {
+            k == 1 -> "0"
+            isEvenInt(n) -> "2"
+            else -> "0"
+        }
+        return exactApproxRows("染色方案数", count, count)
+    }
+    if (n > 63) throw ToolInputException("n 过大（上限 63）")
+    val expr = if (isEvenInt(n)) {
+        "((($k)-1)^($n))+(($k)-1)"
+    } else {
+        "((($k)-1)^($n))-(($k)-1)"
+    }
+    val count = GiacMath.exactOf(expr)
+    if (count.toLongOrNull() == null) {
+        throw ToolInputException("结果超出 64 位整数范围，请减小 n 或 k")
+    }
     return exactApproxRows("染色方案数", count, count)
 }
 
@@ -326,10 +310,15 @@ val SYMMETRY_FIELD_LABELS = listOf(
     listOf("原直线 A", "原直线 B", "原直线 C", "对称轴 A", "对称轴 B", "对称轴 C"),
 )
 
+private fun exactInput(raw: String, label: String): String {
+    val t = GiacMath.requireFraction(raw, label)
+    return GiacMath.exactOf(GiacMath.exactLit(t))
+}
+
 private fun rejectDegenerateLine(aRaw: String, bRaw: String) {
-    val a = parseRatInput(aRaw, "直线 A")
-    val b = parseRatInput(bRaw, "直线 B")
-    if (a.isZero && b.isZero) {
+    val a = exactInput(aRaw, "直线 A")
+    val b = exactInput(bRaw, "直线 B")
+    if (GiacMath.isZeroText(a) && GiacMath.isZeroText(b)) {
         throw ToolInputException("A 和 B 不能同时为 0（那不是一条直线），现在是 A=$aRaw、B=$bRaw")
     }
 }
@@ -358,9 +347,6 @@ private fun symmetryLineRows(
     return out
 }
 
-private fun approxRatStrings(values: List<Rat>, digits: Int): List<String> =
-    values.map { it.approx(digits) }
-
 fun computeSymmetryRows(
     inputs: List<String>,
     mode: Int,
@@ -379,60 +365,62 @@ fun computeSymmetryRows(
         val bRaw = v[3]
         val cRaw = v[4]
         rejectDegenerateLine(aRaw, bRaw)
-        val x = parseRatInput(xRaw, "点 x")
-        val y = parseRatInput(yRaw, "点 y")
-        val A = parseRatInput(aRaw, "直线 A")
-        val B = parseRatInput(bRaw, "直线 B")
-        val C = parseRatInput(cRaw, "直线 C")
-        val denom = A * A + B * B
-        if (denom.isZero) throw ToolInputException("直线系数全为 0（无法求对称点）")
-        val t = (A * x + B * y + C) / denom
-        val rx = x - A * t * 2
-        val ry = y - B * t * 2
-        fun pair(exact: Rat): String =
-            ExactApproxFormatter.withApprox(exact.toString(), exact.approx(digits))
-        return listOf(ToolRow("对称点", "(${pair(rx)}, ${pair(ry)})"))
-    }
-
-    if (mode == 1) {
-        val aRaw = v[0]
-        val bRaw = v[1]
-        val cRaw = v[2]
-        val xRaw = v[3]
-        val yRaw = v[4]
-        val A = parseRatInput(aRaw, "直线 A")
-        val B = parseRatInput(bRaw, "直线 B")
-        val C = parseRatInput(cRaw, "直线 C")
-        val x = parseRatInput(xRaw, "点 x")
-        val y = parseRatInput(yRaw, "点 y")
-        val coeffs = listOf(A, B, C - A * x * 2 - B * y * 2)
-        return symmetryLineRows(
-            coeffs.map { it.toString() },
-            approxRatStrings(coeffs, digits),
+        val x = exactInput(xRaw, "点 x")
+        val y = exactInput(yRaw, "点 y")
+        val A = exactInput(aRaw, "直线 A")
+        val B = exactInput(bRaw, "直线 B")
+        val C = exactInput(cRaw, "直线 C")
+        val denom = "(($A)^2+($B)^2)"
+        if (GiacMath.isZeroText(GiacMath.exactOf(denom))) {
+            throw ToolInputException("直线系数全为 0（无法求对称点）")
+        }
+        val tExpr = "(($A)*($x)+($B)*($y)+($C))/($denom)"
+        val rxExpr = "(($x)-2*($A)*($tExpr))"
+        val ryExpr = "(($y)-2*($B)*($tExpr))"
+        val pair = GiacMath.exactList("[$rxExpr, $ryExpr]")
+        val approx = GiacMath.parseList(GiacMath.eval("evalf([$rxExpr, $ryExpr], $digits)"))
+            .map { com.nonvioce.cal.mathplugin.SymjaApproxFormatter.format(it, digits) ?: it.trim() }
+        return listOf(
+            ToolRow(
+                "对称点",
+                "(${withApproxOf(pair[0], approx[0])}, ${withApproxOf(pair[1], approx[1])})",
+            ),
         )
     }
 
-    val pRaw = v[0]
-    val qRaw = v[1]
-    val rRaw = v[2]
+    if (mode == 1) {
+        val A = exactInput(v[0], "直线 A")
+        val B = exactInput(v[1], "直线 B")
+        val C = exactInput(v[2], "直线 C")
+        val x = exactInput(v[3], "点 x")
+        val y = exactInput(v[4], "点 y")
+        val c2Expr = "(($C)-2*($A)*($x)-2*($B)*($y))"
+        val c2 = GiacMath.exactOf(c2Expr)
+        val exact = listOf(A, B, c2)
+        val approx = listOf(
+            GiacMath.approxOf(A, digits),
+            GiacMath.approxOf(B, digits),
+            GiacMath.approxOf(c2, digits),
+        )
+        return symmetryLineRows(exact, approx)
+    }
+
+    val P = exactInput(v[0], "原直线 A")
+    val Q = exactInput(v[1], "原直线 B")
+    val R = exactInput(v[2], "原直线 C")
     val aRaw = v[3]
     val bRaw = v[4]
-    val cRaw = v[5]
     rejectDegenerateLine(aRaw, bRaw)
-    val P = parseRatInput(pRaw, "原直线 A")
-    val Q = parseRatInput(qRaw, "原直线 B")
-    val R = parseRatInput(rRaw, "原直线 C")
-    val A = parseRatInput(aRaw, "对称轴 A")
-    val B = parseRatInput(bRaw, "对称轴 B")
-    val C = parseRatInput(cRaw, "对称轴 C")
-    val denom = A * A + B * B
-    if (denom.isZero) throw ToolInputException("A 和 B 不能同时为 0（那不是一条直线）")
-    val k = (P * A + Q * B) * 2 / denom
-    val coeffs = listOf(P - A * k, Q - B * k, R - C * k)
-    return symmetryLineRows(
-        coeffs.map { it.toString() },
-        approxRatStrings(coeffs, digits),
-    )
+    val A = exactInput(aRaw, "对称轴 A")
+    val B = exactInput(bRaw, "对称轴 B")
+    val C = exactInput(v[5], "对称轴 C")
+    val denom = "(($A)^2+($B)^2)"
+    val kExpr = "(2*(($P)*($A)+($Q)*($B))/($denom))"
+    val coeffsExpr = "[($P)-($A)*($kExpr), ($Q)-($B)*($kExpr), ($R)-($C)*($kExpr)]"
+    val exact = GiacMath.exactList(coeffsExpr)
+    val approx = GiacMath.parseList(GiacMath.eval("evalf($coeffsExpr, $digits)"))
+        .map { com.nonvioce.cal.mathplugin.SymjaApproxFormatter.format(it, digits) ?: it.trim() }
+    return symmetryLineRows(exact, approx)
 }
 
 // ---------------------------------------------------------------------------
@@ -444,58 +432,64 @@ fun computeCircleEquationRows(inputs: List<String>, digits: Int): List<ToolRow> 
     val v = labels.mapIndexed { i, label ->
         needScalar(label, inputs.getOrElse(i) { "" })
     }
-    val x1 = parseRatInput(v[0], "点1 x")
-    val y1 = parseRatInput(v[1], "点1 y")
-    val x2 = parseRatInput(v[2], "点2 x")
-    val y2 = parseRatInput(v[3], "点2 y")
-    val x3 = parseRatInput(v[4], "点3 x")
-    val y3 = parseRatInput(v[5], "点3 y")
+    val x1 = exactInput(v[0], "点1 x")
+    val y1 = exactInput(v[1], "点1 y")
+    val x2 = exactInput(v[2], "点2 x")
+    val y2 = exactInput(v[3], "点2 y")
+    val x3 = exactInput(v[4], "点3 x")
+    val y3 = exactInput(v[5], "点3 y")
 
-    val det = x1 * (y2 - y3) - y1 * (x2 - x3) + (x2 * y3 - x3 * y2)
-    if (det.isZero) {
+    val detExpr = "(($x1)*(($y2)-($y3))-($y1)*(($x2)-($x3))+(($x2)*($y3)-($x3)*($y2)))"
+    val det = GiacMath.exactOf(detExpr)
+    if (GiacMath.isZeroText(det)) {
         return listOf(ToolRow("结果", "三点共线（没有外接圆）"))
     }
-    val r1 = -(x1 * x1 + y1 * y1)
-    val r2 = -(x2 * x2 + y2 * y2)
-    val r3 = -(x3 * x3 + y3 * y3)
-    val dNum = r1 * (y2 - y3) - y1 * (r2 - r3) + (r2 * y3 - y2 * r3)
-    val eNum = x1 * (r2 - r3) - r1 * (x2 - x3) + (x2 * r3 - r2 * x3)
-    val fNum = x1 * (y2 * r3 - r2 * y3) - y1 * (x2 * r3 - r2 * x3) +
-        r1 * (x2 * y3 - y2 * x3)
-    val D = dNum / det
-    val E = eNum / det
-    val F = fNum / det
+    val r1 = GiacMath.exactOf("" + "-((($x1)^2)+(($y1)^2))")
+    val r2 = GiacMath.exactOf("" + "-((($x2)^2)+(($y2)^2))")
+    val r3 = GiacMath.exactOf("" + "-((($x3)^2)+(($y3)^2))")
 
-    val centerX = -D / 2
-    val centerY = -E / 2
-    val radiusSq = (D * D + E * E - F * 4) / 4
-    val radius = GExpr.sqrtOf(radiusSq)
-
-    fun withApprox(r: Rat): String =
-        ExactApproxFormatter.withApprox(r.toString(), r.approx(digits))
+    val dNumExpr = "(($r1)*(($y2)-($y3))-($y1)*(($r2)-($r3))+(($r2)*($y3)-($y2)*($r3)))"
+    val eNumExpr = "(($x1)*(($r2)-($r3))-($r1)*(($x2)-($x3))+(($x2)*($r3)-($r2)*($x3)))"
+    val fNumExpr = "(($x1)*(($y2)*($r3)-($r2)*($y3))-($y1)*(($x2)*($r3)-($r2)*($x3))+(($r1)*(($x2)*($y3)-($y2)*($x3))))"
+    val def = GiacMath.exactList(
+        "[($dNumExpr)/($det), ($eNumExpr)/($det), ($fNumExpr)/($det)]",
+    )
+    val D = def[0]
+    val E = def[1]
+    val F = def[2]
+    val approxDef = listOf(
+        GiacMath.approxOf(D, digits),
+        GiacMath.approxOf(E, digits),
+        GiacMath.approxOf(F, digits),
+    )
+    val center = GiacMath.exactList("[(-($D)/2), (-($E)/2)]")
+    val approxCenter = listOf(
+        GiacMath.approxOf(center[0], digits),
+        GiacMath.approxOf(center[1], digits),
+    )
+    val radiusExpr = "sqrt(((($D)^2+(($E)^2)-4*($F)))/4)"
+    val radius = GiacMath.exactOf(radiusExpr)
+    val approxRadius = GiacMath.approxOf(radius, digits)
 
     val general = polyEqualsZero(
         listOf(
             Triple("1", "x^{2}", "x^2"),
             Triple("1", "y^{2}", "y^2"),
-            Triple(D.toString(), "x", "x"),
-            Triple(E.toString(), "y", "y"),
-            Triple(F.toString(), "", ""),
+            Triple(D, "x", "x"),
+            Triple(E, "y", "y"),
+            Triple(F, "", ""),
         ),
     )
-    val radiusExact = radius.formatExact()
-    val radiusApprox = radius.approx(digits)
     val rows = mutableListOf<ToolRow>()
     rows += ToolRow("圆的一般方程", general.first, general.second)
-    rows += ToolRow("D", withApprox(D))
-    rows += ToolRow("E", withApprox(E))
-    rows += ToolRow("F", withApprox(F))
-    rows += ToolRow("圆心", "(${withApprox(centerX)}, ${withApprox(centerY)})")
+    rows += ToolRow("D", withApproxOf(D, approxDef[0]))
+    rows += ToolRow("E", withApproxOf(E, approxDef[1]))
+    rows += ToolRow("F", withApproxOf(F, approxDef[2]))
     rows += ToolRow(
-        "半径",
-        ExactApproxFormatter.withApprox(radiusExact, radiusApprox),
-        radius.tex(),
+        "圆心",
+        "(${withApproxOf(center[0], approxCenter[0])}, ${withApproxOf(center[1], approxCenter[1])})",
     )
+    rows += ToolRow("半径", withApproxOf(radius, approxRadius), exactTexOf(radius))
     return rows
 }
 
@@ -503,10 +497,20 @@ fun computeCircleEquationRows(inputs: List<String>, digits: Int): List<ToolRow> 
 // 14. 三点法向量
 // ---------------------------------------------------------------------------
 
-private fun parseG(raw: String, label: String): GExpr {
+private val VECTOR_TOKEN = Regex("^[0-9+\\-*/().\\s^]+$")
+
+private fun parseG(raw: String, label: String): String {
     val t = raw.trim()
-    if (t.isEmpty()) return GExpr.ZERO
-    return GExpr.parse(t) ?: throw ToolInputException("「$label」不是有效数字：$t")
+    if (t.isEmpty()) return "0"
+    val stripped = t.replace("sqrt", "").replace("pi", "")
+    if (stripped.isBlank()) {
+        if (t.contains("pi") || t.contains("sqrt")) return t
+        throw ToolInputException("「$label」不是有效数字：$t")
+    }
+    if (!VECTOR_TOKEN.matches(stripped)) {
+        throw ToolInputException("「$label」不是有效数字：$t")
+    }
+    return t
 }
 
 fun computeVectorNormalRows(inputs: List<String>): List<ToolRow> {
@@ -516,16 +520,17 @@ fun computeVectorNormalRows(inputs: List<String>): List<ToolRow> {
         "点 C 的 x", "点 C 的 y", "点 C 的 z",
     )
     val c = labels.mapIndexed { i, label -> parseG(inputs.getOrElse(i) { "" }, label) }
-    val ax = c[0]; val ay = c[1]; val az = c[2]
-    val bx = c[3]; val by = c[4]; val bz = c[5]
-    val cx = c[6]; val cy = c[7]; val cz = c[8]
-    val abx = bx - ax; val aby = by - ay; val abz = bz - az
-    val acx = cx - ax; val acy = cy - ay; val acz = cz - az
-    val nx = aby * acz - abz * acy
-    val ny = abz * acx - abx * acz
-    val nz = abx * acy - aby * acx
-    val text = "[" + listOf(nx, ny, nz).joinToString(", ") { it.formatExact() } + "]"
-    val tex = "\\left[" + listOf(nx, ny, nz).joinToString(", ") { it.tex() } + "\\right]"
+    val ax = "(${c[0]})"; val ay = "(${c[1]})"; val az = "(${c[2]})"
+    val bx = "(${c[3]})"; val by = "(${c[4]})"; val bz = "(${c[5]})"
+    val cx = "(${c[6]})"; val cy = "(${c[7]})"; val cz = "(${c[8]})"
+    val abx = "(($bx)-($ax))"; val aby = "(($by)-($ay))"; val abz = "(($bz)-($az))"
+    val acx = "(($cx)-($ax))"; val acy = "(($cy)-($ay))"; val acz = "(($cz)-($az))"
+    val nx = "(($aby)*($acz)-($abz)*($acy))"
+    val ny = "(($abz)*($acx)-($abx)*($acz))"
+    val nz = "(($abx)*($acy)-($aby)*($acx))"
+    val values = GiacMath.exactList("[$nx, $ny, $nz]")
+    val text = "[" + values.joinToString(", ") + "]"
+    val tex = "\\left[" + values.joinToString(", ") { GiacMath.texOf(it) } + "\\right]"
     return listOf(
         ToolRow("法向量 AB × AC", text, tex),
         ToolRow("说明", "法向量由向量 AB 与向量 AC 的叉积计算得到。"),
@@ -538,14 +543,18 @@ fun computeVectorNormalRows(inputs: List<String>): List<ToolRow> {
 
 private fun fmt6(v: Double): String = String.format(Locale.US, "%.6f", v)
 
+private fun fmt6Raw(raw: String): String {
+    val d = raw.trim().replace(" ", "").toDoubleOrNull() ?: return raw.trim()
+    return fmt6(d)
+}
+
 private val BISECTION_VAR = Regex("(?<![A-Za-z0-9_])x(?![A-Za-z0-9_])")
 
-private fun evalBisectionFunction(expr: String, x: Double): Double? {
-    val literal = BigDecimal.valueOf(x).toPlainString()
-    val src = BISECTION_VAR.replace(expr, "($literal)")
+private fun evalBisectionFunction(expr: String, xLiteral: String): Double? {
+    val src = BISECTION_VAR.replace(expr, "($xLiteral)")
     val raw = runCatching {
-        PluginEval.evaluate("evalf($src, 15)").trim()
-    }.getOrNull() ?: return null
+        GiacMath.eval("evalf(($src), 15)")
+    }.getOrNull()?.trim() ?: return null
     if (raw.isEmpty() || raw.contains("undef") || raw.contains("infinity") ||
         raw.contains("Infinity") || raw.contains("NaN") || raw.contains("i")
     ) {
@@ -554,23 +563,47 @@ private fun evalBisectionFunction(expr: String, x: Double): Double? {
     return raw.replace(" ", "").toDoubleOrNull()
 }
 
-private data class BisectionRowInternal(
-    val iteration: Int,
-    val a: Double,
-    val b: Double,
-    val c: Double,
-    val fc: Double,
-)
+private const val BISECTION_FN = "pua_bis_f_66"
+private const val BISECTION_RUN = "pua_bis_run_66"
+
+private fun defineBisectionPrograms(fExpr: String) {
+    try {
+        GiacMath.eval("$BISECTION_FN(x) := ($fExpr)")
+    } catch (e: ToolInputException) {
+        throw ToolInputException("函数表达式无效：${e.message}")
+    }
+    val body = "{" +
+        "local lo,hi,fa,fb,c,fc,i,rows;" +
+        "lo:=a;" +
+        "hi:=b;" +
+        "fa:=evalf($BISECTION_FN(lo),15);" +
+        "fb:=evalf($BISECTION_FN(hi),15);" +
+        "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
+        "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
+        "rows:=[];i:=0;c:=(lo+hi)/2;" +
+        "while (abs(hi-lo)>tol && i<maxi) {" +
+        "c:=(lo+hi)/2;" +
+        "if (c<=lo || c>=hi) { break; }" +
+        "fc:=evalf($BISECTION_FN(c),15);" +
+        "i:=i+1;" +
+        "rows:=append(rows,[i,lo,hi,c,fc]);" +
+        "if (abs(fc)<tol) { break; }" +
+        "if ((fa<0 && fc>0) || (fa>0 && fc<0)) { hi:=c; } else { lo:=c; fa:=fc; }" +
+        "};" +
+        "return [evalf(c,15),i,evalf(abs(hi-lo),15),rows];" +
+        "}"
+    GiacMath.eval("$BISECTION_RUN(a,b,tol,maxi) := $body")
+}
 
 fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     val f = inputs.getOrElse(0) { "" }.trim()
-    val aRaw = inputs.getOrElse(1) { "" }.trim()
-    val bRaw = inputs.getOrElse(2) { "" }.trim()
+    val aRaw0 = inputs.getOrElse(1) { "" }.trim()
+    val bRaw0 = inputs.getOrElse(2) { "" }.trim()
     val tolRaw = inputs.getOrElse(3) { "" }.trim()
     val maxIterRaw = inputs.getOrElse(4) { "" }.trim()
 
     if (f.isEmpty()) throw ToolInputException("请输入函数表达式 f(x)")
-    if (aRaw.isEmpty() || bRaw.isEmpty()) throw ToolInputException("请填写区间端点 a 和 b")
+    if (aRaw0.isEmpty() || bRaw0.isEmpty()) throw ToolInputException("请填写区间端点 a 和 b")
     val maxIter = maxIterRaw.toIntOrNull()
     if (maxIter == null || maxIter <= 0) throw ToolInputException("最大迭代次数必须是正整数")
     if (maxIter > 100000) throw ToolInputException("最大迭代次数过大（上限 100000）")
@@ -579,19 +612,22 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         throw ToolInputException("精度 tolerance 必须大于 0")
     }
 
-    val aVal = parseRatInput(aRaw, "区间左端点 a").toDouble()
-    val bVal = parseRatInput(bRaw, "区间右端点 b").toDouble()
+    val aRaw = GiacMath.requireFraction(aRaw0, "区间左端点 a")
+    val bRaw = GiacMath.requireFraction(bRaw0, "区间右端点 b")
+    val aVal = GiacMath.eval("evalf(($aRaw), 15)").trim().toDoubleOrNull()
+        ?: throw ToolInputException("「区间左端点 a」不是有效数字：$aRaw0")
+    val bVal = GiacMath.eval("evalf(($bRaw), 15)").trim().toDoubleOrNull()
+        ?: throw ToolInputException("「区间右端点 b」不是有效数字：$bRaw0")
     if (aVal >= bVal) {
-        throw ToolInputException("区间左端点必须小于右端点（a = $aRaw，b = $bRaw）")
+        throw ToolInputException("区间左端点必须小于右端点（a = $aRaw0，b = $bRaw0）")
     }
-    val fa0 = evalBisectionFunction(f, aVal)
+    val fa0 = evalBisectionFunction(f, aRaw)
         ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
-    val fb0 = evalBisectionFunction(f, bVal)
+    val fb0 = evalBisectionFunction(f, bRaw)
         ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
-    if (fa0 * fb0 > 0.0) {
+    if ((fa0 > 0.0 && fb0 > 0.0) || (fa0 < 0.0 && fb0 < 0.0)) {
         throw ToolInputException("函数在区间两端点必须异号：f(a) = ${fmt6(fa0)}，f(b) = ${fmt6(fb0)}")
     }
-
     if (fa0 == 0.0 || fb0 == 0.0) {
         val hitA = fa0 == 0.0
         val v = if (hitA) aVal else bVal
@@ -606,35 +642,28 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         )
     }
 
-    var lo = aVal
-    var hi = bVal
-    var fa = fa0
-    var c = (lo + hi) / 2.0
-    var i = 0
-    val rows = mutableListOf<BisectionRowInternal>()
-    while (abs(hi - lo) > tol && i < maxIter) {
-        c = (lo + hi) / 2.0
-        val fc = evalBisectionFunction(f, c)
-            ?: throw ToolInputException("函数在区间内无定义或不是实数，请检查表达式与区间")
-        i++
-        rows.add(BisectionRowInternal(i, lo, hi, c, fc))
-        // 与旧 Giac/Symja 口径一致：先记录并计数，再判 |f(c)|<tol 提前退出。
-        if (abs(fc) < tol) break
-        if ((fa < 0.0) != (fc < 0.0)) {
-            hi = c
-        } else {
-            lo = c
-            fa = fc
-        }
-    }
+    defineBisectionPrograms(f)
+    val raw = GiacMath.eval("$BISECTION_RUN(($aRaw0),($bRaw0),($tolRaw),$maxIter)")
+    val parsed = GiacMath.parseNested(raw)
+    val rootRaw = parsed.getOrNull(0) as? String ?: ""
+    val iterRaw = parsed.getOrNull(1) as? String ?: "0"
+    val errRaw = parsed.getOrNull(2) as? String ?: ""
+    val rowsRaw = parsed.getOrNull(3) as? List<*> ?: emptyList<Any>()
 
-    val lines = rows.map { row ->
-        "迭代 ${row.iteration}: a=${fmt6(row.a)}, b=${fmt6(row.b)}, c=${fmt6(row.c)}, f(c)=${fmt6(row.fc)}"
+    val lines = rowsRaw.mapNotNull { item ->
+        val row = item as? List<*> ?: return@mapNotNull null
+        val iter = row.getOrNull(0)?.toString() ?: ""
+        val lo = row.getOrNull(1)?.toString() ?: ""
+        val hi = row.getOrNull(2)?.toString() ?: ""
+        val c = row.getOrNull(3)?.toString() ?: ""
+        val fc = row.getOrNull(4)?.toString() ?: ""
+        "迭代 $iter: a=${fmt6Raw(lo)}, b=${fmt6Raw(hi)}, c=${fmt6Raw(c)}, f(c)=${fmt6Raw(fc)}"
     }
+    val i = iterRaw.trim().toIntOrNull() ?: 0
     return listOf(
-        ToolRow("近似解", fmt6(c)),
+        ToolRow("近似解", fmt6Raw(rootRaw)),
         ToolRow("迭代次数", i.toString()),
-        ToolRow("最终误差", fmt6(abs(hi - lo))),
+        ToolRow("最终误差", fmt6Raw(errRaw)),
         ToolRow(
             "迭代过程",
             if (lines.isEmpty()) "（区间长度一开始就不大于精度，未迭代）" else lines.joinToString("\n"),

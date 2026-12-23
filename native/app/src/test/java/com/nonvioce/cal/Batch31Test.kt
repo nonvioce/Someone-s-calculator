@@ -5,8 +5,9 @@ import com.nonvioce.cal.parity.ExprDocCodec
 import com.nonvioce.cal.parity.Lit
 import com.nonvioce.cal.parity.SlotPath
 import com.nonvioce.cal.tools.ToolInputException
-import com.nonvioce.cal.tools.computeBisection
+import com.nonvioce.cal.tools.computeBisectionPolynomial
 import com.nonvioce.cal.tools.computeMixedVarianceRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.plotMargins
 import com.nonvioce.cal.tools.segmentsHaveFinitePoints
 import com.nonvioce.cal.tools.PlotPoint
@@ -22,6 +23,9 @@ import java.io.File
 
 /** 批次 31：ToolsActivity/PlotView/EditView、Dart-Kotlin 边界与 ocr2 剩余 medium 收口。 */
 class Batch31Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
@@ -168,7 +172,7 @@ class Batch31Test {
 
     @Test
     fun bisectionHandlesWideEndpointsAndPageCountMatchesRows() {
-        val r = computeBisection(-1e308, 1e308, 1e-6, 10) { x -> x }
+        val r = computeBisectionPolynomial(listOf(0.0, 1.0), -1e308, 1e308, 1e-6, 10)
         assertEquals(0.0, r.root, 0.0)
         assertEquals(1, r.iterations)
         assertEquals(0.0, r.error, 0.0)
@@ -176,10 +180,10 @@ class Batch31Test {
 
         val pageSrc = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(
-            "二分法先记录迭代行再判 |fc|<tol 退出",
-            pageSrc.contains("rows.add(BisectionRowInternal(i, lo, hi, c, fc))") &&
-                pageSrc.indexOf("rows.add(BisectionRowInternal") <
-                pageSrc.indexOf("if (abs(fc) < tol) break"),
+            "二分迭代在 Giac 程序里先记录迭代行再判 |fc|<tol 退出",
+            pageSrc.contains("rows:=append(rows,[i,lo,hi,c,fc])") &&
+                pageSrc.indexOf("rows:=append(rows,[i,lo,hi,c,fc])") <
+                pageSrc.indexOf("if (abs(fc)<tol) { break; }"),
         )
         assertFalse("旧程序式 Which/AppendTo 表达式已移除", pageSrc.contains("Which[Abs[fc]<tol"))
         val dart = repoFile("lib/tools/bisection_core.dart")

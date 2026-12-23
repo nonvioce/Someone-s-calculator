@@ -1,0 +1,189 @@
+package com.nonvioce.cal.tools
+
+import com.nonvioce.cal.mathplugin.SymjaApproxFormatter
+
+/**
+ * 批次 66：17 工具统一走 Giac 求值的最小桥。
+ *
+ * Kotlin 只做：输入语法校验（纯正则/字符串）、拼 Giac 表达式、拆 Giac 返回文本、
+ * TeX 排版。所有数值运算（有理数、组合数、概率、方差、回归、根式、迭代）都在 Giac。
+ */
+internal object GiacMath {
+    private const val TIMEOUT_MS = 15_000L
+
+    private val NUM_TOKEN = Regex(
+        "^[+-]?\\s*(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s*/\\s*[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))?$",
+    )
+
+    fun eval(expr: String): String {
+        val out = try {
+            PluginEval.evaluate(expr, TIMEOUT_MS)
+        } catch (e: Exception) {
+            throw ToolInputException(e.message?.takeIf { it.isNotBlank() } ?: "Giac 求值失败")
+        }
+        val t = out.trim()
+        if (t.startsWith("ERROR") || t.startsWith("Error")) {
+            throw ToolInputException(t.removePrefix("ERROR:").removePrefix("Error:").trim())
+        }
+        if (t.isEmpty()) throw ToolInputException("Giac 返回空结果")
+        return t
+    }
+
+    /** 校验并返回清洗后的数值字面量（支持整数、小数、分数，纯字符串规则）。 */
+    fun requireNum(raw: String, label: String): String {
+        val t = raw.trim()
+        if (!NUM_TOKEN.matches(t)) {
+            throw ToolInputException("「$label」不是有效数字：$raw")
+        }
+        return t
+    }
+
+    /** 精确有理化输入（`exact(0.3)` → `3/10`）。 */
+    fun exactLit(raw: String): String = "exact(${raw.trim()})"
+
+    /** 求精确值（Giac 规范化文本，如 `1/3`）。 */
+    fun exactOf(expr: String): String = eval(expr).trim()
+
+    /** 对精确值求 evalf 近似，按 [digits] 位小数排版。 */
+    fun approxOf(exactExpr: String, digits: Int): String {
+        val raw = eval("evalf(($exactExpr), $digits)")
+        return SymjaApproxFormatter.format(raw, digits) ?: raw.trim()
+    }
+
+    /** 求精确列表（`[...]` / `list[...]` / `{...}`）拆成字符串列表。 */
+    fun exactList(expr: String): List<String> = parseList(eval(expr))
+
+    /** 对表达式整体 evalf 后拆列表并按位小数排版。 */
+    fun approxList(expr: String, digits: Int): List<String> =
+        parseList(eval("evalf(($expr), $digits)")).map {
+            SymjaApproxFormatter.format(it, digits) ?: it.trim()
+        }
+
+    fun evalList(expr: String): List<String> = parseList(eval(expr))
+
+    fun parseList(raw: String): List<String> {
+        val t = raw.trim()
+        val body = when {
+            t.startsWith("list[") && t.endsWith("]") -> t.substring(5, t.length - 1)
+            t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
+            t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
+            else -> return listOf(t)
+        }
+        if (body.isBlank()) return emptyList()
+        val out = mutableListOf<String>()
+        val buf = StringBuilder()
+        var depth = 0
+        for (c in body) {
+            when (c) {
+                '[', '{', '(' -> depth++
+                ']', '}', ')' -> depth--
+            }
+            if (c == ',' && depth == 0) {
+                out.add(buf.toString().trim())
+                buf.setLength(0)
+                continue
+            }
+            buf.append(c)
+        }
+        if (buf.isNotEmpty() || out.isNotEmpty()) out.add(buf.toString().trim())
+        return out
+    }
+
+    /** 递归拆嵌套列表：顶层列表的每个元素若本身是列表则递归。 */
+    fun parseNested(raw: String): List<Any> {
+        val t = raw.trim()
+        val body = when {
+            t.startsWith("list[") && t.endsWith("]") -> t.substring(5, t.length - 1)
+            t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
+            t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
+            else -> return listOf(t)
+        }
+        if (body.isBlank()) return emptyList()
+        val out = mutableListOf<Any>()
+        val buf = StringBuilder()
+        var depth = 0
+        for (c in body) {
+            when (c) {
+                '[', '{', '(' -> depth++
+                ']', '}', ')' -> depth--
+            }
+            if (c == ',' && depth == 0) {
+                out.add(parseItem(buf.toString()))
+                buf.setLength(0)
+                continue
+            }
+            buf.append(c)
+        }
+        if (buf.isNotEmpty() || out.isNotEmpty()) out.add(parseItem(buf.toString()))
+        return out
+    }
+
+    private fun parseItem(raw: String): Any {
+        val t = raw.trim()
+        return if ((t.startsWith("[") && t.endsWith("]")) ||
+            (t.startsWith("{") && t.endsWith("}")) ||
+            (t.startsWith("list[") && t.endsWith("]"))
+        ) {
+            parseNested(t)
+        } else {
+            t
+        }
+    }
+
+    /** 校验输入为分数/小数/整数（不做除法）。 */
+    fun requireFraction(raw: String, label: String): String = requireNum(raw, label)
+
+    /** 把 Giac 精确结果排版成 TeX（纯字符串，不做数值运算）。 */
+    fun texOf(value: String): String {
+        val t = value.trim()
+        if (t.isEmpty()) return t
+        val frac = Regex("^(-?)(\\d+)/(\\d+)$").matchEntire(t)
+        if (frac != null) {
+            val sign = if (frac.groupValues[1] == "-") "-" else ""
+            return sign + "\\frac{" + frac.groupValues[2] + "}{" + frac.groupValues[3] + "}"
+        }
+        val sqrtMul = Regex("^(-?)(\\d+)\\*sqrt\\((.+)\\)$").matchEntire(t)
+        if (sqrtMul != null) {
+            val sign = if (sqrtMul.groupValues[1] == "-") "-" else ""
+            return sign + sqrtMul.groupValues[2] + "\\sqrt{" + sqrtMul.groupValues[3] + "}"
+        }
+        val sqrt = Regex("^(-?)sqrt\\((.+)\\)$").matchEntire(t)
+        if (sqrt != null) {
+            val sign = if (sqrt.groupValues[1] == "-") "-" else ""
+            return sign + "\\sqrt{" + sqrt.groupValues[2] + "}"
+        }
+        return t.replace("*", " \\cdot ")
+    }
+
+    fun isZeroText(v: String): Boolean = Regex("^-?0+(?:\\.0+)?$").matches(v.trim())
+
+    /** 比较由 Giac 算出的精确/近似文本（只解析不做运算）。 */
+    fun toDoubleOrNull(v: String): Double? = v.trim().toDoubleOrNull()
+
+    fun isNegativeExact(raw: String): Boolean {
+        val e = exactOf(exactLit(raw)).trim()
+        return e.startsWith("-") && !isZeroText(e)
+    }
+
+    fun isNegativeExpr(expr: String): Boolean {
+        val e = exactOf(expr).trim()
+        return e.startsWith("-") && !isZeroText(e)
+    }
+}
+
+internal fun exactApproxRows(
+    label: String,
+    exact: String,
+    approx: String,
+    tex: String? = GiacMath.texOf(exact),
+): List<ToolRow> {
+    if (ExactApproxFormatter.sameValue(exact, approx)) {
+        return listOf(ToolRow(label, exact, tex))
+    }
+    return listOf(
+        ToolRow(label, exact, tex),
+        ToolRow("$label（近似）", approx, approx),
+    )
+}
+
+internal fun exactTexOf(value: String): String = GiacMath.texOf(value)

@@ -10,6 +10,7 @@ import com.nonvioce.cal.tools.computeStatisticalCharts
 import com.nonvioce.cal.tools.computeVectorNormal
 import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.logGamma
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -22,6 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** 批次 30：ToolsActivity 队列合并/busy、对称输入缓存、KeypadView 缓存、Dart/Kotlin 语义同步与 CI 版本推导。 */
 class Batch30Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
