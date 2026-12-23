@@ -42,7 +42,7 @@ class Batch63Test {
         assertTrue("更新/插件库仍需 INTERNET", manifest.contains("android.permission.INTERNET"))
         assertFalse("MCP 服务/入口不清", manifest.contains("McpService"))
         assertFalse("插件入口不导出", manifest.contains(".PluginManagerActivity")
-            && Regex("""android:name="\.PluginManagerActivity"[^>]*android:exported="true""", RegexOption.DOT_MATCHES_ALL)
+            && Regex("android:name=\"\\.PluginManagerActivity\"[^>]*android:exported=\"true\"")
                 .containsMatchIn(manifest))
     }
 

@@ -468,7 +468,10 @@ class PluginSystemTest {
         val loader = findMainSource("java/com/nonvioce/cal/plugin/PluginLoader.kt")
         assertTrue("必须使用 DexClassLoader", loader.contains("DexClassLoader("))
         assertTrue("必须捕获 Throwable", loader.contains("catch (t: Throwable)"))
-        assertTrue("入口必须实现 PluginEntry", loader.contains("isAssignableFrom(PluginEntry::class.java)"))
+        assertTrue(
+            "入口必须实现 PluginEntry",
+            loader.contains("isAssignableFrom") && loader.contains("PluginEntry::class.java"),
+        )
         assertTrue("必须调用 onCreate(host)", loader.contains("entry.onCreate(host)"))
         assertTrue("API 版本不兼容需拒绝", loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"))
     }

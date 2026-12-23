@@ -72,7 +72,7 @@ class PluginManagerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::installedHost.isInitialized) refreshInstalled()
+        if (this::installedHost.isInitialized) refreshInstalled()
     }
 
     override fun onDestroy() {
@@ -482,7 +482,7 @@ class PluginManagerActivity : AppCompatActivity() {
     }
 
     private fun renderRegistry(entries: List<RegistryPlugin>) {
-        if (!::registryHost.isInitialized) return
+        if (!this::registryHost.isInitialized) return
         registryHost.removeAllViews()
         val installedById = manager.listInstalled().associateBy { it.manifest.id }
         if (entries.isEmpty()) {

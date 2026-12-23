@@ -25,7 +25,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 批次 63：旧工具入口（ToolsHomeActivity / ToolsActivity）已从 Manifest 摘除。
+        <!-- 批次 63：旧工具导航页/表单页已从 Manifest 摘除。
              工具实现代码暂留，后续做「高中数学工具」官方插件时再迁移。 -->
         <activity
             android:name=".PluginManagerActivity"
