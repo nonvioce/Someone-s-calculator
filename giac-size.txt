@@ -1,0 +1,10 @@
+lib-size=12311032
+host-lib-size=27187480
+lib=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6
+giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+android_seconds=85
+host_seconds=62
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+cxx_version=Android (12027248, +pgo, +bolt, +lto, +mlgo, based on r522817) clang version 18.0.1 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)

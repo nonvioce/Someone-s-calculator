@@ -1,0 +1,7 @@
+Resolving dependencies...
+Downloading packages...
++ meta 1.19.0
+Changed 1 dependency!
+bin/generate_golden.dart:2095:26: Error: 'normalizeFunctionCase' is imported from both '../lib/console_core.dart' and '../lib/symja_mode.dart'.
+    final (expr, note) = normalizeFunctionCase(input);
+                         ^^^^^^^^^^^^^^^^^^^^^
