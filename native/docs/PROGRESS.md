@@ -1453,3 +1453,25 @@
 - 提交：`ebb972a`（实现）、`35bfdf6`（修正 Manifest 注释与 Loader 契约断言）。
 - Native (Android) CI run **51345553195**（`35bfdf6`）全绿（native / release / report / release-handoff 成功；tests=388 failures=0 errors=0 skipped=64）。
 - release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）。
+
+
+## 2026-12-23 · 批次 64：「高中数学工具」17 工具迁 Giac 口径 + 恢复 @Ignore 测试（engine/giac）
+
+### 已完成
+- 新增 `tools/ToolMath.kt`：`Rat`（BigInteger 精确有理数）+ `GExpr`（sqrt 根式）与精确/近似行构造；工具页面统计/分布/几何/二分法改 Kotlin 精确计算，不再依赖 Mathematica 表达式求值。
+- 表达式与用户可见公式统一 Giac 语法（小写名 + `()` + `*` + `^`）：
+  - `ToolPages`：`binomialExactTableExpr` / `hypergeometricExactTableExpr` 改 `seq(binomial(...), i=a..b)`，回归/卡方表达式改 `evalf([...])`；
+  - `ToolChartData`：直方图密度/边界改 `seq(...)`，散点/回归直线/卡方比例改 Giac 向量与 `evalf`，图表数值同时由 Kotlin 计算；
+  - `ToolPageLogic`：错位相减显示 `S(n) = (A*n + B)*q^n - B`；参数方程预设与提示改 `cos(t)/sin(t)/sqrt(2)/pi`；对称/圆的方程乘法改 `*`；三点法向量输出 Giac 向量 `[0, 0, 2/3]`；圆半径输出 `sqrt(2)`；
+  - `ToolsActivity` 旧表达式（`With/Total/Rationalize/Table` 等）与 `tools/` 源码中 Mathematica 风格表达式清零。
+- 测试：移除全部 **64** 处 `@Ignore`（Batch12 13、Batch13 8、Batch14 13、Batch16 3、Batch25 1、Batch31 1、Ocr2Medium 2、Ocr2High 1、ToolParityBatch9d 8、ToolParityBatch9e 14），共 `@Ignore` **64 → 0**；断言按 Giac/Kotlin 新口径修正（向量 `[...]`、`sqrt(...)` 小写、`*` 公式、新二分法输出 1.521423/1.414185 等）。
+- `ExactApproxFormatter`：有理数精确串直接 BigDecimal 取近似，避免 `evalf` 有效位与位数口径歧义。
+
+### 遗留 TODO
+- 17 工具入口页本轮仍从 Manifest 摘除不可达（保留工具逻辑）；下一轮做「高中数学工具」插件时接入并打包。
+- 工具页面层已不依赖 Giac 表达式；Giac 引擎继续服务控制台 / 函数面板 / PlotSampler 采样。
+
+### 测试 / CI 证据
+- 提交：`457a7bc`（工具迁移 + 测试恢复）、`95e9656` / `5b945a0`（编译修正）、`6722f3f`（测试源码断言修正）。
+- Native (Android) CI run **51357176607**（`6722f3f`）全绿（native / release / report / release-handoff 成功；**tests=388 failures=0 errors=0 skipped=0**）。
+- release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）；debug APK 18,103,633 字节。
