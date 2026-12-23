@@ -38,8 +38,21 @@ internal object GiacMath {
         return t
     }
 
-    /** 精确有理化输入（`exact(0.3)` → `3/10`）。 */
-    fun exactLit(raw: String): String = "exact(${raw.trim()})"
+    /** 把数值字面量转成 Giac 精确有理表达式（十进制→分数只做字符串搬位）。 */
+    fun exactLit(raw: String): String {
+        val t = raw.trim().replace(" ", "")
+        if (t.contains('/')) return "($t)"
+        val sign = if (t.startsWith("-")) "-" else ""
+        val body = t.removePrefix("-").removePrefix("+")
+        val dot = body.indexOf('.')
+        if (dot < 0) return "($sign$body)"
+        val digits = body.replace(".", "")
+        if (digits.isEmpty() || digits.all { it == '0' }) return "0"
+        val num = digits.trimStart('0')
+        val scale = body.length - dot - 1
+        val den = if (scale <= 0) "1" else "1" + "0".repeat(scale)
+        return "($sign$num/$den)"
+    }
 
     /** 求精确值（Giac 规范化文本，如 `1/3`）。 */
     fun exactOf(expr: String): String = eval(expr).trim()

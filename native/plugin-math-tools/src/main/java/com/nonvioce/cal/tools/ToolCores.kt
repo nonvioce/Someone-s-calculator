@@ -735,12 +735,12 @@ fun computeConvolution(
     for (p in xProbabilities + yProbabilities) {
         if (p < 0.0) throw ToolInputException("概率不能为负数")
     }
-    val sumX = gDouble(sumOf(xProbabilities.map { glit(it) }))
-    if (kotlin.math.abs(sumX - 1.0) > TOOL_EPS) {
+    val sumXExpr = sumOf(xProbabilities.map { glit(it) })
+    if (gBool("abs(($sumXExpr)-1)>${glit(TOOL_EPS)}")) {
         throw ToolInputException("X 的概率之和必须为 1")
     }
-    val sumY = gDouble(sumOf(yProbabilities.map { glit(it) }))
-    if (kotlin.math.abs(sumY - 1.0) > TOOL_EPS) {
+    val sumYExpr = sumOf(yProbabilities.map { glit(it) })
+    if (gBool("abs(($sumYExpr)-1)>${glit(TOOL_EPS)}")) {
         throw ToolInputException("Y 的概率之和必须为 1")
     }
 
