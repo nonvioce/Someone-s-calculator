@@ -170,6 +170,13 @@ object PluginInstaller {
                         }
                     }
                 }
+                // Android 14+（targetSdk>=34）禁止 DexClassLoader 加载可写 dex：
+                // 解压完成后把插件内普通文件设为只读（目录保留可写以便删除/升级）。
+                makeFilesReadOnly(staging)
+                val stagedDex = File(staging, DEX_NAME)
+                if (stagedDex.canWrite() || !ensureDexReadOnly(stagedDex)) {
+                    throw PluginInstallException("无法将 $DEX_NAME 设为只读")
+                }
                 val target = File(pluginsDir, manifest.id)
                 if (target.exists() && !target.deleteRecursively()) {
                     throw PluginInstallException("无法替换已有插件目录：${manifest.id}")
@@ -186,6 +193,32 @@ object PluginInstaller {
             staging.deleteRecursively()
             throw PluginInstallException("安装失败：${e.message ?: e.javaClass.simpleName}")
         }
+    }
+
+    /** 递归把 [root] 下的普通文件设为只读；目录保持可写以便卸载/升级替换。 */
+    fun makeFilesReadOnly(root: File) {
+        val children = root.listFiles() ?: return
+        for (child in children) {
+            if (child.isDirectory) {
+                makeFilesReadOnly(child)
+            } else if (child.canWrite()) {
+                child.setWritable(false, false)
+                child.setReadOnly()
+            }
+        }
+    }
+
+    /**
+     * 强制 dex 文件不可写（老安装/升级后兜底），返回最终是否只读。
+     * [java.io.File.setWritable] 在失败时返回 false，故以 `!canWrite()` 为准。
+     */
+    fun ensureDexReadOnly(dexFile: File): Boolean {
+        if (!dexFile.isFile) return false
+        if (dexFile.canWrite()) {
+            dexFile.setWritable(false, false)
+            if (dexFile.canWrite()) dexFile.setReadOnly()
+        }
+        return !dexFile.canWrite()
     }
 
     /** 删除插件目录（id 必须合法，防止路径穿越）。 */

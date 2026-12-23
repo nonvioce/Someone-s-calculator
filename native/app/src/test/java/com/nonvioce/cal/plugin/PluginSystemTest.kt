@@ -253,10 +253,28 @@ class PluginSystemTest {
             assertTrue(File(installed, "manifest.json").isFile)
             assertTrue(File(installed, "classes.dex").isFile)
             assertEquals("hello plugin", File(installed, "assets/readme.txt").readText())
+            assertFalse("安装后 classes.dex 必须只读（Android 14+ 禁止加载可写 dex）", File(installed, "classes.dex").canWrite())
+            assertFalse("安装后插件内普通文件应只读", File(installed, "assets/readme.txt").canWrite())
+            assertTrue("安装后插件目录仍保留可写以便卸载/升级", installed.canWrite())
             assertFalse(
                 "安装完成后不应残留暂存目录",
                 pluginsDir.listFiles().orEmpty().any { it.name.startsWith(".staging") },
             )
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun ensureDexReadOnlyMakesLegacyWritableDexReadOnly() {
+        val root = tempDir()
+        try {
+            val dex = File(root, "classes.dex")
+            dex.writeBytes(byteArrayOf(0x64, 0x65, 0x78))
+            assertTrue(dex.canWrite())
+            assertTrue(PluginInstaller.ensureDexReadOnly(dex))
+            assertFalse("老安装的可写 dex 加载前应被改为只读", dex.canWrite())
+            assertFalse("已只读文件保持只读", dex.canWrite())
         } finally {
             root.deleteRecursively()
         }
@@ -474,6 +492,8 @@ class PluginSystemTest {
         )
         assertTrue("必须调用 onCreate(host)", loader.contains("entry.onCreate(host)"))
         assertTrue("API 版本不兼容需拒绝", loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"))
+        assertTrue("加载前强制 dex 只读", loader.contains("ensureDexReadOnly(dexFile)"))
+        assertTrue("SecurityException 兜底重试", loader.contains("catch (e: SecurityException)"))
     }
 
     private fun findMainSource(relative: String): String {

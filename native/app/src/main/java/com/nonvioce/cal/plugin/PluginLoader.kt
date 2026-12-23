@@ -78,16 +78,33 @@ object PluginLoader {
             if (!dexFile.isFile || dexFile.length() == 0L) {
                 return PluginLoadResult.Failed("插件缺少 classes.dex")
             }
+            // Android 14+ 禁止 DexClassLoader 加载可写 dex：老安装/升级后在此强制只读。
+            if (!PluginInstaller.ensureDexReadOnly(dexFile)) {
+                return PluginLoadResult.Failed(
+                    "无法将 ${PluginInstaller.DEX_NAME} 设为只读（Android 14+ 禁止加载可写 dex）",
+                )
+            }
             val cacheDir = File(dexCacheRoot, manifest.id)
             if (!cacheDir.exists() && !cacheDir.mkdirs()) {
                 return PluginLoadResult.Failed("无法创建插件 dex 缓存目录")
             }
-            val loader = DexClassLoader(
-                dexFile.absolutePath,
-                cacheDir.absolutePath,
-                null,
-                PluginLoader::class.java.classLoader,
-            )
+            val loader = try {
+                DexClassLoader(
+                    dexFile.absolutePath,
+                    cacheDir.absolutePath,
+                    null,
+                    PluginLoader::class.java.classLoader,
+                )
+            } catch (e: SecurityException) {
+                // 兜底：若仍被判定可写，强制只读后重试一次。
+                PluginInstaller.ensureDexReadOnly(dexFile)
+                DexClassLoader(
+                    dexFile.absolutePath,
+                    cacheDir.absolutePath,
+                    null,
+                    PluginLoader::class.java.classLoader,
+                )
+            }
             val clazz = Class.forName(manifest.entry, true, loader)
             if (!PluginEntry::class.java.isAssignableFrom(clazz)) {
                 return PluginLoadResult.Failed("入口类未实现 PluginEntry：${manifest.entry}")
