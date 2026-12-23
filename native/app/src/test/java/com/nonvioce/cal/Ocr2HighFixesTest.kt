@@ -15,7 +15,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -178,12 +177,11 @@ class Ocr2HighFixesTest {
         val cuoWei = expectInputError { computeCuoWeiRows(listOf("1", "0", "2", "1024"), 6) }
         assertTrue("错位相减指数偏移上限：$cuoWei", cuoWei.contains("|m+1|"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("二分法 c 初始化并先计数再判退出", logic.contains("c=(aa+bb)/2"))
+        assertTrue("二分法中点与计数口径", logic.contains("c = (lo + hi) / 2.0"))
         assertTrue("对称变换行数不足不越界", logic.contains("if (exact.size < 3)"))
         assertTrue("未知模式快速失败", logic.contains("未知对称变换模式"))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun binomialSkipsExactColumnForHugeN() {
         val r = computeBinomialRows(listOf("2001", "1"), 6)

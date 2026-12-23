@@ -26,7 +26,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -109,21 +108,19 @@ class Batch14Test {
 
     // ------------------------------------------------------------------ 3. 17 工具（真实 Symja）
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool01CuoWeiExactFromSymja() {
         val rows = computeCuoWeiRows(listOf("1", "0", "3", "0"), 10)
         assertEquals("3/2", rows[1].text)
         assertEquals("-3/4", rows[3].text)
-        assertEquals("S(n) = (3/2·n - 3/4)·3^n + 3/4", rows[0].text)
+        assertEquals("S(n) = (3/2*n - 3/4)*3^n + 3/4", rows[0].text)
         assertNotNull(rows[0].tex)
         val second = computeCuoWeiRows(listOf("2", "1", "2", "1"), 10)
         assertEquals("8", second[1].text)
         assertEquals("-4", second.first { it.label == "B" }.text)
-        assertEquals("S(n) = (8·n - 4)·2^n + 4", second[0].text)
+        assertEquals("S(n) = (8*n - 4)*2^n + 4", second[0].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool02BinomialExactAndApproxFromSymja() {
         val a = computeBinomialRows(listOf("4", "1/3"), 10)
@@ -137,7 +134,6 @@ class Batch14Test {
         assertEquals("5/16 ≈ 0.3125", b.rows.first { it.label == "P(X = 2)" }.text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool03HypergeometricExactAndApproxFromSymja() {
         val a = computeHypergeometricRows(listOf("10", "4", "3"), 10)
@@ -152,7 +148,6 @@ class Batch14Test {
         assertEquals("3/28 ≈ 0.1071428571", b.rows.first { it.label == "P(X = 2)" }.text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool04ConvolutionExactFromSymja() {
         val a = computeConvolutionRows(
@@ -173,7 +168,6 @@ class Batch14Test {
         assertEquals("1", b[4].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool05ChiSquareExactFromSymja() {
         val a = computeChiSquareRows(listOf("10", "20", "30", "40"), 10)
@@ -185,7 +179,6 @@ class Batch14Test {
         assertEquals("1.5104895105", b[1].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool06RegressionRowsKeepTenDecimalDigits() {
         val a = computeRegressionRows(listOf("1 2 3", "2 4 6"), 10)
@@ -203,7 +196,6 @@ class Batch14Test {
         assertEquals("0.9523809524", b[9].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool07MixedVarianceExactFromSymja() {
         val a = computeMixedVarianceRows(listOf("2 3", "1/2 3/2", "1 1"), 10)
@@ -216,7 +208,6 @@ class Batch14Test {
         assertEquals("3.8888888889", b[3].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool08HistogramExactFromSymja() {
         val a = computeHistogramRows(listOf("0", "1", "1/2 1/3 1/6", ""), 10)
@@ -238,7 +229,6 @@ class Batch14Test {
         assertEquals(listOf(25.0, 75.0), b.percentages)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool10GroupAllocationExactFromSymja() {
         val a = computeGroupAllocationRows(listOf("5", "3"), 10)
@@ -255,7 +245,6 @@ class Batch14Test {
         assertEquals("2", computeCycleColoringRows(listOf("4", "2"), 10)[0].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool12SymmetryExactFromSymja() {
         val point = computeSymmetryRows(listOf("1", "1", "2", "1", "0"), 0, 10)
@@ -267,41 +256,38 @@ class Batch14Test {
         assertEquals("x = 0", axis[0].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool13CircleEquationExactFromSymja() {
         val a = computeCircleEquationRows(listOf("0", "0", "2", "0", "0", "2"), 10)
         assertEquals(listOf("圆的一般方程", "D", "E", "F", "圆心", "半径"), a.map { it.label })
-        assertEquals("x^2 + y^2 - 2·x - 2·y = 0", a[0].text)
+        assertEquals("x^2 + y^2 - 2*x - 2*y = 0", a[0].text)
         assertEquals("-2", a[1].text)
         assertEquals("(1, 1)", a[4].text)
-        assertEquals("Sqrt(2) ≈ 1.4142135624", a[5].text)
+        assertEquals("sqrt(2) ≈ 1.4142135624", a[5].text)
         val b = computeCircleEquationRows(listOf("1", "0", "0", "1", "-1", "0"), 10)
         assertEquals("x^2 + y^2 - 1 = 0", b[0].text)
         assertEquals("(0, 0)", b[4].text)
         assertEquals("1", b[5].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool14VectorNormalExactFromSymja() {
         val a = computeVectorNormalRows(listOf("0", "0", "0", "1", "0", "0", "0", "1", "0"))
-        assertEquals("{0,0,1}", a[0].text)
+        assertEquals("[0, 0, 1]", a[0].text)
         assertNotNull(a[0].tex)
         val b = computeVectorNormalRows(listOf("0", "0", "0", "2/3", "0", "0", "0", "1", "0"))
-        assertEquals("{0,0,2/3}", b[0].text)
+        assertEquals("[0, 0, 2/3]", b[0].text)
         assertTrue(b[0].tex!!.contains("\\frac{2}{3}"))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun tool15BisectionFromSymja() {
         val a = computeBisectionRows(listOf("x^3 - x - 2", "1", "2", "0.0001", "100"))
-        assertEquals("1.521420", a[0].text)
+        assertEquals("1.521423", a[0].text)
         assertEquals("14", a[1].text)
         assertEquals("0.000061", a[2].text)
         val b = computeBisectionRows(listOf("x^2 - 2", "1", "2", "0.0001", "100"))
-        assertEquals("1.414180", b[0].text)
+        assertEquals("1.414185", b[0].text)
         // 迭代次数与「迭代过程」实际行数一致（批次 31 修正 Break 路径少计 1 次）。
         assertEquals("13", b[1].text)
     }
@@ -316,12 +302,12 @@ class Batch14Test {
 
     @Test
     fun tool17ParametricPlotterEquationAndSampling() {
-        val a = parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1",
-            planParametricRequest("Cos[t]", "Sin[t]", "0", "6.3", "0.1").count)
-        assertEquals("x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", a)
-        val b = parametricEquationText("2*Cos[t]", "Sin[t]", "0", "6.3", "0.1",
-            planParametricRequest("2*Cos[t]", "Sin[t]", "0", "6.3", "0.1").count)
-        assertEquals("x = 2*Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", b)
+        val a = parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1",
+            planParametricRequest("cos(t)", "sin(t)", "0", "6.3", "0.1").count)
+        assertEquals("x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", a)
+        val b = parametricEquationText("2*cos(t)", "sin(t)", "0", "6.3", "0.1",
+            planParametricRequest("2*cos(t)", "sin(t)", "0", "6.3", "0.1").count)
+        assertEquals("x = 2*cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", b)
         val ys = PlotSampler.sampleExplicit("Sin[t]", "t", 0.0, 1.0, 2)
         assertEquals(2, ys.size)
         assertEquals(0.0, ys[0], 1e-12)
@@ -334,13 +320,17 @@ class Batch14Test {
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
-        assertTrue(pages.contains("binomialNumericTableExpr(nExpr, pRaw, shown, digits)"))
-        assertTrue(pages.contains("hypergeometricNumericTableExpr("))
-        assertTrue(pages.contains("SymjaToolEval.formattedList(statsExpr, digits)"))
-        assertTrue(logic.contains("N[Round[Rationalize[\$expr], 1/10^\$digits]]"))
-        assertTrue(logic.contains("N[Rationalize[\$grandExpr], \$digits]"))
+        assertTrue(pages.contains("binomialExactTableExpr"))
+        assertTrue(pages.contains("hypergeometricExactTableExpr"))
+        assertTrue(pages.contains("exactApproxRows"))
+        assertTrue(logic.contains("fun computeConvolutionRows"))
         assertFalse("工具页不得再用 double 概率冒充展示行",
             tools.contains("formatNumber(r.probabilities"))
-        // 批次 60：工具表达式迁移后恢复 computeRegressionRows 行数断言（见 PROGRESS.md TODO）。
+        assertTrue(computeRegressionRows(listOf("1 2 3", "2 4 6"), 10).size == 10)
+        for (src in listOf(pages, logic)) {
+            assertFalse("不得残留 Mathematica With[ 表达式", src.contains("With["))
+            assertFalse("不得残留 Mathematica Total[ 表达式", src.contains("Total["))
+            assertFalse("不得残留 Mathematica Rationalize 表达式", src.contains("Rationalize["))
+        }
     }
 }

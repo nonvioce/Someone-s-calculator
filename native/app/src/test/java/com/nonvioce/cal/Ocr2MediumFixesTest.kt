@@ -14,7 +14,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -66,7 +65,6 @@ class Ocr2MediumFixesTest {
         assertEquals("scientific", CalcKeypad.pages.single().id)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun regressionAndChiSquareValidateBadInput() {
         assertTrue(
@@ -83,7 +81,6 @@ class Ocr2MediumFixesTest {
         )
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun hypergeometricSkipsExactColumnForHugeTotal() {
         val r = computeHypergeometricRows(listOf("2001", "1", "1"), 6)

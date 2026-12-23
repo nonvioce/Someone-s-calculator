@@ -12,7 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -60,7 +59,6 @@ class Batch25Test {
 
     // ---------------------------------------------------------------- 2. 卷积精确分数
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun convolutionKeepsExactFractionsForRationalAndDecimalInputs() {
         val rows = computeConvolutionRows(
@@ -82,8 +80,8 @@ class Batch25Test {
         assertEquals("1/8 ≈ 0.125", decimalRows[0].text)
         assertTrue(decimalRows[1].text.startsWith("1/2"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("卷积总概率精确列强制 Rationalize", logic.contains("val exactExpr = \"Rationalize[\$expr]\""))
-        assertTrue("概率总和精确列同样 Rationalize", logic.contains("Rationalize[\$grandExpr]"))
+        assertTrue("卷积概率走 Kotlin 精确有理数", logic.contains("fun computeConvolutionRows"))
+        assertFalse("不再生成 Rationalize 表达式", logic.contains("Rationalize["))
     }
 
     // ---------------------------------------------------------------- 3. 卡方 2×2 田字格
@@ -175,9 +173,9 @@ class Batch25Test {
         assertTrue(src.contains("FieldSpec(\"点2 y\", \"分数如 1/2，或小数\", sameRow = true)"))
         assertTrue(src.contains("FieldSpec(\"点3 y\", \"分数如 1/2，或小数\", sameRow = true)"))
         // 三点法向量：每个点 x/y/z 同排。
-        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
         assertTrue("字段标签与 tag 顺序保持", src.contains("edit.tag = \"field_\$k\""))
     }
 

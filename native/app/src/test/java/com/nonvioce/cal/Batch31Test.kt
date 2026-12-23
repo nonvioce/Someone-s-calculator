@@ -17,7 +17,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -174,18 +173,18 @@ class Batch31Test {
 
         val pageSrc = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(
-            "迭代计数在 Which/Break 之前递增",
-            pageSrc.contains("AppendTo[out,{i+1,aa,bb,c,fc}]; i++; ") &&
-                pageSrc.contains("Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; ") &&
-                !pageSrc.contains("fa=fc]; i++]"),
+            "二分法先记录迭代行再判 |fc|<tol 退出",
+            pageSrc.contains("rows.add(BisectionRowInternal(i, lo, hi, c, fc))") &&
+                pageSrc.indexOf("rows.add(BisectionRowInternal") <
+                pageSrc.indexOf("if (abs(fc) < tol) break"),
         )
+        assertFalse("旧程序式 Which/AppendTo 表达式已移除", pageSrc.contains("Which[Abs[fc]<tol"))
         val dart = repoFile("lib/tools/bisection_core.dart")
         assertTrue("Dart 侧宽区间安全中点", dart.contains("_safeMidpoint(lo, hi)") &&
             dart.contains("lo / 2 + hi / 2"))
         assertFalse("Dart 侧不再裸 Buffer 溢出中点", dart.contains("c = lo + (hi - lo) / 2;"))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun mixedVariancePageRejectsZeroAndNegativeSamples() {
         assertEquals(

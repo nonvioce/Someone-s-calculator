@@ -2,9 +2,9 @@ package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.tools.ToolChartData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -24,18 +24,15 @@ class Batch16Test {
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun histogramChartHeightsAndEdgesComeFromDartSymjaExpressions() {
         val fList = "{1/2, 1/3, 1/6}"
         assertEquals(
-            "With[{a=0,d=1,f={1/2, 1/3, 1/6}}, " +
-                "N[Table[f[[i+1]]/d, {i,0,Length[f]-1}], 8]]",
+            "seq([1/2, 1/3, 1/6][i]/(1), i=0..size([1/2, 1/3, 1/6])-1)",
             ToolChartData.histogramDensityExpr("0", "1", fList),
         )
         assertEquals(
-            "With[{a=0,d=1,f={1/2, 1/3, 1/6}}, " +
-                "N[Table[a+i*d, {i,0,Length[f]}], 8]]",
+            "seq((0)+i*(1), i=0..size([1/2, 1/3, 1/6]))",
             ToolChartData.histogramEdgesExpr("0", "1", fList),
         )
         // 兜底传明显不同的值：结果若来自 Symja 就不会是兜底值。
@@ -54,24 +51,20 @@ class Batch16Test {
         assertTrue(tools.contains("ToolChartData.histogramChartData("))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun regressionChartPointsAndLineComeFromDartSymjaExpressions() {
         val xList = "{1, 2, 3}"
         val yList = "{2, 4, 6}"
         assertEquals(
-            "{N[{1, 2, 3}], N[{2, 4, 6}]}",
+            "[[1, 2, 3], [2, 4, 6]]",
             ToolChartData.regressionScatterExpr(xList, yList),
         )
-        assertEquals(
-            "N[Round[With[{x={1, 2, 3}, y={2, 4, 6}}, " +
-                "Module[{xb, yb, sxy, sxx, b, aa}, " +
-                "xb=Mean[x]; yb=Mean[y]; sxx=Total[(x-xb)^2]; " +
-                "sxy=Total[(x-xb)*(y-yb)]; b=sxy/sxx; aa=yb-b*xb; " +
-                "{Min[x], Max[x], aa+b*Min[x], aa+b*Max[x]}]]" +
-                ", 1/10^10]]",
-            ToolChartData.regressionLineExpr(xList, yList, 10),
-        )
+        val lineExpr = ToolChartData.regressionLineExpr(xList, yList, 10)
+        assertTrue(lineExpr.startsWith("evalf([min([1, 2, 3]), max([1, 2, 3]), "))
+        assertTrue(lineExpr.endsWith(", 10)"))
+        assertTrue(lineExpr.contains("mean([1, 2, 3])"))
+        assertTrue(lineExpr.contains("mean([2, 4, 6])"))
+        assertFalse("不得残留 Mathematica With[", lineExpr.contains("With["))
         val data = ToolChartData.regressionChartData(xList, yList, 10)
         assertNotNull("回归图表数据必须由 Symja 表达式解析出来", data)
         assertEquals(
@@ -91,12 +84,11 @@ class Batch16Test {
         assertTrue(tools.contains("ToolChartData.regressionChartData("))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun chiSquareProportionsComeFromDartSymjaExpression() {
         assertEquals(
-            "With[{a=10,b=20,c=30,d=40}, " +
-                "N[{a/(a+b), b/(a+b), c/(c+d), d/(c+d)}]]",
+            "evalf([(10)/((10)+(20)), (20)/((10)+(20)), " +
+                "(30)/((30)+(40)), (40)/((30)+(40))])",
             ToolChartData.chiSquareProportionsExpr("10", "20", "30", "40"),
         )
         val p = ToolChartData.chiSquareProportions("10", "20", "30", "40")

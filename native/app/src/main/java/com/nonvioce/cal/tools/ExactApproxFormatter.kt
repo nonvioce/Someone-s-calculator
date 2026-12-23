@@ -43,14 +43,14 @@ object ExactApproxFormatter {
 
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val exact = boundedEval(expr).trim()
-        val approx = runCatching {
+        // 有理数精确结果直接用 BigDecimal 按设置位数取近似，避免 evalf 有效数字位数差异。
+        val approx = rationalDecimal(exact, digits) ?: runCatching {
             val raw = boundedEval("evalf($exact, $digits)")
             SymjaApproxFormatter.format(raw, digits) ?: raw
         }.getOrNull() ?: runCatching {
             val d = exact.toDoubleOrNull()
             if (d != null && d.isFinite()) formatDecimal(d, digits) else null
-        }.getOrNull() ?: rationalDecimal(exact, digits)
-            ?: throw IllegalStateException("无法对 $expr 求近似值")
+        }.getOrNull() ?: throw IllegalStateException("无法对 $expr 求近似值")
         val tex = if (exact.length > TEX_MAX_TEXT) null else SymjaEvalPool.latex(exact)
         return ExactApprox(exact, approx, tex)
     }

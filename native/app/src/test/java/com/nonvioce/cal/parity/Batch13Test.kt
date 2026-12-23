@@ -31,7 +31,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -159,27 +158,28 @@ class Batch13Test {
     @Test
     fun toolExpressionsMirrorDartSymjaSource() {
         assertEquals(
-            "Rationalize[With[{n=4,p=1/3}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]]",
+            "seq(binomial(4, i)*(1/3)^i*(1-(1/3))^(4-i), i=0..4)",
             binomialExactTableExpr("4", "1/3", 5),
         )
         assertEquals(
-            "With[{nn=10,mm=4,kk=3},Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/" +
-                "Binomial[nn,kk], {j, 0, 3}]]]",
+            "seq(binomial(4, j)*binomial(10-4, 3-j)/binomial(10, 3), j=0..3)",
             hypergeometricExactTableExpr("10", "4", "3", 0, 4),
         )
-        val stats = computeRegressionStatsExpr("{1, 2, 3}", "{2, 4, 6}", 10)
-        assertTrue(stats.startsWith("N[Round[With[{x={1, 2, 3}, y={2, 4, 6}}, Module["))
-        assertTrue(stats.endsWith(", 1/10^10]]"))
+        val stats = computeRegressionStatsExpr("[1, 2, 3]", "[2, 4, 6]", 10)
+        assertTrue(stats.startsWith("evalf([mean([1, 2, 3])"))
+        assertTrue(stats.endsWith(", 10)"))
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
-        assertTrue(pages.contains("Rationalize[With[{n=\$nRaw,p=\$pRaw}, "))
-        assertTrue(pages.contains("With[{nn=\$totalRaw,mm=\$goodRaw,kk=\$drawRaw},\" +\n        \"Rationalize[Table["))
-        assertTrue(pages.contains("N[Round[\$expr, 1/10^\$digits]]"))
+        val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
+        assertTrue(pages.contains("fun binomialExactTableExpr"))
+        assertTrue(pages.contains("seq(binomial("))
+        assertTrue(pages.contains("exactApproxRows"))
+        assertFalse("ToolPages 不再生成 Mathematica 表达式", pages.contains("With["))
+        assertFalse("ToolPageLogic 不再用 Rationalize 表达式", logic.contains("Rationalize["))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertFalse("原生不得再用 double 概率冒充精确行",
             tools.contains("formatNumber(r.probabilities"))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun binomialExactFractionsForOneThird() {
         val r = computeBinomialRows(listOf("4", "1/3"), 10)
@@ -213,7 +213,6 @@ class Batch13Test {
         assertEquals(5, r.chartProbabilities.size)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun binomialDecimalInputStillExactFractionFromSymja() {
         val r = computeBinomialRows(listOf("4", "0.3"), 10)
@@ -229,12 +228,11 @@ class Batch13Test {
     @Test
     fun binomialTruncatesAt200LikeDart() {
         val expr = binomialExactTableExpr("300", "1/3", 200)
-        assertTrue(expr.contains("{i,0,199}"))
-        assertFalse(expr.contains("{i,0,300}"))
+        assertTrue(expr.contains("i=0..199"))
+        assertFalse(expr.contains("i=0..300"))
         assertEquals(200, com.nonvioce.cal.tools.DISTRIBUTION_DISPLAY_LIMIT)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun hypergeometricExactFractions() {
         val r = computeHypergeometricRows(listOf("10", "4", "3"), 10)
@@ -250,7 +248,6 @@ class Batch13Test {
         assertEquals(4, r.chartProbabilities.size)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun regressionRowsComeFromDartSymjaExpression() {
         val rows = computeRegressionRows(listOf("1 2 3", "2 4 6"), 10)
@@ -270,7 +267,6 @@ class Batch13Test {
         assertTrue("Dart 回归无 TeX", rows.all { it.tex == null })
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun histogramRowsUseDartExpressionsAndExactFractions() {
         val r = computeHistogramRows(listOf("0", "1", "1/2 1/3 1/6", ""), 10)
@@ -286,7 +282,6 @@ class Batch13Test {
         assertTrue(pct.rows.any { it.label == "3/4 百分位数" })
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun chiSquareAndMixedVarianceRowsExact() {
         val chi = computeChiSquareRows(listOf("10", "20", "30", "40"), 10)
@@ -300,7 +295,6 @@ class Batch13Test {
         assertEquals("1.24", mix[3].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun all17ToolsStillProduceExpectedRows() {
         // 1 错位相减
@@ -341,23 +335,23 @@ class Batch13Test {
         assertEquals("未能绘制的函数", functionPlotFailureRows(listOf("bad：x"))[0].label)
         // 17 参数方程
         assertEquals(
-            "x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
-            parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1", 64),
+            "x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
+            parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1", 64),
         )
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun exactSymjaProbeSanityUsesSameEngine() {
-        // 防回归：原生直接调用与 Dart 相同的 Symja 表达式仍能给出分数。
-        val raw = SymjaToolEval.exact(
-            "Rationalize[With[{n=4,p=1/3}, " +
-                "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]]",
-        )
-        assertEquals("{16/81,32/81,8/27,8/81,1/81}", raw.text)
-        val ex = ExactApproxFormatter.exactApproxListOf(
-            binomialExactTableExpr("4", "1/3", 5), 10,
-        )
-        assertEquals(listOf("16/81", "32/81", "8/27", "8/81", "1/81"), ex.map { it.exact })
+        // 防回归：Giac 引擎仍按小写函数名求值；精确列由 Kotlin 有理数产出。
+        val raw = SymjaToolEval.exact("factorial(5)/factorial(2)")
+        assertEquals("60", raw.text)
+        val rows = ExactApproxFormatter.richRowsFor("P(X = 0)", "16/81", 10)
+        assertEquals("16/81", rows[0].text)
+        assertEquals("0.1975308642", rows[1].text)
+        val table = computeBinomialRows(listOf("4", "1/3"), 10)
+        val exact = table.rows
+            .filter { it.label.startsWith("P(X = ") }
+            .map { it.text.substringBefore(" ≈ ").trim() }
+        assertEquals(listOf("16/81", "32/81", "8/27", "8/81", "1/81"), exact)
     }
 }

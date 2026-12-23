@@ -5,7 +5,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
@@ -49,21 +48,20 @@ class ToolParityBatch9eTest {
     @Test
     fun cuoWeiFormulaMatchesDart() {
         val plain = cuoWeiFormula("8", "-4", "2").first
-        assertEquals("S(n) = (8·n - 4)·2^n + 4", plain)
-        assertEquals("S(n) = (4·n + 2)·2^n - 2", cuoWeiFormula("4", "2", "2").first)
+        assertEquals("S(n) = (8*n - 4)*2^n + 4", plain)
+        assertEquals("S(n) = (4*n + 2)*2^n - 2", cuoWeiFormula("4", "2", "2").first)
         val tex = cuoWeiFormula("1/2", "-1/3", "3").second
         assertTrue("TeX 应含 \\frac{1}{2}: $tex", tex.contains("\\frac{1}{2}"))
         assertTrue("TeX 应含 \\frac{1}{3}: $tex", tex.contains("\\frac{1}{3}"))
         assertTrue("TeX 应含 {3}^{n}: $tex", tex.contains("{3}^{n} + "))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun cuoWeiRowsMatchDartOrderAndApprox() {
         val rows = computeCuoWeiRows(listOf("1", "0", "3", "0"), 6)
         assertEquals(5, rows.size)
-        assertEquals("结果 Sₙ = (A·n + B)·qⁿ − B", rows[0].label)
-        assertEquals("S(n) = (3/2·n - 3/4)·3^n + 3/4", rows[0].text)
+        assertEquals("结果 S(n) = (A*n + B)*q^n - B", rows[0].label)
+        assertEquals("S(n) = (3/2*n - 3/4)*3^n + 3/4", rows[0].text)
         assertNotNull("结果行必须带 TeX", rows[0].tex)
         assertEquals("A", rows[1].label)
         assertEquals("3/2", rows[1].text)
@@ -77,7 +75,6 @@ class ToolParityBatch9eTest {
         assertEquals("-0.75", rows[4].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun cuoWeiValidationMessagesMatchDart() {
         val qOne = runCatching { computeCuoWeiRows(listOf("2", "1", "1", "1"), 6) }
@@ -96,7 +93,6 @@ class ToolParityBatch9eTest {
 
     // ---------------------------------------------------------------- 4. 卷积分布列
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun convolutionRowsMatchDartDistribution() {
         val rows = computeConvolutionRows(
@@ -116,7 +112,6 @@ class ToolParityBatch9eTest {
         assertEquals("1", rows[4].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun convolutionValidationMessagesMatchDart() {
         val empty = runCatching {
@@ -142,7 +137,6 @@ class ToolParityBatch9eTest {
         assertTrue("应给出当前和 3/4：${badSum.message}", badSum.message!!.contains("3/4"))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun convolutionRowsAlignWithGoldenPerTerm() {
         val golden = goldenOrNull() ?: return
@@ -187,7 +181,6 @@ class ToolParityBatch9eTest {
 
     // ---------------------------------------------------------------- 10. 分组分配
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun groupAllocationRowsHaveExactApproxAndTex() {
         val rows = computeGroupAllocationRows(listOf("5", "3"), 10)
@@ -206,7 +199,6 @@ class ToolParityBatch9eTest {
         assertEquals("k 要填一个正整数", kBad.message)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun groupAllocationRowsAlignWithGolden() {
         val golden = goldenOrNull() ?: return
@@ -277,7 +269,6 @@ class ToolParityBatch9eTest {
 
     // ---------------------------------------------------------------- 12. 对称变换
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun symmetryRowsMatchDartLabelsAndTex() {
         val point = computeSymmetryRows(listOf("1", "0", "1", "0", "0"), 0, 10)
@@ -300,7 +291,6 @@ class ToolParityBatch9eTest {
         assertNotNull(lineAboutLine[0].tex)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun symmetryValidationMessagesMatchDart() {
         val blank = runCatching {
@@ -324,7 +314,6 @@ class ToolParityBatch9eTest {
 
     // ---------------------------------------------------------------- 13. 圆的方程
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun circleEquationRowsMatchDartOrderAndTex() {
         val rows = computeCircleEquationRows(
@@ -344,7 +333,6 @@ class ToolParityBatch9eTest {
         assertEquals("1", rows[5].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun circleEquationCollinearAndValidation() {
         val collinear = computeCircleEquationRows(
@@ -367,7 +355,6 @@ class ToolParityBatch9eTest {
 
     // ---------------------------------------------------------------- 14. 三点法向量
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun vectorNormalRowsUseSymjaAndExplain() {
         val rows = computeVectorNormalRows(
@@ -384,15 +371,14 @@ class ToolParityBatch9eTest {
         val empty = computeVectorNormalRows(List(9) { "" })
         assertTrue("空输入应为零向量：${empty[0].text}", empty[0].text.contains("0"))
         val symbolic = computeVectorNormalRows(
-            listOf("0", "0", "0", "Sqrt[2]", "0", "0", "0", "1", "0"),
+            listOf("0", "0", "0", "sqrt(2)", "0", "0", "0", "1", "0"),
         )
-        assertTrue("符号坐标应保留根式：${symbolic[0].text}", symbolic[0].text.contains("Sqrt"))
+        assertTrue("符号坐标应保留根式：${symbolic[0].text}", symbolic[0].text.contains("sqrt"))
         assertNotNull(symbolic[0].tex)
     }
 
     // ---------------------------------------------------------------- 15. 二分法求根
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun bisectionDefaultRowsMatchDartFormat() {
         val rows = computeBisectionRows(
@@ -413,7 +399,6 @@ class ToolParityBatch9eTest {
         assertTrue(rows[3].text.contains("f(c)="))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun bisectionEndpointRootAndValidationMessages() {
         val endpoint = computeBisectionRows(listOf("x - 1", "1", "2", "0.0001", "100"))
@@ -472,24 +457,24 @@ class ToolParityBatch9eTest {
 
     @Test
     fun parametricEquationLineAndPresetsMatchDart() {
-        val spec = planParametricRequest("Cos[t]", "Sin[t]", "0", "6.3", "0.1")
+        val spec = planParametricRequest("cos(t)", "sin(t)", "0", "6.3", "0.1")
         assertEquals(64, spec.count)
         assertEquals(
-            "x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
-            parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1", spec.count),
+            "x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
+            parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1", spec.count),
         )
         assertEquals(
             listOf("椭圆", "螺旋线", "抛物线", "心形线"),
             PARAMETRIC_PRESETS.map { it.name },
         )
         val ellipse = PARAMETRIC_PRESETS[0]
-        assertEquals(listOf("2*Cos[t]", "Sin[t]", "0", "6.3"), listOf(ellipse.x, ellipse.y, ellipse.tMin, ellipse.tMax))
+        assertEquals(listOf("2*cos(t)", "sin(t)", "0", "6.3"), listOf(ellipse.x, ellipse.y, ellipse.tMin, ellipse.tMax))
         val heart = PARAMETRIC_PRESETS[3]
-        assertEquals("2*Cos[t]-Cos[2*t]", heart.x)
-        assertEquals("2*Sin[t]-Sin[2*t]", heart.y)
+        assertEquals("2*cos(t)-cos(2*t)", heart.x)
+        assertEquals("2*sin(t)-sin(2*t)", heart.y)
 
         val blank = runCatching {
-            planParametricRequest("", "Sin[t]", "0", "6.3", "0.1")
+            planParametricRequest("", "sin(t)", "0", "6.3", "0.1")
         }.exceptionOrNull() as ToolInputException
         assertEquals("请填写 x(t) 和 y(t) 表达式", blank.message)
     }

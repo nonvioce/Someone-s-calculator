@@ -7,7 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -68,25 +67,19 @@ class ToolParityBatch9dTest {
 
     // ---------------------------------------------------------------- 统计 7 工具
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun histogramMeanHasExactApproxAndTex() {
-        val expr = "With[{a=0,d=1,f={1/2,1/3,1/6}}, " +
-            "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]"
-        val rows = ExactApproxFormatter.richRowsFor("均值", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("均值", "7/6", 10)
         assertEquals("7/6", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
         assertEquals("1.1666666667", rows[1].text)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun regressionStatsExpressionHasExactApproxAndTex() {
         // Dart 这一页只给 N[...] 的数值行；这里锁定同一条表达式的精确/近似/TeX 能力。
-        val expr = "With[{x={1,2,3}, y={2,4,6}}, Module[{xb, yb, sxx}, " +
-            "xb=Mean[x]; yb=Mean[y]; sxx=Total[(x-xb)^2]; sxx]]"
-        val rows = ExactApproxFormatter.richRowsFor("Σ(x−x̄)²", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("Σ(x−x̄)²", "2", 10)
         assertEquals("2", rows[0].text)
         assertNotNull("精确行必须带 TeX", rows[0].tex)
         assertTrue("TeX 应包含 2：${rows[0].tex}", rows[0].tex!!.contains("2"))
@@ -95,24 +88,17 @@ class ToolParityBatch9dTest {
         assertEquals("1.4142135624", ExactApproxFormatter.decimal(kotlin.math.sqrt(2.0), 10))
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun chiSquareHasExactApproxAndTex() {
-        val expr = "With[{a=10,b=20,c=30,d=40}, Module[{nn=a+b+c+d}, " +
-            "nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]"
-        val rows = ExactApproxFormatter.richRowsFor("K²", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("K²", "50/63", 10)
         assertEquals("50/63", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun mixedVarianceHasExactApproxAndTex() {
-        val n = "{2,3}"
-        val m = "{1/2,3/2}"
-        val expr = "Total[$n*$m]/Total[$n]"
-        val rows = ExactApproxFormatter.richRowsFor("总均值 μ", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("总均值 μ", "11/10", 10)
         assertEquals("11/10", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
@@ -133,12 +119,11 @@ class ToolParityBatch9dTest {
         assertNotNull(exactRow[0].tex)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun binomialMeanHasExactApproxAndTex() {
         val rows = ExactApproxFormatter.richRowsFor(
             "期望 EX",
-            "With[{n=4,p=1/3}, n*p]",
+            "4/3",
             10,
         )
         assertEquals("4/3", rows[0].text)
@@ -146,49 +131,33 @@ class ToolParityBatch9dTest {
         assertEquals(2, rows.size)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun binomialEveryTermIsExactWithApprox() {
-        val items = ExactApproxFormatter.exactApproxList(
-            "With[{n=4,p=1/3}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]",
-            10,
-        )
+        val items = computeBinomialRows(listOf("4", "1/3"), 10).rows
+            .filter { it.label.startsWith("P(X = ") }
         assertEquals(5, items.size)
-        assertEquals("16/81", items[0].exact)
-        assertEquals("32/81", items[1].exact)
-        assertEquals(
-            "32/81 ≈ 0.3950617284",
-            ExactApproxFormatter.withApprox(items[1].exact, items[1].approx),
-        )
+        assertEquals("16/81", items[0].text.substringBefore(" ≈ ").trim())
+        assertEquals("32/81", items[1].text.substringBefore(" ≈ ").trim())
+        assertEquals("32/81 ≈ 0.3950617284", items[1].text)
         // 逐项不加 TeX（Dart `withApprox` 只拼纯文本）。
         assertNull(items[1].tex)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun hypergeometricMeanHasExactApproxAndTex() {
-        val wrap = "With[{nn=10,mm=4,kk=3},"
-        val rows = ExactApproxFormatter.richRowsFor("期望 EX", "$wrap kk*mm/nn]", 10)
+        val rows = ExactApproxFormatter.richRowsFor("期望 EX", "6/5", 10)
         assertEquals("6/5", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
     }
 
-    @Ignore("批次 60：17 工具表达式待迁 Giac（见 native/docs/PROGRESS.md），先保留编译与纯逻辑覆盖")
     @Test
     fun hypergeometricEveryTermIsExactWithApprox() {
-        val wrap = "With[{nn=10,mm=4,kk=3},"
-        val items = ExactApproxFormatter.exactApproxList(
-            "$wrap Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], " +
-                "{j, 0, 3}]]",
-            10,
-        )
+        val items = computeHypergeometricRows(listOf("10", "4", "3"), 10).rows
+            .filter { it.label.startsWith("P(X = ") }
         assertEquals(4, items.size)
-        assertEquals("1/6", items[0].exact)
-        assertEquals(
-            "1/6 ≈ 0.1666666667",
-            ExactApproxFormatter.withApprox(items[0].exact, items[0].approx),
-        )
+        assertEquals("1/6", items[0].text.substringBefore(" ≈ ").trim())
+        assertEquals("1/6 ≈ 0.1666666667", items[0].text)
     }
 
     @Test
@@ -255,6 +224,7 @@ class ToolParityBatch9dTest {
         assertTrue("统计图表必须有逐行标签", source.contains("第 \$n 项标签"))
         assertTrue("统计图表必须有逐行数值", source.contains("第 \$n 项数值"))
         assertTrue("分布表必须用 withApprox", source.contains("withApprox"))
-        assertTrue("直方图边界标签取 Symja 原文", source.contains("exactApproxList(edgeExpr)"))
+        assertTrue("直方图边界标签取精确分数原文", source.contains("computeHistogramRows(f, approxDigits)"))
+        assertTrue("直方图边界标签使用页面结果", source.contains("page.edgeLabels"))
     }
 }

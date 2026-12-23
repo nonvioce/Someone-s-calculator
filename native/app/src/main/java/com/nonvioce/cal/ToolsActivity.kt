@@ -197,7 +197,7 @@ class ToolsActivity : AppCompatActivity() {
 
     private val plotDefaults = mapOf(
         "二分法求根" to listOf("x^3 - x - 2", "1", "2", "0.0001", "100"),
-        "参数方程绘图" to listOf("Cos[t]", "Sin[t]", "0", "6.3", "0.1"),
+        "参数方程绘图" to listOf("cos(t)", "sin(t)", "0", "6.3", "0.1"),
     )
 
     private val autoRunToolNames = setOf(
@@ -220,49 +220,19 @@ class ToolsActivity : AppCompatActivity() {
                 FieldSpec("百分位数（可选）", "留空则不算，如 3/4 或 0.75"),
             ),
         ) { f, _ ->
-            // 文案与顺序逐条对齐 Dart 页面：先缺 a/d，再空频率/百分位，再 Symja 判和。
-            if (f[0].isBlank() || f[1].isBlank()) {
-                throw ToolInputException("请填写左端点 a 和组距 d")
-            }
+            // 批次 64：校验/精确行统一走 Kotlin 精确有理数（ToolPages.computeHistogramRows）。
+            val page = computeHistogramRows(f, approxDigits)
             val fTokens = splitTokens(f[2])
-            if (fTokens.isEmpty()) throw ToolInputException("请至少填一个频率")
-            if (f[3].isNotBlank()) {
-                val pRaw = f[3].trim()
-                val pOk = SymjaToolEval.exact(
-                    "With[{p=$pRaw}, And[Greater[p,0], Less[p,1]]]",
-                ).text
-                if (pOk != "True") {
-                    throw ToolInputException(
-                        "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$pRaw」",
-                    )
-                }
-            }
-            val fExpr = "{" + fTokens.joinToString(", ") + "}"
-            val sumOk = SymjaToolEval.exact("Total[$fExpr] == 1").text
-            if (sumOk != "True") {
-                val sum = SymjaToolEval.exact("Total[$fExpr]").text
-                throw ToolInputException("各组频率之和必须为 1，当前为 $sum")
-            }
             val a = parseNumber(f[0], "左端点 a")
             val d = parseNumber(f[1], "组距 d")
             val freq = parseNumberList(f[2], "各组频率")
             val pct = if (f[3].isBlank()) null else parseNumber(f[3], "百分位数")
             val r = computeHistogram(a, d, freq, pct)
-            // 精确行统一走 ToolPages（Symja 同款表达式；无 double 冒充精确值）。
-            val page = computeHistogramRows(f, approxDigits)
             val aRaw = f[0].trim()
             val dRaw = f[1].trim()
-            val fRaw = fTokens.joinToString(",")
-            // 边界标签用 Symja 原文（1/2 就写 1/2），与 Dart 一致。
-            val edgeExpr =
-                "With[{a=$aRaw,d=$dRaw,f={$fRaw}}, " +
-                    "Table[a+i*d,{i,0,Length[f]}]]"
-            val edgeLabels = runCatching {
-                ExactApproxFormatter.exactApproxList(edgeExpr).map { it.exact }
-            }.getOrNull()?.takeIf { it.size == r.edges.size }
+            val fExpr = "{" + fTokens.joinToString(", ") + "}"
+            val edgeLabels = page.edgeLabels.takeIf { it.size == r.edges.size }
                 ?: r.edges.map { formatNumber(it) }
-            // 批次 16：密度与数值边界照 Dart 两条 Symja 表达式取数；
-            // Kotlin computeHistogram 的结果仅作为解析失败时的兜底。
             val chartData = ToolChartData.histogramChartData(
                 aRaw, dRaw, fExpr, r.edges, r.heights,
             )
@@ -412,15 +382,10 @@ class ToolsActivity : AppCompatActivity() {
             }
             if (f[1].isBlank()) throw ToolInputException("请填写成功概率 p")
             val pRaw = f[1].trim()
-            // p 允许写分数（1/3），交给 Symja 判区间，错误文案带用户原文。
-            val pOk = SymjaToolEval.exact(
-                "With[{p=$pRaw}, And[GreaterEqual[p,0], LessEqual[p,1]]]",
-            ).text
-            if (pOk != "True") {
+            val pVal = runCatching { parseNumber(pRaw, "成功概率 p") }.getOrNull()
+            if (pVal == null || pVal < 0.0 || pVal > 1.0) {
                 throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
             }
-            // 精确值全部由 Symja 表达式产出（p 原样传入，不先转 double）；
-            // Kotlin double 只用于柱图坐标（来自 Symja 精确值的近似串）。
             val result = computeBinomialRows(f, approxDigits)
             val chart = if (result.total <= result.shown &&
                 result.chartProbabilities.size == result.shown
@@ -491,15 +456,15 @@ class ToolsActivity : AppCompatActivity() {
         ToolSpec(
             "三点法向量",
             listOf(
-                FieldSpec("点 A 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 A 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
-                FieldSpec("点 A 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
-                FieldSpec("点 B 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 B 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
-                FieldSpec("点 B 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
-                FieldSpec("点 C 的 x", "例如 2/3、Sqrt[2]、Pi"),
-                FieldSpec("点 C 的 y", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
-                FieldSpec("点 C 的 z", "例如 2/3、Sqrt[2]、Pi", sameRow = true),
+                FieldSpec("点 A 的 x", "例如 2/3、sqrt(2)、pi"),
+                FieldSpec("点 A 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 A 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 B 的 x", "例如 2/3、sqrt(2)、pi"),
+                FieldSpec("点 B 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 B 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 C 的 x", "例如 2/3、sqrt(2)、pi"),
+                FieldSpec("点 C 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 C 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
             ),
         ) { f, _ ->
             ToolUiResult(computeVectorNormalRows(f), null)
@@ -569,8 +534,8 @@ class ToolsActivity : AppCompatActivity() {
         ToolSpec(
             "参数方程绘图",
             listOf(
-                FieldSpec("x = f(t)", "例如 Cos[t]、t^2"),
-                FieldSpec("y = g(t)", "例如 Sin[t]、t^3"),
+                FieldSpec("x = f(t)", "例如 cos(t)、t^2"),
+                FieldSpec("y = g(t)", "例如 sin(t)、t^3"),
                 FieldSpec("t 最小值", "例如 0"),
                 FieldSpec("t 最大值", "例如 6.3"),
                 FieldSpec("步长", "例如 0.1"),
@@ -1202,7 +1167,7 @@ class ToolsActivity : AppCompatActivity() {
             setTextColor(colorOnSurfaceVariant())
             setPadding(0, dp(10), 0, dp(2))
         })
-        val edit = newFieldEdit("例如 x^2、Sin[x]、Sqrt[x]")
+        val edit = newFieldEdit("例如 x^2、sin(x)、sqrt(x)")
         edit.setText(initial)
         row.addView(edit, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
