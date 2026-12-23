@@ -637,7 +637,10 @@ private fun rewriteFunctionCalls(text: String): String {
 }
 
 fun displayMathText(text: String): String =
-    displayImaginaryUnit(MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " })
+    displayImaginaryUnit(
+        MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " }
+            .replace("==", " = "),
+    )
 
 /** 一段文字在水平流里的原子类别。 */
 fun atomOfText(raw: String): MathAtom {

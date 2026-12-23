@@ -114,11 +114,12 @@ class Batch30Test {
     }
 
     @Test
-    fun aboutListsNanoHttpdForNoticeParity() {
-        val dep = AboutInfo.DEPENDENCIES.firstOrNull { it.name == "NanoHTTPD" }
-        assertNotNull("关于页必须列 NanoHTTPD（与 NOTICE.md 对齐）", dep)
-        assertEquals("2.3.1", dep!!.version)
-        assertEquals("BSD-3-Clause", dep.license)
+    fun aboutRemovedDeprecatedDependenciesAndListsGiac() {
+        assertTrue(
+            "关于页不再列 NanoHTTPD / Symja",
+            AboutInfo.DEPENDENCIES.none { it.name == "NanoHTTPD" || it.name.contains("Symja") },
+        )
+        assertTrue("关于页列 Giac", AboutInfo.DEPENDENCIES.any { it.name == "Giac" })
     }
 
     @Test
