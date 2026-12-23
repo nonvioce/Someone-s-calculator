@@ -29,7 +29,7 @@ class ExactApproxRegressionTest {
     fun sqrtTwoOverTwoGivesExactAndApprox() {
         val r = ExactApproxFormatter.evaluate("Sqrt[2]/2")
         assertTrue("精确串不能为空", r.exact.isNotEmpty())
-        assertTrue("精确串必须保留根式/符号，实际：${r.exact}", r.exact.contains("Sqrt") || r.exact.contains("^"))
+        assertTrue("精确串必须保留根式/符号，实际：${r.exact}", r.exact.contains("sqrt") || r.exact.contains("√") || r.exact.contains("^"))
         assertTrue("精确串不能是纯小数：${r.exact}", !Regex("^-?\\d+(\\.\\d+)?$").matches(r.exact))
         val n = r.approx.toDoubleOrNull()
         assertTrue("近似串应为小数：${r.approx}", n != null)
@@ -52,7 +52,7 @@ class ExactApproxRegressionTest {
         val rows = ExactApproxFormatter.rowsFor("半径", "Sqrt[2]/2", 6)
         assertEquals(2, rows.size)
         assertEquals("半径", rows[0].first)
-        assertTrue(rows[0].second.contains("Sqrt"))
+        assertTrue(rows[0].second.contains("√") || rows[0].second.contains("sqrt"))
         assertEquals("半径（近似）", rows[1].first)
         assertEquals("0.707107", rows[1].second)
     }

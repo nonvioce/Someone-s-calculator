@@ -13,11 +13,11 @@ package com.nonvioce.cal.parity
  */
 object SymjaMode {
 
-    /** 带赋值的表达式不参与近似。`(?<![=!]):?=(?!=)` 同时排掉 `==` 和 `!=`。 */
-    private val ASSIGNMENT = Regex("(?<![=!]):?=(?!=)")
+    /** 带赋值的表达式不参与近似：顶层 `a = ...` 或任意 `:=`；方程 `solve(x=1, x)` 不算。 */
+    private val ASSIGNMENT = Regex("^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:?=(?!=)")
 
     /** 结果文本只允许数字、小数点、算术符号与科学计数 e/E —— 出现其他字母就是符号结果。 */
-    private val NUMERIC_CHARS = Regex("^[0-9eE+\\-*/^().\\s]+$")
+    private val NUMERIC_CHARS = Regex("^[0-9eE+\\-*/^.\\s]+$")
     private val HAS_DIGIT = Regex("[0-9]")
 
     /**
@@ -52,7 +52,7 @@ object SymjaMode {
     fun shouldApplyApproximation(expr: String, approximate: Boolean): Boolean {
         if (!approximate) return false
         if (expr.trim().isEmpty()) return false
-        if (ASSIGNMENT.containsMatchIn(expr)) return false
+        if (expr.contains(":=") || ASSIGNMENT.containsMatchIn(expr)) return false
         return true
     }
 

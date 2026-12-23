@@ -74,7 +74,7 @@ class Batch41ImaginaryPowerTest {
         val sync = SymjaEngine.evaluateSync("i^i")
         println("BATCH41 Giac evaluateSync i^i=$sync")
         assertTrue("不应返回 Error：$sync", !sync.startsWith("Error"))
-        assertTrue("应保留指数形式：$sync", sync.contains("i") && sync.contains("^"))
+        assertTrue("应保留复指数/指数形式：$sync", sync.contains("i") && (sync.contains("^") || sync.contains("exp(")))
 
         val latch = CountDownLatch(1)
         var result: SymjaEngine.Result? = null

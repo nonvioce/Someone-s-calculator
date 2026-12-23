@@ -33,7 +33,7 @@ class ExprDocScientificTest {
     fun scientificMarkerWithoutNumberStandsAlone() {
         val doc = ExprDoc()
         doc.insertScientificMarker()
-        assertEquals("E", SymjaSerializer.serializeSeq(doc.root))
+        assertEquals("e", SymjaSerializer.serializeSeq(doc.root))
     }
 
     @Test

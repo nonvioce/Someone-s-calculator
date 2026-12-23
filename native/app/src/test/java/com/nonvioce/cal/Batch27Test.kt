@@ -128,9 +128,11 @@ class Batch27Test {
             val plan = planConsoleCommand("plot${sep}x^2")
             assertTrue("全角/NBSP 空白应识别 plot 命令（$sep）", plan != null && plan.command.name == "plot")
             assertEquals("x^2", plan!!.expr)
+            val del = planConsoleCommand("del${sep}a")
+            assertTrue(del != null && del.command.name == "del")
+            assertEquals("a", del!!.varName)
             val clear = planConsoleCommand("clear${sep}a")
-            assertTrue(clear != null && clear.command.name == "clear")
-            assertEquals("a", clear!!.varName)
+            assertTrue(clear != null && clear.command.name == "clear" && clear.varName == null)
             assertEquals(null, planConsoleCommand("  ${sep} "))
         }
     }

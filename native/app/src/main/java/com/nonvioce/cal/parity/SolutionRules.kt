@@ -154,7 +154,7 @@ fun preserveNegativeSignInTex(text: String, tex: String?): String? {
 }
 
 private val IMAGINARY_UNIT_TOKEN = Regex("(?<![A-Za-z0-9_])I(?![A-Za-z0-9_])")
-private val IMAGINARY_POWER = Regex("(?<![A-Za-z0-9_])I\\s*\\^")
+private val IMAGINARY_POWER = Regex("(?<![A-Za-z0-9_])[Ii]\\s*\\^")
 
 /** 纯文本显示层：把 Symja 的虚数单位 `I` 显示成键面的小写 `i`（`I^I` → `i^i`）。 */
 fun displayImaginaryUnit(text: String): String = IMAGINARY_UNIT_TOKEN.replace(text, "i")
