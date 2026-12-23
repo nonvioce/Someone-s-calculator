@@ -48,9 +48,9 @@ class FunctionCatalogTest {
         assertEquals(counts.getInt("functions"), catalog.functions.size)
         assertEquals(counts.getInt("constants"), catalog.constants.size)
         assertEquals(counts.getInt("groups"), catalog.groups.size)
-        assertEquals(218, catalog.functions.size)
-        assertEquals(8, catalog.constants.size)
-        assertEquals(18, catalog.groups.size)
+        assertEquals(123, catalog.functions.size)
+        assertEquals(4, catalog.constants.size)
+        assertEquals(13, catalog.groups.size)
 
         val assetCounts = assetJson.getJSONObject("counts")
         assertEquals(counts.getInt("functions"), assetCounts.getInt("functions"))
@@ -118,7 +118,7 @@ class FunctionCatalogTest {
                 assertNotNull("分组里有未知函数：$n", catalog.entry(n))
             }
         }
-        assertEquals("分组必须覆盖全部函数", 218, covered.size)
+        assertEquals("分组必须覆盖全部函数", 123, covered.size)
         val dartConstantGroup = dart.getJSONObject("constantGroup")
         assertEquals(dartConstantGroup.getString("id"), catalog.constantGroup.id)
         assertEquals(dartConstantGroup.getString("title"), catalog.constantGroup.title)
@@ -132,17 +132,17 @@ class FunctionCatalogTest {
 
     @Test
     fun searchMatchesNameAndChineseHelp() {
-        assertTrue(catalog.search("sin").map { it.name }.contains("Sin"))
-        assertTrue(catalog.search("sin").map { it.name }.contains("ArcSin"))
-        assertTrue(catalog.search("方差").map { it.name }.contains("Variance"))
-        assertTrue(catalog.search("SIN").map { it.name }.contains("Sin"))
+        assertTrue(catalog.search("sin").map { it.name }.contains("sin"))
+        assertTrue(catalog.search("sin").map { it.name }.contains("asin"))
+        assertTrue(catalog.search("方差").map { it.name }.contains("variance"))
+        assertTrue(catalog.search("SIN").map { it.name }.contains("sin"))
         assertTrue(catalog.search("zzz").isEmpty())
-        assertEquals(218, catalog.search("").size)
+        assertEquals(123, catalog.search("").size)
 
         val grouped = catalog.groupedSearch("sin")
         assertTrue(grouped.isNotEmpty())
         assertTrue(grouped.any { (g, entries) ->
-            g.id == "trig" && entries.any { it.name == "Sin" }
+            g.id == "trig" && entries.any { it.name == "sin" }
         })
         // 空组不出现；每组内条目都属于该组。
         for ((group, entries) in grouped) {

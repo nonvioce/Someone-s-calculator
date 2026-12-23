@@ -743,33 +743,21 @@ class ConsoleActivity : AppCompatActivity() {
                 }
             }
 
-            ConsoleOp.OPEN_MCP -> {
-                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
-            }
-
             ConsoleOp.OPEN_SETTINGS -> {
                 startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
             }
 
-            ConsoleOp.PLOT -> plot(raw, plan)
-            ConsoleOp.N -> {
-                val expr = plan.evalExpr.orEmpty()
-                SymjaEngine.evaluateAsync(expr, approximate = false, preview = false) { result ->
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (result.ok) {
-                            val text = result.text.orEmpty()
-                            appendEntry(UiEntry(raw, text = text))
-                            historyStore?.record(raw, text, result.elapsedMs)
-                            persistHistory()
-                        } else {
-                            appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
-                            historyStore?.record(raw, null, result.elapsedMs)
-                        }
-                        renderOutput()
-                    }
-                }
+            ConsoleOp.APPROX -> {
+                val on = plan.expr == "on"
+                AppSettings.prefs(this).edit().putBoolean(AppSettings.KEY_APPROXIMATE, on).apply()
+                val msg = plan.text ?: if (on) "近似模式：开" else "近似模式：关"
+                appendEntry(UiEntry(raw, text = msg))
+                historyStore?.record(raw, msg, 0)
+                persistHistory()
+                renderOutput()
             }
+
+            ConsoleOp.PLOT -> plot(raw, plan)
         }
     }
 

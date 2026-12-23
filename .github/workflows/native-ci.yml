@@ -95,7 +95,7 @@ jobs:
           tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
           assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
           symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
-          assert 'Clear[$name]' in symja, 'SymjaEngine clearAll 未清函数定义'
+          assert 'GiacCore.clearVariable' in symja and 'GiacCore.clearAll()' in symja, 'SymjaEngine 清变量/清全部未走 GiacCore'
           for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
                       'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
               assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel

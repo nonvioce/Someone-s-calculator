@@ -82,11 +82,11 @@ fun functionTemplatePrefill(name: String, book: FunctionSignatureBook): List<Str
     return if (n > 0) List(n) { "" } else null
 }
 
-/** 控制台补全模板：`Name[, , ]`，n 个参数留 n 个空槽（n-1 个逗号）。 */
+/** 控制台补全模板（Giac 语法）：`name(, , )`，n 个参数留 n 个空槽（n-1 个逗号）。 */
 fun consoleFunctionTemplate(name: String, book: FunctionSignatureBook): String {
     val n = functionParamCount(name, book).takeIf { it > 0 } ?: 1
-    return name + "[" + List(n) { "" }.joinToString(", ") + "]"
+    return name + "(" + List(n) { "" }.joinToString(", ") + ")"
 }
 
-/** 控制台模板插入后的光标偏移：落在 `[` 后第一个参数位置。 */
+/** 控制台模板插入后的光标偏移：落在 `(` 后第一个参数位置。 */
 fun consoleFunctionTemplateCursorOffset(name: String): Int = name.length + 1

@@ -80,12 +80,65 @@ fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: St
  * 返回 (展示文本, TeX)；不是解列表时原样返回调用方给的 (text, tex)。
  */
 fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
+    // Giac solve 返回 list[...]（或嵌套 list[list[...]]）；先按 Giac 形状友好展示。
+    formatGiacSolutionList(text)?.let { return it to null }
     val groups = parseSolutionRules(text)
         ?: return displayImaginaryUnit(text) to
             preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, tex))
     if (groups.isEmpty()) return "无解" to null
     val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
     return lines to null
+}
+
+/**
+ * Giac 解列表：`list[-1,1]` → `-1, 1`；`list[]` → `无解`；
+ * 元素为解组 `list[list[x=1,y=2],...]` 时逐组一行。
+ * 不是 Giac 列表返回 null，交回旧规则。
+ */
+fun formatGiacSolutionList(text: String): String? {
+    val t = text.trim()
+    val body = when {
+        t.startsWith("list[") && t.endsWith("]") -> t.substring(5, t.length - 1)
+        t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
+        else -> return null
+    }
+    val items = splitGiacListItems(body)
+    if (items.size == 1 && items[0].isEmpty()) return "无解"
+    val groups = items.map { item ->
+        val inner = item.trim()
+        when {
+            inner.startsWith("list[") && inner.endsWith("]") -> inner.substring(5, inner.length - 1)
+            inner.startsWith("[") && inner.endsWith("]") -> inner.substring(1, inner.length - 1)
+            else -> null
+        }
+    }
+    if (groups.all { it != null }) {
+        return groups.joinToString("\n") { g ->
+            g!!.split(",").joinToString(", ") { it.trim() }
+        }
+    }
+    return items.joinToString(", ") { it.trim() }
+}
+
+private fun splitGiacListItems(body: String): List<String> {
+    if (body.isEmpty()) return listOf("")
+    val out = mutableListOf<String>()
+    val buf = StringBuilder()
+    var depth = 0
+    for (c in body) {
+        when (c) {
+            '[', '(', '{' -> depth++
+            ']', ')', '}' -> depth--
+        }
+        if (c == ',' && depth == 0) {
+            out.add(buf.toString().trim())
+            buf.setLength(0)
+            continue
+        }
+        buf.append(c)
+    }
+    out.add(buf.toString().trim())
+    return out
 }
 
 /**

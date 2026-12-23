@@ -4,18 +4,17 @@ import java.util.Locale
 
 /** 与 Dart/ECMAScript `\s` 对齐的空白判定（含 U+00A0、U+3000、U+FEFF 等 Unicode 空白）。 */
 private fun isConsoleWhitespace(c: Char): Boolean =
-    c.isWhitespace() || c == '\u00A0' || c == '\uFEFF'
+    c.isWhitespace() || c == ' ' || c == '﻿'
 
 private val CONSOLE_WS = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
 
 private fun consoleTrim(s: String): String = s.trim(::isConsoleWhitespace)
 
 /**
- * 控制台 flutter-free 核心的 Kotlin 对照实现（批次 5）。
+ * 控制台命令层（批次 60：按 Giac 语法重写命令表）。
  *
- * 语义以 Dart 版 `lib/console_commands.dart` + `lib/console_core.dart` 为准：
- * 命令清单、自动补全、帮助结构、N/plot/clear/history/vars 解析、函数头大小写纠正。
- * golden `console` 段由 Dart 现场生成，`ConsoleCoreTest` 逐条重放比对。
+ * 命令全小写；其余输入一律交给 Giac 求值（函数调用用 `name(args)`）。
+ * 批次 5 的旧命令表（N / mcp / clear 变量）按新表替换。
  */
 data class ConsoleCommand(
     val name: String,
@@ -35,22 +34,10 @@ val CONSOLE_COMMANDS: List<ConsoleCommand> = listOf(
     ),
     ConsoleCommand(
         name = "clear",
-        usage = "clear [变量] / cls",
-        desc = "清空历史或删除指定变量",
+        usage = "clear / cls",
+        desc = "清空控制台历史",
         template = "clear ",
         aliases = listOf("cls"),
-    ),
-    ConsoleCommand(
-        name = "reset",
-        usage = "reset",
-        desc = "清空全部变量和历史，不可撤销",
-        template = "reset ",
-    ),
-    ConsoleCommand(
-        name = "history",
-        usage = "history",
-        desc = "列出输入过的表达式",
-        template = "history ",
     ),
     ConsoleCommand(
         name = "vars",
@@ -59,22 +46,34 @@ val CONSOLE_COMMANDS: List<ConsoleCommand> = listOf(
         template = "vars ",
     ),
     ConsoleCommand(
+        name = "reset",
+        usage = "reset",
+        desc = "清空全部变量和历史，不可撤销",
+        template = "reset ",
+    ),
+    ConsoleCommand(
+        name = "del",
+        usage = "del <变量名>",
+        desc = "删除单个变量或函数定义",
+        template = "del ",
+    ),
+    ConsoleCommand(
+        name = "approx",
+        usage = "approx on|off",
+        desc = "切换近似（小数）显示模式",
+        template = "approx ",
+    ),
+    ConsoleCommand(
+        name = "history",
+        usage = "history",
+        desc = "列出输入过的表达式",
+        template = "history ",
+    ),
+    ConsoleCommand(
         name = "plot",
         usage = "plot <表达式>",
         desc = "绘制单变量函数，x ∈ [-6.3, 6.3]",
         template = "plot ",
-    ),
-    ConsoleCommand(
-        name = "N",
-        usage = "N <表达式> [位数]",
-        desc = "取近似值，第二参数可选，默认 30 位",
-        template = "N[]",
-    ),
-    ConsoleCommand(
-        name = "mcp",
-        usage = "mcp",
-        desc = "打开 MCP 服务器面板",
-        template = "mcp ",
     ),
     ConsoleCommand(
         name = "settings",
@@ -85,12 +84,11 @@ val CONSOLE_COMMANDS: List<ConsoleCommand> = listOf(
 )
 
 const val CONSOLE_MAX_SUGGESTIONS = 6
-const val CONSOLE_DEFAULT_N_DIGITS = "30"
 
 val CONSOLE_CORE_COMMAND_NAMES: Set<String> =
-    setOf("help", "clear", "reset", "history", "vars")
+    setOf("help", "clear", "vars", "reset", "del", "approx", "history")
 
-/** 按名字或别名查命令。大小写敏感（大写开头的是 Symja 函数）。 */
+/** 按名字或别名查命令。命令全小写、大小写敏感。 */
 fun consoleCommandFor(token: String): ConsoleCommand? =
     CONSOLE_COMMANDS.firstOrNull { it.name == token || token in it.aliases }
 
@@ -117,21 +115,18 @@ data class ConsoleSuggestion(
                 name = c.name,
                 desc = c.desc,
                 template = c.template,
-                cursorOffset = if (c.template.endsWith("[]")) {
-                    c.template.length - 1
-                } else {
-                    c.template.length
-                },
+                cursorOffset = c.template.length,
                 aliases = c.aliases,
             )
 
         fun fromFunction(entry: FunctionEntry): ConsoleSuggestion {
-            val template = "${entry.name}[]"
+            val name = entry.name
+            val template = "$name()"
             return ConsoleSuggestion(
-                name = entry.name,
+                name = name,
                 desc = entry.help,
                 template = template,
-                cursorOffset = template.length - 1,
+                cursorOffset = name.length + 1,
                 ignoreCase = true,
             )
         }
@@ -179,14 +174,10 @@ fun consoleSuggestionsFor(
     }
 
     for (c in CONSOLE_COMMANDS) {
-        if (c.name.startsWith(query) || c.aliases.any { it.startsWith(query) }) {
-            addCommand(c)
-        }
+        if (c.name.startsWith(query) || c.aliases.any { it.startsWith(query) }) addCommand(c)
     }
     for (c in CONSOLE_COMMANDS) {
-        if (c.name.contains(query) || c.aliases.any { it.contains(query) }) {
-            addCommand(c)
-        }
+        if (c.name.contains(query) || c.aliases.any { it.contains(query) }) addCommand(c)
     }
     for (c in CONSOLE_COMMANDS) {
         if (c.desc.contains(query)) addCommand(c)
@@ -253,7 +244,7 @@ data class ConsoleHelpSection(
     val items: List<ConsoleHelpItem>,
 )
 
-/** 展示用语法串 → 输入框模板（规则与 Dart consoleHelpTemplate 一致）。 */
+/** 展示用语法串 → 输入框模板。 */
 fun consoleHelpTemplate(syntax: String): String {
     val first = syntax.split(" / ").first()
     val m = Regex("[\\s\\u00A0\\u3000][<\\[]").find(first)
@@ -263,11 +254,12 @@ fun consoleHelpTemplate(syntax: String): String {
 
 val CONSOLE_HELP_SECTIONS: List<ConsoleHelpSection> = listOf(
     ConsoleHelpSection(
-        title = "输入",
+        title = "输入（Giac 语法，函数调用用圆括号）",
         items = listOf(
-            ConsoleHelpCommand("Integrate[x^2, x]", "积分示例"),
-            ConsoleHelpCommand("Solve[x^2-1==0, x]", "解方程示例"),
-            ConsoleHelpCommand("a = 42", "赋值示例"),
+            ConsoleHelpCommand("integrate(x^2, x)", "积分示例"),
+            ConsoleHelpCommand("solve(x^2-1, x)", "解方程示例"),
+            ConsoleHelpCommand("sin(x)", "三角函数示例"),
+            ConsoleHelpCommand("a := 42  或  a = 42", "赋值示例"),
             ConsoleHelpCommand("%", "上一次求值的结果"),
             ConsoleHelpCommand("↑ / ↓", "翻看输入历史", hint = true),
         ),
@@ -288,44 +280,11 @@ val CONSOLE_HELP_SECTIONS: List<ConsoleHelpSection> = listOf(
         title = "提示",
         items = listOf(
             ConsoleHelpNote("长按结果可复制"),
-            ConsoleHelpNote("命令全小写，大写的是 Symja 函数"),
+            ConsoleHelpNote("命令全小写；函数名也用小写：sin / cos / log / integrate / solve"),
             ConsoleHelpNote("变量和历史自动保存，重启恢复"),
         ),
     ),
 )
-
-// ------------------------------------------------------------------ N 参数解析
-
-data class NArgs(val expr: String, val digits: String)
-
-private val DIGITS_TOKEN = Regex("\\d+")
-
-private val INCOMPLETE_TAILS: Set<Char> = setOf(
-    '+', '-', '*', '/', '^', ',', '(', '[', '{', '=', '<', '>', '!', '&', '|',
-)
-
-private fun looksIncomplete(expr: String): Boolean {
-    val t = expr.let(::consoleTrim)
-    if (t.isEmpty()) return true
-    var depth = 0
-    for (ch in t) {
-        if (ch == '[' || ch == '(' || ch == '{') depth++
-        if (ch == ']' || ch == ')' || ch == '}') depth--
-    }
-    if (depth != 0) return true
-    return t.last() in INCOMPLETE_TAILS
-}
-
-/** `N <表达式> [位数]` 的参数解析（与 Dart parseNArgs 逐条一致）。 */
-fun parseNArgs(args: List<String>): NArgs {
-    if (args.isEmpty()) return NArgs("", CONSOLE_DEFAULT_N_DIGITS)
-    val last = args.last()
-    if (args.size >= 2 && DIGITS_TOKEN.matches(last)) {
-        val head = args.subList(0, args.size - 1).joinToString(" ")
-        if (!looksIncomplete(head)) return NArgs(head, last)
-    }
-    return NArgs(args.joinToString(" "), CONSOLE_DEFAULT_N_DIGITS)
-}
 
 // ------------------------------------------------------------------ 命令语义
 
@@ -336,10 +295,9 @@ enum class ConsoleOp(val wireName: String) {
     RESET("reset"),
     HISTORY("history"),
     VARS("vars"),
-    OPEN_MCP("openMcp"),
+    APPROX("approx"),
     OPEN_SETTINGS("openSettings"),
     PLOT("plot"),
-    N("n"),
 }
 
 data class ConsoleCommandPlan(
@@ -350,8 +308,6 @@ data class ConsoleCommandPlan(
     val args: List<String>,
     val varName: String? = null,
     val expr: String? = null,
-    val digits: String? = null,
-    val evalExpr: String? = null,
     val text: String? = null,
     val error: String? = null,
 )
@@ -365,6 +321,8 @@ fun consoleVarsListing(vars: List<Pair<String, String>>): String {
     if (vars.isEmpty()) return "(无变量)"
     return vars.joinToString("\n") { (name, value) -> "$name = $value" }
 }
+
+private val VAR_NAME = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
 fun planConsoleCommand(
     rawInput: String,
@@ -382,8 +340,6 @@ fun planConsoleCommand(
         op: ConsoleOp,
         varName: String? = null,
         expr: String? = null,
-        digits: String? = null,
-        evalExpr: String? = null,
         text: String? = null,
         error: String? = null,
     ) = ConsoleCommandPlan(
@@ -394,29 +350,35 @@ fun planConsoleCommand(
         args = args,
         varName = varName,
         expr = expr,
-        digits = digits,
-        evalExpr = evalExpr,
         text = text,
         error = error,
     )
 
     return when (cmd.name) {
         "help" -> plan(ConsoleOp.HELP, text = "帮助")
-        "clear" -> {
-            if (token == "cls" || parts.size == 1) {
-                plan(ConsoleOp.CLEAR_HISTORY)
-            } else {
-                plan(
-                    ConsoleOp.CLEAR_VARIABLE,
-                    varName = parts[1],
-                    text = "已清除 ${parts[1]}",
-                )
-            }
-        }
+        "clear" -> plan(ConsoleOp.CLEAR_HISTORY)
         "reset" -> plan(ConsoleOp.RESET, text = "已清空全部变量与历史")
         "history" -> plan(ConsoleOp.HISTORY, text = consoleHistoryListing(typed))
         "vars" -> plan(ConsoleOp.VARS, text = consoleVarsListing(vars))
-        "mcp" -> plan(ConsoleOp.OPEN_MCP)
+        "del" -> {
+            val name = args.firstOrNull()
+            if (name == null || !VAR_NAME.matches(name)) {
+                plan(ConsoleOp.CLEAR_VARIABLE, error = "用法：del <变量名>")
+            } else {
+                plan(ConsoleOp.CLEAR_VARIABLE, varName = name, text = "已删除 $name")
+            }
+        }
+        "approx" -> {
+            val mode = args.firstOrNull()?.lowercase(Locale.ROOT)
+            when (mode) {
+                "on", "off" -> plan(
+                    ConsoleOp.APPROX,
+                    expr = mode,
+                    text = if (mode == "on") "近似模式：开" else "近似模式：关",
+                )
+                else -> plan(ConsoleOp.APPROX, error = "用法：approx on|off")
+            }
+        }
         "settings" -> plan(ConsoleOp.OPEN_SETTINGS)
         "plot" -> {
             val expr = input.substring(cmd.name.length).let(::consoleTrim)
@@ -427,19 +389,6 @@ fun planConsoleCommand(
                     ConsoleOp.PLOT,
                     expr = expr,
                     text = "$expr  （x ∈ [-6.3, 6.3]，240 个采样点）",
-                )
-            }
-        }
-        "N" -> {
-            if (parts.size < 2) {
-                plan(ConsoleOp.N, error = "用法：N <表达式> [位数]")
-            } else {
-                val n = parseNArgs(parts.drop(1))
-                plan(
-                    ConsoleOp.N,
-                    expr = n.expr,
-                    digits = n.digits,
-                    evalExpr = "N[${n.expr}, ${n.digits}]",
                 )
             }
         }
@@ -455,7 +404,7 @@ private val NORMALIZE_COMMAND_WORDS: Set<String> =
     CONSOLE_COMMANDS.flatMap { listOf(it.name) + it.aliases }.toSet()
 
 private val NORMALIZE_ASSIGNMENT = Regex("(?<![=!]):?=(?!=)")
-private val NORMALIZE_FUNC_HEAD = Regex("(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)\\[")
+private val NORMALIZE_FUNC_HEAD = Regex("(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)(?=\\s*[\\[(])")
 
 /** `normalizeFunctionCase`：只改函数头大小写、唯一命中、长度 > 1、只看最后一个赋值号右边。 */
 fun normalizeFunctionCase(input: String, catalog: FunctionCatalog): NormalizeResult {
@@ -486,5 +435,5 @@ fun normalizeFunctionCase(input: String, catalog: FunctionCatalog): NormalizeRes
     if (!changed) return NormalizeResult(input, null)
     sb.append(input, last, input.length)
     val expr = sb.toString()
-    return NormalizeResult(expr, "（已按 Symja 语法改写为 $expr）")
+    return NormalizeResult(expr, "（已按 Giac 语法改写为 $expr）")
 }

@@ -25,7 +25,7 @@ final RegExp _assignment = RegExp(r'(?<![=!]):?=(?!=)');
 ///   `0.5`、`-3`、`1/3`、`1.0*10^-20`  → 数值，可以取近似
 ///   `x^2+2*x+1`、`Sqrt[2]`、`{1,2}`、`Infinity`、`2*I` → 原样返回
 /// （后两个含字母；花括号列表虽然元素都是数，但 Round 对列表的行为不值得赌。）
-final RegExp _numericChars = RegExp(r'^[0-9+\-*/^.\s]+$');
+final RegExp _numericChars = RegExp(r'^[0-9eE+\-*/^().\s]+$');
 final RegExp _hasDigit = RegExp(r'[0-9]');
 
 /// 这条**用户表达式**该不该走"取近似"这条路。
@@ -57,7 +57,7 @@ bool isNumericResultText(String text) {
 ///
 /// 用 `Round` 而不是 `N[expr, k]`：Symja 的 N 忽略第二个参数。
 String approximateResultExpr(String resultText, int digits) =>
-    'N[Round[$resultText, 1/10^$digits]]';
+    'evalf($resultText, $digits)';
 
 // ------------------------------------------------------------------ 函数头大小写纠正
 
@@ -77,7 +77,7 @@ final Set<String> _commandWords = <String>{
 ///
 /// 前面的 `(?<![A-Za-z0-9_])` 是必须的 —— 否则 `2expand[x]` 里的 `expand`
 /// 也会被当成函数头，而它其实只是某个更长符号的一部分。
-final RegExp _funcHead = RegExp(r'(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)\[');
+final RegExp _funcHead = RegExp(r'(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)(?=\s*[\[(])');
 
 /// 把小写/乱写的函数头改成 Symja 认的那个大小写。
 ///
@@ -135,5 +135,5 @@ final RegExp _funcHead = RegExp(r'(?<![A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]*)\[');
 
   sb.write(input.substring(last));
   final expr = sb.toString();
-  return (expr, '（已按 Symja 语法改写为 $expr）');
+  return (expr, '（已按 Giac 语法改写为 $expr）');
 }

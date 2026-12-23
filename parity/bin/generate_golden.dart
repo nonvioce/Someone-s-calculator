@@ -1948,8 +1948,6 @@ Map<String, Object?>? _planJson(ConsoleCommandPlan? p) {
     'args': p.args,
     'varName': p.varName,
     'expr': p.expr,
-    'digits': p.digits,
-    'evalExpr': p.evalExpr,
     'text': p.text,
     'error': p.error,
   };
@@ -1958,7 +1956,7 @@ Map<String, Object?>? _planJson(ConsoleCommandPlan? p) {
 Map<String, Object?> _consoleCases() {
   const suggestionInputs = <({String text, int cursor})>[
     (text: 'pl', cursor: 2),
-    (text: 'Expa', cursor: 4),
+    (text: 'integ', cursor: 5),
     (text: 'zzz', cursor: 3),
     (text: '', cursor: 0),
     (text: '   ', cursor: 3),
@@ -1966,7 +1964,7 @@ Map<String, Object?> _consoleCases() {
     (text: 'plot si', cursor: 7),
     (text: 'cl', cursor: 2),
     (text: 'clear', cursor: 5),
-    (text: 'S', cursor: 1),
+    (text: 's', cursor: 1),
     (text: 'sin', cursor: 3),
     (text: '绝对值', cursor: 3),
   ];
@@ -1991,8 +1989,8 @@ Map<String, Object?> _consoleCases() {
   final pickSpecs = <({String text, int cursor, String name})>[
     (text: 'pl', cursor: 2, name: 'plot'),
     (text: 'pl x', cursor: 2, name: 'plot'),
-    (text: 'Expa', cursor: 4, name: 'Expand'),
-    (text: 'sin', cursor: 3, name: 'Sin'),
+    (text: 'si', cursor: 2, name: 'sin'),
+    (text: 'integ', cursor: 5, name: 'integrate'),
   ];
   final picks = <Map<String, Object?>>[];
   for (final p in pickSpecs) {
@@ -2007,31 +2005,6 @@ Map<String, Object?> _consoleCases() {
     });
   }
 
-  // 逐条搬自 test/console_n_args_test.dart。
-  const nArgCases = <List<String>>[
-    ['1/3', '15'],
-    ['Sin[1]', '+', 'Cos[1]', '8'],
-    ['{1,', '2,', '3}', '10'],
-    ['Sin[1]', '+', '2'],
-    ['1', '+', '2'],
-    ['5'],
-    ['2', '*', 'Pi'],
-    ['1/3', '1.5'],
-    ['x', '-5'],
-    ['{1,', '2', '3'],
-    ['Sin[1,', '2'],
-    <String>[],
-  ];
-  final nArgs = <Map<String, Object?>>[];
-  for (final args in nArgCases) {
-    final r = parseNArgs(args);
-    nArgs.add(<String, Object?>{
-      'args': args,
-      'expr': r.expr,
-      'digits': r.digits,
-    });
-  }
-
   final commandSpecs = <({
     String input,
     List<String> typed,
@@ -2042,11 +2015,10 @@ Map<String, Object?> _consoleCases() {
     (input: 'cls', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'cls foo', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'clear', typed: const <String>[], vars: const <({String name, String value})>[]),
-    (
-      input: 'clear a',
-      typed: const <String>[],
-      vars: const <({String name, String value})>[],
-    ),
+    (input: 'clear a', typed: const <String>[], vars: const <({String name, String value})>[]),
+    (input: 'del a', typed: const <String>[], vars: const <({String name, String value})>[]),
+    (input: 'del', typed: const <String>[], vars: const <({String name, String value})>[]),
+    (input: 'del bad-name', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'reset', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'history', typed: const ['1+1', 'help'], vars: const <({String name, String value})>[]),
     (input: 'history', typed: const <String>[], vars: const <({String name, String value})>[]),
@@ -2059,12 +2031,11 @@ Map<String, Object?> _consoleCases() {
         (name: 'b', value: 'x^2'),
       ],
     ),
+    (input: 'approx on', typed: const <String>[], vars: const <({String name, String value})>[]),
+    (input: 'approx off', typed: const <String>[], vars: const <({String name, String value})>[]),
+    (input: 'approx maybe', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'plot x^2', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'plot', typed: const <String>[], vars: const <({String name, String value})>[]),
-    (input: 'N 1/3 15', typed: const <String>[], vars: const <({String name, String value})>[]),
-    (input: 'N Sin[1] + 2', typed: const <String>[], vars: const <({String name, String value})>[]),
-    (input: 'N', typed: const <String>[], vars: const <({String name, String value})>[]),
-    (input: 'mcp', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'settings', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'x+1', typed: const <String>[], vars: const <({String name, String value})>[]),
     (input: 'Help', typed: const <String>[], vars: const <({String name, String value})>[]),
@@ -2111,11 +2082,12 @@ Map<String, Object?> _consoleCases() {
   const normalizeInputs = <String>[
     'expand[x]',
     'Expand[x]',
-    '2expand[x]',
+    '2Expand[x]',
     'f[x_] := expand[x]',
     'expand[x] = 1',
     'n[1]',
-    'Sin[expand[x]]',
+    'Sin(x)',
+    'Integrate(x^2, x)',
     'plot expand[x]',
   ];
   final normalize = <Map<String, Object?>>[];
@@ -2130,7 +2102,6 @@ Map<String, Object?> _consoleCases() {
 
   return <String, Object?>{
     'maxSuggestions': kConsoleMaxSuggestions,
-    'defaultNDigits': kDefaultNDigits,
     'commands': [
       for (final c in kConsoleCommands)
         <String, Object?>{
@@ -2143,7 +2114,6 @@ Map<String, Object?> _consoleCases() {
     ],
     'suggestions': suggestions,
     'picks': picks,
-    'nArgs': nArgs,
     'commandPlans': commandPlans,
     'helpSections': helpSections,
     'normalize': normalize,

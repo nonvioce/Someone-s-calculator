@@ -74,7 +74,7 @@ class Batch26Test {
             upper = key.prefill.getOrNull(2).orEmpty(),
         )
         doc.insertChar("x")
-        assertEquals("Limit[x, x -> 0]", doc.toSymja())
+        assertEquals("limit(x, x, 0)", doc.toSymja())
 
         val seq = TexParser("\\lim_{x \\to 0} x").parse()
         val op = seq.children[0] as TexBigOp

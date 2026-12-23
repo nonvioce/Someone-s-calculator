@@ -485,17 +485,33 @@ private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
  * 内部 Func.name、序列化与求值一律保持原 Symja 名称。
  */
 private val FUNCTION_DISPLAY_NAMES = mapOf(
-    "Log" to "ln",
-    "Log10" to "lg",
-    "Binomial" to "C",
-    "FactorialPower" to "P",
+    "Log" to "log",
+    "Log10" to "log10",
+    "Log2" to "log2",
+    "Binomial" to "binomial",
+    "FactorialPower" to "factorial",
     "ArcSin" to "asin",
     "ArcCos" to "acos",
     "ArcTan" to "atan",
     "Sin" to "sin",
     "Cos" to "cos",
     "Tan" to "tan",
+    "Sinh" to "sinh",
+    "Cosh" to "cosh",
+    "Tanh" to "tanh",
     "Solve" to "solve",
+    "D" to "diff",
+    "Integrate" to "integrate",
+    "Limit" to "limit",
+    "Sum" to "sum",
+    "Product" to "product",
+    "Expand" to "expand",
+    "Factor" to "factor",
+    "Simplify" to "simplify",
+    "Sqrt" to "sqrt",
+    "Abs" to "abs",
+    "Exp" to "exp",
+    "N" to "evalf",
 )
 
 fun displayFunctionName(name: String): String = FUNCTION_DISPLAY_NAMES[name] ?: name
@@ -563,7 +579,10 @@ private fun rewriteFunctionCalls(text: String): String {
             while (j < text.length && isIdentPart(text[j])) j++
             val name = text.substring(i, j)
             val mapped = FUNCTION_DISPLAY_NAMES[name]
-            if (mapped != null || name == "Sqrt" || name == "Abs" || name == "Surd") {
+            val isSqrt = name == "Sqrt" || name == "sqrt"
+            val isAbs = name == "Abs" || name == "abs"
+            val isSurd = name == "Surd" || name == "surd"
+            if (mapped != null || isSqrt || isAbs || isSurd) {
                 var k = j
                 while (k < text.length && text[k] == ' ') k++
                 if (k < text.length && (text[k] == '[' || text[k] == '(')) {
@@ -572,7 +591,7 @@ private fun rewriteFunctionCalls(text: String): String {
                         val args = splitDisplayArgs(text.substring(k + 1, close))
                             .map { rewriteFunctionCalls(it).trim() }
                         when {
-                            name == "Surd" && args.size >= 2 -> {
+                            isSurd && args.size >= 2 -> {
                                 val rad = args[0]
                                 sb.append(superscriptOf(args[1])).append('√')
                                 if (isSimpleTextArg(rad)) {
@@ -581,7 +600,7 @@ private fun rewriteFunctionCalls(text: String): String {
                                     sb.append('(').append(rad).append(')')
                                 }
                             }
-                            name == "Sqrt" && args.size == 1 -> {
+                            isSqrt && args.size == 1 -> {
                                 val rad = args[0]
                                 sb.append('√')
                                 if (isSimpleTextArg(rad)) {
@@ -590,7 +609,7 @@ private fun rewriteFunctionCalls(text: String): String {
                                     sb.append('(').append(rad).append(')')
                                 }
                             }
-                            name == "Abs" && args.size == 1 -> {
+                            isAbs && args.size == 1 -> {
                                 sb.append('|').append(args[0]).append('|')
                             }
                             mapped != null -> {
@@ -818,13 +837,18 @@ class ExprLayout(
     }
 
     private fun function(f: Func, parent: SlotPath, index: Int, s: Float): MathBox {
+        val isSqrt = f.name == "Sqrt" || f.name == "sqrt"
+        val isAbs = f.name == "Abs" || f.name == "abs"
+        val isSurd = f.name == "Surd" || f.name == "surd"
+        val isDiff = f.name == "D" || f.name == "diff"
+        val isIntegrate = f.name == "Integrate" || f.name == "integrate"
         if (f.args.size == 1) {
-            if (f.name == "Sqrt") return radical(f, parent, index, s)
-            if (f.name == "Abs") return bars(f, parent, index, s)
+            if (isSqrt) return radical(f, parent, index, s)
+            if (isAbs) return bars(f, parent, index, s)
         }
-        if (f.name == "Surd" && f.args.isNotEmpty()) return surd(f, parent, index, s)
-        if (f.name == "D" && f.args.size == 2) return derivative(f, parent, index, s)
-        if (f.name == "Integrate" && f.args.size == 2) return integral(f, parent, index, s)
+        if (isSurd && f.args.isNotEmpty()) return surd(f, parent, index, s)
+        if (isDiff && f.args.size == 2) return derivative(f, parent, index, s)
+        if (isIntegrate && f.args.size == 2) return integral(f, parent, index, s)
 
         val args = argFlow(f, parent, index, s)
         return flowOf(

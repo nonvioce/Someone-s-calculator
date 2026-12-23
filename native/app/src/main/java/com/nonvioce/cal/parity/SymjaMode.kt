@@ -16,8 +16,8 @@ object SymjaMode {
     /** 带赋值的表达式不参与近似。`(?<![=!]):?=(?!=)` 同时排掉 `==` 和 `!=`。 */
     private val ASSIGNMENT = Regex("(?<![=!]):?=(?!=)")
 
-    /** 结果文本只允许数字、小数点、算术符号 —— 出现任何字母就是符号结果。 */
-    private val NUMERIC_CHARS = Regex("^[0-9+\\-*/^.\\s]+$")
+    /** 结果文本只允许数字、小数点、算术符号与科学计数 e/E —— 出现其他字母就是符号结果。 */
+    private val NUMERIC_CHARS = Regex("^[0-9eE+\\-*/^().\\s]+$")
     private val HAS_DIGIT = Regex("[0-9]")
 
     /**
@@ -67,15 +67,14 @@ object SymjaMode {
     private val FORBIDDEN_IN_APPROX = Regex("[{},;=<>!_|]")
     private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
     private val ALLOWED_IDENTIFIERS = setOf(
-        "Pi", "E", "I",
-        "Sin", "Cos", "Tan", "Cot", "Sec", "Csc",
-        "ArcSin", "ArcCos", "ArcTan", "ArcCot", "ArcSec", "ArcCsc",
-        "Sinh", "Cosh", "Tanh", "Coth", "Sech", "Csch",
-        "ArcSinh", "ArcCosh", "ArcTanh", "ArcCoth", "ArcSech", "ArcCsch",
-        "Log", "Log2", "Log10", "Exp", "Sqrt", "Abs",
-        "Re", "Im", "Conjugate", "Sign",
-        "Round", "Floor", "Ceiling", "FractionalPart",
-        "Gamma", "Erf", "Erfc",
+        "pi", "e", "i", "infinity",
+        "sin", "cos", "tan", "cot", "sec", "csc",
+        "asin", "acos", "atan", "acot", "asec", "acsc",
+        "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+        "log", "log10", "log2", "ln", "logb", "exp", "sqrt", "abs",
+        "re", "im", "conj", "sign",
+        "round", "floor", "ceil",
+        "Gamma", "Beta", "erf", "erfc",
     )
 
     /**
@@ -94,7 +93,7 @@ object SymjaMode {
         val identifiers = IDENTIFIER.findAll(t).map { it.value }.toList()
         if (identifiers.any { it !in ALLOWED_IDENTIFIERS }) return false
         return HAS_DIGIT.containsMatchIn(t) ||
-            identifiers.any { it == "Pi" || it == "E" || it == "I" }
+            identifiers.any { it == "pi" || it == "e" || it == "i" }
     }
 
     private val INTEGER_LITERAL = Regex("^-?\\d+$")
@@ -106,14 +105,8 @@ object SymjaMode {
      * 不能按设置位数保留小数；`N[I^I]` 直接得到数值复数（虚部 0 时由
      * [SymjaApproxFormatter] 按 digits 格式化实部）。普通数值仍用 `Round[...]`。
      */
-    fun approximateResultExpr(resultText: String, digits: Int): String {
-        val hasImaginaryUnit = IDENTIFIER.findAll(resultText).any { it.value == "I" }
-        return if (hasImaginaryUnit) {
-            "N[$resultText]"
-        } else {
-            "N[Round[$resultText, 1/10^$digits]]"
-        }
-    }
+    fun approximateResultExpr(resultText: String, digits: Int): String =
+        "evalf($resultText, $digits)"
 
     /**
      * 两段式求值：先精确，只有「该近似且结果是纯数值」时才发起第二段。

@@ -1,602 +1,492 @@
 {
   "functions": [
     {
-      "name": "Abs",
+      "name": "abs",
       "help": "绝对值",
       "group": "basic"
     },
     {
-      "name": "Sign",
+      "name": "sign",
       "help": "符号（正负零）",
       "group": "basic"
     },
     {
-      "name": "Max",
+      "name": "max",
       "help": "最大值",
       "group": "basic"
     },
     {
-      "name": "Min",
+      "name": "min",
       "help": "最小值",
       "group": "basic"
     },
     {
-      "name": "Sqrt",
+      "name": "sqrt",
       "help": "平方根",
       "group": "basic"
     },
     {
-      "name": "Power",
-      "help": "幂",
+      "name": "surd",
+      "help": "n 次方根",
       "group": "basic"
     },
     {
-      "name": "Exp",
+      "name": "exp",
       "help": "e 的幂",
       "group": "basic"
     },
     {
-      "name": "Log",
+      "name": "log",
       "help": "自然对数",
       "group": "basic"
     },
     {
-      "name": "Log10",
-      "help": "常用对数",
+      "name": "log10",
+      "help": "常用对数（以 10 为底）",
       "group": "basic"
     },
     {
-      "name": "Log2",
-      "help": "以 2 为底对数",
+      "name": "logb",
+      "help": "以 b 为底的对数",
       "group": "basic"
     },
     {
-      "name": "Sin",
+      "name": "floor",
+      "help": "向下取整",
+      "group": "basic"
+    },
+    {
+      "name": "ceil",
+      "help": "向上取整",
+      "group": "basic"
+    },
+    {
+      "name": "round",
+      "help": "四舍五入",
+      "group": "basic"
+    },
+    {
+      "name": "factorial",
+      "help": "阶乘",
+      "group": "basic"
+    },
+    {
+      "name": "binomial",
+      "help": "二项式系数",
+      "group": "basic"
+    },
+    {
+      "name": "comb",
+      "help": "组合数",
+      "group": "basic"
+    },
+    {
+      "name": "evalf",
+      "help": "数值近似（可选小数位）",
+      "group": "basic"
+    },
+    {
+      "name": "approx",
+      "help": "数值近似",
+      "group": "basic"
+    },
+    {
+      "name": "sin",
       "help": "正弦",
       "group": "trig"
     },
     {
-      "name": "Cos",
+      "name": "cos",
       "help": "余弦",
       "group": "trig"
     },
     {
-      "name": "Tan",
+      "name": "tan",
       "help": "正切",
       "group": "trig"
     },
     {
-      "name": "Cot",
+      "name": "cot",
       "help": "余切",
       "group": "trig"
     },
     {
-      "name": "Sec",
+      "name": "sec",
       "help": "正割",
       "group": "trig"
     },
     {
-      "name": "Csc",
+      "name": "csc",
       "help": "余割",
       "group": "trig"
     },
     {
-      "name": "ArcSin",
+      "name": "asin",
       "help": "反正弦",
       "group": "trig"
     },
     {
-      "name": "ArcCos",
+      "name": "acos",
       "help": "反余弦",
       "group": "trig"
     },
     {
-      "name": "ArcTan",
+      "name": "atan",
       "help": "反正切",
       "group": "trig"
     },
     {
-      "name": "ArcCot",
+      "name": "acot",
       "help": "反余切",
       "group": "trig"
     },
     {
-      "name": "ArcSec",
+      "name": "asec",
       "help": "反正割",
       "group": "trig"
     },
     {
-      "name": "ArcCsc",
+      "name": "acsc",
       "help": "反余割",
       "group": "trig"
     },
     {
-      "name": "Sinh",
-      "help": "双曲正弦",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "Cosh",
-      "help": "双曲余弦",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "Tanh",
-      "help": "双曲正切",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "Coth",
-      "help": "双曲余切",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "Sech",
-      "help": "双曲正割",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "Csch",
-      "help": "双曲余割",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcSinh",
-      "help": "反双曲正弦",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcCosh",
-      "help": "反双曲余弦",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcTanh",
-      "help": "反双曲正切",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcCoth",
-      "help": "反双曲余切",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcSech",
-      "help": "反双曲正割",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "ArcCsch",
-      "help": "反双曲余割",
-      "group": "hyperbolic"
-    },
-    {
-      "name": "TrigExpand",
+      "name": "trigexpand",
       "help": "三角展开",
       "group": "trig"
     },
     {
-      "name": "TrigReduce",
-      "help": "三角降幂",
-      "group": "trig"
-    },
-    {
-      "name": "TrigToExp",
+      "name": "trig2exp",
       "help": "三角化为指数",
       "group": "trig"
     },
     {
-      "name": "ExpToTrig",
+      "name": "exp2trig",
       "help": "指数化为三角",
       "group": "trig"
     },
     {
-      "name": "D",
-      "help": "求导",
+      "name": "sinh",
+      "help": "双曲正弦",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "cosh",
+      "help": "双曲余弦",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "tanh",
+      "help": "双曲正切",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "asinh",
+      "help": "反双曲正弦",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "acosh",
+      "help": "反双曲余弦",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "atanh",
+      "help": "反双曲正切",
+      "group": "hyperbolic"
+    },
+    {
+      "name": "diff",
+      "help": "求导（可选变量或阶数）",
       "group": "calculus"
     },
     {
-      "name": "Derivative",
-      "help": "导数算子",
+      "name": "integrate",
+      "help": "积分（不定积分或定积分）",
       "group": "calculus"
     },
     {
-      "name": "Integrate",
-      "help": "积分",
-      "group": "calculus"
-    },
-    {
-      "name": "Limit",
+      "name": "limit",
       "help": "极限",
       "group": "calculus"
     },
     {
-      "name": "Sum",
+      "name": "sum",
       "help": "求和",
       "group": "calculus"
     },
     {
-      "name": "Product",
+      "name": "product",
       "help": "连乘",
       "group": "calculus"
     },
     {
-      "name": "Series",
+      "name": "series",
       "help": "级数展开",
       "group": "calculus"
     },
     {
-      "name": "DSolve",
+      "name": "dsolve",
       "help": "解微分方程",
       "group": "calculus"
     },
     {
-      "name": "Expand",
+      "name": "rsolve",
+      "help": "解递推关系",
+      "group": "calculus"
+    },
+    {
+      "name": "laplace",
+      "help": "拉普拉斯变换",
+      "group": "calculus"
+    },
+    {
+      "name": "ilaplace",
+      "help": "逆拉普拉斯变换",
+      "group": "calculus"
+    },
+    {
+      "name": "expand",
       "help": "展开括号",
       "group": "algebra"
     },
     {
-      "name": "Factor",
+      "name": "factor",
       "help": "因式分解",
       "group": "algebra"
     },
     {
-      "name": "Simplify",
+      "name": "simplify",
       "help": "化简",
       "group": "algebra"
     },
     {
-      "name": "FullSimplify",
-      "help": "尽力化简",
+      "name": "normal",
+      "help": "通分化简",
       "group": "algebra"
     },
     {
-      "name": "Together",
-      "help": "通分",
+      "name": "ratnormal",
+      "help": "有理化简",
       "group": "algebra"
     },
     {
-      "name": "Apart",
-      "help": "拆成部分分式",
+      "name": "partfrac",
+      "help": "部分分式分解",
       "group": "algebra"
     },
     {
-      "name": "Cancel",
-      "help": "约分",
+      "name": "collect",
+      "help": "按多项式整理",
       "group": "algebra"
     },
     {
-      "name": "ExpandAll",
-      "help": "全部展开",
-      "group": "algebra"
-    },
-    {
-      "name": "Collect",
-      "help": "按某变量合并",
-      "group": "algebra"
-    },
-    {
-      "name": "Coefficient",
-      "help": "取某项系数",
-      "group": "algebra"
-    },
-    {
-      "name": "Numerator",
+      "name": "numer",
       "help": "分子",
       "group": "algebra"
     },
     {
-      "name": "Denominator",
+      "name": "denom",
       "help": "分母",
       "group": "algebra"
     },
     {
-      "name": "Solve",
-      "help": "解方程（符号解）",
+      "name": "coeff",
+      "help": "取某项系数",
+      "group": "algebra"
+    },
+    {
+      "name": "coeffs",
+      "help": "系数列表",
+      "group": "algebra"
+    },
+    {
+      "name": "resultant",
+      "help": "结式",
+      "group": "algebra"
+    },
+    {
+      "name": "subst",
+      "help": "代入替换",
+      "group": "algebra"
+    },
+    {
+      "name": "solve",
+      "help": "解方程或方程组",
       "group": "equation"
     },
     {
-      "name": "NSolve",
-      "help": "解方程（数值解）",
-      "group": "equation"
-    },
-    {
-      "name": "Reduce",
-      "help": "化简方程组",
-      "group": "equation"
-    },
-    {
-      "name": "FindRoot",
+      "name": "fsolve",
       "help": "数值求根",
       "group": "equation"
     },
     {
-      "name": "Eliminate",
-      "help": "消元",
+      "name": "zeros",
+      "help": "求全部零点",
       "group": "equation"
     },
     {
-      "name": "Roots",
-      "help": "求全部根",
+      "name": "linsolve",
+      "help": "解线性方程组",
       "group": "equation"
     },
     {
-      "name": "Det",
+      "name": "proot",
+      "help": "多项式数值根",
+      "group": "equation"
+    },
+    {
+      "name": "realroot",
+      "help": "多项式实根区间",
+      "group": "equation"
+    },
+    {
+      "name": "det",
       "help": "行列式",
       "group": "matrix"
     },
     {
-      "name": "Inverse",
+      "name": "inverse",
       "help": "逆矩阵",
       "group": "matrix"
     },
     {
-      "name": "Transpose",
+      "name": "transpose",
       "help": "转置",
       "group": "matrix"
     },
     {
-      "name": "Eigenvalues",
+      "name": "eigenvals",
       "help": "特征值",
       "group": "matrix"
     },
     {
-      "name": "Eigenvectors",
+      "name": "eigenvectors",
       "help": "特征向量",
       "group": "matrix"
     },
     {
-      "name": "MatrixPower",
+      "name": "matpow",
       "help": "矩阵的幂",
       "group": "matrix"
     },
     {
-      "name": "MatrixRank",
+      "name": "rank",
       "help": "矩阵的秩",
       "group": "matrix"
     },
     {
-      "name": "Tr",
+      "name": "trace",
       "help": "矩阵的迹",
       "group": "matrix"
     },
     {
-      "name": "Norm",
-      "help": "范数",
+      "name": "norm",
+      "help": "向量/矩阵范数",
       "group": "matrix"
     },
     {
-      "name": "IdentityMatrix",
+      "name": "identity",
       "help": "单位矩阵",
       "group": "matrix"
     },
     {
-      "name": "DiagonalMatrix",
-      "help": "对角矩阵",
+      "name": "rref",
+      "help": "行最简形",
       "group": "matrix"
     },
     {
-      "name": "RowReduce",
-      "help": "化成行最简形",
+      "name": "dot",
+      "help": "向量点积",
       "group": "matrix"
     },
     {
-      "name": "Dot",
-      "help": "点积",
+      "name": "cross",
+      "help": "向量叉积",
       "group": "matrix"
     },
     {
-      "name": "Cross",
-      "help": "叉积",
+      "name": "charpoly",
+      "help": "特征多项式系数",
       "group": "matrix"
     },
     {
-      "name": "LinearSolve",
-      "help": "解线性方程组",
-      "group": "matrix"
-    },
-    {
-      "name": "LeastSquares",
-      "help": "最小二乘解",
-      "group": "matrix"
-    },
-    {
-      "name": "QRDecomposition",
-      "help": "QR 分解",
-      "group": "matrix"
-    },
-    {
-      "name": "LUDecomposition",
-      "help": "LU 分解",
-      "group": "matrix"
-    },
-    {
-      "name": "CholeskyDecomposition",
-      "help": "Cholesky 分解",
-      "group": "matrix"
-    },
-    {
-      "name": "SingularValueDecomposition",
-      "help": "奇异值分解",
-      "group": "matrix"
-    },
-    {
-      "name": "PolynomialQ",
-      "help": "是否为多项式",
-      "group": "polynomial"
-    },
-    {
-      "name": "PolynomialQuotient",
-      "help": "多项式除法的商",
-      "group": "polynomial"
-    },
-    {
-      "name": "PolynomialRemainder",
-      "help": "多项式除法的余式",
-      "group": "polynomial"
-    },
-    {
-      "name": "PolynomialGCD",
-      "help": "多项式最大公因式",
-      "group": "polynomial"
-    },
-    {
-      "name": "PolynomialLCM",
-      "help": "多项式最小公倍式",
-      "group": "polynomial"
-    },
-    {
-      "name": "CoefficientList",
-      "help": "各项系数表",
-      "group": "polynomial"
-    },
-    {
-      "name": "Exponent",
-      "help": "最高次数",
-      "group": "polynomial"
-    },
-    {
-      "name": "Variables",
-      "help": "含哪些变量",
-      "group": "polynomial"
-    },
-    {
-      "name": "Prime",
-      "help": "第 n 个素数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "PrimeQ",
-      "help": "是否为素数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "NextPrime",
-      "help": "下一个素数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "PrimePi",
-      "help": "不超过 n 的素数个数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "FactorInteger",
-      "help": "素因数分解",
-      "group": "numberTheory"
-    },
-    {
-      "name": "GCD",
+      "name": "gcd",
       "help": "最大公因数",
       "group": "numberTheory"
     },
     {
-      "name": "LCM",
+      "name": "lcm",
       "help": "最小公倍数",
       "group": "numberTheory"
     },
     {
-      "name": "Mod",
-      "help": "取余",
+      "name": "irem",
+      "help": "整数取余",
       "group": "numberTheory"
     },
     {
-      "name": "Divisors",
+      "name": "iquo",
+      "help": "整数整除商",
+      "group": "numberTheory"
+    },
+    {
+      "name": "idivis",
       "help": "因数列表",
       "group": "numberTheory"
     },
     {
-      "name": "EulerPhi",
-      "help": "欧拉函数 φ",
+      "name": "ifactor",
+      "help": "素因数分解",
       "group": "numberTheory"
     },
     {
-      "name": "MoebiusMu",
-      "help": "莫比乌斯函数 μ",
+      "name": "isprime",
+      "help": "是否为素数",
       "group": "numberTheory"
     },
     {
-      "name": "DivisorSigma",
-      "help": "因数之和/个数",
+      "name": "nextprime",
+      "help": "下一个素数",
       "group": "numberTheory"
     },
     {
-      "name": "JacobiSymbol",
-      "help": "雅可比符号",
+      "name": "prevprime",
+      "help": "上一个素数",
       "group": "numberTheory"
     },
     {
-      "name": "Factorial",
-      "help": "阶乘",
+      "name": "ithprime",
+      "help": "第 n 个素数",
       "group": "numberTheory"
     },
     {
-      "name": "Binomial",
-      "help": "二项式系数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "Multinomial",
-      "help": "多项式系数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "Permutations",
-      "help": "全排列",
-      "group": "numberTheory"
-    },
-    {
-      "name": "Fibonacci",
-      "help": "斐波那契数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "LucasL",
-      "help": "卢卡斯数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "BernoulliB",
-      "help": "伯努利数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "StirlingS1",
-      "help": "第一类斯特林数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "StirlingS2",
-      "help": "第二类斯特林数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "CatalanNumber",
-      "help": "卡特兰数",
-      "group": "numberTheory"
-    },
-    {
-      "name": "PartitionsP",
-      "help": "整数拆分数",
+      "name": "perm",
+      "help": "排列",
       "group": "numberTheory"
     },
     {
       "name": "Gamma",
-      "help": "伽玛函数 Γ",
+      "help": "伽玛函数",
       "group": "special"
     },
     {
       "name": "Beta",
-      "help": "贝塔函数 Β",
+      "help": "贝塔函数",
       "group": "special"
     },
     {
-      "name": "Erf",
+      "name": "Zeta",
+      "help": "黎曼 ζ 函数",
+      "group": "special"
+    },
+    {
+      "name": "erf",
       "help": "误差函数",
       "group": "special"
     },
     {
-      "name": "Erfc",
+      "name": "erfc",
       "help": "互补误差函数",
       "group": "special"
     },
@@ -621,508 +511,127 @@
       "group": "special"
     },
     {
-      "name": "HermiteH",
-      "help": "埃尔米特多项式",
+      "name": "bernoulli",
+      "help": "伯努利数",
       "group": "special"
     },
     {
-      "name": "LaguerreL",
-      "help": "拉盖尔多项式",
-      "group": "special"
-    },
-    {
-      "name": "LegendreP",
-      "help": "勒让德多项式",
-      "group": "special"
-    },
-    {
-      "name": "ChebyshevT",
-      "help": "第一类切比雪夫多项式",
-      "group": "special"
-    },
-    {
-      "name": "ChebyshevU",
-      "help": "第二类切比雪夫多项式",
-      "group": "special"
-    },
-    {
-      "name": "Zeta",
-      "help": "黎曼 ζ 函数",
-      "group": "special"
-    },
-    {
-      "name": "PolyGamma",
-      "help": "多伽玛函数",
-      "group": "special"
-    },
-    {
-      "name": "HarmonicNumber",
-      "help": "调和数",
-      "group": "special"
-    },
-    {
-      "name": "Mean",
+      "name": "mean",
       "help": "均值",
       "group": "stats"
     },
     {
-      "name": "Median",
+      "name": "median",
       "help": "中位数",
       "group": "stats"
     },
     {
-      "name": "Variance",
+      "name": "variance",
       "help": "方差",
       "group": "stats"
     },
     {
-      "name": "StandardDeviation",
-      "help": "标准差",
-      "group": "stats"
-    },
-    {
-      "name": "Covariance",
+      "name": "covariance",
       "help": "协方差",
       "group": "stats"
     },
     {
-      "name": "Correlation",
+      "name": "correlation",
       "help": "相关系数",
       "group": "stats"
     },
     {
-      "name": "Quantile",
+      "name": "quantile",
       "help": "分位数",
       "group": "stats"
     },
     {
-      "name": "Quartiles",
-      "help": "四分位数",
-      "group": "stats"
-    },
-    {
-      "name": "Table",
-      "help": "生成表",
-      "group": "list"
-    },
-    {
-      "name": "Range",
-      "help": "等差数列",
-      "group": "list"
-    },
-    {
-      "name": "Length",
+      "name": "size",
       "help": "长度",
       "group": "list"
     },
     {
-      "name": "First",
-      "help": "第一个",
-      "group": "list"
-    },
-    {
-      "name": "Last",
-      "help": "最后一个",
-      "group": "list"
-    },
-    {
-      "name": "Rest",
-      "help": "去掉第一个",
-      "group": "list"
-    },
-    {
-      "name": "Most",
-      "help": "去掉最后一个",
-      "group": "list"
-    },
-    {
-      "name": "Take",
-      "help": "取前 n 个",
-      "group": "list"
-    },
-    {
-      "name": "Drop",
-      "help": "去掉前 n 个",
-      "group": "list"
-    },
-    {
-      "name": "Join",
-      "help": "拼接",
-      "group": "list"
-    },
-    {
-      "name": "Append",
-      "help": "尾部追加",
-      "group": "list"
-    },
-    {
-      "name": "Prepend",
-      "help": "头部插入",
-      "group": "list"
-    },
-    {
-      "name": "Insert",
-      "help": "指定位置插入",
-      "group": "list"
-    },
-    {
-      "name": "Delete",
-      "help": "删除某位置",
-      "group": "list"
-    },
-    {
-      "name": "Select",
-      "help": "按条件筛选",
-      "group": "list"
-    },
-    {
-      "name": "Map",
-      "help": "对每个元素作用",
-      "group": "list"
-    },
-    {
-      "name": "Apply",
-      "help": "替换表达式头",
-      "group": "list"
-    },
-    {
-      "name": "Sort",
+      "name": "sort",
       "help": "排序",
       "group": "list"
     },
     {
-      "name": "Reverse",
+      "name": "revlist",
       "help": "反转",
       "group": "list"
     },
     {
-      "name": "Flatten",
-      "help": "展平嵌套",
+      "name": "concat",
+      "help": "拼接",
       "group": "list"
     },
     {
-      "name": "Partition",
-      "help": "按长度分组",
+      "name": "append",
+      "help": "尾部追加",
       "group": "list"
     },
     {
-      "name": "Riffle",
-      "help": "交错插入",
+      "name": "prepend",
+      "help": "头部插入",
       "group": "list"
     },
     {
-      "name": "Split",
-      "help": "按相邻相同分组",
-      "group": "list"
-    },
-    {
-      "name": "Union",
-      "help": "并集",
-      "group": "list"
-    },
-    {
-      "name": "Intersection",
+      "name": "inter",
       "help": "交集",
       "group": "list"
     },
     {
-      "name": "Complement",
-      "help": "差集",
+      "name": "seq",
+      "help": "生成序列",
       "group": "list"
     },
     {
-      "name": "And",
-      "help": "与",
-      "group": "logic"
-    },
-    {
-      "name": "Or",
-      "help": "或",
-      "group": "logic"
-    },
-    {
-      "name": "Not",
-      "help": "非",
-      "group": "logic"
-    },
-    {
-      "name": "Xor",
-      "help": "异或",
-      "group": "logic"
-    },
-    {
-      "name": "Implies",
-      "help": "蕴含",
-      "group": "logic"
-    },
-    {
-      "name": "Equivalent",
-      "help": "等价",
-      "group": "logic"
-    },
-    {
-      "name": "Equal",
-      "help": "相等",
-      "group": "logic"
-    },
-    {
-      "name": "Unequal",
-      "help": "不相等",
-      "group": "logic"
-    },
-    {
-      "name": "Less",
-      "help": "小于",
-      "group": "logic"
-    },
-    {
-      "name": "Greater",
-      "help": "大于",
-      "group": "logic"
-    },
-    {
-      "name": "LessEqual",
-      "help": "小于等于",
-      "group": "logic"
-    },
-    {
-      "name": "GreaterEqual",
-      "help": "大于等于",
-      "group": "logic"
-    },
-    {
-      "name": "If",
-      "help": "条件分支",
-      "group": "numeric"
-    },
-    {
-      "name": "Which",
-      "help": "多路分支",
-      "group": "numeric"
-    },
-    {
-      "name": "N",
-      "help": "取近似值",
-      "group": "numeric"
-    },
-    {
-      "name": "Round",
-      "help": "四舍五入",
-      "group": "numeric"
-    },
-    {
-      "name": "Floor",
-      "help": "向下取整",
-      "group": "numeric"
-    },
-    {
-      "name": "Ceiling",
-      "help": "向上取整",
-      "group": "numeric"
-    },
-    {
-      "name": "Rationalize",
-      "help": "化为有理数",
-      "group": "numeric"
-    },
-    {
-      "name": "RealDigits",
-      "help": "各位数字",
-      "group": "numeric"
-    },
-    {
-      "name": "Precision",
-      "help": "精度",
-      "group": "numeric"
-    },
-    {
-      "name": "Accuracy",
-      "help": "准确度",
-      "group": "numeric"
-    },
-    {
-      "name": "Chop",
-      "help": "把极小量归零",
-      "group": "numeric"
-    },
-    {
-      "name": "Re",
+      "name": "re",
       "help": "实部",
       "group": "complex"
     },
     {
-      "name": "Im",
+      "name": "im",
       "help": "虚部",
       "group": "complex"
     },
     {
-      "name": "Conjugate",
+      "name": "conj",
       "help": "共轭",
       "group": "complex"
     },
     {
-      "name": "Arg",
+      "name": "arg",
       "help": "辐角",
       "group": "complex"
     },
     {
-      "name": "ComplexExpand",
-      "help": "复数展开",
-      "group": "complex"
+      "name": "pcar",
+      "help": "特征多项式",
+      "group": "polynomial"
     },
     {
-      "name": "Random",
-      "help": "随机数",
-      "group": "random"
-    },
-    {
-      "name": "RandomInteger",
-      "help": "随机整数",
-      "group": "random"
-    },
-    {
-      "name": "RandomReal",
-      "help": "随机实数",
-      "group": "random"
-    },
-    {
-      "name": "RandomComplex",
-      "help": "随机复数",
-      "group": "random"
-    },
-    {
-      "name": "SeedRandom",
-      "help": "设定随机种子",
-      "group": "random"
-    },
-    {
-      "name": "RandomChoice",
-      "help": "随机取元素",
-      "group": "random"
-    },
-    {
-      "name": "RandomSample",
-      "help": "随机抽样",
-      "group": "random"
-    },
-    {
-      "name": "LaplaceTransform",
-      "help": "拉普拉斯变换",
-      "group": "transform"
-    },
-    {
-      "name": "InverseLaplaceTransform",
-      "help": "逆拉普拉斯变换",
-      "group": "transform"
-    },
-    {
-      "name": "ZTransform",
-      "help": "Z 变换",
-      "group": "transform"
-    },
-    {
-      "name": "InverseZTransform",
-      "help": "逆 Z 变换",
-      "group": "transform"
-    },
-    {
-      "name": "Minimize",
-      "help": "符号求最小值",
-      "group": "transform"
-    },
-    {
-      "name": "Maximize",
-      "help": "符号求最大值",
-      "group": "transform"
-    },
-    {
-      "name": "FindMinimum",
-      "help": "数值最小化",
-      "group": "transform"
-    },
-    {
-      "name": "FindMaximum",
-      "help": "数值最大化",
-      "group": "transform"
-    },
-    {
-      "name": "NMinimize",
-      "help": "数值最小化",
-      "group": "transform"
-    },
-    {
-      "name": "NMaximize",
-      "help": "数值最大化",
-      "group": "transform"
-    },
-    {
-      "name": "Fit",
-      "help": "曲线拟合",
-      "group": "transform"
-    },
-    {
-      "name": "LinearModelFit",
-      "help": "线性回归拟合",
-      "group": "transform"
-    },
-    {
-      "name": "FindFit",
-      "help": "一般拟合",
-      "group": "transform"
-    },
-    {
-      "name": "Subsets",
-      "help": "所有子集",
-      "group": "list"
-    },
-    {
-      "name": "MemberQ",
-      "help": "是否属于",
-      "group": "list"
-    },
-    {
-      "name": "Total",
-      "help": "全部相加",
-      "group": "misc"
-    },
-    {
-      "name": "Accumulate",
-      "help": "前缀和",
-      "group": "misc"
+      "name": "iquorem",
+      "help": "带余除法",
+      "group": "polynomial"
     }
   ],
   "constants": [
     {
-      "name": "Pi",
+      "name": "pi",
       "help": "圆周率 π"
     },
     {
-      "name": "E",
-      "help": "自然常数 e"
+      "name": "e",
+      "help": "自然常数 e（exp(1)）"
     },
     {
-      "name": "I",
+      "name": "i",
       "help": "虚数单位 i"
     },
     {
-      "name": "Infinity",
-      "help": "正无穷 ∞"
-    },
-    {
-      "name": "ComplexInfinity",
-      "help": "复无穷"
-    },
-    {
-      "name": "True",
-      "help": "真"
-    },
-    {
-      "name": "False",
-      "help": "假"
-    },
-    {
-      "name": "Null",
-      "help": "空"
+      "name": "infinity",
+      "help": "无穷大 ∞"
     }
   ],
   "groups": [
@@ -1130,170 +639,141 @@
       "id": "basic",
       "title": "基本数学",
       "names": [
-        "Abs",
-        "Sign",
-        "Max",
-        "Min",
-        "Sqrt",
-        "Power",
-        "Exp",
-        "Log",
-        "Log10",
-        "Log2"
+        "abs",
+        "sign",
+        "max",
+        "min",
+        "sqrt",
+        "surd",
+        "exp",
+        "log",
+        "log10",
+        "logb",
+        "floor",
+        "ceil",
+        "round",
+        "factorial",
+        "binomial",
+        "comb",
+        "evalf",
+        "approx"
       ]
     },
     {
       "id": "trig",
       "title": "三角",
       "names": [
-        "Sin",
-        "Cos",
-        "Tan",
-        "Cot",
-        "Sec",
-        "Csc",
-        "ArcSin",
-        "ArcCos",
-        "ArcTan",
-        "ArcCot",
-        "ArcSec",
-        "ArcCsc",
-        "TrigExpand",
-        "TrigReduce",
-        "TrigToExp",
-        "ExpToTrig"
+        "sin",
+        "cos",
+        "tan",
+        "cot",
+        "sec",
+        "csc",
+        "asin",
+        "acos",
+        "atan",
+        "acot",
+        "asec",
+        "acsc",
+        "trigexpand",
+        "trig2exp",
+        "exp2trig"
       ]
     },
     {
       "id": "hyperbolic",
       "title": "双曲",
       "names": [
-        "Sinh",
-        "Cosh",
-        "Tanh",
-        "Coth",
-        "Sech",
-        "Csch",
-        "ArcSinh",
-        "ArcCosh",
-        "ArcTanh",
-        "ArcCoth",
-        "ArcSech",
-        "ArcCsch"
+        "sinh",
+        "cosh",
+        "tanh",
+        "asinh",
+        "acosh",
+        "atanh"
       ]
     },
     {
       "id": "calculus",
       "title": "微积分",
       "names": [
-        "D",
-        "Derivative",
-        "Integrate",
-        "Limit",
-        "Sum",
-        "Product",
-        "Series",
-        "DSolve"
+        "diff",
+        "integrate",
+        "limit",
+        "sum",
+        "product",
+        "series",
+        "dsolve",
+        "rsolve",
+        "laplace",
+        "ilaplace"
       ]
     },
     {
       "id": "algebra",
       "title": "代数",
       "names": [
-        "Expand",
-        "Factor",
-        "Simplify",
-        "FullSimplify",
-        "Together",
-        "Apart",
-        "Cancel",
-        "ExpandAll",
-        "Collect",
-        "Coefficient",
-        "Numerator",
-        "Denominator"
+        "expand",
+        "factor",
+        "simplify",
+        "normal",
+        "ratnormal",
+        "partfrac",
+        "collect",
+        "numer",
+        "denom",
+        "coeff",
+        "coeffs",
+        "resultant",
+        "subst"
       ]
     },
     {
       "id": "equation",
       "title": "方程",
       "names": [
-        "Solve",
-        "NSolve",
-        "Reduce",
-        "FindRoot",
-        "Eliminate",
-        "Roots"
+        "solve",
+        "fsolve",
+        "zeros",
+        "linsolve",
+        "proot",
+        "realroot"
       ]
     },
     {
       "id": "matrix",
-      "title": "矩阵",
+      "title": "线性代数",
       "names": [
-        "Det",
-        "Inverse",
-        "Transpose",
-        "Eigenvalues",
-        "Eigenvectors",
-        "MatrixPower",
-        "MatrixRank",
-        "Tr",
-        "Norm",
-        "IdentityMatrix",
-        "DiagonalMatrix",
-        "RowReduce",
-        "Dot",
-        "Cross",
-        "LinearSolve",
-        "LeastSquares",
-        "QRDecomposition",
-        "LUDecomposition",
-        "CholeskyDecomposition",
-        "SingularValueDecomposition"
-      ]
-    },
-    {
-      "id": "polynomial",
-      "title": "多项式",
-      "names": [
-        "PolynomialQ",
-        "PolynomialQuotient",
-        "PolynomialRemainder",
-        "PolynomialGCD",
-        "PolynomialLCM",
-        "CoefficientList",
-        "Exponent",
-        "Variables"
+        "det",
+        "inverse",
+        "transpose",
+        "eigenvals",
+        "eigenvectors",
+        "matpow",
+        "rank",
+        "trace",
+        "norm",
+        "identity",
+        "rref",
+        "dot",
+        "cross",
+        "charpoly"
       ]
     },
     {
       "id": "numberTheory",
       "title": "数论组合",
       "names": [
-        "Prime",
-        "PrimeQ",
-        "NextPrime",
-        "PrimePi",
-        "FactorInteger",
-        "GCD",
-        "LCM",
-        "Mod",
-        "Divisors",
-        "EulerPhi",
-        "MoebiusMu",
-        "DivisorSigma",
-        "JacobiSymbol",
-        "Factorial",
-        "Binomial",
-        "Multinomial",
-        "Permutations",
-        "Fibonacci",
-        "LucasL",
-        "BernoulliB",
-        "StirlingS1",
-        "StirlingS2",
-        "CatalanNumber",
-        "PartitionsP"
+        "gcd",
+        "lcm",
+        "irem",
+        "iquo",
+        "idivis",
+        "ifactor",
+        "isprime",
+        "nextprime",
+        "prevprime",
+        "ithprime",
+        "perm"
       ]
     },
     {
@@ -1302,154 +782,58 @@
       "names": [
         "Gamma",
         "Beta",
-        "Erf",
-        "Erfc",
+        "Zeta",
+        "erf",
+        "erfc",
         "BesselJ",
         "BesselY",
         "BesselI",
         "BesselK",
-        "HermiteH",
-        "LaguerreL",
-        "LegendreP",
-        "ChebyshevT",
-        "ChebyshevU",
-        "Zeta",
-        "PolyGamma",
-        "HarmonicNumber"
+        "bernoulli"
       ]
     },
     {
       "id": "stats",
       "title": "统计",
       "names": [
-        "Mean",
-        "Median",
-        "Variance",
-        "StandardDeviation",
-        "Covariance",
-        "Correlation",
-        "Quantile",
-        "Quartiles"
+        "mean",
+        "median",
+        "variance",
+        "covariance",
+        "correlation",
+        "quantile"
       ]
     },
     {
       "id": "list",
       "title": "列表",
       "names": [
-        "Table",
-        "Range",
-        "Length",
-        "First",
-        "Last",
-        "Rest",
-        "Most",
-        "Take",
-        "Drop",
-        "Join",
-        "Append",
-        "Prepend",
-        "Insert",
-        "Delete",
-        "Select",
-        "Map",
-        "Apply",
-        "Sort",
-        "Reverse",
-        "Flatten",
-        "Partition",
-        "Riffle",
-        "Split",
-        "Union",
-        "Intersection",
-        "Complement",
-        "Subsets",
-        "MemberQ"
-      ]
-    },
-    {
-      "id": "logic",
-      "title": "逻辑",
-      "names": [
-        "And",
-        "Or",
-        "Not",
-        "Xor",
-        "Implies",
-        "Equivalent",
-        "Equal",
-        "Unequal",
-        "Less",
-        "Greater",
-        "LessEqual",
-        "GreaterEqual"
-      ]
-    },
-    {
-      "id": "numeric",
-      "title": "数值与控制",
-      "names": [
-        "If",
-        "Which",
-        "N",
-        "Round",
-        "Floor",
-        "Ceiling",
-        "Rationalize",
-        "RealDigits",
-        "Precision",
-        "Accuracy",
-        "Chop"
+        "size",
+        "sort",
+        "revlist",
+        "concat",
+        "append",
+        "prepend",
+        "inter",
+        "seq"
       ]
     },
     {
       "id": "complex",
       "title": "复数",
       "names": [
-        "Re",
-        "Im",
-        "Conjugate",
-        "Arg",
-        "ComplexExpand"
+        "re",
+        "im",
+        "conj",
+        "arg"
       ]
     },
     {
-      "id": "random",
-      "title": "随机",
+      "id": "polynomial",
+      "title": "多项式",
       "names": [
-        "Random",
-        "RandomInteger",
-        "RandomReal",
-        "RandomComplex",
-        "SeedRandom",
-        "RandomChoice",
-        "RandomSample"
-      ]
-    },
-    {
-      "id": "transform",
-      "title": "变换与优化",
-      "names": [
-        "LaplaceTransform",
-        "InverseLaplaceTransform",
-        "ZTransform",
-        "InverseZTransform",
-        "Minimize",
-        "Maximize",
-        "FindMinimum",
-        "FindMaximum",
-        "NMinimize",
-        "NMaximize",
-        "Fit",
-        "LinearModelFit",
-        "FindFit"
-      ]
-    },
-    {
-      "id": "misc",
-      "title": "杂项",
-      "names": [
-        "Total",
-        "Accumulate"
+        "pcar",
+        "iquorem"
       ]
     }
   ],
@@ -1457,19 +841,15 @@
     "id": "constants",
     "title": "常量",
     "names": [
-      "Pi",
-      "E",
-      "I",
-      "Infinity",
-      "ComplexInfinity",
-      "True",
-      "False",
-      "Null"
+      "pi",
+      "e",
+      "i",
+      "infinity"
     ]
   },
   "counts": {
-    "functions": 218,
-    "constants": 8,
-    "groups": 18
+    "functions": 123,
+    "constants": 4,
+    "groups": 13
   }
 }
