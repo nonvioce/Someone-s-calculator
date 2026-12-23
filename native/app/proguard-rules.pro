@@ -47,6 +47,11 @@
 -keep class org.matheclipse.core.basic.AndroidLoggerFix { *; }
 -keep class org.matheclipse.core.reflection.system.Integrate { *; }
 
+# ---- Giac JNI（批次 59 探针）----
+# JNI 按类名/方法名查找 Java_com_nonvioce_cal_engine_GiacNative_*；
+# 被 R8 改名或裁掉后 native 方法会 UnsatisfiedLinkError。
+-keep class com.nonvioce.cal.engine.GiacNative { *; }
+
 # ---- apfloat：按 system property 里的类名字符串反射创建 ----
 # 依据：build.gradle.kts 记录的真机崩溃 —— org.apfloat.internal.LongBuilderFactory
 # 由 "builderFactory" 属性指定；R8 改名后 F.<clinit> 抛
