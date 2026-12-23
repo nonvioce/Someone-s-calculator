@@ -612,10 +612,9 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         throw ToolInputException("区间左端点必须小于右端点（a = $aRaw，b = $bRaw）")
     }
     val fa0 = evalBisectionFunction(f, aVal)
+        ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
     val fb0 = evalBisectionFunction(f, bVal)
-    if (fa0 == null || fb0 == null) {
-        throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
-    }
+        ?: throw ToolInputException("函数在区间端点处无定义或不是实数，请检查表达式与区间")
     if (fa0 * fb0 > 0.0) {
         throw ToolInputException("函数在区间两端点必须异号：f(a) = ${fmt6(fa0)}，f(b) = ${fmt6(fb0)}")
     }
