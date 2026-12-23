@@ -571,9 +571,15 @@ fun logChoose(n: Int, k: Int): Double {
 // 数值与几何
 // ---------------------------------------------------------------------------
 
+/** 拼幂和：常数项不写 `x^0`（Giac 中 `0^0` 为 undef，x=0 时整式会变 undef）。 */
+private fun polyPowerTerms(coefficients: List<Double>, xExpr: String): List<String> =
+    coefficients.mapIndexed { i, c ->
+        if (i == 0) "(${glit(c)})" else "(${glit(c)})*($xExpr)^($i)"
+    }
+
 fun evalPolynomial(coefficients: List<Double>, x: Double): Double {
     if (coefficients.isEmpty()) throw ToolInputException("请至少填一个多项式系数")
-    val terms = coefficients.mapIndexed { i, c -> "(${glit(c)})*(${glit(x)})^($i)" }
+    val terms = polyPowerTerms(coefficients, glit(x))
     return gDouble(sumOf(terms))
 }
 
@@ -623,7 +629,7 @@ fun computeBisectionPolynomial(
     if (!a.isFinite() || !b.isFinite() || a >= b) {
         throw ToolInputException("区间左端点必须小于右端点")
     }
-    val terms = coefficients.mapIndexed { i, c -> "(${glit(c)})*(x)^($i)" }
+    val terms = polyPowerTerms(coefficients, "x")
     val fExpr = if (terms.isEmpty()) "0" else sumOf(terms)
     defineLegacyBisection(fExpr)
     val raw = gEval(
@@ -676,7 +682,7 @@ private fun defineLegacyBisection(fExpr: String) {
         "if (c<=lo || c>=hi) { break; }" +
         "fc:=$LEGACY_BIS_FN(c);" +
         "i:=i+1;" +
-        "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc]);" +
+        "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),evalf(fc,15)]);" +
         "if (fc<=0 && fc>=0) { lo:=c; hi:=c; break; }" +
         "if ((fa<0 && fc>0) || (fa>0 && fc<0)) { hi:=c; } else { lo:=c; fa:=fc; }" +
         "};" +
