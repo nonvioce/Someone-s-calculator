@@ -93,7 +93,6 @@ class Ocr2MediumFixesTest {
     fun mediumUiAndCoreContracts() {
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue(settings.contains("setNavigationIconTint(primaryText())"))
-        assertTrue(settings.contains("showMcpError(\"重启 MCP 服务失败"))
         assertTrue(settings.contains("setBoxBackgroundColor(Color.WHITE)"))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertTrue(tools.contains("setNavigationIconTint(colorOnSurface())"))

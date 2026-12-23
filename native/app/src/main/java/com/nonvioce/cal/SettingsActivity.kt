@@ -38,23 +38,19 @@ import com.google.android.material.textfield.TextInputLayout
 import com.nonvioce.cal.parity.UpdateCore
 import com.nonvioce.cal.parity.UpdateCore.UpdateResult
 import com.nonvioce.cal.parity.UpdateCore.UpdateStatus
-import com.nonvioce.cal.tools.McpBindPolicy
-import com.nonvioce.cal.tools.McpPortPolicy
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
  * 设置页（批次 6），对照 Dart `lib/settings.dart` 的设置面板。
  *
- * 逐项对照 Dart 实际有的三项：
- *  1. MCP 服务器端口（默认 8734，1024..65535，含范围校验文案）；
- *  2. 近似值小数位数（默认 10，0..15 滑杆，即时落盘）；
- *  3. E-Ink 模式（开关，落盘后重建页面；返回主界面时主界面 onResume 重新读取并生效）。
+ * 批次 52 起移除 MCP 服务器区块；保留：
+ *  1. 近似值小数位数（默认 10，0..15 滑杆，即时落盘）；
+ *  2. 主题（默认 MD3 / E-Ink / 樱花）。
  * 另含 Dart 设置面板里的「检查更新」：只有用户点「检查」才联网，不自动检查。
  *
  * 持久化走 [AppSettings]（SharedPreferences "settings"）；配色 MD3 语义色，
- * E-Ink 下白底黑字。控件全部是 Material 组件（TextInputLayout / Slider /
- * MaterialSwitch / MaterialButton）。
+ * E-Ink 下白底黑字。控件全部是 Material 组件（Slider / RadioButton / MaterialButton）。
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -63,14 +59,6 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var toolbar: MaterialToolbar
     private lateinit var body: LinearLayout
-
-    // MCP 端口与启动/停止（批次 7）
-    private lateinit var portLayout: TextInputLayout
-    private lateinit var portEdit: TextInputEditText
-    private lateinit var mcpStatus: TextView
-    private lateinit var mcpButton: MaterialButton
-    private val handler = Handler(Looper.getMainLooper())
-    private var lastShownError: String? = null
 
     // 检查更新状态
     private lateinit var updateStatus: TextView
@@ -91,37 +79,7 @@ class SettingsActivity : AppCompatActivity() {
         applyInsets()
     }
 
-    override fun onResume() {
-        super.onResume()
-        updateMcpStatus()
-    }
-
-    override fun onPause() {
-        // 用户点返回/切走时 EditText 不一定失焦；合法输入在这里静默落盘。
-        if (::portEdit.isInitialized) {
-            val parsed = portEdit.text?.toString()?.trim()?.toIntOrNull()
-            if (McpPortPolicy.validate(parsed) == null && parsed != null) {
-                val changed = parsed != AppSettings.mcpPort(this)
-                AppSettings.setMcpPort(this, parsed)
-                if (changed && McpService.isRunning()) {
-                    try {
-                        ContextCompat.startForegroundService(
-                            this,
-                            Intent(this, McpService::class.java)
-                                .setAction(McpService.ACTION_START)
-                                .putExtra(McpService.EXTRA_PORT, parsed),
-                        )
-                    } catch (e: Exception) {
-                        showMcpError("重启 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}")
-                    }
-                }
-            }
-        }
-        super.onPause()
-    }
-
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
         updateExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -173,8 +131,6 @@ class SettingsActivity : AppCompatActivity() {
         )
 
         addHeader("设置")
-        buildPortField()
-        buildMcpSection()
         addDivider()
         buildApproxDigits()
         buildThemeSelector()
@@ -193,236 +149,6 @@ class SettingsActivity : AppCompatActivity() {
             },
         )
     }
-
-    private fun buildPortField() {
-        portLayout = TextInputLayout(this).apply {
-            setHint("MCP 服务器端口")
-            setHelperText(
-                "默认 ${AppSettings.DEFAULT_MCP_PORT}，仅监听 ${McpBindPolicy.BIND_ADDRESS}（仅本机可访问）。服务器正在运行时改端口会重启它。",
-            )
-            if (eInk) {
-                setBoxBackgroundColor(Color.WHITE)
-                setBoxStrokeColor(Color.BLACK)
-                setHintTextColor(android.content.res.ColorStateList.valueOf(secondaryText()))
-                setHelperTextColor(android.content.res.ColorStateList.valueOf(secondaryText()))
-            }
-        }
-        portEdit = TextInputEditText(portLayout.context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            imeOptions = EditorInfo.IME_ACTION_DONE
-            setSingleLine(true)
-            setText(AppSettings.mcpPort(this@SettingsActivity).toString())
-            setTextColor(primaryText())
-            setHintTextColor(secondaryText())
-        }
-        // TextInputLayout.addView 会把这里的 LayoutParams 原样塞给内部 inputFrame，
-        // 随后在 updateInputLayoutMargins() 里强转成 LinearLayout.LayoutParams；
-        // 传普通 ViewGroup.LayoutParams 会直接 ClassCastException（设置页闪退根因）。
-        portLayout.addView(
-            portEdit,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
-        portEdit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                applyPort()
-                true
-            } else {
-                false
-            }
-        }
-        portEdit.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) applyPort()
-        }
-
-        body.addView(
-            portLayout,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-    }
-
-    /** 校验并落盘端口输入框；合法返回 true。文案与 Dart `lib/settings.dart` 一致。 */
-    private fun applyPort(): Boolean {
-        val parsed = portEdit.text?.toString()?.trim()?.toIntOrNull()
-        val error = McpPortPolicy.validate(parsed)
-        if (error != null) {
-            portLayout.setError(error)
-            return false
-        }
-        portLayout.setError(null)
-        if (parsed != null) {
-            val changed = parsed != AppSettings.mcpPort(this)
-            AppSettings.setMcpPort(this, parsed)
-            if (changed && McpService.isRunning()) {
-                try {
-                    ContextCompat.startForegroundService(
-                        this,
-                        Intent(this, McpService::class.java)
-                            .setAction(McpService.ACTION_START)
-                            .putExtra(McpService.EXTRA_PORT, parsed),
-                    )
-                } catch (_: Exception) {
-                    // 服务重启失败由 McpService 状态区兜底展示。
-                }
-            }
-            updateMcpStatus()
-        }
-        return true
-    }
-
-    private fun buildMcpSection() {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(16), 0, dp(8))
-        }
-        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(
-            TextView(this).apply {
-                text = "MCP 服务器"
-                textSize = 14f
-                setTextColor(primaryText())
-            },
-        )
-        mcpStatus = TextView(this).apply {
-            text = "未运行"
-            textSize = 12f
-            setTextColor(secondaryText())
-            setPadding(0, dp(2), 0, 0)
-        }
-        titles.addView(mcpStatus)
-        row.addView(
-            titles,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
-        )
-
-        mcpButton = MaterialButton(this).apply {
-            text = "启动"
-            setAllCaps(false)
-            cornerRadius = dp(20)
-            minWidth = 0
-            setOnClickListener { toggleMcp() }
-        }
-        styleTonalButton(mcpButton)
-        row.addView(
-            mcpButton,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { leftMargin = dp(8) },
-        )
-        body.addView(
-            row,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-        updateMcpStatus()
-    }
-
-    private fun toggleMcp() {
-        if (McpService.isRunning()) stopMcp() else startMcp()
-    }
-
-    private fun startMcp() {
-        if (!applyPort()) {
-            Toast.makeText(this, "端口不合法，请先修正 MCP 服务器端口", Toast.LENGTH_LONG).show()
-            return
-        }
-        val port = AppSettings.mcpPort(this)
-        val error = McpPortPolicy.validate(port)
-        if (error != null) {
-            showMcpError(error)
-            return
-        }
-        // 最小权限（批次 34）：不申请 POST_NOTIFICATIONS，直接拉起前台服务。
-        // Android 13+ 未授通知权限时 FGS 仍能启动，只是前台通知不显示。
-        McpService.clearError()
-        lastShownError = null
-        try {
-            ContextCompat.startForegroundService(
-                this,
-                Intent(this, McpService::class.java)
-                    .setAction(McpService.ACTION_START)
-                    .putExtra(McpService.EXTRA_PORT, port),
-            )
-        } catch (e: Exception) {
-            showMcpError("启动 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}")
-            return
-        }
-        handler.postDelayed({
-            if (!isFinishing && !isDestroyed) {
-                updateMcpStatus()
-                val err = McpService.getLastError()
-                if (!McpService.isRunning() && err != null && err != lastShownError) {
-                    lastShownError = err
-                    Toast.makeText(this, err, Toast.LENGTH_LONG).show()
-                }
-            }
-        }, 400L)
-    }
-
-    private fun stopMcp() {
-        try {
-            startService(
-                Intent(this, McpService::class.java).setAction(McpService.ACTION_STOP),
-            )
-        } catch (e: Exception) {
-            showMcpError("停止 MCP 服务失败：${e.javaClass.simpleName}: ${e.message}")
-            return
-        }
-        handler.postDelayed({
-            if (!isFinishing && !isDestroyed) {
-                lastShownError = null
-                updateMcpStatus()
-            }
-        }, 250L)
-    }
-
-    private fun showMcpError(message: String) {
-        if (::mcpStatus.isInitialized) {
-            mcpStatus.text = message
-            mcpStatus.setTextColor(mcpErrorColor())
-        }
-        lastShownError = message
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-
-    private fun updateMcpStatus() {
-        if (!::mcpStatus.isInitialized || !::mcpButton.isInitialized) return
-        val running = McpService.isRunning()
-        val err = McpService.getLastError()
-        if (running) {
-            mcpStatus.text =
-                "运行中 · 端口 ${McpService.getPort()} · 仅本机可访问（${McpBindPolicy.BIND_ADDRESS}）"
-            mcpStatus.setTextColor(if (eInk) Color.BLACK else colorPrimary())
-            mcpButton.text = "停止"
-        } else {
-            if (err != null) {
-                mcpStatus.text = err
-                mcpStatus.setTextColor(mcpErrorColor())
-            } else {
-                mcpStatus.text =
-                    "未运行 · 端口 ${AppSettings.mcpPort(this)} · 仅本机可访问（${McpBindPolicy.BIND_ADDRESS}）"
-                mcpStatus.setTextColor(secondaryText())
-            }
-            mcpButton.text = "启动"
-        }
-        styleTonalButton(mcpButton)
-        if (running) lastShownError = null
-    }
-
-    private fun mcpErrorColor(): Int = if (eInk) Color.BLACK else color(
-        com.google.android.material.R.attr.colorError,
-        0xFFB00020.toInt(),
-    )
 
     private fun buildApproxDigits() {
         val digits = AppSettings.approxDigits(this)

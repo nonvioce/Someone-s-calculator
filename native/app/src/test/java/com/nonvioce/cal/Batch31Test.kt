@@ -4,7 +4,6 @@ import com.nonvioce.cal.parity.ExprDoc
 import com.nonvioce.cal.parity.ExprDocCodec
 import com.nonvioce.cal.parity.Lit
 import com.nonvioce.cal.parity.SlotPath
-import com.nonvioce.cal.tools.McpPortPolicy
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisection
 import com.nonvioce.cal.tools.computeMixedVarianceRows
@@ -120,26 +119,6 @@ class Batch31Test {
         assertTrue("∞ 显示为 ∞", calc.contains("\"Infinity\" -> \"∞\""))
         assertTrue("ANS 显示为 ANS", calc.contains("KeyAction.ANS -> input.insertLiteral(\"%\", display = \"ANS\")"))
         assertTrue("CHAR 走 keyDisplay", calc.contains("val display = keyDisplay(key.payload)"))
-    }
-
-    @Test
-    fun appSettingsSharesMcpPortPolicyAndNoticeMatchesAbout() {
-        assertEquals(McpPortPolicy.DEFAULT_PORT, AppSettings.DEFAULT_MCP_PORT)
-        assertEquals(McpPortPolicy.MIN_PORT, AppSettings.MIN_PORT)
-        assertEquals(McpPortPolicy.MAX_PORT, AppSettings.MAX_PORT)
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MIN_PORT - 1))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MIN_PORT))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MAX_PORT))
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MAX_PORT + 1))
-
-        val notice = repoFile("NOTICE.md").lowercase()
-        assertTrue("NOTICE 列 AppCompat", notice.contains("appcompat"))
-        assertTrue("NOTICE 列 Material Components", notice.contains("material"))
-        assertTrue("NOTICE 列 NanoHTTPD", notice.contains("nanohttpd"))
-        assertTrue("AboutInfo 仍列 AppCompat 与 Material",
-            AboutInfo.DEPENDENCIES.any { it.name.contains("AppCompat") } &&
-                AboutInfo.DEPENDENCIES.any { it.name.contains("Material") },
-        )
     }
 
     @Test

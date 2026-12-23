@@ -1,6 +1,5 @@
 package com.nonvioce.cal
 
-import com.nonvioce.cal.tools.McpConcurrencyGate
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeChiSquare
 import com.nonvioce.cal.tools.computeHistogram
@@ -59,22 +58,6 @@ class Batch27Test {
     }
 
     @Test
-    fun mcpConcurrencyGateCapsConcurrentRequests() {
-        val gate = McpConcurrencyGate(2)
-        assertTrue(gate.tryEnter())
-        assertTrue(gate.tryEnter())
-        assertFalse("超过上限应拒绝", gate.tryEnter())
-        assertEquals(0, gate.availablePermits)
-        gate.exit()
-        assertTrue("释放后可再次进入", gate.tryEnter())
-        assertFalse(gate.tryEnter())
-        val src = source("java/com/nonvioce/cal/McpServer.kt")
-        assertTrue("MCP POST 接入并发闸门", src.contains("McpConcurrencyGate()") && src.contains("requestGate.tryEnter()"))
-        assertTrue("并发超限回 -32603", src.contains("Server busy") && src.contains("-32603"))
-        assertTrue("finally 释放闸门", src.contains("finally") && src.contains("requestGate.exit()"))
-    }
-
-    @Test
     fun plotViewReusesPathAndMathRenderReusesPaint() {
         val plot = source("java/com/nonvioce/cal/ui/PlotView.kt")
         assertTrue("复用 Path.rewind", plot.contains("reusePath.rewind()"))
@@ -99,42 +82,6 @@ class Batch27Test {
         assertTrue("单字段截断", src.contains("STATE_FIELD_CHAR_LIMIT"))
         assertTrue("typed 上限", src.contains("TYPED_MAX = 200") && src.contains("typed.size >= TYPED_MAX"))
         assertTrue("补全与帮助行最小高度 48dp", Regex("minimumHeight = dp\\(48\\)").findAll(src).count() >= 2)
-    }
-
-    @Test
-    fun navigationAndNotificationTargets() {
-        val xml = source("res/layout/activity_calculator.xml")
-        assertTrue("顶栏触控高度 48dp", xml.contains("android:layout_height=\"48dp\""))
-        val nav = source("java/com/nonvioce/cal/ui/NavRailView.kt")
-        assertFalse("图标按钮宽度不再 44dp", nav.contains("dp(44)"))
-        assertTrue("菜单按钮宽度使用 NavRailMetrics.MENU_BUTTON_DP", nav.contains("dp(NavRailMetrics.MENU_BUTTON_DP)"))
-        assertTrue("右侧动作按钮宽度使用 NavRailMetrics.ACTION_BUTTON_DP", nav.contains("dp(NavRailMetrics.ACTION_BUTTON_DP)"))
-        val metrics = source("java/com/nonvioce/cal/ui/NavRailMetrics.kt")
-        assertTrue("MENU_BUTTON_DP 为 48dp", metrics.contains("MENU_BUTTON_DP = 48"))
-        assertTrue("ACTION_BUTTON_DP 为 48dp", metrics.contains("ACTION_BUTTON_DP = 48"))
-        val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
-        val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue(
-            "设置页直接启动 MCP 前台服务，不再申请通知权限",
-            settings.contains("ContextCompat.startForegroundService(") &&
-                !settings.contains("requestPermissions("),
-        )
-        assertTrue(
-            "主界面直接启动 MCP 前台服务，不再申请通知权限",
-            calc.contains("ContextCompat.startForegroundService(") &&
-                !calc.contains("requestPermissions("),
-        )
-        val manifest = source("AndroidManifest.xml")
-        assertFalse("最小权限：清单不应声明 POST_NOTIFICATIONS", manifest.contains("POST_NOTIFICATIONS"))
-        val helperCandidates = listOf(
-            "src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-            "app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-            "native/app/src/main/java/com/nonvioce/cal/McpNotificationPermission.kt",
-        )
-        assertTrue(
-            "不再保留通知权限申请入口文件",
-            helperCandidates.none { File(it).exists() },
-        )
     }
 
     @Test
