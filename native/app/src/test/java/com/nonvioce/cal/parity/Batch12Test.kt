@@ -315,7 +315,12 @@ class Batch12Test {
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }?.readText().orEmpty()
-        assertTrue(source.contains("请至少填一个频率"))
+        val toolPages = listOf(
+            "src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+            "app/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+            "native/app/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+        ).map(::File).firstOrNull { it.isFile }?.readText().orEmpty()
+        assertTrue("频率校验文案在 ToolPages", toolPages.contains("请至少填一个频率"))
         assertTrue(source.contains("成功概率 p 必须在 0 到 1 之间，现在是「\$pRaw」"))
         assertTrue(source.contains("试验次数 n 过大（上限 100000）"))
         assertTrue(source.contains("三组数据的个数必须一致（现在是 \${nTokens.size}、\${mTokens.size}、\${vTokens.size}）"))
