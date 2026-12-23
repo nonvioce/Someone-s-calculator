@@ -1,0 +1,253 @@
+name: Release Math Tools Plugin
+
+# 批次 71：给「高中数学工具」插件打 GitHub Release 并更新主仓库 plugins/index.json。
+# 触发：推送 `plugin-math-tools-v*` tag（如 plugin-math-tools-v1.0.0），或手动 workflow_dispatch。
+# 产物：GitHub Release 附 math-tools-<version>.zip；main 分支 plugins/index.json 写入
+# id/name/version/description/minAppVersion/sha256/url/sizeBytes（字段对齐 PluginRegistry.kt）。
+on:
+  push:
+    tags:
+      - 'plugin-math-tools-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag（如 plugin-math-tools-v1.0.0）'
+        required: true
+        default: 'plugin-math-tools-v1.0.0'
+      dry_run:
+        description: '只构建并校验，不创建 Release / 不更新 index.json'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  plugin-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: plugin-release
+      cancel-in-progress: false
+    steps:
+      - name: 检出源码（含 tag、main 历史）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 解析 tag 与插件版本
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME:?}"
+          else
+            tag="${INPUT_TAG:-plugin-math-tools-v1.0.0}"
+            git fetch --tags --force origin
+            if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::手动触发需要先推送 tag $tag（当前仓库没有该 tag）"
+              exit 1
+            fi
+          fi
+          if [[ ! "$tag" =~ ^plugin-math-tools-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::tag 必须形如 plugin-math-tools-vX.Y.Z（实际：$tag）"
+            exit 1
+          fi
+          tag_version="${BASH_REMATCH[1]}"
+          manifest="native/plugin-math-tools/src/main/assets/manifest.json"
+          manifest_version=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "$manifest")
+          if [[ "$manifest_version" != "$tag_version" ]]; then
+            echo "::error::tag 版本 $tag_version 与 manifest.json version=$manifest_version 不一致"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+          echo "zip=math-tools-$tag_version.zip" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag version=$tag_version"
+
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 准备 Android SDK
+        run: |
+          set +e
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" 2>&1 | tee sdkmanager.log
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: 编译 + 插件单测 + 打包插件 zip
+        run: |
+          set +e
+          gradle --no-daemon -p native --no-build-cache --rerun-tasks \
+            :plugin-math-tools:testDebugUnitTest \
+            :plugin-math-tools:packagePluginZip \
+            --stacktrace 2>&1 | tee plugin-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: 计算 zip 的 sha256 / 字节数并校验结构
+        id: artifact
+        run: |
+          set -euo pipefail
+          version="${{ steps.meta.outputs.version }}"
+          zip_path="native/plugin-math-tools/build/dist/math-tools-$version.zip"
+          test -s "$zip_path"
+          cp "$zip_path" "${{ steps.meta.outputs.zip }}"
+          python3 -I - "$(pwd)/${{ steps.meta.outputs.zip }}" "$version" <<'PY' > meta.txt
+          import hashlib, os, sys, zipfile
+          path, version = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(path) as zf:
+              names = sorted(zf.namelist())
+          assert names == ['classes.dex', 'manifest.json'], names
+          data = open(path, 'rb').read()
+          print(f'sha256={hashlib.sha256(data).hexdigest()}')
+          print(f'size_bytes={len(data)}')
+          print(f'zip_entries={len(names)}')
+          PY
+          cat meta.txt
+          sha256=$(sed -n 's/^sha256=//p' meta.txt)
+          size_bytes=$(sed -n 's/^size_bytes=//p' meta.txt)
+          test "${#sha256}" -eq 64
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=$size_bytes" >> "$GITHUB_OUTPUT"
+          sha256sum "${{ steps.meta.outputs.zip }}" | tee "${{ steps.meta.outputs.zip }}.sha256"
+
+      - name: 上传插件 zip（Actions Artifacts）
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-release-${{ steps.meta.outputs.tag }}
+          path: |
+            math-tools-*.zip
+            math-tools-*.zip.sha256
+            plugin-build.log
+          if-no-files-found: error
+
+      - name: 创建 / 更新 GitHub Release（附 zip）
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          ZIP_ASSET: ${{ steps.meta.outputs.zip }}
+          SHA256: ${{ steps.artifact.outputs.sha256 }}
+          SIZE_BYTES: ${{ steps.artifact.outputs.size_bytes }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          notes=$(cat <<EOF
+          「高中数学工具」插件 v${VERSION}（manifest id=math-tools，apiVersion=1）
+
+          - 资产：\`${ZIP_ASSET}\`（${SIZE_BYTES} 字节）
+          - SHA-256：\`${SHA256}\`
+          - 索引：\`https://raw.githubusercontent.com/${REPO}/main/plugins/index.json\`
+          - 安装：App → 插件管理 → 官方插件库 / 本地导入 zip；需 App ≥ manifest.minAppVersion。
+
+          本次 Release 由 GitHub Actions（plugin-release.yml）自动构建。
+          EOF
+          )
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_ASSET" --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --notes "$notes"
+          else
+            gh release create "$TAG" "$ZIP_ASSET" --repo "$REPO" \
+              --verify-tag --title "高中数学工具插件 v${VERSION}" --notes "$notes"
+          fi
+          gh release view "$TAG" --repo "$REPO" --json tagName,isPrerelease,assets,url
+
+      - name: 生成 plugins/index.json 并更新 main
+        if: inputs.dry_run != true
+        id: index
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          REPO: ${{ github.repository }}
+          SHA256: ${{ steps.artifact.outputs.sha256 }}
+          SIZE_BYTES: ${{ steps.artifact.outputs.size_bytes }}
+        run: |
+          set -euo pipefail
+          manifest="native/plugin-math-tools/src/main/assets/manifest.json"
+          url="https://github.com/${REPO}/releases/download/${TAG}/${{ steps.meta.outputs.zip }}"
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git fetch --depth=1 origin main
+          git checkout -B plugin-index-update FETCH_HEAD
+          mkdir -p plugins
+          python3 -I - "$manifest" "$url" "$SHA256" "$SIZE_BYTES" <<'PY'
+          import json, sys
+          manifest_path, url, sha256, size_bytes = sys.argv[1:5]
+          m = json.load(open(manifest_path, encoding='utf-8'))
+          entry = {
+              "id": m["id"],
+              "name": m["name"],
+              "version": m["version"],
+              "description": m.get("description", ""),
+              "minAppVersion": m["minAppVersion"],
+              "sha256": sha256,
+              "url": url,
+              "sizeBytes": int(size_bytes),
+          }
+          # 字段对齐 PluginRegistry.kt：{"plugins":[{id,name,version,description,minAppVersion,sha256,url,sizeBytes}]}
+          path = 'plugins/index.json'
+          data = {"plugins": []}
+          try:
+              with open(path, encoding='utf-8') as f:
+                  data = json.load(f)
+          except FileNotFoundError:
+              pass
+          plugins = [p for p in data.get('plugins', []) if p.get('id') != entry['id']]
+          plugins.append(entry)
+          plugins.sort(key=lambda p: p.get('id', ''))
+          with open(path, 'w', encoding='utf-8') as f:
+              json.dump({"plugins": plugins}, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          print(json.dumps(entry, ensure_ascii=False, indent=2))
+          PY
+          cat plugins/index.json
+          git add plugins/index.json
+          if git diff --cached --quiet; then
+            echo "plugins/index.json 无变化"
+            echo "index_branch=(unchanged)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "chore(plugins): 更新 math-tools 插件索引到 ${{ steps.meta.outputs.version }}"
+          branch="main"
+          if git push origin HEAD:main; then
+            echo "plugins/index.json 已更新 main"
+          else
+            branch="plugin-index-update-${{ github.run_id }}"
+            echo "::warning::无法直接推 main（可能受保护），回退推分支 $branch"
+            git push origin "HEAD:refs/heads/$branch"
+            echo "index_branch=$branch" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "index_branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: 输出发布摘要
+        if: always()
+        run: |
+          {
+            echo "tag=${{ steps.meta.outputs.tag }}"
+            echo "version=${{ steps.meta.outputs.version }}"
+            echo "zip=${{ steps.meta.outputs.zip }}"
+            echo "size_bytes=${{ steps.artifact.outputs.size_bytes }}"
+            echo "sha256=${{ steps.artifact.outputs.sha256 }}"
+            echo "index_branch=${{ steps.index.outputs.index_branch }}"
+          } > release-summary.txt
+          cat release-summary.txt
