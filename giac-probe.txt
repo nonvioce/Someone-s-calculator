@@ -1,0 +1,7 @@
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+    GIAC_PROBE limit(sin(x)/x, x, 0) = 1
+    GIAC_PROBE laplace(e^(a*t), t, s) = -1/(a-s)
+    GIAC_PROBE integrate(x^2, x) = x^3/3
+    GIAC_PROBE solve(x^2-1, x) = list[-1,1]
+    GIAC_PROBE latex(x^2-1) = x^{2}-1
+    GIAC_PROBE diff(x^3, x) = 3*x^2
