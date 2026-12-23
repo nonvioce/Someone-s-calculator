@@ -1526,3 +1526,28 @@
   - 插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**
   - release APK：**13,516,446 字节**（13.52 MB decimal；size gate report-only OVER delta=+6,766,446，主因 `libgiac_jni.so` 12,311,032 字节）
   - 插件包 `math-tools-1.0.0.zip`：**131,779 字节**
+
+
+## 2026-12-24 · 批次 71：预发布 APK 2.0.0-beta.1 + 高中数学工具插件 Release + plugins/index.json
+
+### 已完成
+- 版本：`native/version.properties` → `buildNumber=29` / `versionName=2.0.0-beta.1`（versionCode 2029）；`Batch30Test` 断言、`native/README.md`、`PluginRegistry` 注释同步。
+- `build-apk.yml`（tag 发布）：
+  - 补上 Giac 构建：缓存 `~/.cache/giac-probe`、NDK 27.0.12077973、`build_giac_android.sh` + `build_giac_host.sh`（输出 `jniLibs/arm64-v8a/libgiac_jni.so` 与 host 单测库）、记录 `.so` 体积；
+  - tag 推导：`vX.Y.Z-beta.N` 若与 `version.properties` versionName 一致就采用其 buildNumber（2.0.0-beta.1 → 29 → 2029），否则回退历史 beta+N 映射；
+  - Gradle 增跑 `:plugin-math-tools:testDebugUnitTest`；报告 artifact 带 giac 日志；
+  - 体积闸门对齐 `native-ci.yml` 批次 59 改为 report-only（Giac `.so` 约 12.3MB，APK 必超 6,750,000 字节）。
+- 新增 `.github/workflows/plugin-release.yml`：`plugin-math-tools-v*` tag → 构建 `:plugin-math-tools:packagePluginZip`（121KB 级）→ `gh release create` 附 `math-tools-<ver>.zip` → 计算 sha256/字节 → 生成 `plugins/index.json`（字段对齐 `PluginRegistry.kt`：`id/name/version/description/minAppVersion/sha256/url/sizeBytes`）并提交到 `main`；带失败诊断与 `engine/giac` 回退路径。
+- 预发布 APK：tag `v2.0.0-beta.1` → `cf22964`，GitHub prerelease `app-arm64-v8a-release.apk` **13,516,450 字节**（发布签名，badging 校验 versionCode 2029 / versionName 2.0.0-beta.1，非 debug）。
+- 插件 Release：tag `plugin-math-tools-v1.0.0` → `a27b623`，资产 `math-tools-1.0.0.zip` **131,779 字节**，sha256 `2035dd519428eb3954d9290fa3947055c82c9e926e400ddde8e799ae6baaf701`（重新下载校验一致）；`plugins/index.json` 已由 workflow 提交到 `main`（commit `1bac8d4`）。
+
+### 测试 / CI 证据
+- 提交：`4808d54`（版本/workflow）、`a27b623`（index 步骤诊断+回退）、`cf22964`（体积闸门 report-only + Registry 注释）。
+- Native CI run **51451244932**（`4808d54`）全绿：native / release / report / release-handoff 成功。
+- plugin-release run **51452175986**（`a27b623`）全绿；首次 run 51451311225 卡在 index 步骤，加诊断后重推 tag 成功。
+- build-apk run **51453589820**（`v2.0.0-beta.1` @ `cf22964`）全绿：Giac 构建、单测、R8、badging、签名比对、Release 发布全部成功；首次 run 51452524780 因旧硬体积闸门失败。
+
+### 遗留 TODO
+- 预发布 `2.0.0-beta.1` 的 versionName 高于 `1.2.5`，App 内「检查更新」（取非 draft Release 最大 SemVer）会对旧版提示该预发布；正式版发布后自然收敛。
+- 插件 Release workflow 只更新 `main` 的 `plugins/index.json`，未动 `main` 其他文件；`engine/giac` 与 `main` 仍分叉。
+- 尚未在真机安装预发布 APK / DexClassLoader 加载插件端到端验证。
