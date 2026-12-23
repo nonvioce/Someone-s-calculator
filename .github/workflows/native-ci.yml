@@ -807,6 +807,10 @@ jobs:
           signer_line=$(grep '^signer_sha256=' report/signing-check.txt | head -n 1 || true)
           dn_line=$(grep '^signer_dn=' report/signing-check.txt | head -n 1 || true)
           test_line=$(cat report/test-summary.txt 2>/dev/null || echo 'tests=unknown')
+          giac_lib=$(grep '^lib-size=' report/giac-size.txt | head -n 1 || true)
+          giac_host_lib=$(grep '^host-lib-size=' report/giac-size.txt | head -n 1 || true)
+          giac_android_sec=$(grep '^android_seconds=' report/giac-size.txt | head -n 1 || true)
+          giac_host_sec=$(grep '^host_seconds=' report/giac-size.txt | head -n 1 || true)
           {
             echo "native-release — 私有可安装包（release，R8 + 发布签名）"
             echo
@@ -819,6 +823,9 @@ jobs:
             echo "${signer_line:-signer_sha256=unknown}"
             echo "${dn_line:-signer_dn=unknown}"
             echo "tests: ${test_line}"
+            echo "giac: ${giac_lib:-lib-size=unknown} ${giac_host_lib:-host-lib-size=unknown} ${giac_android_sec:-android_seconds=unknown} ${giac_host_sec:-host_seconds=unknown}"
+            echo "--- giac-probe ---"
+            cat report/giac-probe.txt 2>/dev/null || echo "no giac-probe.txt"
             echo
             echo "说明："
             echo "  · release 变体（R8 开启、isShrinkResources 开启），applicationId=com.nonvioce.cal。"
@@ -838,6 +845,7 @@ jobs:
           git checkout --orphan native-release
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f app-release.apk badging.txt apk-size.txt README.txt
+          git add -f report/giac-size.txt report/giac-probe.txt 2>/dev/null || true
           git commit -q -m "handoff: release apk for ${{ github.sha }}"
           git push -f origin HEAD:refs/heads/native-release
 
