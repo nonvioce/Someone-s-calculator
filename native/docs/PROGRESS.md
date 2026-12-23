@@ -1491,4 +1491,16 @@
 - CI（native-ci.yml）：native job 增加 `:plugin-math-tools:testDebugUnitTest` / `:plugin-math-tools:packagePluginZip`，新增插件单测汇总、zip 字节记录与 `native-plugin-math-tools-<sha>` artifact 上传；release job 同步跑插件单测；invariant 检查改读插件模块页面源码。
 
 ### 测试 / CI 证据
-- 见回填（run / tests / plugin zip 字节 / release APK 字节）。
+- 代码提交 `64a4161`（拆分/实现/CI），`21d4023`（补 ToolInputException 可见性：宿主保留 PlotCore/PlotSampler 共用定义 + 插件 PlotCore 显式导入）；`PluginEval` 桥在单测由 `TestEngineBridge` 接回宿主 Giac 引擎。
+- Native (Android) CI run **51364916031**（`21d4023`，run 228）全绿：native / release / report / release-handoff 成功。
+  - app 单测：**tests=388 failures=0 errors=0 skipped=0**
+  - 插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**
+  - 插件包：`native/plugin-math-tools/build/dist/math-tools-1.0.0.zip` = **124,406 字节**（manifest.json + classes.dex；d8 --release --min-api 24），artifact `native-plugin-math-tools-21d40238…` 上传成功。
+  - release APK：**13,516,446 字节**（13.52 MB decimal；size gate report-only OVER delta=+6,766,446，主因 `libgiac_jni.so` 12,311,032 字节，与批次 64 持平）；debug APK 17,972,619 字节。
+  - 失败修复：首轮 run 51363847949 失败（app 保留的 PlotCore/PlotSampler 与插件 mathplugin/PlotCore 缺 ToolInputException 符号），`21d4023` 修复后转绿。
+
+### 遗留 TODO
+- 官方索引文件 `plugins/index.json` 尚未提交主仓库；Release zip / GitHub Release 未创建（按老板要求先不打 tag 不发 Release）。
+- 插件包尚未在真机/模拟器做 DexClassLoader 端到端真加载（JVM 单测锁定入口注册 17 页、host.evaluate 委托、manifest 契约；宿主代理/管理页已可承载）。
+- 结果区 TeX：插件内暂以等宽 TextView 展示 `row.text`（不依赖宿主私有 MathLayout/TexView），后续可在 plugin 自带轻量渲染或暴露 API 后恢复。
+- 插件管理页的已安装插件卡片/官方库 UI 未做端到端截图验证；`PluginRegistry`/`PluginManifest` 字段已与 manifest.json 对齐。
