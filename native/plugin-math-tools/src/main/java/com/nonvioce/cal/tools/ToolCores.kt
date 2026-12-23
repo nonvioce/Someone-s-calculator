@@ -665,8 +665,8 @@ private fun defineLegacyBisection(fExpr: String) {
     val body = "{" +
         "local lo,hi,fa,fb,c,fc,i,rows;" +
         "lo:=a;hi:=b;" +
-        "fa:=evalf($LEGACY_BIS_FN(lo),15);" +
-        "fb:=evalf($LEGACY_BIS_FN(hi),15);" +
+        "fa:=$LEGACY_BIS_FN(lo);" +
+        "fb:=$LEGACY_BIS_FN(hi);" +
         "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
         "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
         "if ((fa>0 && fb>0) || (fa<0 && fb<0)) { return [\"sign\",-1,0,[]]; }" +
@@ -674,7 +674,7 @@ private fun defineLegacyBisection(fExpr: String) {
         "while (abs(hi-lo)>tol && i<maxi) {" +
         "c:=(lo+hi)/2;" +
         "if (c<=lo || c>=hi) { break; }" +
-        "fc:=evalf($LEGACY_BIS_FN(c),15);" +
+        "fc:=$LEGACY_BIS_FN(c);" +
         "i:=i+1;" +
         "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc]);" +
         "if (fc<=0 && fc>=0) { lo:=c; hi:=c; break; }" +

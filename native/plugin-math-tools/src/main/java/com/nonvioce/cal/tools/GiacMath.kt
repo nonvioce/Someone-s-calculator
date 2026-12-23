@@ -87,7 +87,7 @@ internal object GiacMath {
 
     /** 对表达式整体 evalf 后拆列表并按位小数排版。 */
     fun approxList(expr: String, digits: Int): List<String> =
-        parseList(eval("evalf(($expr), ${digits + 10})")).map {
+        parseList(eval("evalf($expr, ${digits + 10})")).map {
             SymjaApproxFormatter.format(it, digits) ?: it.trim()
         }
 
