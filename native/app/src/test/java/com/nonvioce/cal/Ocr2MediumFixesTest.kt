@@ -24,6 +24,9 @@ class Ocr2MediumFixesTest {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -95,7 +98,7 @@ class Ocr2MediumFixesTest {
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue(settings.contains("setNavigationIconTint(primaryText())"))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
-        assertTrue(tools.contains("setNavigationIconTint(colorOnSurface())"))
+        assertTrue(tools.contains("colorOnSurface()") && tools.contains("colorSurface()"))
         assertTrue(tools.contains("curveSpinner.setSelection(1)"))
         assertTrue(tools.contains("KEY_CURVED"))
         assertTrue(tools.contains("showToolFailure"))

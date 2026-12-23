@@ -1,6 +1,6 @@
 package com.nonvioce.cal.tools
 
-import com.nonvioce.cal.parity.SymjaApproxFormatter
+import com.nonvioce.cal.mathplugin.SymjaApproxFormatter
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -14,7 +14,7 @@ object ExactApproxFormatter {
     private const val TIMEOUT_MS = 15_000L
 
     private fun boundedEval(expr: String): String =
-        SymjaEvalPool.evaluate(expr, TIMEOUT_MS)
+        PluginEval.evaluate(expr, TIMEOUT_MS)
 
     fun sameValue(a: String, b: String): Boolean {
         val x0 = a.trim()
@@ -51,7 +51,7 @@ object ExactApproxFormatter {
             val d = exact.toDoubleOrNull()
             if (d != null && d.isFinite()) formatDecimal(d, digits) else null
         }.getOrNull() ?: throw IllegalStateException("无法对 $expr 求近似值")
-        val tex = if (exact.length > TEX_MAX_TEXT) null else SymjaEvalPool.latex(exact)
+        val tex = if (exact.length > TEX_MAX_TEXT) null else PluginEval.latex(exact)
         return ExactApprox(exact, approx, tex)
     }
 

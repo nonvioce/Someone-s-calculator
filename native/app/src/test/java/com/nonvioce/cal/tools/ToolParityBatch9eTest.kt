@@ -17,6 +17,10 @@ import kotlin.math.abs
  * 与 Dart 生成的 golden 逐项数值对齐。
  */
 class ToolParityBatch9eTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun goldenOrNull(): JSONObject? {
         val path = System.getProperty("parity.golden") ?: return null
@@ -487,6 +491,9 @@ class ToolParityBatch9eTest {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ToolsActivity.kt（cwd=${File(".").absolutePath}）")
@@ -525,6 +532,9 @@ class ToolParityBatch9eTest {
             "src/main/java/com/nonvioce/cal/ui/ChartView.kt",
             "app/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
             "native/app/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ChartView.kt（cwd=${File(".").absolutePath}）")

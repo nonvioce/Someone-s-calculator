@@ -1,4 +1,4 @@
-package com.nonvioce.cal.ui
+package com.nonvioce.cal.mathplugin
 
 import android.content.Context
 import android.graphics.Canvas

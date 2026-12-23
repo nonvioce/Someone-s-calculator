@@ -26,6 +26,7 @@ import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.hypergeometricExactTableExpr
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.ui.DisplaySpec
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -39,11 +40,18 @@ import java.nio.file.Files
  * 批次 13：键位 }/, 换位 + 显示区间隙 + 历史 LaTeX + 17 工具精确值来自 Symja。
  */
 class Batch13Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 

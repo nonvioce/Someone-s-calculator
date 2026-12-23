@@ -10,6 +10,7 @@ import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeCuoWeiRows
 import com.nonvioce.cal.tools.computeCycleColoringRows
 import com.nonvioce.cal.tools.computeGroupAllocationRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,11 +22,18 @@ import java.nio.file.Files
 
 /** 批次 23/60：ocr2 第二次评审 high 项回归（纯 JVM + 源码契约，MCP 已移除）。 */
 class Ocr2HighFixesTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 

@@ -1475,3 +1475,20 @@
 - 提交：`457a7bc`（工具迁移 + 测试恢复）、`95e9656` / `5b945a0`（编译修正）、`6722f3f`（测试源码断言修正）。
 - Native (Android) CI run **51357176607**（`6722f3f`）全绿（native / release / report / release-handoff 成功；**tests=388 failures=0 errors=0 skipped=0**）。
 - release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）；debug APK 18,103,633 字节。
+
+
+## 2026-12-23 · 批次 65：拆 :plugin-api + :plugin-math-tools（17 工具插件化 + zip 打包，engine/giac）
+
+### 已完成
+- `:plugin-api`（`native/plugin-api/`，Android library）：迁出 `PluginApi.kt`（`PluginEntry` / `PluginHost` / `PLUGIN_API_VERSION=1` / `PluginToolPage` / `PluginConsoleCommand`），app `implementation(project(":plugin-api"))`；app 不再保留第二份。
+- `:plugin-math-tools`（`native/plugin-math-tools/`，Android library，`compileOnly(project(":plugin-api"))` + compileOnly appcompat/material）：
+  - 从 app 搬入 17 工具实现与依赖：`ToolsActivity.kt`→`MathToolsPageView`（View 承载，去掉 Activity/Toolbar/主题私有依赖，结果区改 TextView 回退）、`tools/{ToolCores,ToolPages,ToolPageLogic,ToolMath,ToolChartData,ToolRow,ToolCatalog,ExactApproxFormatter,CoalescingTaskRunner}.kt`、`ChartView/PlotView/PlotCore/PlotSampler/CurveSmoothing/SymjaApproxFormatter` 镜像到插件包 `com.nonvioce.cal.mathplugin`；app 内旧文件已删。
+  - 插件入口 `com.nonvioce.cal.mathplugin.MathToolsPlugin`：`onCreate(host)` 注入 `PluginEval.host=host` 并注册 **17 个工具页**（id `tool-01-cuowei`…`tool-17-parametric-plot`），factory 返回 `MathToolsPageView(ctx, 工具名)`；求值统一 `host.evaluate(expr)`。
+  - `src/main/assets/manifest.json`：`id=math-tools` / `name=高中数学工具` / `version=1.0.0` / `apiVersion=1` / `minAppVersion=1.2.5` / entry `com.nonvioce.cal.mathplugin.MathToolsPlugin`。
+  - 打包任务 `:plugin-math-tools:packagePluginZip`：从 AAR 取 classes.jar，用 Android SDK `d8 --release --min-api 24 --lib android.jar` 生成 classes.dex，连同 manifest.json 打 `build/dist/math-tools-1.0.0.zip`。
+- 宿主侧：`PluginRegistry.DEFAULT_REGISTRY_URL` 改为主仓库 `https://raw.githubusercontent.com/nonvioce/Someone-s-calculator/main/plugins/index.json`（索引/Release 后续放主仓库）；`PluginSystemTest` 同步 URL；插件管理页/代理页沿用原有注册列表展示。
+- 测试：app 单测保留 388 条（新增 `TestEngineBridge` 将插件求值桥回宿主 Giac；受影响源码路径断言补插件模块候选路径并改「TexView/Toolbar」为插件承载口径）；插件模块新增 `MathToolsPluginTest`（3 条：17 工具注册、host.evaluate 委托、manifest 契约）。
+- CI（native-ci.yml）：native job 增加 `:plugin-math-tools:testDebugUnitTest` / `:plugin-math-tools:packagePluginZip`，新增插件单测汇总、zip 字节记录与 `native-plugin-math-tools-<sha>` artifact 上传；release job 同步跑插件单测；invariant 检查改读插件模块页面源码。
+
+### 测试 / CI 证据
+- 见回填（run / tests / plugin zip 字节 / release APK 字节）。

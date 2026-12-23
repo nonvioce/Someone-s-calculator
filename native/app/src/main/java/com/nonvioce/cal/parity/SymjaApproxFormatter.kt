@@ -1,6 +1,7 @@
 package com.nonvioce.cal.parity
 
-import com.nonvioce.cal.tools.ExactApproxFormatter
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * 批次 60：Giac 近似结果文本的格式化（纯 Kotlin）。
@@ -24,6 +25,9 @@ object SymjaApproxFormatter {
         val cleaned = t.replace(" ", "")
         val d = cleaned.toDoubleOrNull() ?: return null
         if (!d.isFinite()) return null
-        return ExactApproxFormatter.decimal(d, digits)
+        val scaled = BigDecimal.valueOf(d)
+            .setScale(digits, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+        return if (scaled.scale() < 0) scaled.setScale(0).toPlainString() else scaled.toPlainString()
     }
 }

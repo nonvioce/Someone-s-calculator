@@ -23,6 +23,7 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.planParametricRequest
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -37,6 +38,10 @@ import java.io.File
  * 以及 Solve 输入文本、JVM 实测输出、显示层解列表格式与历史预览截断。
  */
 class Batch12Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     // ------------------------------------------------------------------ 1–17 逐工具
 
@@ -314,11 +319,17 @@ class Batch12Test {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }?.readText().orEmpty()
         val toolPages = listOf(
             "src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
             "app/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
             "native/app/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/tools/ToolPages.kt",
         ).map(::File).firstOrNull { it.isFile }?.readText().orEmpty()
         assertTrue("频率校验文案在 ToolPages", toolPages.contains("请至少填一个频率"))
         assertTrue(source.contains("成功概率 p 必须在 0 到 1 之间，现在是「\$pRaw」"))

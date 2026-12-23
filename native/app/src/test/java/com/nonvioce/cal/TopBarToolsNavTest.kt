@@ -71,11 +71,22 @@ class TopBarToolsNavTest {
         assertFalse("Manifest 摘除 ToolsActivity", manifest.contains("ToolsActivity"))
         assertTrue("Manifest 注册 PluginManagerActivity", manifest.contains(".PluginManagerActivity"))
         assertTrue("Manifest 注册 PluginToolHostActivity", manifest.contains(".PluginToolHostActivity"))
-        // 17 工具实现代码本轮保留（之后做「高中数学工具」插件时再迁移），不删文件。
+        // 批次 65：工具实现迁入 plugin-math-tools，app 不再保留旧工具 Activity。
         assertTrue(
-            "工具实现代码暂留",
-            findMainFile("java/com/nonvioce/cal/ToolsHomeActivity.kt") != null &&
-                findMainFile("java/com/nonvioce/cal/ToolsActivity.kt") != null,
+            "插件模块承载工具页实现",
+            findMainFile("java/com/nonvioce/cal/ToolsActivity.kt") != null &&
+                findMainFile("java/com/nonvioce/cal/mathplugin/MathToolsPlugin.kt") != null,
+        )
+        assertTrue(
+            "app 主源码不再保留旧工具实现",
+            listOf(
+                "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "../app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+                "native/app/src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+                "../app/src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+            ).none { File(it).isFile },
         )
     }
 
@@ -83,6 +94,12 @@ class TopBarToolsNavTest {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }
 
     private fun mainFile(relative: String): File =

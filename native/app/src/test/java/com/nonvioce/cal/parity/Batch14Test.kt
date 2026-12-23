@@ -21,6 +21,7 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.planParametricRequest
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -33,11 +34,18 @@ import java.io.File
  * 批次 14：历史式子 LaTeX + 删工具页切换下拉 + 17 工具逐项 Symja 实测锁定。
  */
 class Batch14Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -99,8 +107,9 @@ class Batch14Test {
         val src = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertFalse("不再保留 toolSpinner 字段/构造", src.contains("toolSpinner"))
         assertFalse("不再构造工具列表 Spinner", src.contains("makeSpinner(tools.map"))
-        assertTrue("工具名仍从 Intent 的 EXTRA_TOOL_NAME 取", src.contains("getStringExtra(EXTRA_TOOL_NAME)"))
-        assertTrue("顶栏显示工具名标题", src.contains("title = tools.getOrNull(currentTool)?.name ?: \"工具\""))
+        assertTrue("工具名由插件页构造参数传入", src.contains("requestedToolName"))
+        assertTrue("宿主代理页按注册页名显示标题",
+            source("java/com/nonvioce/cal/PluginToolHostActivity.kt").contains("page?.name"))
         assertTrue("保留统计图表类型选择", src.contains("typeSpinner = makeSpinner(chartTypeNames)"))
         assertTrue("保留直线/光滑曲线选择", src.contains("curveSpinner = makeSpinner(listOf(\"直线\", \"光滑曲线\"))"))
         assertTrue("保留工具内模式切换映射", src.contains("private fun modeLabels(tool: Int)"))

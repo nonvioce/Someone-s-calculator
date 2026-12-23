@@ -26,6 +26,9 @@ class Batch25Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -33,6 +36,9 @@ class Batch25Test {
         "src/main/$path",
         "app/src/main/$path",
         "native/app/src/main/$path",
+        "../plugin-math-tools/src/main/$path",
+        "plugin-math-tools/src/main/$path",
+        "native/plugin-math-tools/src/main/$path",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到资源 $path")
 
@@ -217,8 +223,6 @@ class Batch25Test {
         assertTrue("樱花主色角色", colors.contains("<color name=\"sakura_primary\">#B4436C</color>"))
         for (rel in listOf(
             "java/com/nonvioce/cal/CalculatorActivity.kt",
-            "java/com/nonvioce/cal/ToolsHomeActivity.kt",
-            "java/com/nonvioce/cal/ToolsActivity.kt",
             "java/com/nonvioce/cal/SettingsActivity.kt",
             "java/com/nonvioce/cal/AboutActivity.kt",
             "java/com/nonvioce/cal/ui/ConsoleActivity.kt",

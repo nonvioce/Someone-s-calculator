@@ -19,6 +19,10 @@ import java.io.File
  *  · 分布表逐项概率是「精确 ≈ 近似」（Dart `withApprox`，不带 TeX）。
  */
 class ToolParityBatch9dTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     // ---------------------------------------------------------------- 通用基建
 
@@ -213,10 +217,13 @@ class ToolParityBatch9dTest {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ToolsActivity.kt（cwd=${File(".").absolutePath}）")
-        assertTrue("结果区必须接 TexView", source.contains("TexView(this)"))
+        assertTrue("结果区必须按 row.tex 分支渲染", source.contains("val tex = row.tex"))
         assertTrue("结果行必须用 ToolRow", source.contains("ToolRow"))
         assertTrue("精确行必须走 richRowsFor", source.contains("richRowsFor"))
         assertTrue("统计图表必须有添加数据按钮", source.contains("\"添加数据\""))

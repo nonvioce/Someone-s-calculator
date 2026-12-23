@@ -29,12 +29,13 @@ class PluginRegistryException(message: String) : Exception(message)
  * `{"plugins":[{"id","name","version","description","minAppVersion","sha256","url"}]}`；
  * 可选扩展字段 `sizeBytes` 用于在安装前展示大小。
  *
- * 注意：官方仓库 `nonvioce/Someone-s-calculator-plugins` 尚未创建，
+ * 注意：主仓库 `plugins/index.json` 与 Release zip 本轮尚未提交，
  * [DEFAULT_REGISTRY_URL] 先按约定地址写好，后续可配置覆盖。
  */
 object PluginRegistry {
+    // 插件索引与 Release zip 后续统一放主仓库：plugins/index.json + 主仓库 Releases。
     const val DEFAULT_REGISTRY_URL =
-        "https://raw.githubusercontent.com/nonvioce/Someone-s-calculator-plugins/main/index.json"
+        "https://raw.githubusercontent.com/nonvioce/Someone-s-calculator/main/plugins/index.json"
 
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 10_000

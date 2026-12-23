@@ -14,6 +14,10 @@ import kotlin.math.abs
  * Symja 本体校验两条字符串。
  */
 class ExactApproxRegressionTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     @Test
     fun oneThirdGivesExactAndApprox() {

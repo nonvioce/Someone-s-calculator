@@ -106,9 +106,14 @@ class Batch63Test {
     }
 
     @Test
-    fun legacyToolsCodeRetainedButNoReachableEntry() {
-        assertTrue("旧工具导航页源码暂留", mainFile("java/com/nonvioce/cal/ToolsHomeActivity.kt").isFile)
-        assertTrue("旧工具表单页源码暂留", mainFile("java/com/nonvioce/cal/ToolsActivity.kt").isFile)
+    fun toolsPageMovedIntoMathPluginAndNoReachableAppEntry() {
+        assertTrue("工具页实现已迁入插件模块",
+            mainFile("java/com/nonvioce/cal/ToolsActivity.kt").readText(Charsets.UTF_8)
+                .contains("class MathToolsPageView"))
+        assertTrue("插件入口已注册工具页",
+            mainFile("java/com/nonvioce/cal/mathplugin/MathToolsPlugin.kt").isFile)
+        assertTrue("插件 manifest 已生成",
+            mainFile("assets/manifest.json").isFile)
         val calc = mainFile("java/com/nonvioce/cal/CalculatorActivity.kt").readText(Charsets.UTF_8)
         assertFalse("主界面无旧工具/ MCP 弹窗入口", calc.contains("ToolsHomeActivity") ||
             calc.contains("ToolsActivity") || calc.contains("showMcpDialog"))
@@ -122,6 +127,12 @@ class Batch63Test {
             "src/main/$relative",
             "app/src/main/$relative",
             "native/app/src/main/$relative",
+            "../plugin-api/src/main/$relative",
+            "plugin-api/src/main/$relative",
+            "native/plugin-api/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
         ).map(::File).firstOrNull { it.isFile }
             ?: error("找不到文件 $relative（cwd=${File(".").absolutePath}）")
 }

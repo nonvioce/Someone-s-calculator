@@ -92,12 +92,12 @@ jobs:
           assert 'historyExecutor.shutdown()' in calc and 'historyExecutor.shutdownNow()' not in calc
           assert 'historyExecutor.shutdown()' in cons and 'historyExecutor.shutdownNow()' not in cons
           assert 'STATE_ENTRIES' in cons, 'ConsoleActivity 未把 entries 存进 Bundle'
-          tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
+          tools = Path('native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt').read_text(encoding='utf-8')
           assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
           symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
           assert 'GiacCore.clearVariable' in symja and 'GiacCore.clearAll()' in symja, 'SymjaEngine 清变量/清全部未走 GiacCore'
           for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
-                      'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
+                      'ui/ConsoleActivity.kt'):
               assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel
           print('8c-invariants-ok')
           PY
@@ -251,9 +251,46 @@ jobs:
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
+            :plugin-math-tools:testDebugUnitTest \
+            :plugin-math-tools:packagePluginZip \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 汇总插件单测
+        if: always()
+        run: |
+          python3 -I - <<'PY' > plugin-test-summary.txt
+          import glob
+          import xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          for path in glob.glob('native/plugin-math-tools/build/test-results/testDebugUnitTest/TEST-*.xml'):
+              root = ET.parse(path).getroot()
+              tests += int(root.get('tests', 0))
+              failures += int(root.get('failures', 0))
+              errors += int(root.get('errors', 0))
+              skipped += int(root.get('skipped', 0))
+          print(f'plugin_tests={tests} failures={failures} errors={errors} skipped={skipped}')
+          PY
+          cat plugin-test-summary.txt
+
+      - name: 记录插件包体积
+        if: always()
+        run: |
+          zip_path=native/plugin-math-tools/build/dist/math-tools-1.0.0.zip
+          if [ -f "$zip_path" ]; then
+            echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee plugin-zip.txt
+          else
+            echo "zip=missing" | tee plugin-zip.txt
+          fi
+
+      - name: 上传高中数学工具插件包
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-math-tools-${{ github.sha }}
+          path: native/plugin-math-tools/build/dist/math-tools-1.0.0.zip
+          if-no-files-found: ignore
 
       - name: 采集 Giac 探针输出
         if: always()
@@ -375,6 +412,11 @@ jobs:
             parity/golden.log
             native/app/build/reports/tests/testDebugUnitTest/**
             native/app/build/test-results/testDebugUnitTest/**
+            native/plugin-math-tools/build/reports/tests/testDebugUnitTest/**
+            native/plugin-math-tools/build/test-results/testDebugUnitTest/**
+            plugin-test-summary.txt
+            plugin-zip.txt
+            native/plugin-math-tools/build/dist/math-tools-1.0.0.zip
             apk-size.txt
             badging.txt
             parity/build/golden.json
@@ -569,6 +611,7 @@ jobs:
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
+            :plugin-math-tools:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
@@ -986,6 +1029,9 @@ jobs:
             echo "--- giac (release) ---"
             test -f release-report/giac-size.txt && cat release-report/giac-size.txt || echo "no release giac-size.txt"
             test -f release-report/giac-probe.txt && cat release-report/giac-probe.txt || echo "no release giac-probe.txt"
+            echo "--- plugin ---"
+            test -f plugin-test-summary.txt && cat plugin-test-summary.txt || echo "no plugin-test-summary.txt"
+            test -f plugin-zip.txt && cat plugin-zip.txt || echo "no plugin-zip.txt"
             echo "--- golden ---"
             if [ -f parity/build/golden.json ]; then
               python3 -I - <<'PY'
@@ -1043,6 +1089,8 @@ jobs:
             giac-size.txt giac-probe.txt ndk-info.txt ndk-setup.log \
             giac-android-build.log giac-host-build.log \
             release-giac-size.txt release-giac-probe.txt release-ndk-info.txt \
+            plugin-test-summary.txt plugin-zip.txt \
+            native/plugin-math-tools/build/dist/math-tools-1.0.0.zip \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done

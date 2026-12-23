@@ -172,12 +172,17 @@ kotlin {
 }
 
 dependencies {
+    // 插件 API 独立模块（宿主与插件共用接口）。
+    implementation(project(":plugin-api"))
+
     // MD3 View 体系：Material Components + AppCompat（core 由它们传递引入）。
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
 
     // 求值内核：Giac 通过 JNI 以 libgiac_jni.so（arm64-v8a）引入，无 Java 求值依赖。
 
+    // 工具实现已迁 plugin-math-tools；宿主 JVM 单测仍复用其纯逻辑类（不进 APK）。
+    testImplementation(project(":plugin-math-tools"))
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")

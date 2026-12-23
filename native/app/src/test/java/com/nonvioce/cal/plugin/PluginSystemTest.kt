@@ -233,7 +233,7 @@ class PluginSystemTest {
     @Test
     fun registryDefaultUrlIsGithubRawIndexWithShaCheck() {
         assertEquals(
-            "https://raw.githubusercontent.com/nonvioce/Someone-s-calculator-plugins/main/index.json",
+            "https://raw.githubusercontent.com/nonvioce/Someone-s-calculator/main/plugins/index.json",
             PluginRegistry.DEFAULT_REGISTRY_URL,
         )
     }

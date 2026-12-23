@@ -1,4 +1,4 @@
-package com.nonvioce.cal
+package com.nonvioce.cal.mathplugin
 
 import android.content.Context
 import android.content.res.ColorStateList
@@ -15,35 +15,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.nonvioce.cal.ui.ChartColors
-import com.nonvioce.cal.ui.ChartKind
-import com.nonvioce.cal.ui.ChartSpec
-import com.nonvioce.cal.ui.ChartView
-import com.nonvioce.cal.parity.MathColors
-import com.nonvioce.cal.ui.MathPalette
-import com.nonvioce.cal.ui.PlotCurveData
-import com.nonvioce.cal.ui.PlotSpec
-import com.nonvioce.cal.ui.PlotView
-import com.nonvioce.cal.ui.TexView
-import com.nonvioce.cal.ui.autoPlotWindow
 import com.nonvioce.cal.tools.CoalescingTaskRunner
-import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.ToolRow
-import com.nonvioce.cal.tools.SymjaToolEval
 import com.nonvioce.cal.tools.ToolChartData
-import com.nonvioce.cal.tools.buildExplicitSeries
-import com.nonvioce.cal.tools.buildParametricSeries
-import com.nonvioce.cal.tools.explicitSampleCount
-import com.nonvioce.cal.tools.planParametricRequest
 import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHistogram
@@ -79,11 +57,13 @@ import com.google.android.material.slider.RangeSlider
  * 结果区逐条列表 + Canvas 自绘图表（[ChartView]）。计算全部调用 [ToolCores]
  * 的纯 Kotlin 函数 —— 与 Dart 侧 core 同一套数值口径。
  */
-class ToolsActivity : AppCompatActivity() {
+class MathToolsPageView(
+    private val hostContext: Context,
+    private val requestedToolName: String?,
+) : LinearLayout(hostContext) {
 
     private var eInk = false
-    private var appTheme = AppTheme.DEFAULT
-    private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
+    private var approxDigits = 15
     private lateinit var root: LinearLayout
     private lateinit var typeSpinner: Spinner
     private lateinit var curveSpinner: Spinner
@@ -560,46 +540,29 @@ class ToolsActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 生命周期
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        appTheme = AppSettings.theme(this)
-        AppThemes.apply(this, appTheme)
-        super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
-        approxDigits = AppSettings.approxDigits(this)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+    init {
+        orientation = LinearLayout.VERTICAL
+        initPage()
+    }
 
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colorSurface())
-        }
-        setContentView(root)
+    private fun initPage(savedInstanceState: Bundle? = null) {
+        eInk = false
+        root = this
+        root.orientation = LinearLayout.VERTICAL
+        root.setBackgroundColor(colorSurface())
 
         // 批次 14：工具只从 ToolsHomeActivity 的卡片进入（Intent EXTRA_TOOL_NAME），
         // 本页不再提供「切换工具」下拉；顶栏直接显示当前工具名。
-        val requestedName = intent.getStringExtra(EXTRA_TOOL_NAME)
-        currentTool = requestedName?.let { name ->
+        currentTool = requestedToolName?.let { name ->
             tools.indexOfFirst { it.name == name }.takeIf { it >= 0 }
         } ?: 0
         currentTool = currentTool.coerceIn(0, tools.lastIndex)
 
-        val toolbar = MaterialToolbar(this).apply {
-            title = tools.getOrNull(currentTool)?.name ?: "工具"
-            setTitleTextColor(colorOnSurface())
-            setBackgroundColor(colorSurface())
-            setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
-            setNavigationIconTint(colorOnSurface())
-            navigationContentDescription = "返回"
-            setNavigationOnClickListener { finish() }
-        }
-        root.addView(toolbar, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, actionBarSize(),
-        ))
-
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(hostContext).apply { isFillViewport = true }
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0,
         ).apply { weight = 1f })
-        val content = LinearLayout(this).apply {
+        val content = LinearLayout(hostContext).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(24))
         }
@@ -618,10 +581,10 @@ class ToolsActivity : AppCompatActivity() {
         curveSpinner.visibility = android.view.View.GONE
         content.addView(curveSpinner)
 
-        fieldsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fieldsHost = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
         content.addView(fieldsHost)
 
-        regressionLineSwitch = MaterialSwitch(this).apply {
+        regressionLineSwitch = MaterialSwitch(hostContext).apply {
             text = "显示回归直线"
             textSize = 15f
             setTextColor(colorOnSurface())
@@ -649,10 +612,10 @@ class ToolsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = dp(12) })
 
-        resultsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        resultsHost = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
         content.addView(resultsHost)
 
-        chartLabel = TextView(this).apply {
+        chartLabel = TextView(hostContext).apply {
             textSize = 13f
             setTextColor(colorOnSurfaceVariant())
             visibility = android.view.View.GONE
@@ -660,12 +623,12 @@ class ToolsActivity : AppCompatActivity() {
         }
         content.addView(chartLabel)
 
-        chartView = ChartView(this)
+        chartView = ChartView(hostContext)
         content.addView(chartView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(280),
         ).apply { topMargin = dp(12) })
 
-        plotView = PlotView(this)
+        plotView = PlotView(hostContext)
         plotView.visibility = android.view.View.GONE
         content.addView(plotView, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(360),
@@ -728,7 +691,6 @@ class ToolsActivity : AppCompatActivity() {
             }
         }
 
-        applyInsets()
         updateModeSpinner()
         typeSpinner.setSelection(currentType)
         rebuildFields()
@@ -739,8 +701,7 @@ class ToolsActivity : AppCompatActivity() {
         if (autoRuns(currentTool)) run()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
+    fun saveState(outState: Bundle) {
         outState.putInt(KEY_TYPE, currentType)
         outState.putBoolean(KEY_CURVED, lineCurved)
         outState.putBoolean(KEY_REGRESSION_LINE, regressionShowLine)
@@ -762,17 +723,6 @@ class ToolsActivity : AppCompatActivity() {
         outState.putDouble(KEY_PLOT_XMAX, plotXMax)
         outState.putDouble(KEY_PLOT_YMIN, plotYMin)
         outState.putDouble(KEY_PLOT_YMAX, plotYMax)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // 主题切换后整页重建，保证工具页/图表/对话框立即换色。
-        if (AppSettings.theme(this) != appTheme) {
-            recreate()
-            return
-        }
-        // 从设置页返回时同步近似位数（工具结果双行显示用）。
-        approxDigits = AppSettings.approxDigits(this)
     }
 
     private fun currentToolName(): String = tools.getOrNull(currentTool)?.name.orEmpty()
@@ -822,19 +772,8 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun actionBarSize(): Int {
         val tv = TypedValue()
-        theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)
+        hostContext.theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)
         return TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
-    }
-
-    private fun applyInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(),
-            )
-            view.setPadding(0, bars.top, 0, bars.bottom)
-            insets
-        }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
     }
 
     // ------------------------------------------------------------------ 动态表单
@@ -893,7 +832,7 @@ class ToolsActivity : AppCompatActivity() {
             while (end < fieldSpecs.size && fieldSpecs[end].sameRow) end++
             if (end - index == 1) {
                 val field = fieldSpecs[index]
-                fieldsHost.addView(TextView(this).apply {
+                fieldsHost.addView(TextView(hostContext).apply {
                     text = field.label
                     textSize = 13f
                     setTextColor(colorOnSurfaceVariant())
@@ -908,14 +847,14 @@ class ToolsActivity : AppCompatActivity() {
                 fields.add(edit)
             } else {
                 // 同一行的字段并排成等宽列（卡方 2×2 田字格、点坐标 x/y、直线 A/B/C、法向量 x/y/z）。
-                val row = LinearLayout(this).apply {
+                val row = LinearLayout(hostContext).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, dp(10), 0, dp(2))
                 }
                 for (k in index until end) {
                     val field = fieldSpecs[k]
-                    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                    column.addView(TextView(this).apply {
+                    val column = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
+                    column.addView(TextView(hostContext).apply {
                         text = field.label
                         textSize = 13f
                         setTextColor(colorOnSurfaceVariant())
@@ -940,7 +879,7 @@ class ToolsActivity : AppCompatActivity() {
         }
     }
 
-    private fun newFieldEdit(hint: String): EditText = EditText(this).apply {
+    private fun newFieldEdit(hint: String): EditText = EditText(hostContext).apply {
         this.hint = hint
         textSize = 15f
         inputType = InputType.TYPE_CLASS_TEXT
@@ -957,7 +896,7 @@ class ToolsActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 参数方程：预设 chip
 
     private fun addParametricPresetRow() {
-        val row = LinearLayout(this).apply {
+        val row = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -976,7 +915,7 @@ class ToolsActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { leftMargin = if (row.childCount == 0) 0 else dp(6) })
         }
-        val scroller = HorizontalScrollView(this).apply {
+        val scroller = HorizontalScrollView(hostContext).apply {
             isHorizontalScrollBarEnabled = false
             addView(row)
         }
@@ -990,8 +929,8 @@ class ToolsActivity : AppCompatActivity() {
     private fun buildConvRows() {
         convXRows.clear()
         convYRows.clear()
-        convXHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        convYHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        convXHost = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
+        convYHost = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
         fieldsHost.addView(convGroupButtons("X", convXRows, convXHost, insertHost = false))
         fieldsHost.addView(convXHost)
         fieldsHost.addView(convGroupButtons("Y", convYRows, convYHost, insertHost = true))
@@ -1019,7 +958,7 @@ class ToolsActivity : AppCompatActivity() {
         host: LinearLayout,
         insertHost: Boolean,
     ): LinearLayout {
-        val buttons = LinearLayout(this).apply {
+        val buttons = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -1047,13 +986,13 @@ class ToolsActivity : AppCompatActivity() {
         initialProb: String,
     ) {
         val index = rows.size + 1
-        val row = LinearLayout(this).apply {
+        val row = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(2), 0, dp(2))
         }
         fun column(label: String, hint: String, initial: String): EditText {
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(TextView(this).apply {
+            val col = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(hostContext).apply {
                 text = label
                 textSize = 12f
                 setTextColor(colorOnSurfaceVariant())
@@ -1084,7 +1023,7 @@ class ToolsActivity : AppCompatActivity() {
         }
         fieldsHost.addView(plotRangeRow("横轴范围", isX = true))
         fieldsHost.addView(plotRangeRow("纵轴范围", isX = false))
-        val buttons = LinearLayout(this).apply {
+        val buttons = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -1112,7 +1051,7 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun plotRangeRow(label: String, isX: Boolean): LinearLayout {
-        val valueText = TextView(this).apply {
+        val valueText = TextView(hostContext).apply {
             text = if (isX) "${plotXMin.toInt()} ~ ${plotXMax.toInt()}"
             else "${plotYMin.toInt()} ~ ${plotYMax.toInt()}"
             textSize = 12f
@@ -1121,7 +1060,7 @@ class ToolsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.END
         }
         if (isX) plotXRangeText = valueText else plotYRangeText = valueText
-        val slider = RangeSlider(this).apply {
+        val slider = RangeSlider(hostContext).apply {
             valueFrom = -50f
             valueTo = 50f
             stepSize = 1f
@@ -1146,10 +1085,10 @@ class ToolsActivity : AppCompatActivity() {
                 }
             })
         }
-        return LinearLayout(this).apply {
+        return LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(TextView(this@ToolsActivity).apply {
+            addView(TextView(hostContext).apply {
                 text = label
                 textSize = 13f
                 setTextColor(colorOnSurfaceVariant())
@@ -1160,8 +1099,8 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun addFunctionPlotRow(label: String, initial: String) {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        row.addView(TextView(this).apply {
+        val row = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
+        row.addView(TextView(hostContext).apply {
             text = label
             textSize = 13f
             setTextColor(colorOnSurfaceVariant())
@@ -1181,7 +1120,7 @@ class ToolsActivity : AppCompatActivity() {
 
     /** Dart `StatisticalChartsPage.initState`：默认 5 行「数据1..5」/ 10,20,…,50。 */
     private fun buildChartRows() {
-        val buttons = LinearLayout(this).apply {
+        val buttons = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -1215,18 +1154,18 @@ class ToolsActivity : AppCompatActivity() {
         initialValue: String = "0",
     ) {
         val n = fields.size / 2 + 1
-        val row = LinearLayout(this).apply {
+        val row = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(2), 0, dp(2))
         }
         fun column(label: String, hint: String, initial: String): EditText {
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(TextView(this).apply {
+            val col = LinearLayout(hostContext).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(hostContext).apply {
                 text = label
                 textSize = 12f
                 setTextColor(colorOnSurfaceVariant())
             })
-            val edit = EditText(this).apply {
+            val edit = EditText(hostContext).apply {
                 this.hint = hint
                 textSize = 15f
                 inputType = InputType.TYPE_CLASS_TEXT
@@ -1303,7 +1242,7 @@ class ToolsActivity : AppCompatActivity() {
             return
         }
         val type = currentType
-        val loading = TextView(this).apply {
+        val loading = TextView(hostContext).apply {
             text = "计算中…"
             textSize = 14f
             setTextColor(colorOnSurfaceVariant())
@@ -1318,8 +1257,8 @@ class ToolsActivity : AppCompatActivity() {
         }
         taskRunner.submit {
             val outcome = runCatching { computeAction() }
-            runOnUiThread {
-                if (request != requestSeq || isFinishing || isDestroyed) return@runOnUiThread
+            post {
+                if (request != requestSeq) return@post
                 resultsHost.removeAllViews()
                 outcome.onSuccess { renderResult(it) }.onFailure { e ->
                     showToolFailure(e)
@@ -1337,18 +1276,18 @@ class ToolsActivity : AppCompatActivity() {
      */
     private fun renderResult(result: ToolUiResult) {
         for (row in result.rows) {
-            val block = LinearLayout(this).apply {
+            val block = LinearLayout(hostContext).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(0, dp(6), 0, dp(6))
             }
-            block.addView(TextView(this).apply {
+            block.addView(TextView(hostContext).apply {
                 text = row.label
                 textSize = 12f
                 setTextColor(colorOnSurfaceVariant())
             })
             val tex = row.tex
             if (tex.isNullOrBlank()) {
-                block.addView(TextView(this).apply {
+                block.addView(TextView(hostContext).apply {
                     text = row.text
                     textSize = if (row.isApproximate) 13f else 15f
                     typeface = Typeface.MONOSPACE
@@ -1357,23 +1296,14 @@ class ToolsActivity : AppCompatActivity() {
                     )
                 })
             } else {
-                val texView = TexView(this).apply {
-                    mathColors = this@ToolsActivity.mathColors()
-                    fontSizePx = (if (row.isApproximate) 16f else 20f) *
-                        resources.displayMetrics.scaledDensity
-                    errorTextColor = colorOnSurface()
-                    setResult(tex, row.text, false)
-                }
-                block.addView(
-                    HorizontalScrollView(this).apply {
-                        isHorizontalScrollBarEnabled = false
-                        addView(texView)
-                    },
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
+                block.addView(TextView(hostContext).apply {
+                    text = row.text
+                    textSize = if (row.isApproximate) 16f else 20f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(
+                        if (row.isApproximate) colorOnSurfaceVariant() else colorOnSurface(),
+                    )
+                })
             }
             resultsHost.addView(block)
         }
@@ -1415,7 +1345,7 @@ class ToolsActivity : AppCompatActivity() {
         val plotTo = plotXMax
         val plotYLo = plotYMin
         val plotYHi = plotYMax
-        val loading = TextView(this).apply {
+        val loading = TextView(hostContext).apply {
             text = "计算中…"
             textSize = 14f
             setTextColor(colorOnSurfaceVariant())
@@ -1430,8 +1360,8 @@ class ToolsActivity : AppCompatActivity() {
                     computeParametricPlot(values)
                 }
             }
-            runOnUiThread {
-                if (request == requestSeq && !isFinishing && !isDestroyed) {
+            post {
+                if (request == requestSeq) {
                     resultsHost.removeAllViews()
                     outcome.onSuccess { renderResult(it) }.onFailure { e ->
                         showToolFailure(e)
@@ -1540,7 +1470,7 @@ class ToolsActivity : AppCompatActivity() {
     }
 
     private fun showError(message: String) {
-        val tv = TextView(this).apply {
+        val tv = TextView(hostContext).apply {
             text = message
             textSize = 14f
             setTextColor(colorOf(
@@ -1570,7 +1500,7 @@ class ToolsActivity : AppCompatActivity() {
     private fun themedSpinnerAdapter(items: List<String>): ArrayAdapter<String> {
         val textColor = colorOnSurface()
         return object : ArrayAdapter<String>(
-            this,
+            hostContext,
             android.R.layout.simple_spinner_item,
             items,
         ) {
@@ -1601,7 +1531,7 @@ class ToolsActivity : AppCompatActivity() {
      * 普通主题用 MD3 primary 容器 / onPrimary 文本。
      */
     private fun actionButton(text: String, onClick: () -> Unit): MaterialButton =
-        MaterialButton(this).apply {
+        MaterialButton(hostContext).apply {
             this.text = text
             minWidth = 0
             minHeight = dp(48)
@@ -1625,7 +1555,7 @@ class ToolsActivity : AppCompatActivity() {
             setOnClickListener { onClick() }
         }
 
-    private fun makeSpinner(items: List<String>): Spinner = Spinner(this).apply {
+    private fun makeSpinner(items: List<String>): Spinner = Spinner(hostContext).apply {
         adapter = themedSpinnerAdapter(items)
         setPadding(0, dp(4), 0, dp(4))
     }
@@ -1647,10 +1577,10 @@ class ToolsActivity : AppCompatActivity() {
 
     private fun colorOf(attr: Int, fallbackAttr: Int, default: Int): Int {
         val fallback = runCatching {
-            MaterialColors.getColor(window.decorView, fallbackAttr, default)
+            MaterialColors.getColor(this, fallbackAttr, default)
         }.getOrDefault(default)
         return runCatching {
-            MaterialColors.getColor(window.decorView, attr, fallback)
+            MaterialColors.getColor(this, attr, fallback)
         }.getOrDefault(fallback)
     }
 
@@ -1674,25 +1604,6 @@ class ToolsActivity : AppCompatActivity() {
             com.google.android.material.R.attr.colorOnSurface,
             0xFF49454F.toInt(),
         )
-
-    /** 结果区 TexView 的配色：E-Ink 用灰阶，普通模式跟随主题角色。 */
-    private fun mathColors(): MathColors {
-        if (eInk) return MathPalette.eInk()
-        return MathPalette.themed(
-            onSurface = colorOnSurface(),
-            primary = colorOf(
-                com.google.android.material.R.attr.colorPrimary,
-                com.google.android.material.R.attr.colorAccent,
-                0xFF6750A4.toInt(),
-            ),
-            outline = colorOf(
-                com.google.android.material.R.attr.colorOutlineVariant,
-                com.google.android.material.R.attr.colorOutline,
-                0xFFCAC4D0.toInt(),
-            ),
-            surface = colorSurface(),
-        )
-    }
 
     private fun chartColors(): ChartColors {
         if (eInk) {
@@ -1751,9 +1662,9 @@ class ToolsActivity : AppCompatActivity() {
         )
     }
 
-    override fun onDestroy() {
+    override fun onDetachedFromWindow() {
         taskRunner.close()
-        super.onDestroy()
+        super.onDetachedFromWindow()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

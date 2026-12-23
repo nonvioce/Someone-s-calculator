@@ -1,6 +1,6 @@
 package com.nonvioce.cal.tools
 
-import com.nonvioce.cal.parity.SymjaApproxFormatter
+import com.nonvioce.cal.mathplugin.SymjaApproxFormatter
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.util.Locale
@@ -14,33 +14,6 @@ import kotlin.math.min
  * 批次 64：17 工具表达式迁 Giac 口径；页面层数值改 Kotlin 精确计算（有理数 + 根式），
  * 不再依赖 Mathematica/Symja 表达式；用户可见公式统一 Giac 写法（小写名、`()`、`*`、`^`）。
  */
-data class SymjaValue(val text: String, val tex: String?)
-
-object SymjaToolEval {
-    private const val TEX_MAX_TEXT = 2000
-
-    fun exact(expr: String): SymjaValue {
-        val text = SymjaEvalPool.evaluate(expr).trim()
-        val tex = if (text.length > TEX_MAX_TEXT) null else SymjaEvalPool.latex(text)
-        return SymjaValue(text, tex)
-    }
-
-    fun formatted(expr: String, digits: Int): String =
-        formatValue(SymjaEvalPool.evaluate(expr), digits)
-
-    fun formattedList(expr: String, digits: Int): List<String> {
-        val raw = SymjaEvalPool.evaluate(expr).trim()
-        return parseSymjaNested(raw).map { item ->
-            val s = item.toString().trim()
-            val d = s.toDoubleOrNull()
-            if (d != null) ExactApproxFormatter.decimal(d, digits) else s
-        }
-    }
-
-    private fun formatValue(raw: String, digits: Int): String =
-        SymjaApproxFormatter.format(raw, digits) ?: raw.trim()
-}
-
 /** 解析列表（`[...]` / `list[...]` / `{...}`）为嵌套结构。 */
 fun parseSymjaNested(raw: String): List<Any> {
     val t = raw.trim()
@@ -571,7 +544,7 @@ private fun evalBisectionFunction(expr: String, x: Double): Double? {
     val literal = BigDecimal.valueOf(x).toPlainString()
     val src = BISECTION_VAR.replace(expr, "($literal)")
     val raw = runCatching {
-        SymjaEvalPool.evaluate("evalf($src, 15)").trim()
+        PluginEval.evaluate("evalf($src, 15)").trim()
     }.getOrNull() ?: return null
     if (raw.isEmpty() || raw.contains("undef") || raw.contains("infinity") ||
         raw.contains("Infinity") || raw.contains("NaN") || raw.contains("i")

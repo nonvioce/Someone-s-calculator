@@ -3,6 +3,7 @@ package com.nonvioce.cal
 import com.nonvioce.cal.keypad.KeypadLayout
 import com.nonvioce.cal.keypad.KeypadSpec
 import com.nonvioce.cal.tools.SymjaEvalPool
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -15,11 +16,18 @@ import java.util.concurrent.TimeUnit
 
 /** 批次 29：ocr2 剩余 medium（MCP 分帧 / 共享求值池 / Console 启动异步 / Keypad 行高）。 */
 class Batch29Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
