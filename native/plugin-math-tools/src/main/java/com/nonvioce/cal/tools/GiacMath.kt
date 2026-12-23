@@ -46,7 +46,7 @@ internal object GiacMath {
 
     /** 对精确值求 evalf 近似，按 [digits] 位小数排版。 */
     fun approxOf(exactExpr: String, digits: Int): String {
-        val raw = eval("evalf(($exactExpr), $digits)")
+        val raw = eval("evalf(($exactExpr), ${digits + 10})")
         return SymjaApproxFormatter.format(raw, digits) ?: raw.trim()
     }
 
@@ -55,7 +55,7 @@ internal object GiacMath {
 
     /** 对表达式整体 evalf 后拆列表并按位小数排版。 */
     fun approxList(expr: String, digits: Int): List<String> =
-        parseList(eval("evalf(($expr), $digits)")).map {
+        parseList(eval("evalf(($expr), ${digits + 10})")).map {
             SymjaApproxFormatter.format(it, digits) ?: it.trim()
         }
 

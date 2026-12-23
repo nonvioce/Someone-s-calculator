@@ -99,7 +99,7 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
             )
         }
         val pE = GiacMath.exactOf(GiacMath.exactLit(p))
-        if (!giacBool("($pE)>0 && ($pE)<1")) {
+        if (!giacBool("($pE)>0") || !giacBool("($pE)<1")) {
             throw ToolInputException(
                 "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$pctRaw」",
             )
@@ -223,7 +223,7 @@ fun computeRegressionRows(inputs: List<String>, digits: Int): List<ToolRow> {
         (0 until n).map { i -> "(((${ys[i]})-(($a)+($b)*(${xs[i]})))^2)" },
     )
     val expr = "[$mx, $my, $sxx, $syy, $sxy, (($sxy)/sqrt(($sxx)*($syy))), $b, $a, $sse, 1-($sse)/($syy)]"
-    val raw = GiacMath.evalList("evalf($expr, $digits)")
+    val raw = GiacMath.evalList("evalf($expr, ${digits + 10})")
     return REGRESSION_LABELS.mapIndexed { i, label ->
         val value = raw.getOrElse(i) { "" }
         ToolRow(label, SymjaApproxFormatter.format(value, digits) ?: value.trim())
@@ -365,7 +365,7 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
     if (pRaw.isEmpty()) throw ToolInputException("请填写成功概率 p")
     val pToken = runCatching { GiacMath.requireFraction(pRaw, "成功概率 p") }.getOrNull()
     val pExact = pToken?.let { GiacMath.exactOf(GiacMath.exactLit(it)) }
-    if (pExact == null || !giacBool("($pExact)>=0 && ($pExact)<=1")) {
+    if (pExact == null || !giacBool("($pExact)>=0") || !giacBool("($pExact)<=1")) {
         throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
     }
 
@@ -394,7 +394,7 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
         else -> GiacMath.parseList(
             GiacMath.eval(
                 "evalf(seq(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), " +
-                    "i=0..${shown - 1}), $digits)",
+                    "i=0..${shown - 1}), ${digits + 10})",
             ),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
@@ -497,7 +497,7 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         GiacMath.parseList(
             GiacMath.eval(
                 "evalf(seq(binomial($good,k)*binomial($total-$good,$draw-k)/" +
-                    "binomial($total,$draw), k=$start..${start + shown - 1}), $digits)",
+                    "binomial($total,$draw), k=$start..${start + shown - 1}), ${digits + 10})",
             ),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }

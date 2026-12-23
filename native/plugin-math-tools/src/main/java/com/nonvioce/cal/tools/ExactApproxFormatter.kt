@@ -44,7 +44,7 @@ object ExactApproxFormatter {
     fun evaluate(expr: String, digits: Int = 15): ExactApprox {
         val exact = boundedEval(expr).trim()
         // 批次 66：近似值也统一交给 Giac evalf，Kotlin 只做数字文本排版。
-        val raw = boundedEval("evalf(($exact), $digits)")
+        val raw = boundedEval("evalf(($exact), ${digits + 10})")
         val approx = SymjaApproxFormatter.format(raw, digits) ?: raw.trim()
         val tex = if (exact.length > TEX_MAX_TEXT) null else {
             PluginEval.latex(exact) ?: GiacMath.texOf(exact)
@@ -60,7 +60,7 @@ object ExactApproxFormatter {
         val items = parseTopLevelList(raw)
         return items.map { rawItem ->
             val item = rawItem.trim()
-            val rawApprox = boundedEval("evalf(($item), $digits)")
+            val rawApprox = boundedEval("evalf(($item), ${digits + 10})")
             val approx = SymjaApproxFormatter.format(rawApprox, digits) ?: rawApprox.trim()
             ExactApprox(item, approx)
         }
