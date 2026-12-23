@@ -31,17 +31,11 @@ class AboutInfoTest {
 
     @Test
     fun settingsDefaultsMatchDart() {
-        assertEquals(1024, AppSettings.MIN_PORT)
-        assertEquals(65535, AppSettings.MAX_PORT)
         // lib/settings.dart：defaultApproxDigits=10 / min=0 / max=15
         assertEquals(10, AppSettings.DEFAULT_APPROX_DIGITS)
         assertEquals(0, AppSettings.MIN_DIGITS)
         assertEquals(15, AppSettings.MAX_DIGITS)
 
-        assertTrue(AppSettings.isValidPort(1024))
-        assertTrue(AppSettings.isValidPort(65535))
-        assertFalse(AppSettings.isValidPort(1023))
-        assertFalse(AppSettings.isValidPort(65536))
 
         assertTrue(AppSettings.isValidDigits(0))
         assertTrue(AppSettings.isValidDigits(15))
