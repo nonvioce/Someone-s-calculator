@@ -11,6 +11,7 @@ import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHypergeometricRows
 import com.nonvioce.cal.tools.computeRegressionRows
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Ignore
