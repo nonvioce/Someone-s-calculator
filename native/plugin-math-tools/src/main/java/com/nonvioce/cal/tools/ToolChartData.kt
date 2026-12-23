@@ -113,16 +113,38 @@ object ToolChartData {
         yList: String,
         digits: Int,
     ): RegressionChartData? = runCatching {
-        val scatterExpr = "evalf(${regressionScatterExpr(xList, yList)}, $digits)"
-        val nested = GiacMath.parseNested(GiacMath.eval(scatterExpr))
-        val xs = (nested[0] as List<*>).map { it.toString().trim().replace(" ", "").toDouble() }
-        val ys = (nested[1] as List<*>).map { it.toString().trim().replace(" ", "").toDouble() }
-        val points = xs.indices.map { i -> xs[i] to ys[i] }
-        val lineExpr = regressionLineExpr(xList, yList, digits)
-        val lineValues = toDoubles(GiacMath.parseList(GiacMath.eval(lineExpr)))
+        val xVec = giacVector(xList)
+        val yVec = giacVector(yList)
+        val xVals = toDoubles(
+            GiacMath.parseList(GiacMath.eval("evalf($xVec, ${digits + 10})")),
+        )
+        val yVals = toDoubles(
+            GiacMath.parseList(GiacMath.eval("evalf($yVec, ${digits + 10})")),
+        )
+        val points = xVals.indices.map { i -> xVals[i] to yVals[i] }
+
+        val xT = tokenList(xList)
+        val yT = tokenList(yList)
+        val n = xT.size
+        val mx = "((${sumTerms(xT)})/($n))"
+        val my = "((${sumTerms(yT)})/($n))"
+        val sxx = sumTerms(xT.map { "(($it)-($mx))^2" })
+        val sxy = sumTerms(xT.indices.map { i ->
+            "((${xT[i]})-($mx))*(((${yT.getOrElse(i) { "0" }})-($my)))"
+        })
+        val b = "(($sxy)/($sxx))"
+        val a = "(($my)-($b)*($mx))"
+        val minTok = xT.minByOrNull { it.toDoubleOrNull() ?: 0.0 } ?: "0"
+        val maxTok = xT.maxByOrNull { it.toDoubleOrNull() ?: 0.0 } ?: "0"
+        val lineRaw = GiacMath.parseList(
+            GiacMath.eval("evalf([($a)+($b)*($minTok), ($a)+($b)*($maxTok)], ${digits + 10})"),
+        )
+        val lineY = toDoubles(lineRaw)
+        val minX = minTok.toDouble()
+        val maxX = maxTok.toDouble()
         val line = listOf(
-            lineValues[0] to lineValues[2],
-            lineValues[1] to lineValues[3],
+            minX to lineY[0],
+            maxX to lineY[1],
         )
         RegressionChartData(points, line)
     }.getOrNull()

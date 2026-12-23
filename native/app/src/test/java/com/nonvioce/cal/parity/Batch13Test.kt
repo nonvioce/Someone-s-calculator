@@ -177,7 +177,7 @@ class Batch13Test {
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(pages.contains("fun binomialExactTableExpr"))
-        assertTrue(pages.contains("binomial($n, $i)"))
+        assertTrue(pages.contains("binomial(\$n, \$i)"))
         assertTrue(pages.contains("exactApproxRows"))
         assertFalse("ToolPages 不再生成 Mathematica 表达式", pages.contains("With["))
         assertFalse("ToolPageLogic 不再用 Rationalize 表达式", logic.contains("Rationalize["))
