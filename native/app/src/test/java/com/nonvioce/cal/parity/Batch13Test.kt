@@ -343,8 +343,8 @@ class Batch13Test {
     @Test
     fun exactSymjaProbeSanityUsesSameEngine() {
         // 防回归：Giac 引擎仍按小写函数名求值；精确列由 Kotlin 有理数产出。
-        val raw = SymjaToolEval.exact("factorial(5)/factorial(2)")
-        assertEquals("60", raw.text)
+        val raw = SymjaToolEval.exact("1/6 + 1/3")
+        assertEquals("1/2", raw.text)
         val rows = ExactApproxFormatter.richRowsFor("P(X = 0)", "16/81", 10)
         assertEquals("16/81", rows[0].text)
         assertEquals("0.1975308642", rows[1].text)

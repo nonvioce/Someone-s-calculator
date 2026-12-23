@@ -210,6 +210,8 @@ fun computeCuoWeiRows(inputs: List<String>, digits: Int): List<ToolRow> {
 
 data class ConvRow(val value: String, val probability: String)
 
+private data class ConvPairItem(val sum: Rat, val prob: Rat, val order: Int)
+
 private fun requireConvFilled(name: String, rows: List<ConvRow>) {
     for ((i, row) in rows.withIndex()) {
         if (row.value.trim().isEmpty() || row.probability.trim().isEmpty()) {
@@ -247,15 +249,14 @@ fun computeConvolutionRows(
     requireSumOne("X", xs)
     requireSumOne("Y", ys)
 
-    data class PairItem(val sum: Rat, val prob: Rat, val order: Int)
-    val items = mutableListOf<PairItem>()
+    val items = mutableListOf<ConvPairItem>()
     var order = 0
     for ((xv, xp) in xs) {
         for ((yv, yp) in ys) {
-            items.add(PairItem(xv + yv, xp * yp, order++))
+            items.add(ConvPairItem(xv + yv, xp * yp, order++))
         }
     }
-    items.sortWith(compareBy<PairItem> { it.sum }.thenBy { it.order })
+    items.sortWith(compareBy<ConvPairItem> { it.sum }.thenBy { it.order })
 
     val values = mutableListOf<Rat>()
     val probs = mutableListOf<Rat>()
