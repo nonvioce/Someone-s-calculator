@@ -1427,3 +1427,29 @@
 
 ### 测试 / CI 证据
 - 见下方最终回填（run / tests / release APK 字节）。
+
+
+## 2026-12-23 · 批次 63：插件系统第一版 + 移除旧工具入口 + 插件管理页（engine/giac）
+
+### 已完成
+- 旧入口移除：NavRail 展开项改为 **插件 / 控制台 / 设置 / 关于**（工具图标替换为 `ic_nav_plugin`）；`CalculatorActivity` 的插件入口进 `PluginManagerActivity`；设置页新增「插件管理」入口。`ToolsHomeActivity` / `ToolsActivity` 从 `AndroidManifest.xml` 摘除（不可达），工具实现代码（`tools/` 17 工具）本轮保留不改行为，后续做「高中数学工具」插件时再迁。
+- 插件系统核心（`native/app/src/main/java/com/nonvioce/cal/plugin/`）：
+  - `PluginApi.kt`：`PLUGIN_API_VERSION = 1`、`PluginEntry.onCreate(host: PluginHost)`、`PluginHost`（`context` / `registerToolPage(id,name,description,factory)` / `registerConsoleCommand(name,help,handler)` / `evaluate(expr): String`）、`PluginToolPage` / `PluginConsoleCommand`。
+  - `PluginManifest.kt`：`manifest.json` 解析（id/name/version/apiVersion/minAppVersion/entry 必填，description/permissions 可选；非法 id/entry/缺字段/坏 JSON 抛 `PluginException`）。
+  - `PluginRegistry.kt`：`DEFAULT_REGISTRY_URL = https://raw.githubusercontent.com/nonvioce/Someone-s-calculator-plugins/main/index.json`（官方仓库尚未建，先按约定地址，可覆盖）；解析 `{"plugins":[{"id","name","version","description","minAppVersion","sha256","url"}]}`（可选 `sizeBytes`）；HttpURLConnection 超时 8s/10s、1MB 上限、可读错误。
+  - `PluginInstaller.kt`：zip 安装校验 `manifest.json` + `classes.dex` 存在、apiVersion 兼容、路径穿越/绝对路径/反斜杠/盘符拒绝、sha256 校验（registry 提供时）、解压到 `filesDir/plugins/<id>/`（暂存后替换）；`uninstall` 删目录；`download` 下载 zip；纯 JVM 无 Android 依赖。
+  - `PluginLoader.kt`：`DexClassLoader(classes.dex, codeCacheDir/plugin_dex/<id>, null, parent)` 加载 entry 类并 `onCreate(host)`；`catch (Throwable)` 兜底并返回 `PluginLoadResult.Failed`；`PluginHostImpl` 收集本插件注册的工具页/命令。
+  - `PluginManager.kt`：单例（SharedPreferences `plugins` 持久化 enabled/error）；已安装列表含 enabled/disabled/error/loaded；`install` / `installFromUrl` / `setEnabled` / `uninstall` / `loadEnabledPlugins`；`CalApplication` 启动后台线程 `loadOnStartup` 加载启用插件。
+- 宿主代理与入口：`PluginToolHostActivity`（按 `pluginId + toolId` 找 `PluginToolPage` 并显示 factory View，带标题栏/返回，插件 View 抛错兜住显示错误）；`PluginManagerActivity`（已安装列表：名称/版本/启用开关/卸载确认/加载错误；已注册工具页可点开宿主代理页并列出控制台命令；官方插件库：后台拉取索引，展示版本/大小/描述并确认安装；文案说明默认不带插件与第三方风险、官方 sha256 校验；走 MD3/E-Ink/樱花主题）；`ConsoleActivity` 接入插件控制台命令（内置命令优先）。
+- 测试：新增 `PluginSystemTest`（14 条：manifest 合法/缺字段/坏 JSON、registry 合法/异常、zip 安装/sha256 失配/缺 manifest/dex/路径穿越/非法 apiVersion、Manager 启停持久化/错误清理/覆盖更新/坏包非法 id、Loader 源码契约）与 `Batch63Test`（5 条：NavRail/Manifest/插件管理页/核心与宿主源码契约/旧代码保留不可达）；更新 `Batch41NavRailTest` / `TopBarToolsNavTest`。总 **tests=388 failures=0 errors=0 skipped=64**（skipped 主要是批次 60 暂缓的 17 工具表达式测试）。
+
+### 遗留 TODO
+- 真 `DexClassLoader` 加载缺测试 dex fixture：JVM 单测仅锁源码契约，未在 CI 用 Android SDK `d8` 编测试 dex 做端到端加载；需真机/模拟器验证插件加载。
+- 官方插件库仓库 `nonvioce/Someone-s-calculator-plugins` 与 `index.json` 尚未创建；MCP 与「高中数学工具」两个官方插件本体未做。
+- 插件控制台命令未接入控制台补全/help 列表；本地第三方 zip 安装暂未做 UI（安装器/管理器 API 已支持）。
+- 旧工具表达式测试仍 `@Ignore`，等迁移到「高中数学工具」插件后恢复。
+
+### 测试 / CI 证据
+- 提交：`ebb972a`（实现）、`35bfdf6`（修正 Manifest 注释与 Loader 契约断言）。
+- Native (Android) CI run **51345553195**（`35bfdf6`）全绿（native / release / report / release-handoff 成功；tests=388 failures=0 errors=0 skipped=64）。
+- release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）。
