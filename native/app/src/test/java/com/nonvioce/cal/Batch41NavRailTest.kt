@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 批次 41/60：顶栏展开 4 个入口（MCP 已移除）在 360dp 屏宽内完整显示。 */
+/** 批次 41/60/63：顶栏展开 4 个入口（插件/控制台/设置/关于；工具与 MCP 已移除）在 360dp 屏宽内完整显示。 */
 class Batch41NavRailTest {
 
     private fun source(relative: String): String = listOf(
@@ -20,7 +20,7 @@ class Batch41NavRailTest {
     @Test
     fun navRailFiveItemsFitTypical360dpScreen() {
         assertTrue(
-            "5 个入口 + 菜单 + 右侧 2 个动作 + 左右 padding 应在 360dp 内放下：" +
+            "4 个入口 + 菜单 + 右侧 2 个动作 + 左右 padding 应在 360dp 内放下：" +
                 "total=${NavRailMetrics.EXPANDED_ROW_WIDTH_DP}dp",
             NavRailMetrics.EXPANDED_ROW_WIDTH_DP <= NavRailMetrics.TYPICAL_SCREEN_DP,
         )
@@ -42,10 +42,12 @@ class Batch41NavRailTest {
         assertTrue("菜单按钮使用 NavRailMetrics.MENU_BUTTON_DP", src.contains("dp(NavRailMetrics.MENU_BUTTON_DP)"))
         assertTrue("右侧动作使用 NavRailMetrics.ACTION_BUTTON_DP", src.contains("dp(NavRailMetrics.ACTION_BUTTON_DP)"))
         assertEquals(
-            "展开入口为 4 个（MCP 已移除）",
+            "展开入口为 4 个（插件/控制台/设置/关于；MCP 已移除）",
             4,
             Regex("""addItem\(R\.drawable\.ic_nav_""").findAll(src).count(),
         )
+        assertTrue("入口使用插件管理图标", src.contains("R.drawable.ic_nav_plugin"))
+        assertFalse("旧工具入口已移除", src.contains("ic_nav_tools"))
         assertFalse("MCP 入口已移除", src.contains("R.drawable.ic_nav_mcp"))
         assertTrue("不应再有写死的 48dp 入口宽度", !src.contains("dp(48)"))
     }

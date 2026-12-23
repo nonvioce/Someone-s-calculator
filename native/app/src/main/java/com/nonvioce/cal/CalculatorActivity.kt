@@ -164,7 +164,7 @@ class CalculatorActivity : AppCompatActivity() {
         navRail.setEInk(eInk)
         navRail.setCallbacks(
             onToggle = { /* 展开/收起只占顶栏一条，不挤压键盘 */ },
-            onTools = { startActivity(Intent(this, ToolsHomeActivity::class.java)) },
+            onPlugins = { startActivity(Intent(this, PluginManagerActivity::class.java)) },
             onConsole = { startActivity(Intent(this, ConsoleActivity::class.java)) },
             onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
             onAbout = { startActivity(Intent(this, AboutActivity::class.java)) },

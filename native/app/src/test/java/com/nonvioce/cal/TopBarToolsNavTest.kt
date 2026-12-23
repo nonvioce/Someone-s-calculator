@@ -9,7 +9,7 @@ import java.io.File
  * 批次 9c 源码/资源契约：
  *  · 主界面顶栏无文字、48dp 图标条、5 个图标入口 + 右侧精确/近似与函数面板动作；
  *  · 旧 overflow 菜单（onCreateOptionsMenu / menu/calculator.xml）彻底移除；
- *  · 工具为独立导航页（搜索框 + 网格卡片 + 17 项目录），主界面「工具」进导航页。
+ *  · 批次 63 起顶栏入口改为「插件」进插件管理页，旧工具导航页/表单页从 Manifest 摘除（代码暂留）。
  */
 class TopBarToolsNavTest {
 
@@ -33,7 +33,8 @@ class TopBarToolsNavTest {
         assertFalse("不再调用 setSupportActionBar", src.contains("setSupportActionBar"))
         assertFalse("不再直接操作旧 toolbar", src.contains("findViewById<MaterialToolbar>"))
         assertTrue("应接入 NavRailView", src.contains("NavRailView"))
-        assertTrue("工具入口应进入独立导航页", src.contains("ToolsHomeActivity::class.java"))
+        assertTrue("插件入口应进入插件管理页", src.contains("PluginManagerActivity::class.java"))
+        assertFalse("旧工具入口已移除", src.contains("ToolsHomeActivity::class.java"))
         assertTrue("控制台入口保持可用", src.contains("ConsoleActivity::class.java"))
         assertTrue("设置入口保持可用", src.contains("SettingsActivity::class.java"))
         assertTrue("关于入口保持可用", src.contains("AboutActivity::class.java"))
@@ -45,7 +46,7 @@ class TopBarToolsNavTest {
     @Test
     fun navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y() {
         val src = mainFile("java/com/nonvioce/cal/ui/NavRailView.kt").readText(Charsets.UTF_8)
-        val order = listOf("工具", "控制台", "设置", "关于")
+        val order = listOf("插件", "控制台", "设置", "关于")
         var cursor = -1
         for (label in order) {
             val idx = src.indexOf("\"$label\"", cursor + 1)
@@ -64,19 +65,18 @@ class TopBarToolsNavTest {
     }
 
     @Test
-    fun toolsHomePageIsIndependentSearchGridNav() {
-        val home = mainFile("java/com/nonvioce/cal/ToolsHomeActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("工具导航页用 ToolCatalog 17 项数据源", home.contains("ToolCatalog.search"))
-        assertTrue("顶部搜索框支持拼音首字母提示", home.contains("搜索工具（支持拼音首字母）"))
-        assertTrue("网格卡片用 MaterialCardView", home.contains("MaterialCardView"))
-        assertTrue("卡片需展示图标与名称", home.contains("setImageResource(iconRes") && home.contains("entry.name"))
-        assertTrue("点卡片带工具名进入表单页", home.contains("ToolsActivity.EXTRA_TOOL_NAME"))
-        assertTrue("空搜索显示明确提示", home.contains("没有匹配的工具"))
+    fun legacyToolsActivitiesRemovedFromManifestButCodeKept() {
         val manifest = mainFile("AndroidManifest.xml").readText(Charsets.UTF_8)
-        assertTrue("Manifest 注册 ToolsHomeActivity", manifest.contains(".ToolsHomeActivity"))
-        val activity = mainFile("java/com/nonvioce/cal/ToolsActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("表单页按名称定位工具", activity.contains("EXTRA_TOOL_NAME"))
-        assertTrue("表单页工具名对齐 kTools", activity.contains("\"统计图表\"") && activity.contains("\"三点法向量\""))
+        assertFalse("Manifest 摘除 ToolsHomeActivity", manifest.contains("ToolsHomeActivity"))
+        assertFalse("Manifest 摘除 ToolsActivity", manifest.contains("ToolsActivity"))
+        assertTrue("Manifest 注册 PluginManagerActivity", manifest.contains(".PluginManagerActivity"))
+        assertTrue("Manifest 注册 PluginToolHostActivity", manifest.contains(".PluginToolHostActivity"))
+        // 17 工具实现代码本轮保留（之后做「高中数学工具」插件时再迁移），不删文件。
+        assertTrue(
+            "工具实现代码暂留",
+            findMainFile("java/com/nonvioce/cal/ToolsHomeActivity.kt") != null &&
+                findMainFile("java/com/nonvioce/cal/ToolsActivity.kt") != null,
+        )
     }
 
     private fun findMainFile(relative: String): File? = listOf(

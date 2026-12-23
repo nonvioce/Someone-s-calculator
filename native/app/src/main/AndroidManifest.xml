@@ -25,17 +25,18 @@
             </intent-filter>
         </activity>
 
+        <!-- 批次 63：旧工具入口（ToolsHomeActivity / ToolsActivity）已从 Manifest 摘除。
+             工具实现代码暂留，后续做「高中数学工具」官方插件时再迁移。 -->
         <activity
-            android:name=".ToolsHomeActivity"
+            android:name=".PluginManagerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ToolsActivity"
+            android:name=".PluginToolHostActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:exported="false" />
 
         <activity
             android:name=".ui.ConsoleActivity"

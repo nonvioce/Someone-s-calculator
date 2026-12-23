@@ -630,6 +630,34 @@ class ConsoleActivity : AppCompatActivity() {
             }
         }
 
+        // 批次 63：插件注册的控制台命令（内置命令优先，不被插件覆盖）。
+        val spaceIndex = raw.indexOf(' ')
+        val commandToken = if (spaceIndex < 0) raw else raw.substring(0, spaceIndex)
+        val pluginCommand = if (consoleCommandFor(commandToken) == null) {
+            com.nonvioce.cal.plugin.PluginManager.get(this).findConsoleCommand(commandToken)
+        } else {
+            null
+        }
+        if (pluginCommand != null) {
+            val args = if (spaceIndex < 0) "" else raw.substring(spaceIndex + 1).trim()
+            plotExecutor.execute {
+                val output = try {
+                    pluginCommand.handler(args)
+                } catch (t: Throwable) {
+                    val detail = t.message?.takeIf { it.isNotBlank() }?.let { "：$it" }.orEmpty()
+                    "插件命令执行失败：${t.javaClass.simpleName}$detail"
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    appendEntry(UiEntry(raw, text = output))
+                    historyStore?.record(raw, output, 0)
+                    persistHistory()
+                    renderOutput()
+                }
+            }
+            return
+        }
+
         val plan = planConsoleCommand(raw, typed = typed)
         if (plan == null) {
             evaluateExpression(raw)

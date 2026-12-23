@@ -135,6 +135,8 @@ class SettingsActivity : AppCompatActivity() {
         buildApproxDigits()
         buildThemeSelector()
         addDivider()
+        buildPluginSection()
+        addDivider()
         buildUpdateSection()
     }
 
@@ -277,6 +279,59 @@ class SettingsActivity : AppCompatActivity() {
         }
         body.addView(
             group,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+    }
+
+    /** 批次 63：设置页额外入口，进「插件管理」。 */
+    private fun buildPluginSection() {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(
+            TextView(this).apply {
+                text = "插件管理"
+                textSize = 14f
+                setTextColor(primaryText())
+            },
+        )
+        titles.addView(
+            TextView(this).apply {
+                text = "已安装插件 / 官方插件库（默认不带任何插件）"
+                textSize = 12f
+                setTextColor(secondaryText())
+                setPadding(0, dp(2), 0, 0)
+            },
+        )
+        row.addView(
+            titles,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
+        )
+        val openButton = MaterialButton(this).apply {
+            text = "打开"
+            setAllCaps(false)
+            cornerRadius = dp(20)
+            minWidth = 0
+            setOnClickListener {
+                startActivity(Intent(this@SettingsActivity, PluginManagerActivity::class.java))
+            }
+        }
+        styleTonalButton(openButton)
+        row.addView(
+            openButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { leftMargin = dp(8) },
+        )
+        body.addView(
+            row,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,

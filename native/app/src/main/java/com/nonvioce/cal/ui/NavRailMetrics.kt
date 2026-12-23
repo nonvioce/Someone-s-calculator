@@ -3,8 +3,8 @@ package com.nonvioce.cal.ui
 /**
  * 顶栏图标条尺寸常量（纯 Kotlin，便于 JVM 单测核对 360dp 屏宽下的展开布局）。
  *
- * 展开时一行依次是：左 padding + 菜单按钮 + 4 个展开入口 + 精确/近似按钮 + 函数按钮 + 右 padding。
- * 批次 41：入口按钮 48dp→40dp、内边距 10dp→8dp，保证 5 个入口在 360dp 屏宽内完整显示且不遮挡右侧动作。
+ * 展开时一行依次是：左 padding + 菜单按钮 + 4 个展开入口（插件/控制台/设置/关于）+ 精确/近似按钮 + 函数按钮 + 右 padding。
+ * 批次 41：入口按钮 48dp→40dp、内边距 10dp→8dp，保证 4 个入口在 360dp 屏宽内完整显示且不遮挡右侧动作。
  */
 object NavRailMetrics {
     const val BAR_PADDING_DP = 4
