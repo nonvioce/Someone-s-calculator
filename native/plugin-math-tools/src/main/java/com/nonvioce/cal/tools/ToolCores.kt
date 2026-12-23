@@ -629,7 +629,10 @@ fun computeBisectionPolynomial(
     if (!a.isFinite() || !b.isFinite() || a >= b) {
         throw ToolInputException("区间左端点必须小于右端点")
     }
-    val terms = polyPowerTerms(coefficients, "x")
+    val terms = coefficients.mapIndexed { i, c ->
+        val lit = "evalf(${glit(c)},14)"
+        if (i == 0) "($lit)" else "($lit)*(x)^($i)"
+    }
     val fExpr = if (terms.isEmpty()) "0" else sumOf(terms)
     defineLegacyBisection(fExpr)
     val raw = gEval(
@@ -670,7 +673,7 @@ private fun defineLegacyBisection(fExpr: String) {
     gEval("$LEGACY_BIS_FN(x) := ($fExpr)")
     val body = "{" +
         "local lo,hi,fa,fb,c,fc,i,rows;" +
-        "lo:=evalf(a,15);hi:=evalf(b,15);" +
+        "lo:=evalf(a,14);hi:=evalf(b,14);tol:=evalf(tol,14);" +
         "fa:=$LEGACY_BIS_FN(lo);" +
         "fb:=$LEGACY_BIS_FN(hi);" +
         "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
