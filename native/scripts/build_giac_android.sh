@@ -39,8 +39,7 @@ CFLAGS=(
     -std=c++11 -fpermissive -fno-strict-aliasing -fexceptions
     -Oz -DNDEBUG -g0
     -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden
-    "${GIAC_DEFINES[@]}"
-    -DNO_BSD
+    "${GIAC_ANDROID_DEFINES[@]}"
     -I "${GIAC_HEADERS}"
     -iquote "${ANDROID_HEADERS}"
 )

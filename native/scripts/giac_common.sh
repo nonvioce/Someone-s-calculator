@@ -67,10 +67,19 @@ GIAC_SOURCES=(
     unary.cc usual.cc vecteur.cc
 )
 
-GIAC_DEFINES=(
+# 与上游 build.gradle 的 Android(Clang) 设置对齐：不定义 HAVE_LIBPTHREAD，
+# bionic 没有 pthread_cancel / pthread_setcancelstate / pthread_setaffinity_np，
+# 上游 giacSpecificSettings() 对 android 也未定义它。
+GIAC_COMMON_DEFINES=(
     -DIN_GIAC -DGIAC_GENERIC_CONSTANTS -DHAVE_CONFIG_H -DGIAC_GGB -DTIMEOUT
-    -DHAVE_UNISTD_H -DHAVE_LIBPTHREAD -DHAVE_SYSCONF -DHAVE_NO_HOME_DIRECTORY
-    -DHAVE_SYS_TIMES_H -DHAVE_SYS_TIME_H
+)
+GIAC_ANDROID_DEFINES=(
+    "${GIAC_COMMON_DEFINES[@]}"
+    -DHAVE_UNISTD_H -DNO_BSD
+)
+GIAC_HOST_DEFINES=(
+    "${GIAC_COMMON_DEFINES[@]}"
+    -DHAVE_UNISTD_H -DHAVE_SYS_TIMES_H -DHAVE_SYS_TIME_H -DSIZEOF_VOID_P=8
 )
 
 # 并行编译 Giac 源码为目标文件；结果缓存在 build_dir，stamp 命中直接复用。
