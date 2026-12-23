@@ -102,7 +102,7 @@ class Ocr2MediumFixesTest {
         assertTrue(tools.contains("KEY_CURVED"))
         assertTrue(tools.contains("showToolFailure"))
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue(calc.contains("android.R.id.message"))
+        assertFalse("MCP 弹窗已移除", calc.contains("showMcpDialog"))
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue(console.contains("activeDialog?.dismiss()"))
         val catalog = source("java/com/nonvioce/cal/tools/FunctionCatalog.kt")

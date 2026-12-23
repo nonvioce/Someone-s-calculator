@@ -38,7 +38,7 @@ class SymjaApproximationTest {
     @Test
     fun logNineApproximatesButExactModeKeepsSymbolic() {
         val exact = run("log(9)", approximate = false)
-        assertTrue("精确模式应保留对数式：$exact", exact.contains("log") && exact.contains("9"))
+        assertTrue("精确模式应保留对数式：$exact", (exact.contains("log") || exact.contains("ln")) && exact.contains("9"))
         assertFalse("精确模式不能变成小数：$exact", decimal.matches(exact))
         assertDecimal(run("log(9)", approximate = true), "2.197224577")
     }

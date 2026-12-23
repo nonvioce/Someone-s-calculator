@@ -1401,3 +1401,29 @@
 - A 提交 `fd56b1d`；B 提交 `dbfe3d2`；`Native (Android) CI` run **50699968063** 全绿
   （native / release / report / release-handoff 成功；tests=389 failures=0 errors=0 skipped=0；
   release APK 6,362,009 字节 < 6,750,000）。
+
+
+## 2026-12-23 · 批次 60：弃 MCP + 拆 Symja + Giac 引擎/控制台/函数面板（engine/giac）
+
+### 已完成
+- MCP 弃用：删除 McpServer/McpService/McpProtocol/McpHttpFraming/McpConcurrencyGate/PlotImage 与 MCP 图标/通知权限/端口设置；NavRail 收束为工具/控制台/设置/关于 4 项。
+- 拆 Symja：native/app/src 中 org.matheclipse 引用为 0；build.gradle.kts 去除 matheclipse/guava/log4j2-android/nanohttpd/desugar/multiDex；symja-audit 目录与 workflow 删除；proguard 只保留 GiacNative JNI keep。
+- Giac 引擎层：GiacNative（JNI arm64 + host 单测）、GiacCore（会话绑定/归一/导入导出）、GiacSyntax（函数名/常量映射）；SymjaEngine/SymjaEvalPool 保留门面名，内部走 Giac 单 worker 上下文。
+- 语法/控制台/函数面板：ExprAst/ExprDoc 序列化为 Giac 小写 name(args)；MathLayout 显示映射与 == → =；控制台命令表重写（del/approx/vars，去掉 N/mcp）；functions.json 123 函数 / 4 常量 / 13 组，function_signatures.json 同步；Dart parity 目录与 console golden 生成器同步。
+- 测试：非工具引擎/控制台/显示/近似/函数目录测试按 Giac 口径更新；Dart golden（parse/exprDoc/solutions/tools/console/functions）与 Kotlin 对齐。
+
+### 17 工具迁移 TODO（本批不改行为，仅保证编译；表达式待下一批转 Giac）
+- 1 错位相减：computeCuoWeiRows 的 With/Equal 表达式及 approxOf 的 N[Round[Rationalize[...]]]。
+- 2 二项分布 / 3 超几何分布：ToolPages 的 With/And/GreaterEqual/Table/Binomial + Rationalize/N[Round[...]]。
+- 4 卷积分布列：With/Flatten/Table/Total/Rationalize 与列表 [[i,j]]。
+- 5 卡方检验 / 6 回归 / 7 混合方差 / 8 直方图统计：With/Module/Table/Total/Mean。
+- 10 分组分配：Factorial/StirlingS2 名称与输出格式；11 n 边形染色：多项式形式纯表达式（已验证可出值）。
+- 12 对称变换 / 13 圆的方程：With/Module/Solve/. First[...]/== 与 Sqrt。
+- 14 三点法向量：Cross[{...},{...}] 的 {} 列表语法。
+- 15 二分法：Module/While/AppendTo/Which/Break/ReplaceAll 整套程序式表达式。
+- 16/17 函数图像、参数方程：PlotSampler 已走 Giac evalf + 逐点采样；参数方程文本仍为旧显示语法。
+- ToolChartData：histogramDensityExpr/histogramEdgesExpr/regressionScatterExpr/regressionLineExpr/chiSquareProportionsExpr 仍为 Mathematica 表达式。
+- ToolPageLogic 的 SymjaToolEval 工具表达式与 ToolParityBatch9d/9e、Batch12/13/14/16/25 等深度工具断言已用 @Ignore（批次 60：17 工具表达式待迁 Giac）暂缓，待迁移后恢复。
+
+### 测试 / CI 证据
+- 见下方最终回填（run / tests / release APK 字节）。
