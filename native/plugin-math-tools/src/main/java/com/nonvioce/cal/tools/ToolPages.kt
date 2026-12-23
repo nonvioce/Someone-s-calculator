@@ -92,7 +92,12 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
     if (fTokens.isEmpty()) throw ToolInputException("请至少填一个频率")
 
     val pctExpr = if (pctRaw.isNotEmpty()) {
-        val p = GiacMath.requireFraction(pctRaw, "百分位数")
+        val p = runCatching { GiacMath.requireFraction(pctRaw, "百分位数") }.getOrNull()
+        if (p == null) {
+            throw ToolInputException(
+                "百分位数要填 0 到 1 之间的比例（如 3/4 或 0.75），现在是「$pctRaw」",
+            )
+        }
         val pE = GiacMath.exactOf(GiacMath.exactLit(p))
         if (!giacBool("($pE)>0 && ($pE)<1")) {
             throw ToolInputException(
@@ -388,8 +393,8 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
         probsExact != null -> approxListOfExact(probsExact, digits)
         else -> GiacMath.parseList(
             GiacMath.eval(
-                "seq(evalf(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), $digits), " +
-                    "i=0..${shown - 1})",
+                "evalf(seq(binomial($n,i)*($pExact)^i*(1-($pExact))^($n-i), " +
+                    "i=0..${shown - 1}), $digits)",
             ),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }
@@ -491,8 +496,8 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
     } else {
         GiacMath.parseList(
             GiacMath.eval(
-                "seq(evalf(binomial($good,k)*binomial($total-$good,$draw-k)/" +
-                    "binomial($total,$draw), $digits), k=$start..${start + shown - 1})",
+                "evalf(seq(binomial($good,k)*binomial($total-$good,$draw-k)/" +
+                    "binomial($total,$draw), k=$start..${start + shown - 1}), $digits)",
             ),
         ).map { SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     }

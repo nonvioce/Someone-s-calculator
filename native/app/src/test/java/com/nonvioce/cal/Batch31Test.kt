@@ -181,8 +181,8 @@ class Batch31Test {
         val pageSrc = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(
             "二分迭代在 Giac 程序里先记录迭代行再判 |fc|<tol 退出",
-            pageSrc.contains("rows:=append(rows,[i,lo,hi,c,fc])") &&
-                pageSrc.indexOf("rows:=append(rows,[i,lo,hi,c,fc])") <
+            pageSrc.contains("rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc])") &&
+                pageSrc.indexOf("rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc])") <
                 pageSrc.indexOf("if (abs(fc)<tol) { break; }"),
         )
         assertFalse("旧程序式 Which/AppendTo 表达式已移除", pageSrc.contains("Which[Abs[fc]<tol"))

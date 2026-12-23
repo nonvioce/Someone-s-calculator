@@ -648,7 +648,7 @@ private fun defineLegacyBisection(fExpr: String) {
         "fc:=evalf($LEGACY_BIS_FN(c),15);" +
         "if (!(fc<=1e300 && fc>=-1e300)) { return [\"undef\",-2,0,[]]; }" +
         "i:=i+1;" +
-        "rows:=append(rows,[i,lo,hi,c,fc]);" +
+        "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc]);" +
         "if (fc<=0 && fc>=0) { lo:=c; hi:=c; break; }" +
         "if ((fa<0 && fc>0) || (fa>0 && fc<0)) { hi:=c; } else { lo:=c; fa:=fc; }" +
         "};" +

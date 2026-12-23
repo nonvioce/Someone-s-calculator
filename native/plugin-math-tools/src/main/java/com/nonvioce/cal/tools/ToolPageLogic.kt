@@ -586,7 +586,7 @@ private fun defineBisectionPrograms(fExpr: String) {
         "if (c<=lo || c>=hi) { break; }" +
         "fc:=evalf($BISECTION_FN(c),15);" +
         "i:=i+1;" +
-        "rows:=append(rows,[i,lo,hi,c,fc]);" +
+        "rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc]);" +
         "if (abs(fc)<tol) { break; }" +
         "if ((fa<0 && fc>0) || (fa>0 && fc<0)) { hi:=c; } else { lo:=c; fa:=fc; }" +
         "};" +
