@@ -670,15 +670,15 @@ private fun defineLegacyBisection(fExpr: String) {
     gEval("$LEGACY_BIS_FN(x) := ($fExpr)")
     val body = "{" +
         "local lo,hi,fa,fb,c,fc,i,rows;" +
-        "lo:=a;hi:=b;" +
+        "lo:=evalf(a,15);hi:=evalf(b,15);" +
         "fa:=$LEGACY_BIS_FN(lo);" +
         "fb:=$LEGACY_BIS_FN(hi);" +
         "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
         "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
         "if ((fa>0 && fb>0) || (fa<0 && fb<0)) { return [\"sign\",-1,0,[]]; }" +
-        "rows:=[];i:=0;c:=(lo+hi)/2;" +
+        "rows:=[];i:=0;c:=lo+(hi-lo)/2;" +
         "while (abs(hi-lo)>tol && i<maxi) {" +
-        "c:=(lo+hi)/2;" +
+        "c:=lo+(hi-lo)/2;" +
         "if (c<=lo || c>=hi) { break; }" +
         "fc:=$LEGACY_BIS_FN(c);" +
         "i:=i+1;" +
