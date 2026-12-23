@@ -1551,3 +1551,23 @@
 - 预发布 `2.0.0-beta.1` 的 versionName 高于 `1.2.5`，App 内「检查更新」（取非 draft Release 最大 SemVer）会对旧版提示该预发布；正式版发布后自然收敛。
 - 插件 Release workflow 只更新 `main` 的 `plugins/index.json`，未动 `main` 其他文件；`engine/giac` 与 `main` 仍分叉。
 - 尚未在真机安装预发布 APK / DexClassLoader 加载插件端到端验证。
+
+## 2026-12-24 · 批次 72：修复 Android 14+ 插件 dex 可写导致加载失败 + 预发布 2.0.0-beta.2
+
+### 问题
+- 真机（Android 15/16）装 `v2.0.0-beta.1` 启用「高中数学工具」报：
+  `SecurityException: Writable dex file '/data/user/0/com.nonvioce.cal/files/plugins/math-tools/classes.dex' is not allowed.`
+- 根因：Android 14+（targetSdk≥34）禁止 `DexClassLoader` 加载对应用可写的 dex；`PluginInstaller` 解压出的文件默认带写权限。
+
+### 修复
+- `PluginInstaller.kt`：新增 `makeFilesReadOnly(root)`（递归把普通文件设为只读，目录保留可写以便卸载/覆盖替换）与 `ensureDexReadOnly(dex)`（强制 `setWritable(false,false)`/`setReadOnly()`，以 `!canWrite()` 为准）；`install()` 解压完成后、原子替换前执行只读化并校验 `classes.dex` 不可写，否则抛 `PluginInstallException`；更新/重装走同一路径重新解压后再设只读。
+- `PluginLoader.kt`：加载前调用 `ensureDexReadOnly(dexFile)`（兼容已安装的老插件目录）；构造 `DexClassLoader` 时捕获 `SecurityException`，强制只读后重试一次。
+- 测试：`PluginSystemTest` 断言安装后 `classes.dex`/`assets/readme.txt` 只读且插件目录仍可写、新增 `ensureDexReadOnlyMakesLegacyWritableDexReadOnly`、源码契约断言加载前只读检查与 `SecurityException` 兜底；`Batch30Test` 版本断言同步 30 / 2.0.0-beta.2。
+- 版本：`native/version.properties` → `buildNumber=30` / `versionName=2.0.0-beta.2`（versionCode 2030）；`native/README.md` 同步。
+
+### 证据
+- 提交：`13207ea`（fix + 版本），tag `v2.0.0-beta.2`；`engine/giac` 保留，未合 `main`，插件 zip/index 未动。
+- Native CI run **51467316944**（`13207ea`）全绿：native / release / report / release-handoff 成功（handoff 按配置 skipped）。
+- build-apk run **51467341530**（`v2.0.0-beta.2` @ `13207ea`）全绿：build job success（Giac 构建、单测、R8、badging 断言 versionCode 2030 / versionName 2.0.0-beta.2、签名校验、Release 发布）。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.2 （prerelease，非 draft），资产 `app-arm64-v8a-release.apk` **13,516,450 字节**；重新下载校验字节一致，sha256 `9d4ccd9aadd8fd4bb05899433fd07e8ad2eef5517546c2f9d3e022d1e3cdd6d9`。
+- 遵循仓库约束未在本地编译；单测/构建以 GitHub Actions 结果为证，真机端到端加载待用户安装 beta.2 验证。
