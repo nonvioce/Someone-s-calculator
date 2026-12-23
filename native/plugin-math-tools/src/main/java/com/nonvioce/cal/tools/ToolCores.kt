@@ -629,10 +629,8 @@ fun computeBisectionPolynomial(
     if (!a.isFinite() || !b.isFinite() || a >= b) {
         throw ToolInputException("区间左端点必须小于右端点")
     }
-    val terms = coefficients.mapIndexed { i, c ->
-        val lit = "evalf(${glit(c)},14)"
-        if (i == 0) "($lit)" else "($lit)*(x)^($i)"
-    }
+    // 批次 70：全程精确有理数（Giac 整数/分数），不做 evalf 近似；宽端点不会溢出。
+    val terms = polyPowerTerms(coefficients, "x")
     val fExpr = if (terms.isEmpty()) "0" else sumOf(terms)
     defineLegacyBisection(fExpr)
     val raw = gEval(
@@ -647,20 +645,20 @@ fun computeBisectionPolynomial(
     if (rootToken == "sign") {
         throw ToolInputException("函数在区间两端点必须异号")
     }
-    val root = rootToken.toDoubleOrNull()
-        ?: throw ToolInputException("函数在区间端点处无定义或不是实数")
+    val root = parseGiacNumber(rootToken)
     if (!root.isFinite()) throw ToolInputException("函数在区间端点处无定义或不是实数")
     val iterations = (parsed.getOrNull(1) as? String)?.trim()?.toIntOrNull() ?: 0
-    val error = (parsed.getOrNull(2) as? String)?.trim()?.toDoubleOrNull() ?: Double.POSITIVE_INFINITY
+    val error = (parsed.getOrNull(2) as? String)?.let { parseGiacNumber(it) }
+        ?: Double.POSITIVE_INFINITY
     val rowItems = parsed.getOrNull(3) as? List<*> ?: emptyList<Any>()
     val rows = rowItems.mapNotNull { item ->
         val r = item as? List<*> ?: return@mapNotNull null
         BisectionRow(
             iteration = r[0].toString().trim().toInt(),
-            a = r[1].toString().trim().toDouble(),
-            b = r[2].toString().trim().toDouble(),
-            c = r[3].toString().trim().toDouble(),
-            fc = r[4].toString().trim().toDouble(),
+            a = parseGiacNumber(r[1].toString()),
+            b = parseGiacNumber(r[2].toString()),
+            c = parseGiacNumber(r[3].toString()),
+            fc = parseGiacNumber(r[4].toString()),
         )
     }
     return BisectionResult(root, iterations, error, rows)
@@ -673,15 +671,15 @@ private fun defineLegacyBisection(fExpr: String) {
     gEval("$LEGACY_BIS_FN(x) := ($fExpr)")
     val body = "{" +
         "local lo,hi,fa,fb,c,fc,i,rows;" +
-        "lo:=evalf(a,14);hi:=evalf(b,14);tol:=evalf(tol,14);" +
+        "lo:=a;hi:=b;" +
         "fa:=$LEGACY_BIS_FN(lo);" +
         "fb:=$LEGACY_BIS_FN(hi);" +
         "if (fa<=0 && fa>=0) { return [evalf(lo,15),0,0,[]]; }" +
         "if (fb<=0 && fb>=0) { return [evalf(hi,15),0,0,[]]; }" +
         "if ((fa>0 && fb>0) || (fa<0 && fb<0)) { return [\"sign\",-1,0,[]]; }" +
-        "rows:=[];i:=0;c:=lo+(hi-lo)/2;" +
+        "rows:=[];i:=0;c:=(lo+hi)/2;" +
         "while (abs(hi-lo)>tol && i<maxi) {" +
-        "c:=lo+(hi-lo)/2;" +
+        "c:=(lo+hi)/2;" +
         "if (c<=lo || c>=hi) { break; }" +
         "fc:=$LEGACY_BIS_FN(c);" +
         "i:=i+1;" +
