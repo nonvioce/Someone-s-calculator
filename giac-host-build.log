@@ -1,0 +1,5 @@
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] compiling 51 giac sources with 4 jobs: g++
+[giac] giac compile done in 64s objects=/home/runner/.cache/giac-probe/build-host/obj
+[giac] host=x86_64 cxx=g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0 so=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+[giac] compile_seconds=64 link_seconds=2 bytes=27187480
