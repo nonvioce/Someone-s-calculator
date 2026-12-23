@@ -29,8 +29,8 @@ class PluginRegistryException(message: String) : Exception(message)
  * `{"plugins":[{"id","name","version","description","minAppVersion","sha256","url"}]}`；
  * 可选扩展字段 `sizeBytes` 用于在安装前展示大小。
  *
- * 注意：主仓库 `plugins/index.json` 与 Release zip 本轮尚未提交，
- * [DEFAULT_REGISTRY_URL] 先按约定地址写好，后续可配置覆盖。
+ * 索引 `plugins/index.json` 与 Release zip 由 `.github/workflows/plugin-release.yml`
+ * 在推送 `plugin-math-tools-v*` tag 时生成并发布。
  */
 object PluginRegistry {
     // 插件索引与 Release zip 后续统一放主仓库：plugins/index.json + 主仓库 Releases。

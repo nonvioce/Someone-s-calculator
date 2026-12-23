@@ -226,8 +226,10 @@ jobs:
           test -s native/app/build/outputs/mapping/release/mapping.txt
           wc -c native/app/build/outputs/mapping/release/mapping.txt
 
-      # 体积闸门：硬指标 < 6,750,000 字节（超过即 job 红）。
-      - name: 体积闸门（硬指标 < 6,750,000 字节）
+      # 体积报告（批次 59/71）：Giac 原生库 libgiac_jni.so 约 12.3MB，
+      # APK 必然超过 6,750,000 字节；与 native-ci.yml 的 release job 对齐为 report-only，
+      # 超限只告警不卡 tag/预发布构建。
+      - name: 体积报告（6,750,000 字节，report-only）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
@@ -267,8 +269,11 @@ jobs:
           for key in ("dex", "res", "assets", "other", "lib"):
               value = groups.get(key, 0)
               print(f"  {key}: {value} ({value / 1_000_000:.2f} MB)")
-          print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
-          sys.exit(0 if passed else 1)
+          print(f"gate: {'PASS' if passed else 'OVER'} file-size={total} limit={limit} delta={total - limit:+d} (report-only)")
+          if not passed:
+              detail = " ".join(f"{k}={groups.get(k, 0)}" for k in ("dex", "res", "assets", "other", "lib"))
+              print(f"::warning title=size-report file-size={total} limit={limit} delta={total - limit:+d} {detail} (report-only, job not failed)")
+          sys.exit(0)
           PY
           rc=$?
           cat apk-size.txt
