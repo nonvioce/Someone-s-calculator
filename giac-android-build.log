@@ -1,0 +1,233 @@
+[giac] downloading https://codeload.github.com/geogebra/giac/tar.gz/e6a23b066e3469e3b67e7288758dad65c84531f6
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100 14.54M 100 14.54M   0      0 40.93M      0                              0100 14.54M 100 14.54M   0      0 40.93M      0                              0100 14.54M 100 14.54M   0      0 40.93M      0                              0
+[giac] extracting giac-e6a23b066e3469e3b67e7288758dad65c84531f6.tar.gz
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] compiling 51 giac sources with 4 jobs: /usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++
+[giac] compile failed: /home/runner/.cache/giac-probe/build-android-arm64/logs/gen.cc.log
+<command line>:9:9: note: previous definition is here
+    9 | #define HAVE_SYSCONF 1
+      |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:12846:27: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 12846 |       ALLOCA(char, scopy, l+2); 
+       |                           ^~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/gen.h:1898:48: note: expanded from macro 'ALLOCA'
+ 1898 |       #define ALLOCA(type, var, size) type var[size]
+      |                                                ^~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:12846:27: note: read of non-const variable 'l' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:12841:9: note: declared here
+ 12841 |     int l =int(strlen(s));
+       |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13684:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 13684 |     char ptr[decimal_digits(contextptr)+30];
+       |              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13684:29: note: function parameter 'contextptr' with unknown value cannot be used in a constant expression
+ 13684 |     char ptr[decimal_digits(contextptr)+30];
+       |                             ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13679:44: note: declared here
+ 13679 |   std::string printmpf_t(const mpf_t & inf,GIAC_CONTEXT){
+       |                                            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/global.h:29:38: note: expanded from macro 'GIAC_CONTEXT'
+   29 | #define GIAC_CONTEXT const context * contextptr
+      |                                      ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13737:12: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 13737 |     char s[l];
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13737:12: note: read of non-const variable 'l' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13731:12: note: declared here
+ 13731 |     size_t l=mpz_sizeinbase (a, 10) + 2;
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13752:12: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 13752 |     char s[l];
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13752:12: note: read of non-const variable 'l' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13746:12: note: declared here
+ 13746 |     size_t l=mpz_sizeinbase (a, 16) + 2;
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13784:12: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 13784 |     char s[l];
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13784:12: note: read of non-const variable 'l' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13778:12: note: declared here
+ 13778 |     size_t l=mpz_sizeinbase (a, 8) + 2;
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13815:12: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 13815 |     char s[l];
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13815:12: note: read of non-const variable 'l' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:13809:12: note: declared here
+ 13809 |     size_t l=mpz_sizeinbase (a, 2) + 2;
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:15444:64: warning: reference cannot be bound to dereferenced null pointer in well-defined C++ code; pointer may be assumed to always convert to true [-Wundefined-bool-conversion]
+ 15444 |   ostream & operator << (ostream & os,const gen & a) { return &os ? os << a.print(context0):os; }
+       |                                                                ^~ ~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17243:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 17243 |     char ptr[dd+2];
+       |              ^~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17243:14: note: read of non-const variable 'dd' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17239:9: note: declared here
+ 17239 |     int dd=mpfr_get_prec(r.inf);
+       |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17314:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 17314 |     char ptr[dd+2];
+       |              ^~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17314:14: note: read of non-const variable 'dd' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17304:9: note: declared here
+ 17304 |     int dd=mpfr_get_prec(inf);
+       |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17449:28: error: use of undeclared identifier 'PTHREAD_CANCEL_ENABLE'
+ 17449 |     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE,NULL);
+       |                            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17450:27: error: use of undeclared identifier 'PTHREAD_CANCEL_ASYNCHRONOUS'
+ 17450 |     pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS,NULL);
+       |                           ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17735:2: error: use of undeclared identifier 'pthread_cancel'
+ 17735 |         pthread_cancel(pth);
+       |         ^
+11 warnings and 3 errors generated.
+[giac] compile failed: /home/runner/.cache/giac-probe/build-android-arm64/logs/cocoa.cc.log
+       |                                              ^~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16322:46: note: function parameter 'parallel' with unknown value cannot be used in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16314:120: note: declared here
+ 16314 |   void zbuildM(const vectzpolymod<tdeg_t,modint_t> & res,const vector<unsigned> & G,modint_t env,bool multimodular,int parallel,const vector< vector<tdeg_t> > & quo,const vector<tdeg_t> & R,const vector<int> & Rdegpos,void * & Rhashptr,vector<coeffindex_t> & coeffindex,unsigned N,vector<vector<unsigned short> > & Mindex,vector< vector<modint_t> > & Mcoeff,vector<sparse_element> & atrier,int nrows){
+       |                                                                                                                        ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16321:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 16321 |     pthread_t tab[parallel];
+       |                   ^~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16883:7: note: in instantiation of function template specialization 'giac::zbuildM<giac::tdeg_t15, int>' requested here
+ 16883 |       zbuildM(res,G,env,multimodular,parallel,quo,R,Rdegpos,Rhashptr,coeffindex,N,Mindex,Mcoeff,atrier,nrows);
+       |       ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:19581:17: note: in instantiation of function template specialization 'giac::zf4mod<giac::tdeg_t15, int, long long>' requested here
+ 19581 |           f4res=zf4mod<tdeg_t,modint_t,modint_t2>(new_res,G,env,smallposp,coeffpermuBptr,f4buchbergerv,true /* learning*/,coeffs_learned_position,&coeffszeropairs,f4buchberger_info,f4buchberger_info_position,recomputeR,age,multimodular,parallel,0);
+       |                 ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:20360:32: note: in instantiation of function template specialization 'giac::in_zgbasis<giac::tdeg_t15, int, long long>' requested here
+ 20360 |     bool b=rurinzgbasis<0?true:in_zgbasis<tdeg_t,modint_t,modint_t2>(resmod,ressize,G,env,totdeg,pairs_reducing_to_zero,f4buchberger_info,recomputeR,eliminate_flag,multimodular,parallel,interred,gparam,coeffsmodptr);
+       |                                ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:23950:7: note: in instantiation of function template specialization 'giac::zgbasisrur<giac::tdeg_t15, int, long long>' requested here
+ 23950 |         if (!zgbasisrur<tdeg_t,qmodint_t,qmodint_t2>(current_gbasis,resmod,G,p_qmodint,true,&reduceto0,zf4buchberger_info,false,false,eliminate_flag,true,parallel,interred,mainthrurinzgbasis,mainthrurv,rurs,&gbasis_par.initsep,mainthrurlm,mainthrurlmmodradical,&mainthrurgblm,&mainthrurlmsave,gbasis_par,coeffsmodptr?&gbasiscoeffv[th]:0)){
+       |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25092:15: note: in instantiation of function template specialization 'giac::in_mod_gbasis<giac::tdeg_t15, int, long long>' requested here
+ 25092 |       int tmp=in_mod_gbasis<tdeg_t,qmodint_t,qmodint_t2>(res,modularcheck,zdata,rur,contextptr,gbasis_param,gbasis_logz_age,coeffsmodptr);
+       |               ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25128:12: note: in instantiation of function template specialization 'giac::mod_gbasis<giac::tdeg_t15, int, long long>' requested here
+ 25128 |     return mod_gbasis<tdeg_t,qmodint,qmodint2>(res,modularcheck,zdata,rur,contextptr,gbasis_param,coeffsmodptr);
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:27003:6: note: in instantiation of function template specialization 'giac::mod_gbasis_q<giac::tdeg_t15>' requested here
+ 27003 |         if (mod_gbasis_q<tdeg_t15>(res,modularcheck,
+       |             ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16321:19: note: function parameter 'parallel' with unknown value cannot be used in a constant expression
+ 16321 |     pthread_t tab[parallel];
+       |                   ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16314:120: note: declared here
+ 16314 |   void zbuildM(const vectzpolymod<tdeg_t,modint_t> & res,const vector<unsigned> & G,modint_t env,bool multimodular,int parallel,const vector< vector<tdeg_t> > & quo,const vector<tdeg_t> & R,const vector<int> & Rdegpos,void * & Rhashptr,vector<coeffindex_t> & coeffindex,unsigned N,vector<vector<unsigned short> > & Mindex,vector< vector<modint_t> > & Mcoeff,vector<sparse_element> & atrier,int nrows){
+       |                                                                                                                        ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16322:46: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 16322 |     zbuildM_t<tdeg_t,modint_t> zbuildM_param[parallel];
+       |                                              ^~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16322:46: note: function parameter 'parallel' with unknown value cannot be used in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16314:120: note: declared here
+ 16314 |   void zbuildM(const vectzpolymod<tdeg_t,modint_t> & res,const vector<unsigned> & G,modint_t env,bool multimodular,int parallel,const vector< vector<tdeg_t> > & quo,const vector<tdeg_t> & R,const vector<int> & Rdegpos,void * & Rhashptr,vector<coeffindex_t> & coeffindex,unsigned N,vector<vector<unsigned short> > & Mindex,vector< vector<modint_t> > & Mcoeff,vector<sparse_element> & atrier,int nrows){
+       |                                                                                                                        ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16321:19: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 16321 |     pthread_t tab[parallel];
+       |                   ^~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16883:7: note: in instantiation of function template specialization 'giac::zbuildM<giac::tdeg_t64, int>' requested here
+ 16883 |       zbuildM(res,G,env,multimodular,parallel,quo,R,Rdegpos,Rhashptr,coeffindex,N,Mindex,Mcoeff,atrier,nrows);
+       |       ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:19581:17: note: in instantiation of function template specialization 'giac::zf4mod<giac::tdeg_t64, int, long long>' requested here
+ 19581 |           f4res=zf4mod<tdeg_t,modint_t,modint_t2>(new_res,G,env,smallposp,coeffpermuBptr,f4buchbergerv,true /* learning*/,coeffs_learned_position,&coeffszeropairs,f4buchberger_info,f4buchberger_info_position,recomputeR,age,multimodular,parallel,0);
+       |                 ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:20360:32: note: in instantiation of function template specialization 'giac::in_zgbasis<giac::tdeg_t64, int, long long>' requested here
+ 20360 |     bool b=rurinzgbasis<0?true:in_zgbasis<tdeg_t,modint_t,modint_t2>(resmod,ressize,G,env,totdeg,pairs_reducing_to_zero,f4buchberger_info,recomputeR,eliminate_flag,multimodular,parallel,interred,gparam,coeffsmodptr);
+       |                                ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:23950:7: note: in instantiation of function template specialization 'giac::zgbasisrur<giac::tdeg_t64, int, long long>' requested here
+ 23950 |         if (!zgbasisrur<tdeg_t,qmodint_t,qmodint_t2>(current_gbasis,resmod,G,p_qmodint,true,&reduceto0,zf4buchberger_info,false,false,eliminate_flag,true,parallel,interred,mainthrurinzgbasis,mainthrurv,rurs,&gbasis_par.initsep,mainthrurlm,mainthrurlmmodradical,&mainthrurgblm,&mainthrurlmsave,gbasis_par,coeffsmodptr?&gbasiscoeffv[th]:0)){
+       |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25092:15: note: in instantiation of function template specialization 'giac::in_mod_gbasis<giac::tdeg_t64, int, long long>' requested here
+ 25092 |       int tmp=in_mod_gbasis<tdeg_t,qmodint_t,qmodint_t2>(res,modularcheck,zdata,rur,contextptr,gbasis_param,gbasis_logz_age,coeffsmodptr);
+       |               ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25128:12: note: in instantiation of function template specialization 'giac::mod_gbasis<giac::tdeg_t64, int, long long>' requested here
+ 25128 |     return mod_gbasis<tdeg_t,qmodint,qmodint2>(res,modularcheck,zdata,rur,contextptr,gbasis_param,coeffsmodptr);
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:27067:11: note: in instantiation of function template specialization 'giac::mod_gbasis_q<giac::tdeg_t64>' requested here
+ 27067 |       if (mod_gbasis_q<tdeg_t64>(res,modularcheck,
+       |           ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16321:19: note: function parameter 'parallel' with unknown value cannot be used in a constant expression
+ 16321 |     pthread_t tab[parallel];
+       |                   ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16314:120: note: declared here
+ 16314 |   void zbuildM(const vectzpolymod<tdeg_t,modint_t> & res,const vector<unsigned> & G,modint_t env,bool multimodular,int parallel,const vector< vector<tdeg_t> > & quo,const vector<tdeg_t> & R,const vector<int> & Rdegpos,void * & Rhashptr,vector<coeffindex_t> & coeffindex,unsigned N,vector<vector<unsigned short> > & Mindex,vector< vector<modint_t> > & Mcoeff,vector<sparse_element> & atrier,int nrows){
+       |                                                                                                                        ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16322:46: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 16322 |     zbuildM_t<tdeg_t,modint_t> zbuildM_param[parallel];
+       |                                              ^~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16322:46: note: function parameter 'parallel' with unknown value cannot be used in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:16314:120: note: declared here
+ 16314 |   void zbuildM(const vectzpolymod<tdeg_t,modint_t> & res,const vector<unsigned> & G,modint_t env,bool multimodular,int parallel,const vector< vector<tdeg_t> > & quo,const vector<tdeg_t> & R,const vector<int> & Rdegpos,void * & Rhashptr,vector<coeffindex_t> & coeffindex,unsigned N,vector<vector<unsigned short> > & Mindex,vector< vector<modint_t> > & Mcoeff,vector<sparse_element> & atrier,int nrows){
+       |                                                                                                                        ^
+12 warnings and 4 errors generated.
+[giac] compile failed: /home/runner/.cache/giac-probe/build-android-arm64/logs/global.cc.log
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:13:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/giacPCH.h:2:
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/config.h:40:9: warning: 'HAVE_NO_HOME_DIRECTORY' macro redefined [-Wmacro-redefined]
+   40 | #define HAVE_NO_HOME_DIRECTORY
+      |         ^
+<command line>:10:9: note: previous definition is here
+   10 | #define HAVE_NO_HOME_DIRECTORY 1
+      |         ^
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:13:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/giacPCH.h:2:
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/config.h:42:9: warning: 'HAVE_SYSCONF' macro redefined [-Wmacro-redefined]
+   42 | #define HAVE_SYSCONF
+      |         ^
+<command line>:9:9: note: previous definition is here
+    9 | #define HAVE_SYSCONF 1
+      |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:588:102: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  588 |     fprintf(stdout,"tar_fileinfo warning: buffer does not point to a tarfile, trying at offset %i\n",offset); // (not printf: a macro of kdisplay.h, KhiCAS)
+      |                                                                                                ~~    ^~~~~~
+      |                                                                                                %zu
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1825:17: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 1825 |       char buf_[L+1];
+      |                 ^~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1825:17: note: read of non-const variable 'L' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1818:14: note: declared here
+ 1818 |       size_t L=ptr[1]*256+ptr[0]; 
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1842:23: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 1842 |     unsigned char buf[nwstoresize]; memset(buf,0,sizeof(buf));
+      |                       ^~~~~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1842:23: note: function parameter 'nwstoresize' with unknown value cannot be used in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:1841:65: note: declared here
+ 1841 |   bool map2scriptstore(const nws_map & m,const char * fname,int nwstoresize){
+      |                                                                 ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:3857:44: warning: result of comparison of constant -65 with expression of type 'const value_type' (aka 'const char') is always false [-Wtautological-constant-out-of-range-compare]
+ 3857 |     if (b0.size()==2 && b0[0]==-61 && b0[1]==-65)
+      |                                       ~~~~~^ ~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:3857:30: warning: result of comparison of constant -61 with expression of type 'const value_type' (aka 'const char') is always false [-Wtautological-constant-out-of-range-compare]
+ 3857 |     if (b0.size()==2 && b0[0]==-61 && b0[1]==-65)
+      |                         ~~~~~^ ~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:6170:28: error: use of undeclared identifier 'PTHREAD_CANCEL_ENABLE'
+ 6170 |     pthread_setcancelstate(PTHREAD_CANCEL_ENABLE,NULL);
+      |                            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:6171:27: error: use of undeclared identifier 'PTHREAD_CANCEL_ASYNCHRONOUS'
+ 6171 |     pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS,NULL);
+      |                           ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:6288:2: error: use of undeclared identifier 'pthread_cancel'
+ 6288 |         pthread_cancel(tp.eval_thread) ;
+      |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:6358:6: error: use of undeclared identifier 'pthread_cancel'
+ 6358 |             pthread_cancel(eval_thread) ;
+      |             ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/global.cc:8011:7: warning: 'istrstream' is deprecated [-Wdeprecated-declarations]
+ 8011 |       istrstream f(
+      |       ^
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/c++/v1/strstream:229:7: note: 'istrstream' has been explicitly marked deprecated here
+  229 | class _LIBCPP_DEPRECATED _LIBCPP_EXPORTED_FROM_ABI istrstream : public istream {
+      |       ^
+/usr/local/lib/android/sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/../sysroot/usr/include/c++/v1/__config:915:49: note: expanded from macro '_LIBCPP_DEPRECATED'
+  915 | #      define _LIBCPP_DEPRECATED __attribute__((__deprecated__))
+      |                                                 ^
+8 warnings and 4 errors generated.
+[giac] giac compile FAILED (logs in /home/runner/.cache/giac-probe/build-android-arm64/logs)
