@@ -7,6 +7,13 @@
 # 被 R8 改名或裁掉后 native 方法会 UnsatisfiedLinkError。
 -keep class com.nonvioce.cal.engine.GiacNative { *; }
 
+# 批次 74：插件 API 是宿主与插件 dex 的二进制契约（插件 compileOnly 编译期按原名引用），
+# R8 开启时不得改名/裁掉/重打包，否则插件入口的接口解析会失败。
+-keep class com.nonvioce.cal.plugin.PluginEntry { *; }
+-keep interface com.nonvioce.cal.plugin.PluginHost { *; }
+-keep class com.nonvioce.cal.plugin.PluginToolPage { *; }
+-keep class com.nonvioce.cal.plugin.PluginConsoleCommand { *; }
+
 # Android 上不存在的可选类（第三方注解/调试引用）不拦构建。
 -dontwarn java.awt.**
 -dontwarn java.beans.**

@@ -482,9 +482,12 @@ class PluginSystemTest {
     @Test
     fun extensionIdValidationAndLoaderSourceContract() {
         assertTrue(PLUGIN_API_VERSION >= 1)
-        // 真 DexClassLoader 需要设备/Android 运行时；JVM 侧锁源码契约（CI 报告说明）。
+        // 真类加载器需要设备/Android 运行时；JVM 侧锁源码契约（CI 报告说明）。
         val loader = findMainSource("java/com/nonvioce/cal/plugin/PluginLoader.kt")
-        assertTrue("必须使用 DexClassLoader", loader.contains("DexClassLoader("))
+        assertTrue("API 26+ 必须使用 InMemoryDexClassLoader", loader.contains("InMemoryDexClassLoader("))
+        assertTrue("必须用 direct ByteBuffer 加载 dex", loader.contains("ByteBuffer.allocateDirect"))
+        assertTrue("API 26+ 分支", loader.contains("Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"))
+        assertTrue("低版本回退 DexClassLoader", loader.contains("DexClassLoader("))
         assertTrue("必须捕获 Throwable", loader.contains("catch (t: Throwable)"))
         assertTrue(
             "入口必须实现 PluginEntry",
@@ -494,6 +497,23 @@ class PluginSystemTest {
         assertTrue("API 版本不兼容需拒绝", loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"))
         assertTrue("加载前强制 dex 只读", loader.contains("ensureDexReadOnly(dexFile)"))
         assertTrue("SecurityException 兜底重试", loader.contains("catch (e: SecurityException)"))
+        assertTrue("失败文案带 cause 链", loader.contains("caused by") && loader.contains("describeThrowable(t)"))
+        val proguard = listOf("proguard-rules.pro", "app/proguard-rules.pro", "native/app/proguard-rules.pro")
+            .map(::File).firstOrNull { it.isFile }?.readText() ?: error("找不到 proguard-rules.pro")
+        assertTrue("宿主 R8 需 keep 插件入口接口", proguard.contains("-keep class com.nonvioce.cal.plugin.PluginEntry"))
+        assertTrue("宿主 R8 需 keep PluginHost", proguard.contains("-keep interface com.nonvioce.cal.plugin.PluginHost"))
+    }
+
+    @Test
+    fun describeThrowableIncludesCauseChain() {
+        val root = SecurityException("Writable dex file not allowed")
+        val mid = IllegalStateException("dex open failed", root)
+        val top = ClassNotFoundException("com.nonvioce.cal.mathplugin.MathToolsPlugin", mid)
+        val text = PluginLoader.describeThrowable(top)
+        assertTrue(text.startsWith("ClassNotFoundException：com.nonvioce.cal.mathplugin.MathToolsPlugin"))
+        assertTrue(text.contains("← caused by IllegalStateException：dex open failed"))
+        assertTrue(text.contains("← caused by SecurityException：Writable dex file not allowed"))
+        assertEquals("RuntimeException：only", PluginLoader.describeThrowable(RuntimeException("only")))
     }
 
     private fun findMainSource(relative: String): String {

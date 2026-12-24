@@ -1,9 +1,13 @@
 package com.nonvioce.cal.plugin
 
 import android.content.Context
+import android.os.Build
+import android.util.Log
 import android.view.View
 import dalvik.system.DexClassLoader
+import dalvik.system.InMemoryDexClassLoader
 import java.io.File
+import java.nio.ByteBuffer
 
 /** 插件加载结果。 */
 sealed class PluginLoadResult {
@@ -55,11 +59,17 @@ class PluginHostImpl(
 }
 
 /**
- * 用 [DexClassLoader] 从 `filesDir/plugins/<id>/classes.dex` 加载插件入口。
- * 任何 Throwable（含 LinkageError / 插件构造函数崩溃）都被兜住并转成 [PluginLoadResult.Failed]，
- * 不允许插件拖垮宿主。
+ * 加载插件入口 `manifest.entry`。
+ *
+ *  · API 26+：把 `classes.dex` 读入 direct [ByteBuffer] 交给 [InMemoryDexClassLoader]，
+ *    不经过文件路径与「可写 dex」检查，规避 Android 14/16 上 DexClassLoader 从文件加载
+ *    dex 被拒后 Class.forName 抛 ClassNotFoundException 的问题；
+ *  · API 24/25：回退 [DexClassLoader]（保留 dex 只读兜底与 SecurityException 重试）；
+ *  · 任何 Throwable（含 LinkageError / 插件构造函数崩溃）都被兜住并转成
+ *    [PluginLoadResult.Failed]，文案带完整 cause 链，不允许插件拖垮宿主。
  */
 object PluginLoader {
+    private const val TAG = "PluginLoader"
 
     fun load(
         pluginDir: File,
@@ -79,31 +89,34 @@ object PluginLoader {
                 return PluginLoadResult.Failed("插件缺少 classes.dex")
             }
             // Android 14+ 禁止 DexClassLoader 加载可写 dex：老安装/升级后在此强制只读。
+            // InMemoryDexClassLoader 不读文件路径，但保留只读兜底（也服务 API 24/25 回退）。
             if (!PluginInstaller.ensureDexReadOnly(dexFile)) {
                 return PluginLoadResult.Failed(
                     "无法将 ${PluginInstaller.DEX_NAME} 设为只读（Android 14+ 禁止加载可写 dex）",
                 )
             }
-            val cacheDir = File(dexCacheRoot, manifest.id)
-            if (!cacheDir.exists() && !cacheDir.mkdirs()) {
-                return PluginLoadResult.Failed("无法创建插件 dex 缓存目录")
-            }
-            val loader = try {
-                DexClassLoader(
-                    dexFile.absolutePath,
-                    cacheDir.absolutePath,
-                    null,
-                    PluginLoader::class.java.classLoader,
-                )
-            } catch (e: SecurityException) {
-                // 兜底：若仍被判定可写，强制只读后重试一次。
-                PluginInstaller.ensureDexReadOnly(dexFile)
-                DexClassLoader(
-                    dexFile.absolutePath,
-                    cacheDir.absolutePath,
-                    null,
-                    PluginLoader::class.java.classLoader,
-                )
+            val parent = PluginLoader::class.java.classLoader
+            val loader: ClassLoader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val bytes = dexFile.readBytes()
+                if (bytes.isEmpty()) {
+                    return PluginLoadResult.Failed("插件 classes.dex 为空")
+                }
+                val buffer = ByteBuffer.allocateDirect(bytes.size)
+                buffer.put(bytes)
+                buffer.flip()
+                InMemoryDexClassLoader(buffer, parent)
+            } else {
+                val cacheDir = File(dexCacheRoot, manifest.id)
+                if (!cacheDir.exists() && !cacheDir.mkdirs()) {
+                    return PluginLoadResult.Failed("无法创建插件 dex 缓存目录")
+                }
+                try {
+                    DexClassLoader(dexFile.absolutePath, cacheDir.absolutePath, null, parent)
+                } catch (e: SecurityException) {
+                    // 兜底：若仍被判定可写，强制只读后重试一次。
+                    PluginInstaller.ensureDexReadOnly(dexFile)
+                    DexClassLoader(dexFile.absolutePath, cacheDir.absolutePath, null, parent)
+                }
             }
             val clazz = Class.forName(manifest.entry, true, loader)
             if (!PluginEntry::class.java.isAssignableFrom(clazz)) {
@@ -112,12 +125,29 @@ object PluginLoader {
             val entry = clazz.getDeclaredConstructor().newInstance() as PluginEntry
             val host = PluginHostImpl(context, manifest.id, evaluator)
             entry.onCreate(host)
+            Log.i(TAG, "插件加载成功：${manifest.id} entry=${manifest.entry}")
             PluginLoadResult.Ok(entry, host)
         } catch (t: Throwable) {
-            val detail = t.message?.takeIf { it.isNotBlank() }
-            PluginLoadResult.Failed(
-                "插件加载失败：${t.javaClass.simpleName}" + (detail?.let { "：$it" } ?: ""),
-            )
+            val detail = describeThrowable(t)
+            Log.e(TAG, "插件加载失败：${manifest.id} entry=${manifest.entry}：$detail", t)
+            PluginLoadResult.Failed("插件加载失败：$detail")
         }
+    }
+
+    /** 把异常类名 + message 及 cause 链拼成一行（最多 6 层，防循环引用）。 */
+    internal fun describeThrowable(t: Throwable): String {
+        val sb = StringBuilder()
+        val seen = mutableSetOf<Throwable>()
+        var current: Throwable? = t
+        var depth = 0
+        while (current != null && depth < 6 && seen.add(current)) {
+            if (sb.isNotEmpty()) sb.append(" ← caused by ")
+            sb.append(current.javaClass.simpleName)
+            val message = current.message?.takeIf { it.isNotBlank() }
+            if (message != null) sb.append("：").append(message)
+            current = current.cause
+            depth++
+        }
+        return sb.toString()
     }
 }
