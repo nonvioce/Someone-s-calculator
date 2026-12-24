@@ -5,8 +5,13 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.AbsoluteSizeSpan
 import android.util.TypedValue
+import android.view.inputmethod.EditorInfo
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -20,6 +25,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.nonvioce.cal.tools.CoalescingTaskRunner
 import com.nonvioce.cal.tools.ToolInputException
+import com.nonvioce.cal.tools.ToolHints
 import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.ToolChartData
 import com.nonvioce.cal.tools.computeBinomialRows
@@ -151,26 +157,26 @@ class MathToolsPageView(
     private val symmetryCache = arrayOfNulls<List<String>>(symmetryModes.size)
     private val symmetryModeFields = listOf(
         listOf(
-            FieldSpec("点 x", "分数如 1/2，或小数"),
-            FieldSpec("点 y", "分数如 1/2，或小数", sameRow = true),
-            FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("直线 B", "Ax + By + C = 0 的 B", sameRow = true),
-            FieldSpec("直线 C", "Ax + By + C = 0 的 C", sameRow = true),
+            FieldSpec("点 x", "如 1/2"),
+            FieldSpec("点 y", "如 1/2", sameRow = true),
+            FieldSpec("直线 A", "如 1"),
+            FieldSpec("直线 B", "如 1", sameRow = true),
+            FieldSpec("直线 C", "如 1", sameRow = true),
         ),
         listOf(
-            FieldSpec("直线 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("直线 B", "Ax + By + C = 0 的 B", sameRow = true),
-            FieldSpec("直线 C", "Ax + By + C = 0 的 C", sameRow = true),
-            FieldSpec("点 x", "分数如 1/2，或小数"),
-            FieldSpec("点 y", "分数如 1/2，或小数", sameRow = true),
+            FieldSpec("直线 A", "如 1"),
+            FieldSpec("直线 B", "如 1", sameRow = true),
+            FieldSpec("直线 C", "如 1", sameRow = true),
+            FieldSpec("点 x", "如 1/2"),
+            FieldSpec("点 y", "如 1/2", sameRow = true),
         ),
         listOf(
-            FieldSpec("原直线 A", "Px + Qy + R = 0 的 P"),
-            FieldSpec("原直线 B", "Px + Qy + R = 0 的 Q", sameRow = true),
-            FieldSpec("原直线 C", "Px + Qy + R = 0 的 R", sameRow = true),
-            FieldSpec("对称轴 A", "Ax + By + C = 0 的 A"),
-            FieldSpec("对称轴 B", "Ax + By + C = 0 的 B", sameRow = true),
-            FieldSpec("对称轴 C", "Ax + By + C = 0 的 C", sameRow = true),
+            FieldSpec("原直线 A", "如 1"),
+            FieldSpec("原直线 B", "如 1", sameRow = true),
+            FieldSpec("原直线 C", "如 1", sameRow = true),
+            FieldSpec("对称轴 A", "如 1"),
+            FieldSpec("对称轴 B", "如 1", sameRow = true),
+            FieldSpec("对称轴 C", "如 1", sameRow = true),
         ),
     )
 
@@ -195,8 +201,8 @@ class MathToolsPageView(
             listOf(
                 FieldSpec("左端点 a", "如 0"),
                 FieldSpec("组距 d", "如 1"),
-                FieldSpec("各组频率（用空格分隔）", "用空格分隔多个值，和为 1"),
-                FieldSpec("百分位数（可选）", "留空则不算，如 3/4 或 0.75"),
+                FieldSpec("各组频率（空格分隔）", "和为 1"),
+                FieldSpec("百分位数（可选）", "如 3/4"),
             ),
         ) { f, _ ->
             // 批次 66：页面精确/近似行与图表高度/边界统一由 Giac 计算。
@@ -224,8 +230,8 @@ class MathToolsPageView(
         ToolSpec(
             "线性回归",
             listOf(
-                FieldSpec("x值", "用空格分隔多个值"),
-                FieldSpec("y值", "用空格分隔多个值"),
+                FieldSpec("x值", "空格分隔"),
+                FieldSpec("y值", "空格分隔"),
             ),
         ) { f, _ ->
             // Dart 先数个数再解析，错误文案不能先被 parseNumberList 的空栏文案抢走。
@@ -262,10 +268,10 @@ class MathToolsPageView(
         ToolSpec(
             "卡方检验",
             listOf(
-                FieldSpec("a", "第一行左"),
-                FieldSpec("b", "第一行右", sameRow = true),
-                FieldSpec("c", "第二行左"),
-                FieldSpec("d", "第二行右", sameRow = true),
+                FieldSpec("a", "左上"),
+                FieldSpec("b", "右上", sameRow = true),
+                FieldSpec("c", "左下"),
+                FieldSpec("d", "右下", sameRow = true),
             ),
         ) { f, _ ->
             // 对齐 Dart `_need`：空着或填了多个值都直接报中文错。
@@ -290,9 +296,9 @@ class MathToolsPageView(
         ToolSpec(
             "混合方差",
             listOf(
-                FieldSpec("各层样本量 nᵢ", "用空格分隔多个值"),
-                FieldSpec("各层均值 mᵢ", "用空格分隔多个值"),
-                FieldSpec("各层方差 vᵢ", "用空格分隔多个值"),
+                FieldSpec("各层样本量 nᵢ", "空格分隔"),
+                FieldSpec("各层均值 mᵢ", "空格分隔"),
+                FieldSpec("各层方差 vᵢ", "空格分隔"),
             ),
         ) { f, _ ->
             val nTokens = splitTokens(f[0])
@@ -341,8 +347,8 @@ class MathToolsPageView(
         ToolSpec(
             "二项分布",
             listOf(
-                FieldSpec("n (试验次数)", "整数，如 4"),
-                FieldSpec("p (成功概率)", "分数或小数，如 1/3"),
+                FieldSpec("n (试验次数)", "如 4"),
+                FieldSpec("p (成功概率)", "如 1/3"),
             ),
         ) { f, _ ->
             val nText = f[0].trim()
@@ -376,9 +382,9 @@ class MathToolsPageView(
         ToolSpec(
             "超几何分布",
             listOf(
-                FieldSpec("总数 N", "整数，如 10"),
-                FieldSpec("满足条件数 M", "整数，如 4"),
-                FieldSpec("抽取数 n", "整数，如 3"),
+                FieldSpec("总数 N", "如 10"),
+                FieldSpec("满足条件数 M", "如 4"),
+                FieldSpec("抽取数 n", "如 3"),
             ),
         ) { f, _ ->
             val totalText = f[0].trim()
@@ -417,11 +423,11 @@ class MathToolsPageView(
         ToolSpec(
             "二分法求根",
             listOf(
-                FieldSpec("函数 f(x)", "例如 x^3 - x - 2，变量用 x"),
-                FieldSpec("区间左端点 a", "输入分数如 1/2，或多个值用空格分隔"),
-                FieldSpec("区间右端点 b", "输入分数如 1/2，或多个值用空格分隔"),
-                FieldSpec("精度 tolerance", "输入分数如 1/2，或多个值用空格分隔"),
-                FieldSpec("最大迭代次数", "输入分数如 1/2，或多个值用空格分隔"),
+                FieldSpec("函数 f(x)", "如 x^3-x-2"),
+                FieldSpec("区间左端点 a", "如 1"),
+                FieldSpec("区间右端点 b", "如 2"),
+                FieldSpec("精度 tolerance", "如 0.0001"),
+                FieldSpec("最大迭代次数", "如 100"),
             ),
         ) { f, _ ->
             ToolUiResult(computeBisectionRows(f), null)
@@ -429,15 +435,15 @@ class MathToolsPageView(
         ToolSpec(
             "三点法向量",
             listOf(
-                FieldSpec("点 A 的 x", "例如 2/3、sqrt(2)、pi"),
-                FieldSpec("点 A 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
-                FieldSpec("点 A 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
-                FieldSpec("点 B 的 x", "例如 2/3、sqrt(2)、pi"),
-                FieldSpec("点 B 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
-                FieldSpec("点 B 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
-                FieldSpec("点 C 的 x", "例如 2/3、sqrt(2)、pi"),
-                FieldSpec("点 C 的 y", "例如 2/3、sqrt(2)、pi", sameRow = true),
-                FieldSpec("点 C 的 z", "例如 2/3、sqrt(2)、pi", sameRow = true),
+                FieldSpec("点 A 的 x", "如 2/3"),
+                FieldSpec("点 A 的 y", "如 2/3", sameRow = true),
+                FieldSpec("点 A 的 z", "如 2/3", sameRow = true),
+                FieldSpec("点 B 的 x", "如 2/3"),
+                FieldSpec("点 B 的 y", "如 2/3", sameRow = true),
+                FieldSpec("点 B 的 z", "如 2/3", sameRow = true),
+                FieldSpec("点 C 的 x", "如 2/3"),
+                FieldSpec("点 C 的 y", "如 2/3", sameRow = true),
+                FieldSpec("点 C 的 z", "如 2/3", sameRow = true),
             ),
         ) { f, _ ->
             ToolUiResult(computeVectorNormalRows(f), null)
@@ -451,12 +457,12 @@ class MathToolsPageView(
         ToolSpec(
             "圆的方程",
             listOf(
-                FieldSpec("点1 x", "分数如 1/2，或小数"),
-                FieldSpec("点1 y", "分数如 1/2，或小数", sameRow = true),
-                FieldSpec("点2 x", "分数如 1/2，或小数"),
-                FieldSpec("点2 y", "分数如 1/2，或小数", sameRow = true),
-                FieldSpec("点3 x", "分数如 1/2，或小数"),
-                FieldSpec("点3 y", "分数如 1/2，或小数", sameRow = true),
+                FieldSpec("点1 x", "如 1/2"),
+                FieldSpec("点1 y", "如 1/2", sameRow = true),
+                FieldSpec("点2 x", "如 1/2"),
+                FieldSpec("点2 y", "如 1/2", sameRow = true),
+                FieldSpec("点3 x", "如 1/2"),
+                FieldSpec("点3 y", "如 1/2", sameRow = true),
             ),
         ) { f, _ ->
             ToolUiResult(computeCircleEquationRows(f, approxDigits), null)
@@ -472,7 +478,7 @@ class MathToolsPageView(
         ToolSpec(
             "n 边形染色",
             listOf(
-                FieldSpec("n (边数)", "不小于 3 的整数"),
+                FieldSpec("n (边数)", "整数≥3"),
                 FieldSpec("k (颜色数)", "正整数"),
             ),
         ) { f, _ ->
@@ -490,10 +496,10 @@ class MathToolsPageView(
         ToolSpec(
             "错位相减法",
             listOf(
-                FieldSpec("a (系数)", "输入分数如 1/2，或小数"),
-                FieldSpec("b (常数)", "输入分数如 1/2，或小数"),
-                FieldSpec("q (公比)", "输入分数如 1/2，或小数"),
-                FieldSpec("m (指数偏移)", "整数，如 1"),
+                FieldSpec("a (系数)", "如 1/2"),
+                FieldSpec("b (常数)", "如 1/2"),
+                FieldSpec("q (公比)", "如 1/2"),
+                FieldSpec("m (指数偏移)", "如 1"),
             ),
         ) { f, _ ->
             ToolUiResult(computeCuoWeiRows(f, approxDigits), null)
@@ -507,11 +513,11 @@ class MathToolsPageView(
         ToolSpec(
             "参数方程绘图",
             listOf(
-                FieldSpec("x = f(t)", "例如 cos(t)、t^2"),
-                FieldSpec("y = g(t)", "例如 sin(t)、t^3"),
-                FieldSpec("t 最小值", "例如 0"),
-                FieldSpec("t 最大值", "例如 6.3"),
-                FieldSpec("步长", "例如 0.1"),
+                FieldSpec("x = f(t)", "如 cos(t)"),
+                FieldSpec("y = g(t)", "如 sin(t)"),
+                FieldSpec("t 最小值", "如 0"),
+                FieldSpec("t 最大值", "如 6.3"),
+                FieldSpec("步长", "如 0.1"),
             ),
         ) { _, _ ->
             throw ToolInputException("参数方程绘图使用异步采样")
@@ -799,6 +805,15 @@ class MathToolsPageView(
         }
         busy = false
         updateRunButton()
+        // 批次 81：窄列放不下的示例/公式说明移到页面说明行，placeholder 保持短文案不截断。
+        pageNoteFor(spec.name, currentType)?.let { note ->
+            fieldsHost.addView(TextView(hostContext).apply {
+                text = note
+                textSize = 12f
+                setTextColor(colorOnSurfaceVariant())
+                setPadding(0, dp(2), 0, dp(6))
+            })
+        }
         // 列表型输入：统计图表 / 卷积分布列 / 函数图像绘制各建各的控件。
         when (spec.name) {
             "统计图表" -> {
@@ -874,10 +889,37 @@ class MathToolsPageView(
         }
     }
 
+    private fun pageNoteFor(toolName: String, type: Int): String? = when (toolName) {
+        "直方图统计" -> "各组频率用空格分隔且和为 1；百分位数填 0~1 的比例（如 3/4 或 0.75），可留空。"
+        "二项分布" -> "n 为非负整数；p 填 0~1 的分数或小数（如 1/3、0.3）。"
+        "二分法求根" -> "f(x) 变量用 x；a、b 和精度可填分数（如 1/2）或小数。"
+        "三点法向量" -> "坐标可填分数、sqrt(2)、pi 等表达式，例如 2/3。"
+        "圆的方程" -> "点坐标可填分数（如 1/2）或小数。"
+        "对称变换" -> if (type == 2) {
+            "原直线填 Px+Qy+R=0 的系数 P、Q、R；对称轴填 Ax+By+C=0 的系数 A、B、C。"
+        } else {
+            "直线填 Ax+By+C=0 的系数 A、B、C；点坐标可填分数（如 1/2）或小数。"
+        }
+        "错位相减法" -> "a、b、q 可填分数（如 1/2）或小数。"
+        "函数图像绘制" -> "函数表达式可填 x^2、sin(x)、sqrt(x) 等，变量用 x。"
+        "参数方程绘图" -> "x、y 是 t 的表达式，例如 cos(t)、sin(t)、t^2。"
+        else -> null
+    }
+
     private fun newFieldEdit(hint: String): EditText = EditText(hostContext).apply {
-        this.hint = hint
         textSize = 15f
-        inputType = InputType.TYPE_CLASS_TEXT
+        // 批次 81：placeholder 用小一号字 + 最多两行换行，窄列也不截断；输入仍过滤换行保持单行提交语义。
+        if (hint.isNotEmpty()) {
+            val px = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                ToolHints.HINT_TEXT_SIZE_SP,
+                resources.displayMetrics,
+            ).toInt().coerceAtLeast(1)
+            val span = SpannableString(hint)
+            span.setSpan(AbsoluteSizeSpan(px), 0, hint.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            this.hint = span
+        }
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setTextColor(colorOnSurface())
         setHintTextColor(colorOnSurfaceVariant())
         backgroundTintList = ColorStateList.valueOf(colorOf(
@@ -885,7 +927,14 @@ class MathToolsPageView(
             com.google.android.material.R.attr.colorAccent,
             0xFF6750A4.toInt(),
         ))
-        setSingleLine(true)
+        isSingleLine = false
+        maxLines = ToolHints.HINT_MAX_LINES
+        ellipsize = null
+        setHorizontallyScrolling(false)
+        imeOptions = EditorInfo.IME_ACTION_DONE
+        filters = arrayOf(InputFilter { source, _, _, _, _, _ ->
+            source.toString().replace('\n', ' ')
+        })
     }
 
     // ------------------------------------------------------------------ 参数方程：预设 chip
@@ -1101,7 +1150,7 @@ class MathToolsPageView(
             setTextColor(colorOnSurfaceVariant())
             setPadding(0, dp(10), 0, dp(2))
         })
-        val edit = newFieldEdit("例如 x^2、sin(x)、sqrt(x)")
+        val edit = newFieldEdit("如 x^2")
         edit.setText(initial)
         row.addView(edit, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1160,15 +1209,8 @@ class MathToolsPageView(
                 textSize = 12f
                 setTextColor(colorOnSurfaceVariant())
             })
-            val edit = EditText(hostContext).apply {
-                this.hint = hint
-                textSize = 15f
-                inputType = InputType.TYPE_CLASS_TEXT
-                setTextColor(colorOnSurface())
-                setHintTextColor(colorOnSurfaceVariant())
-                setSingleLine(true)
-                setText(initial)
-            }
+            val edit = newFieldEdit(hint)
+            edit.setText(initial)
             col.addView(edit, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
@@ -1176,7 +1218,7 @@ class MathToolsPageView(
             return edit
         }
         val labelEdit = column("第 $n 项标签", "数据名", initialLabel)
-        val valueEdit = column("第 $n 项数值", "例如 10", initialValue)
+        val valueEdit = column("第 $n 项数值", "如 10", initialValue)
         labelEdit.tag = "chart_field_${fields.size}"
         valueEdit.tag = "chart_field_${fields.size + 1}"
         fieldsHost.addView(row)

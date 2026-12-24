@@ -79,18 +79,18 @@ class Batch79PluginTest {
     }
 
     @Test
-    fun mathToolsManifestIs110WithApi2() {
+    fun mathToolsManifestIs111WithApi2() {
         val text = repoFile(
             "native/plugin-math-tools/src/main/assets/manifest.json",
         )
         val manifest = PluginManifest.parse(text)
         assertEquals("math-tools", manifest.id)
-        assertEquals("1.1.0", manifest.version)
+        assertEquals("1.1.1", manifest.version)
         assertEquals(2, manifest.apiVersion)
         assertEquals("2.0.0-beta.6", manifest.minAppVersion)
         assertTrue(
             "插件聪明版本号与 packagePluginZip 产物名同步",
-            repoFile("native/plugin-math-tools/build.gradle.kts").contains("val pluginVersion = \"1.1.0\""),
+            repoFile("native/plugin-math-tools/build.gradle.kts").contains("val pluginVersion = \"1.1.1\""),
         )
 
         // 批次 79 校对：工具页近似位数/E-Ink 跟随宿主设置（不再硬编码 15 / false）。
@@ -211,12 +211,12 @@ class Batch79PluginTest {
     // ---------------------------------------------------------------- 发布契约
 
     @Test
-    fun ciAndReleaseWorkflowsTargetPlugin110Zip() {
+    fun ciAndReleaseWorkflowsTargetPlugin111Zip() {
         val ci = repoFile(".github/workflows/native-ci.yml")
-        assertTrue("native-ci 打包/上传/汇总需指向 1.1.0 zip", ci.contains("math-tools-1.1.0.zip"))
+        assertTrue("native-ci 打包/上传/汇总需指向 1.1.1 zip", ci.contains("math-tools-1.1.1.zip"))
         assertFalse("native-ci 不应残留 1.0.0 zip 路径", ci.contains("math-tools-1.0.0.zip"))
         val release = repoFile(".github/workflows/plugin-release.yml")
-        assertTrue(release.contains("plugin-math-tools-v1.1.0"))
+        assertTrue(release.contains("plugin-math-tools-v1.1.1"))
         assertTrue("Release 说明同步 apiVersion=2", release.contains("apiVersion=2"))
     }
 }

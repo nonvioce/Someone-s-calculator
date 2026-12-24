@@ -99,10 +99,10 @@ class Batch25Test {
     @Test
     fun chiSquareInputsUseTwoByTwoGrid() {
         val src = source("java/com/nonvioce/cal/ToolsActivity.kt")
-        assertTrue(src.contains("FieldSpec(\"a\", \"第一行左\")"))
-        assertTrue(src.contains("FieldSpec(\"b\", \"第一行右\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"c\", \"第二行左\")"))
-        assertTrue(src.contains("FieldSpec(\"d\", \"第二行右\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"a\", \"左上\")"))
+        assertTrue(src.contains("FieldSpec(\"b\", \"右上\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"c\", \"左下\")"))
+        assertTrue(src.contains("FieldSpec(\"d\", \"右下\", sameRow = true)"))
         assertTrue("同排字段渲染为横向等宽列", src.contains("orientation = LinearLayout.HORIZONTAL") &&
             src.contains("0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f"))
         assertTrue("卡方计算逻辑与图表联动保持不变", src.contains("computeChiSquareRows") &&
@@ -173,19 +173,19 @@ class Batch25Test {
     fun pairedAndGridInputsShareRows() {
         val src = source("java/com/nonvioce/cal/ToolsActivity.kt")
         // 对称变换：点 x/y 同排；直线 A/B/C 同排（三种模式）。
-        assertTrue(src.contains("FieldSpec(\"点 y\", \"分数如 1/2，或小数\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"直线 B\", \"Ax + By + C = 0 的 B\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"直线 C\", \"Ax + By + C = 0 的 C\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"原直线 C\", \"Px + Qy + R = 0 的 R\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"对称轴 C\", \"Ax + By + C = 0 的 C\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 y\", \"如 1/2\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"直线 B\", \"如 1\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"直线 C\", \"如 1\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"原直线 C\", \"如 1\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"对称轴 C\", \"如 1\", sameRow = true)"))
         // 圆的方程：三个点各占一行 x/y。
-        assertTrue(src.contains("FieldSpec(\"点1 y\", \"分数如 1/2，或小数\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点2 y\", \"分数如 1/2，或小数\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点3 y\", \"分数如 1/2，或小数\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点1 y\", \"如 1/2\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点2 y\", \"如 1/2\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点3 y\", \"如 1/2\", sameRow = true)"))
         // 三点法向量：每个点 x/y/z 同排。
-        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"如 2/3\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"如 2/3\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"如 2/3\", sameRow = true)"))
         assertTrue("字段标签与 tag 顺序保持", src.contains("edit.tag = \"field_\$k\""))
     }
 

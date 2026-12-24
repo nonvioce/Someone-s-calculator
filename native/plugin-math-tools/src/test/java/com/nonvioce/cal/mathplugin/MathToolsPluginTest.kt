@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import com.nonvioce.cal.plugin.PluginHost
 import com.nonvioce.cal.tools.PluginEval
+import com.nonvioce.cal.tools.ToolHints
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,11 +87,82 @@ class MathToolsPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"math-tools\""))
         assertTrue(manifest.contains("\"name\": \"高中数学工具\""))
-        assertTrue(manifest.contains("\"version\": \"1.1.0\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.1\""))
         assertTrue(manifest.contains("\"apiVersion\": 2"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.0.0-beta.6\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mathplugin.MathToolsPlugin\""))
         assertTrue(manifest.contains("\"description\""))
         assertFalse(manifest.contains("\"entry\": \"com.nonvioce.cal\""))
+        assertTrue(
+            "插件打包版本号与 manifest 同步",
+            File("build.gradle.kts").readText(Charsets.UTF_8)
+                .contains("val pluginVersion = \"1.1.1\""),
+        )
+    }
+
+    @Test
+    fun allPluginToolFieldHintsFitNarrowColumnsWithoutTruncation() {
+        val source = File("src/main/java/com/nonvioce/cal/ToolsActivity.kt")
+            .readText(Charsets.UTF_8)
+        val fieldHints = Regex("FieldSpec\\(\"[^\"]*\",\\s*\"([^\"]*)\"")
+            .findAll(source).map { it.groupValues[1] }.toList()
+        assertTrue("应覆盖全部工具字段提示（实际 ${fieldHints.size}）", fieldHints.size >= 60)
+        for (hint in fieldHints) {
+            assertTrue(
+                "placeholder「$hint」半角宽 ${ToolHints.halfWidth(hint)} 超过窄列上限",
+                ToolHints.fitsHint(hint),
+            )
+        }
+        // 动态行（统计图表 / 卷积 / 函数图像）的直接字面量提示也受同一约束。
+        val literals = Regex("newFieldEdit\\(\"([^\"]*)\"\\)")
+            .findAll(source).map { it.groupValues[1] }.toList() +
+            Regex("column\\(\"[^\"]*\",\\s*\"([^\"]*)\",")
+                .findAll(source).map { it.groupValues[1] }.toList()
+        assertTrue("应覆盖动态输入行提示", literals.size >= 4)
+        for (hint in literals) {
+            assertTrue(
+                "动态 placeholder「$hint」半角宽 ${ToolHints.halfWidth(hint)} 超过上限",
+                ToolHints.fitsHint(hint),
+            )
+        }
+        // 被截断过的旧长文案不得回归到 placeholder。
+        for (banned in listOf(
+            "例如 2/3、sqrt(2)、pi",
+            "Ax + By + C = 0 的 A",
+            "分数如 1/2，或小数",
+            "输入分数如 1/2，或多个值用空格分隔",
+        )) {
+            assertFalse("长说明应移到标签/页面说明行：$banned", source.contains(banned))
+        }
+    }
+
+    @Test
+    fun longExplanationsLiveInPageNotesAndHintsUseSmallerTwoLineLayout() {
+        val source = File("src/main/java/com/nonvioce/cal/ToolsActivity.kt")
+            .readText(Charsets.UTF_8)
+        // 三点法向量 / 对称变换的长示例保留在页面说明行。
+        assertTrue(source.contains("坐标可填分数、sqrt(2)、pi 等表达式"))
+        assertTrue(source.contains("直线填 Ax+By+C=0 的系数 A、B、C"))
+        assertTrue(source.contains("对称轴填 Ax+By+C=0 的系数 A、B、C"))
+        // placeholder 小一号字 + 最多两行 + 不省略号；输入换行被过滤，仍当单行文本处理。
+        assertTrue(source.contains("ToolHints.HINT_TEXT_SIZE_SP"))
+        assertTrue(source.contains("maxLines = ToolHints.HINT_MAX_LINES"))
+        assertTrue(source.contains("ellipsize = null"))
+        assertTrue(source.contains("AbsoluteSizeSpan"))
+        assertTrue(source.contains("replace('\\n', ' ')"))
+    }
+
+    @Test
+    fun toolHintWidthRuleMatchesReportedCases() {
+        assertTrue(ToolHints.fitsHint("如 2/3"))
+        assertTrue(ToolHints.fitsHint("如 1/2"))
+        assertTrue(ToolHints.fitsHint("如 1"))
+        assertTrue(ToolHints.fitsHint("如 x^3-x-2"))
+        assertFalse(ToolHints.fitsHint("例如 2/3、sqrt(2)、pi"))
+        assertFalse(ToolHints.fitsHint("Ax + By + C = 0 的 A"))
+        assertFalse(ToolHints.fitsHint("分数如 1/2，或小数"))
+        assertEquals(6, ToolHints.halfWidth("如 1/2"))
+        assertEquals(10, ToolHints.MAX_HINT_HALF_WIDTH)
+        assertEquals(2, ToolHints.HINT_MAX_LINES)
     }
 }
