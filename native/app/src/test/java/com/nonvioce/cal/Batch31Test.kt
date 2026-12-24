@@ -120,10 +120,8 @@ class Batch31Test {
         assertTrue("insertChar 支持 display", edit.contains("fun insertChar(ch: String, display: String? = null)"))
 
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue("π 显示为 π", calc.contains("\"Pi\" -> \"π\""))
-        assertTrue("e 显示为 e", calc.contains("\"E\" -> \"e\""))
-        assertTrue("i 显示为 i", calc.contains("\"I\" -> \"i\""))
-        assertTrue("∞ 显示为 ∞", calc.contains("\"Infinity\" -> \"∞\""))
+        assertTrue("π 显示为 π（Giac 小写常量）", calc.contains("\"pi\" -> \"π\""))
+        assertTrue("∞ 显示为 ∞（Giac 小写常量）", calc.contains("\"infinity\" -> \"∞\""))
         assertTrue("ANS 键插入 ans", calc.contains("KeyAction.ANS -> input.insertLiteral(\"ans\")"))
         assertTrue("CHAR 走 keyDisplay", calc.contains("val display = keyDisplay(key.payload)"))
     }

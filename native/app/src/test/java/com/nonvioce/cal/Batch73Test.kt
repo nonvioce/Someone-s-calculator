@@ -49,11 +49,13 @@ class Batch73Test {
         val allKeys = CalcKeypad.pages.flatMap { p -> p.sections.flatMap { s -> s.slots.map { it.key } } }
         assertEquals("=", CalcKeypad.SOLVE.longPress?.label)
         assertEquals("=", CalcKeypad.SOLVE.longPress?.payload)
-        assertEquals("solve", CalcKeypad.SOLVE.payload.lowercase())
+        assertEquals("solve", CalcKeypad.SOLVE.payload)
         assertEquals(":=", CalcKeypad.SUBST.label)
         assertEquals(KeyAction.SUBST, CalcKeypad.SUBST.action)
-        assertEquals(":=", CalcKeypad.SUBST.longPress?.label)
-        assertEquals(":=", CalcKeypad.SUBST.longPress?.payload)
+        assertEquals("purge", CalcKeypad.SUBST.longPress?.label)
+        assertEquals(KeyAction.FUNCTION_PREFIXED, CalcKeypad.SUBST.longPress?.action)
+        assertEquals("purge", CalcKeypad.SUBST.longPress?.payload)
+        assertEquals(listOf(""), CalcKeypad.SUBST.longPress?.prefill)
         assertFalse("键面不再出现 /.→", allKeys.any { it.label == "/.→" })
         assertFalse("solve 长按不再出现 ==", allKeys.any { it.longPress?.payload == "==" })
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
@@ -64,14 +66,14 @@ class Batch73Test {
     @Test
     fun solveEquationSerializesWithSingleEquals() {
         val doc = ExprDoc()
-        doc.makeFunction("Solve", listOf("", "x"))
+        doc.makeFunction("solve", listOf("", "x"))
         for (c in "x+5") doc.insertChar(c.toString())
         doc.insert(Lit("="))
         doc.insertChar("7")
         assertEquals("solve(x+5=7, x)", doc.toSymja())
 
         val doc2 = ExprDoc()
-        doc2.makeFunction("Solve", listOf("", "x"))
+        doc2.makeFunction("solve", listOf("", "x"))
         for (c in "x^2-1=0") doc2.insertChar(c.toString())
         assertEquals("solve(x^2-1=0, x)", doc2.toSymja())
     }

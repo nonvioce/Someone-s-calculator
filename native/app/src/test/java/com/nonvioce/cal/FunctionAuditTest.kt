@@ -187,4 +187,34 @@ class FunctionAuditTest {
             println("FUNC_AUDIT|variant|$expr|${eval(expr).replace('\n', ' ')}")
         }
     }
+
+    @Test
+    fun probeVariants2() {
+        val cases = listOf(
+            "BesselI(0,1.0)",
+            "besseli(0,1)",
+            "besselI(0,1)",
+            "BesselI(1,1)",
+            "evalf(BesselI(1,1), 10)",
+            "BesselK(1,1)",
+            "evalf(BesselK(1,1), 10)",
+            "evalf(BesselJ(0,1), 10)",
+            "evalf(BesselY(0,1), 10)",
+            "inter({1,2,3},{2,3,4})",
+            "intersect({1,2,3},{2,3,4})",
+            "setdiff([1,2,3],[2])",
+            "member(2,[1,2,3])",
+            "contains(2,[1,2,3])",
+            "subset([1,2],[1,2,3])",
+            "remove(2,[1,2,3])",
+            "unique([1,2,2,3])",
+            "select(x->x>1,[1,2,3])",
+            "quorem(x^2+1,x-1)",
+            "iquorem(17,5)"
+        )
+        for (expr in cases) {
+            GiacCore.clearAll()
+            println("FUNC_AUDIT|variant2|$expr|${eval(expr).replace('\n', ' ')}")
+        }
+    }
 }

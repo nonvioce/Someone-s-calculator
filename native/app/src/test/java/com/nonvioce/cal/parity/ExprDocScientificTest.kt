@@ -40,7 +40,7 @@ class ExprDocScientificTest {
     fun matrixKeyInsertsTwoByTwoTemplateAtFirstElement() {
         val doc = ExprDoc()
         doc.makeMatrix2x2()
-        assertEquals("{{1,2},{3,4}}", SymjaSerializer.serializeSeq(doc.root))
+        assertEquals("[[1,2],[3,4]]", SymjaSerializer.serializeSeq(doc.root))
         assertEquals(listOf(SlotStep(0, 0), SlotStep(0, 0)), doc.cursor.steps)
         assertEquals(0, doc.cursor.offset)
     }

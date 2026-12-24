@@ -1,6 +1,6 @@
 # native/ —— Flutter → 纯 Android 原生重写
 
-分支：`rewrite/android-native`。本目录是独立的 Gradle 工程，**不影响**仓库根的 Flutter 工程。
+分支：`engine/giac`（Android native + Giac 1.2.4 JNI）。本目录是独立的 Gradle 工程，**不影响**仓库根已弃用的 Flutter 工程（`lib/` 仅作 parity golden 源保留）。
 
 ## 快速开始
 
@@ -26,7 +26,7 @@ gradle -p native :app:testDebugUnitTest :app:assembleDebug
 - `app/` —— 应用模块（`applicationId=com.nonvioce.cal`，`versionCode=2000+build`）
 - `app/src/main/java/com/nonvioce/cal/`
   - `CalculatorActivity.kt` —— 主计算页
-  - `SymjaEngine.kt` —— Symja 直连（单线程串行）
+  - `SymjaEngine.kt` / `engine/GiacCore.kt` —— Giac 引擎门面 + JNI（1.2.4，单线程串行）
   - `keypad/` —— 键位定义与键面渲染
   - `parity/` —— Dart 逻辑的 Kotlin 对照实现
 - `docs/` —— 架构、一致性、批次计划、风险；插件开发见 `docs/PLUGIN-API.md`

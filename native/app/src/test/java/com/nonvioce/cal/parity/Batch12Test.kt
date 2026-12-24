@@ -256,7 +256,7 @@ class Batch12Test {
     @Test
     fun solveKeyInsertsSameExpressionAsDart() {
         val doc = ExprDoc()
-        doc.makeFunction("Solve", listOf("", "x"))
+        doc.makeFunction("solve", listOf("", "x"))
         for (c in "x+5") doc.insertChar(c.toString())
         // 长按 solve 的 =：Giac 方程用单个等号，EditView 按多字符 payload 插入 Lit("=")。
         doc.insert(Lit("="))
@@ -281,13 +281,20 @@ class Batch12Test {
     @Test
     fun substAndSolveLongPressUseGiacSyntax() {
         assertEquals("=", CalcKeypad.SOLVE.longPress?.payload)
-        assertEquals(":=", CalcKeypad.SUBST.longPress?.payload)
+        // 批次 76：SUBST 长按 = Giac purge 模板（小写名 + 空槽）。
+        assertEquals("purge", CalcKeypad.SUBST.longPress?.payload)
+        assertEquals(listOf(""), CalcKeypad.SUBST.longPress?.prefill)
         // SUBST 插入 Giac 赋值写法 :=（先 x 再按 := 再 3）。
         val doc = ExprDoc()
         doc.insertChar("x")
         doc.insert(Lit(":="))
         doc.insertChar("3")
         assertEquals("x:=3", doc.toSymja())
+        // 长按 purge 生成 purge(□)：填 x 后序列化为 purge(x)。
+        val purge = ExprDoc()
+        purge.makeFunction("purge", listOf(""))
+        purge.insertChar("x")
+        assertEquals("purge(x)", purge.toSymja())
     }
 
     @Test

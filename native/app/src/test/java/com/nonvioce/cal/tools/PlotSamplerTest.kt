@@ -20,5 +20,7 @@ class PlotSamplerTest {
         assertTrue(PlotSampler.isListResult("list[1,2]", 2))
         assertFalse(PlotSampler.isListResult("Hold[1, 2]", 2))
         assertFalse(PlotSampler.isListResult("[1, 2]", 3))
+        // Giac 的 `{...}` 是集合，不是列表。
+        assertFalse(PlotSampler.isListResult("{1, 2}", 2))
     }
 }

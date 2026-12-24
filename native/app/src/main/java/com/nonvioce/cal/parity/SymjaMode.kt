@@ -110,7 +110,7 @@ object SymjaMode {
         return HAS_DIGIT.containsMatchIn(t)
     }
 
-    private val FORBIDDEN_IN_APPROX = Regex("[{},;=<>!_|]")
+    private val FORBIDDEN_IN_APPROX = Regex("[{}\\[\\],;=<>!_|]")
     private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
     private val ALLOWED_IDENTIFIERS = setOf(
         "pi", "e", "i", "infinity",
