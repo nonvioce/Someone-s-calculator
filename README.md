@@ -11,6 +11,9 @@
 
 > **版本说明**：Flutter 版止于 `flutter-final-1.2.0-beta.10`（v1.2.0-beta.10），已弃用、不再打包；
 > 后续版本为 [`native/`](native/) 下的纯 Android 原生实现，`v*` 标签发布的是 native 版 APK。
+>
+> **Symja 归档**：旧 Symja 后端（最后版本 1.2.5 / versionCode 2028）已于 2026-12-24 归档，
+> 见 tag / branch `archive/symja-1.2.5`；现在主线是 Giac 引擎（见 [`native/docs/ARCHIVE.md`](native/docs/ARCHIVE.md)）。
 
 ---
 
