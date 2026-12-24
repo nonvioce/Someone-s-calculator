@@ -1829,3 +1829,27 @@
 ### 遗留
 - 无功能改动；`engine/giac` 保留作历史分支；旧 `engine/symengine` 保留不删。
 
+
+
+## 2026-12-24 · 批次 81：修复插件工具输入框 placeholder 截断 → 插件 1.1.1 发布
+
+### 已完成
+- **根因**：`ToolsActivity.kt` 输入框 `setSingleLine(true)` 且 placeholder 文案过长；三点法向量 x/y/z、对称变换直线 A/B/C 等三列等宽输入框在窄列被截成「例如 2/3、sqr」「Ax + By + C =」，圆的方程/直方图/二分法等长提示同样被截断。
+- **全量文案缩短（17 个工具 / 67 个 `FieldSpec` + 5 个动态行字面量）**：
+  - 三点法向量 9 格 → `如 2/3`；对称变换点 → `如 1/2`、直线/原直线/对称轴系数 → `如 1`；圆的方程 → `如 1/2`；卡方 2×2 → `左上/右上/左下/右下`；直方图 → `如 0`/`如 1`/`和为 1`/`如 3/4`；线性回归与混合方差 → `空格分隔`；二项 → `如 4`/`如 1/3`；超几何 → `如 10`/`如 4`/`如 3`；二分法 → `如 x^3-x-2`/`如 1`/`如 2`/`如 0.0001`/`如 100`；n 边形染色 → `整数≥3`/`正整数`；分组分配保持 `正整数`；错位相减 → `如 1/2`/`如 1`；函数图像动态行 → `如 x^2`；统计图表动态行 → `数据名`/`如 10`；卷积动态行 → `如 0`/`如 1/2`；参数方程 → `如 cos(t)`/`如 sin(t)`/`如 0`/`如 6.3`/`如 0.1`。
+  - 长说明移到 `pageNoteFor` 页面说明行：直方图（空格分隔且和为 1、百分位数 0~1 比例可留空）、二项（n 非负整数、p 0~1 分数或小数）、二分法（变量用 x、a/b/精度可填分数或小数）、三点法向量（分数/sqrt(2)/pi）、圆的方程（分数或小数）、对称变换（按模式说明 Ax+By+C=0 / Px+Qy+R=0 系数）、错位相减（分数或小数）、函数图像绘制（变量用 x、示例表达式）、参数方程绘图（t 的表达式示例）。
+- **渲染层防截断**（`newFieldEdit`）：placeholder 用 `AbsoluteSizeSpan` 11sp 小一号字，`isSingleLine=false` + `maxLines=2` + `ellipsize=null` + `setHorizontallyScrolling(false)`，窄列可换行不省略；输入过滤 `\n → 空格` 并设 `IME_ACTION_DONE`，保持单行提交语义，`sqrt(2)`/分数/普通文本输入不受影响；统计图表动态行统一改走 `newFieldEdit`（去掉另一套 `setSingleLine(true)` 的 `EditText`）。
+- **新增 `ToolHints.kt`**（纯 Kotlin）：`HINT_TEXT_SIZE_SP=11f`、`HINT_MAX_LINES=2`、`MAX_HINT_HALF_WIDTH=10`、`halfWidth()`/`fitsHint()`；`MathToolsPluginTest` 3 → **6 条**（新增：全部 67 个 FieldSpec 与动态字面量提示宽度 ≤10；旧长文案不得回归 + 页面说明/小字号两行布局契约；宽度规则报告用例），并断言 manifest 1.1.1 与 `pluginVersion = "1.1.1"` 同步。
+- **版本与既有测试同步**：`manifest.json` → 1.1.1（apiVersion 2 / minAppVersion 2.0.0-beta.6 不变）；`build.gradle.kts` → 1.1.1；`Batch79PluginTest` / `Batch25Test` 旧提示与版本断言同步；`PluginLoaderInstrumentedTest` 改 `math-tools-1.1.1.zip` / version 1.1.1；`native-ci.yml` 与 `plugin-release.yml` 产物路径/默认 tag 改 1.1.1。
+- **app 侧主界面/设置排查**：`CalculatorActivity` 输入区为自绘 `EditView` 无 placeholder；`ConsoleActivity` 提示「输入表达式或 help」、`FunctionPaletteDialog` 提示「函数名或中文说明」均为全宽短文案；`SettingsActivity` 无输入框 placeholder（更新说明 `maxLines=4` ellipsize 为版本说明非输入提示）——均不存在同类截断，无需改动。
+
+### 测试 / CI 证据
+- 提交：`80f6f14`（代码 + 测试 + 版本 + workflow），tag **`plugin-math-tools-v1.1.1`** → `80f6f14`。
+- Native CI run **51604351804**（`80f6f14` @ main）全绿：`native` success（编译 + 单测 + 汇总插件单测 + 打包 1.1.1 zip success）、`release` success、`android-instrumented` success（真 ART 加载 1.1.1 zip）、`report` success、`release-handoff` success（`handoff` skipped）；插件模块单测 6 条通过。
+- 插件发布 run **51604550059**（tag `plugin-math-tools-v1.1.1`）全绿：编译 + 插件单测 + 打包、sha256/字节校验、上传 artifact、建 Release、更新 main `plugins/index.json`、输出摘要全部 success。
+- Release：https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-math-tools-v1.1.1 （prerelease=false，draft=false）；资产 `math-tools-1.1.1.zip` **133,694 字节**，sha256 **`b906a12571c7ed922368bd5d60924271adc5e972c855235afe4d21e7a96a1318`**（GitHub Release API asset size/digest 与 index 一致；zip 仅 `classes.dex` + `manifest.json`，manifest 1.1.1 / apiVersion 2 / minAppVersion 2.0.0-beta.6）。
+- `main` 的 `plugins/index.json` 已由 workflow 更新（commit `952b091` `chore(plugins): 更新 math-tools 插件索引到 1.1.1`）：version `1.1.1`、minAppVersion `2.0.0-beta.6`、sha256 `b906a125…6a1318`、sizeBytes `133694`、url `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.1/math-tools-1.1.1.zip`，核对一致。
+
+### 遗留
+- 插件 1.1.1 无功能/计算口径改动，仅输入提示与版本号；`apiVersion 2` / `minAppVersion 2.0.0-beta.6` 不变。
+- 未改 Dart 侧工具页（Flutter 版已归档弃用）；原生 app 侧无同类截断。
