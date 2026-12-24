@@ -1653,3 +1653,49 @@
   下载校验 sha256 `fb44efc84a659460d9c12e1928d202a82d67d47bea43c0cbf60c56ed146c3d4c`。
 - 真机端到端加载待用户安装 beta.3 验证（Android 16 `InMemoryDexClassLoader` 路径需真机确认）。
 
+## 2026-12-24 · 批次 75：修插件 `NoClassDefFoundError: kotlin.collections.CollectionsKt`（R8 重打包）+ 预发布 2.0.0-beta.4
+
+### 问题与核对
+- 真机 beta.3 启用官方插件报：
+  `NoClassDefFoundError: Failed resolution of: Lkotlin/collections/CollectionsKt; ← caused by ClassNotFoundException: kotlin.collections.CollectionsKt`。
+- 解析 `plugin-math-tools-v1.0.0/math-tools-1.0.0.zip` 的 `classes.dex`（131 个定义类、129 个外部引用）：
+  必须由宿主提供的非 android/java 类 **45 个** = Kotlin stdlib **34**（`CollectionsKt`/`Intrinsics`/`StringsKt`/`Regex`/
+  `MatchResult`/`Result`/`jvm.functions` 等）+ Material **7**（`MaterialButton`/`MaterialSwitch`/`RangeSlider`/
+  `MaterialColors`/`R$attr`/`BaseOnChangeListener`/`RangeSlider$OnChangeListener`）+ `:plugin-api` **2**
+  （`PluginEntry`/`PluginHost`，另 keep 了 `PluginToolPage`/`PluginConsoleCommand`）；`org.json` 2 个由 Android framework 提供。
+- 核对 beta.3 release APK dex：`kotlin/**` 类型 **0**、上述 Material 类全部缺失、`x/*` 924 个；
+  根因 = `-repackageclasses 'x'` 把未 keep 的 kotlin stdlib / Material 类重打包改名（`PluginEntry`/`PluginHost` 因批次 74 keep 仍在）。
+
+### 修复
+- `native/app/proguard-rules.pro`（保留批次 74 插件 API keep）：新增 `-keep class kotlin.** { *; }`、
+  `-keep class com.google.android.material.** { *; }`、`-keep class androidx.appcompat.** { *; }`（完整保留类名与成员，
+  防方法名被改写；允许插件按原名调用 Material/AppCompat 公共 API）。
+- 新增 `native/scripts/check_plugin_runtime.py`：解析 release APK 的 `classes*.dex` type 表，校验 45 个运行时类名，
+  缺任一类打印 `MISSING` 并给出 proguard 提示、exit 1；`native-ci.yml` release job 与 `build-apk.yml` 在 R8 mapping 后各加一步
+  `校验插件运行时类名未被 R8 重打包（批次 75）`。
+  实测：beta.3 APK `required=45 missing=41`（exit 1）；beta.4 APK `dex=1 types=4366 required=45 missing=0`（通过）。
+- `native/docs/PLUGIN-API.md`：§3.1 补「插件可用运行时 = Android framework（含 org.json）+ Kotlin stdlib（宿主保留原名）+
+  `:plugin-api` 接口 + 保留的 Material/AppCompat 公共 API」；新增 §5.9 真机踩坑（beta.3→beta.4）与注意事项：
+  不要自带 kotlin-stdlib、不要依赖宿主被 R8 混淆/重打包的内部类；§6.5 错误对照表加对应行。
+- 版本：`native/version.properties` → `buildNumber=32` / `versionName=2.0.0-beta.4`（versionCode 2032）；
+  `Batch30Test`、`native/README.md` 同步；`PluginSystemTest` 增加 keep 规则与校验脚本契约断言。
+- 插件 zip 未重发（`math-tools-1.0.0.zip` 仍 131,779 字节，sha256 `2035dd51...aaf701`）。
+
+### 测试 / CI 证据
+- 最终提交 `cfdbe5f`（tag `v2.0.0-beta.4`；`engine/giac` 保留，未合 `main`；过程中因测试相对路径修正 force 过 tag，
+  旧 run 均失败于测试自身）。
+- Native CI run **51510668638**（`cfdbe5f`）success：release 单测 **tests=397 failures=0 errors=0 skipped=0**，
+  plugin_tests=3 / 0 failures；badging versionCode 2032 / versionName `2.0.0-beta.4`；R8 mapping 16,244,070 字节；
+  release job 含批次 75 类名校验通过。
+- build-apk run **51510676206**（`v2.0.0-beta.4` @ `cfdbe5f`）success：BUILD SUCCESSFUL，APK 15,209,370 字节，
+  prerelease 已发布。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.4
+  资产 `app-arm64-v8a-release.apk` **15,209,370 字节**，sha256 `71d8ba7ac6729a07a249116f2643057842a2f46dc1e8f372b0a6da3b2cc5b59d`
+  （重新下载校验一致，GitHub 显示 digest 一致；`check_plugin_runtime.py` 校验 missing=0）。
+- 体积变化：13,516,454 → 15,209,370（+1.69MB，完整 keep kotlin/material/appcompat；体积闸门仍 report-only）。
+
+### 遗留 TODO
+- 真机安装 beta.4 启用官方插件做端到端确认（Kotlin/Material 解析 + 工具页可用）。
+- 如后续对体积敏感，可把 Material/AppCompat 从 `{ *; }` 收窄为插件实际引用的类清单（需同步 `check_plugin_runtime.py`）。
+
+
