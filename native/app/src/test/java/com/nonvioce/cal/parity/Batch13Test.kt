@@ -217,7 +217,12 @@ class Batch13Test {
             assertEquals("P(X = $i)", expected[i], r.rows[4 + i].text)
         }
         assertNotNull("EX 精确行带 TeX", r.rows[0].tex)
-        assertNull("P 明细行无 TeX（Dart withApprox）", r.rows[4].tex)
+        // 批次 79：P 明细行补分数 TeX（精确 16/81 + 近似小数）。
+        assertNotNull("P 明细行应带分数 TeX", r.rows[4].tex)
+        assertTrue("P(X=0) TeX 应含 \\frac{16}{81}：${r.rows[4].tex}",
+            r.rows[4].tex!!.contains("\\frac{16}{81}"))
+        assertTrue("P(X=0) TeX 应含近似值：${r.rows[4].tex}",
+            r.rows[4].tex!!.contains("\\approx 0.1975308642"))
         assertEquals(0, r.start)
         assertEquals(5, r.total)
         assertEquals(5, r.shown)
