@@ -63,6 +63,23 @@ class GiacProbeTest {
     }
 
     @Test
+    fun solveEquationProbe() {
+        val out = GiacNative.nativeEval("solve(x^2-1=0, x)")
+        println("GIAC_PROBE solve(x^2-1=0, x) = $out")
+        assertTrue("solve(x^2-1=0, x) 应包含两个根 -1 与 1：$out", out.contains("-1") && out.contains("1"))
+        assertTrue("solve 不应返回 ERROR：$out", !out.startsWith("ERROR:"))
+    }
+
+    @Test
+    fun assignmentProbe() {
+        val out = GiacNative.nativeEval("probe_x := 5")
+        println("GIAC_PROBE probe_x := 5 = $out")
+        val next = GiacNative.nativeEval("probe_x+1")
+        println("GIAC_PROBE probe_x+1 = $next")
+        assertTrue(":= 赋值后 probe_x+1 应为 6：$next", next.trim() == "6")
+    }
+
+    @Test
     fun diffProbe() {
         val out = GiacNative.nativeEval("diff(x^3, x)")
         println("GIAC_PROBE diff(x^3, x) = $out")
