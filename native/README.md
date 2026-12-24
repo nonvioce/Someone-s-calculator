@@ -29,7 +29,7 @@ gradle -p native :app:testDebugUnitTest :app:assembleDebug
   - `SymjaEngine.kt` —— Symja 直连（单线程串行）
   - `keypad/` —— 键位定义与键面渲染
   - `parity/` —— Dart 逻辑的 Kotlin 对照实现
-- `docs/` —— 架构、一致性、批次计划、风险
+- `docs/` —— 架构、一致性、批次计划、风险；插件开发见 `docs/PLUGIN-API.md`
 - `parity/`（仓库根）—— 纯 Dart golden 生成器
 
 ## 版本身份

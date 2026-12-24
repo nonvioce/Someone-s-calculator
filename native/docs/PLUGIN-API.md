@@ -44,7 +44,7 @@ interface PluginEntry {
 - 入口类必须 **实现 `PluginEntry`** 且提供 **public 无参构造函数**；
 - 入口类名由 `manifest.json` 的 `entry` 指定（全限定名，如
   `com.nonvioce.cal.mathplugin.MathToolsPlugin`）；
-- 宿主在后台加载流程中 `Class.forName(entry, true, loader)` → 校验 `isAssignableFrom(PluginEntry)` →
+- 宿主加载时 `Class.forName(entry, true, loader)` → 校验 `isAssignableFrom(PluginEntry)` →
   `newInstance()` → `onCreate(host)`；`onCreate` 里抛出的任何异常都会导致加载失败并记录错误，
   不会拖垮宿主。
 
@@ -81,13 +81,15 @@ interface PluginHost {
 - **`registerConsoleCommand(name, help, handler)`**：
   - `name` 先 `trim().lowercase()`，必须匹配 `^[a-z][a-z0-9_-]{0,31}$`；
   - 同一插件内重名抛 `IllegalArgumentException`；宿主内不同插件同名时先注册者生效；
-  - 用户在控制台输入该命令时，`handler` 收到命令后的参数串，返回一行或多行文本结果。
+  - 用户在控制台输入该命令时，`handler` 在宿主后台执行器（非主线程）运行，收到命令后的参数串
+    （已 `trim`，无参数为 `""`），返回一行或多行文本结果；handler 抛异常时宿主显示
+    `插件命令执行失败：<ExceptionClass>：<message>`；内置控制台命令优先，插件不能覆盖。
 - **`evaluate(expr)`**：
   - 语义：把表达式字符串交给宿主计算引擎（Giac JNI，`SymjaEngine.evaluateSync`）同步求值，返回结果字符串；
   - **线程约束：阻塞调用，禁止在主线程调用**（内部走宿主单线程执行器并等待结果）；
-  - **超时**：插件层没有强制超时参数；超时由宿主引擎默认值控制（`evaluateSync` 会等待内核返回）。
-    `plugin-math-tools` 的 `PluginEval.evaluate(expr, timeoutMs)` 目前只是透传给 `host.evaluate(expr)`，
-    `timeoutMs` 不生效；如调用方在 UI 线程，请自行切后台线程。
+  - **超时**：插件层没有强制超时参数；宿主 `SymjaEngine.evaluateSync` 默认 `TIMEOUT_MS = 15_000` ms
+    （内核超时后最多再等 5s 取结果）。`plugin-math-tools` 的 `PluginEval.evaluate(expr, timeoutMs)`
+    目前只是透传给 `host.evaluate(expr)`，`timeoutMs` 不生效；如调用方在 UI 线程，请自行切后台线程。
 - 注意：`PluginHostImpl` 是宿主实现类，插件不要直接引用它；只依赖 `plugin-api` 里的接口。
 
 ### 2.4 `PLUGIN_API_VERSION`

@@ -1601,3 +1601,45 @@
 9. `tools/PlotSampler.kt:63-70` `isListResult` 把 `{...}` 当列表（Giac 是集合）；另 `plot ans` 走 `SymjaEvalPool` 未做 ans 注入（主计算/控制台求值走 `SymjaEngine` 已支持）。
 10. `README.md` 仍写 Flutter + Symja 求值/`SymjaBridge`/Symja 语法/LGPL Symja 依赖；`native/README.md:29` 仍写 `SymjaEngine.kt —— Symja 直连`；建议更新为 Android native + Giac 1.2.4 / JNI。
 11. 已扫 `functions.json` / `function_signatures.json`（各 123 项）：名称均为 Giac 可用名（`BesselI/J/K/Y/Gamma/Beta/Zeta` 是 Giac 内置大写名，`expand`/`log` 可用），无 `N[]`/`List[]`/`Sin[]` 残留。
+
+## 2026-12-24 · 批次 74：修真机插件加载 CNFE（Android 16）+ 插件开发文档 + 预发布 2.0.0-beta.3
+
+### 问题
+- 真机（Android 16）装 `v2.0.0-beta.2`，启用「高中数学工具」报
+  `加载失败：插件加载失败：ClassNotFoundException: com.nonvioce.cal.mathplugin.MathToolsPlugin`。
+- beta.1 的 `SecurityException: Writable dex file` 已消失（只读修复生效，DexClassLoader 构造未抛），
+  但 `Class.forName` 找不到类；核对 zip（131,779 字节）`classes.dex`（131 个类定义）确含
+  `Lcom/nonvioce/cal/mathplugin/MathToolsPlugin;`，`manifest.entry` 正确。
+- 推测根因：Android 16 ART 对「从文件路径加载的 dex」仍有额外限制/打开失败，DexPathList 打不开 dex 时
+  `Class.forName` 表现成 CNFE。另发现宿主 release R8 开 `-repackageclasses 'x'` 且未 keep 插件 API，
+  存在接口被改名后插件解析失败的风险。
+
+### 修复
+- `PluginLoader.kt`：API 26+ 改用 **`InMemoryDexClassLoader`**——把 `classes.dex` 读入
+  `ByteBuffer.allocateDirect(len)`、`put` 后 `flip()` 加载，不走文件路径权限检查；API 24/25 回退
+  `DexClassLoader` 旧逻辑（保留 `ensureDexReadOnly` 只读兜底与 `SecurityException` 重试）。
+- 错误文案：新增 `describeThrowable`，catch Throwable 时把异常类名/message 与 cause 链（最多 6 层，
+  ` ← caused by ` 连接）拼进 `PluginLoadResult.Failed`，例：
+  `插件加载失败：ClassNotFoundException：... ← caused by SecurityException：...`；
+  同时 `Log.e("PluginLoader", ..., t)` 打堆栈、成功 `Log.i`。`PluginManagerActivity` 原样显示。
+- `app/proguard-rules.pro`：新增 keep 规则保留 `PluginEntry` / `PluginHost` / `PluginToolPage` /
+  `PluginConsoleCommand` 原名，避免 R8 重打包/改名破坏宿主与插件 dex 的二进制契约。
+- 测试：`PluginSystemTest` 源码契约改为断言 `InMemoryDexClassLoader(`、`ByteBuffer.allocateDirect`、
+  API 26 分支、低版本 `DexClassLoader` 回退、cause 链文案、只读兜底、proguard keep；
+  新增 `describeThrowableIncludesCauseChain`（JVM 直接验证 cause 链拼接）。
+- 文档：新增 **`native/docs/PLUGIN-API.md`**（概览 / API 参考 / 插件制作与 `packagePluginZip` /
+  发布与安装限制 / 真机踩坑 / 调试与手动安装 / 常见错误对照表），`native/README.md` 加索引。
+- 版本：`native/version.properties` → `buildNumber=31` / `versionName=2.0.0-beta.3`（versionCode 2031）；
+  `Batch30Test` 版本断言、`native/README.md` 同步。批次 73 的 4 条真机修复（函数面板滚动 / solve `=` /
+  `:=` 赋值 / ans 注入）已包含在 `3f9b8d1` 及其前序提交中。
+
+### 测试 / CI 证据
+- 提交：`4ccad26`（loader 修复 + 测试 + proguard）、`1941779`（PLUGIN-API.md）、`a0ef929`（版本 31 / beta.3）。
+- Native CI run **51474266589**（`a0ef929`）全绿：native / release 成功，report 产出 `native-success-51474266589`。
+  - app 单测（release）：**tests=397 failures=0 errors=0 skipped=0**；native job 日志 400 PASSED
+    （含 `PluginSystemTest.describeThrowableIncludesCauseChain`、`extensionIdValidationAndLoaderSourceContract`）；
+    plugin_tests=3 failures=0；插件 zip 131,779 字节未变。
+  - release badging：versionCode 2031 / versionName `2.0.0-beta.3`；R8 mapping 7,665,390 字节。
+  - 批次 73 Giac 探针仍为 `solve(x^2-1=0, x) = list[-1,1]`、`probe_x := 5 = 5`、`probe_x+1 = 6`。
+- 真机端到端加载待用户安装 beta.3 验证（Android 16 `InMemoryDexClassLoader` 路径需真机确认）。
+
