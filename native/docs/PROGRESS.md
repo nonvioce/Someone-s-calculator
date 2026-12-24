@@ -1890,3 +1890,22 @@
 ### 遗留
 - 插件 zip 无改动，本批未重发插件。
 
+## 2026-12-24 · 批次 84：绘图代码从 App 本体移出（含控制台 plot）+ 正式版 v2.0.2（versionCode 2037）
+
+### 已完成
+- **App 侧删除**：`native/app` 的 `ui/PlotView.kt`、`tools/PlotCore.kt`、`tools/PlotSampler.kt`，以及仅被绘图使用的双份残留 `ui/ChartTypes.kt`、`ui/CurveSmoothing.kt`（插件已自带 `mathplugin/*` 同源实现）。
+- **控制台 `plot` 命令移除**：`ConsoleCore.kt` 命令表/`ConsoleOp.PLOT`/解析分支，`ConsoleActivity.kt` 的 `ConsoleOp.PLOT -> plot()`、plot 渲染与 `plotColors()` 删除（`plotExecutor` 改名 `commandExecutor` 留给插件控制台命令）；帮助文案随命令表移除。
+- **引擎分派移除**：`SymjaEngine.plotSync`、`SymjaEngine.substituteAns(expr)`、`SymjaEvalPool.evaluateWithTimeout` 删除；`SymjaEngine` 主计算 `SymjaMode.substituteAns` 保留。
+- **Dart 规格书与 golden 同步**：`lib/console_core.dart` / `lib/console_commands.dart` / `lib/console_page.dart` 去掉 `plot` 命令、枚举与绘图分支；`parity/bin/generate_golden.dart` 移除 `plot` golden 段、`plot_sample_core` 导入与 console plot 用例（补 clear/approx/del 用例）；`test/console_autocomplete_test.dart`、`test/widget_test.dart`、`test/symja_mode_test.dart` 同步。
+- **插件自足核对**：`native/plugin-math-tools/src/main/java/com/nonvioce/cal/mathplugin/{PlotCore,PlotSampler,PlotView,CurveSmoothing}.kt` 均保留且不引用宿主已删类；`PlotSampler` 经 `PluginEval.evaluateWithTimeout → PluginHost.evaluate`（Giac `evalf` 采样）；插件主源码 0 改动，zip 不重发；`check_plugin_runtime.py` 宿主类清单本就不含 Plot*，不变。
+- **测试**：删除 app 侧 `PlotSamplerTest` 2 条与 `ToolGoldenTest` 6 条 plot golden、`Batch31Test`/`Batch76Test`/`Ocr2HighFixesTest` 各 1 条 app plot 断言，`Batch27Test` 保留 MathRender 断言；其余 17 工具/插件测试改引 `com.nonvioce.cal.mathplugin.*`；插件 `MathToolsPluginTest` 7 → 11 条（`PlotSampler` 走 `host.evaluate`、非有限点/NaN、`PlotCore` 断点与边距、插件自足）；新增 `Batch84Test` 5 条（app 无 plot 源码/命令/引擎分派、插件自足、版本 2.0.2/37）。
+- **正式版 v2.0.2**：`native/version.properties` → `versionName=2.0.2` / `buildNumber=37`（versionCode **2037**）；`Batch30Test`/`Batch82PluginTest` 断言与 `native/README.md` 同步；`README.md`、`native/docs/PLUGIN-API.md`、`native/docs/TOOL-PARITY.md` 描述同步。
+- **提交**：`6731283`（代码 + 测试 + 版本 + 文档）已 push 到 `main`；tag **`v2.0.2`** → `6731283`。
+
+### 测试 / CI 证据
+- Native CI run **51687923159**（`6731283` @ main）全绿：`native` / `release` / `android-instrumented` / `report` / `release-handoff` 均 success（`handoff` skipped）；app 单测 **450**（@Test 456 → 删 11 + 新增 5）；插件单测 **11**（7 + 新增 4）。
+- 正式版构建 run **51688554524**（tag `v2.0.2`）success（3m 9s）：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.2 （prerelease=false，draft=false，**latest=true**）；资产 `app-arm64-v8a-release.apk` **15,193,050 字节**，sha256 **`4f8ab809b330ad36a9e25392aa3b5bff6432bc90f36a39a5e7caec04f3c5a180`**（GitHub asset digest 与本地下载校验一致）；APK `AndroidManifest.xml` 实测 versionCode **2037** / versionName **2.0.2**。
+
+### 遗留
+- 插件主源码与 zip 未改动，本批未重发插件。
+- 已弃用 Flutter 版除控制台规格书/golden 外未动（`lib/tools/function_plotter.dart` 等仍为历史 parity 源，不进入原生 App/APK）。
