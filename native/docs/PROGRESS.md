@@ -1571,3 +1571,33 @@
 - build-apk run **51467341530**（`v2.0.0-beta.2` @ `13207ea`）全绿：build job success（Giac 构建、单测、R8、badging 断言 versionCode 2030 / versionName 2.0.0-beta.2、签名校验、Release 发布）。
 - 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.2 （prerelease，非 draft），资产 `app-arm64-v8a-release.apk` **13,516,450 字节**；重新下载校验字节一致，sha256 `9d4ccd9aadd8fd4bb05899433fd07e8ad2eef5517546c2f9d3e022d1e3cdd6d9`。
 - 遵循仓库约束未在本地编译；单测/构建以 GitHub Actions 结果为证，真机端到端加载待用户安装 beta.2 验证。
+
+## 2026-12-24 · 批次 73：真机反馈 4 条（函数面板滚动 / solve `=` / `:=` / `ans`）+ Giac 语法审计
+
+### 已修复
+- **函数面板滑不到底**：`FunctionPaletteDialog.kt` 改为自建受屏幕约束 `Dialog`（高 84% 屏、宽 92% 屏上限 600dp，透明窗底 + 圆角容器），列表 `ScrollView` 改 `LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)` 吃掉剩余高度，`listHost` 底部 16dp 内边距，监听 IME inset 并设 `SOFT_INPUT_ADJUST_RESIZE`；不再把固定 360dp 的 ScrollView 嵌在 `MaterialAlertDialog` 外层滚动容器里（旧实现内层吃手势、外层滚不到最后一项）。
+- **solve 键**：`CalcKeypad.SOLVE.longPress` 由 `==` 改为 `=`；solve prefill 无 `==` 残留；`Batch12Test`/`CalcKeypadTest` 断言同步。host Giac 探针实测 `solve(x^2-1=0, x) = list[-1,1]`。
+- **SUBST/赋值键**：`CalcKeypad.SUBST` 标签 `/.→` → `:=`，`longPress` `=` → `:=`（label/payload 均为 `:=`）；`CalculatorActivity` 的 `KeyAction.SUBST` 改为 `input.insertLiteral(":=")`，不再插旧替换规则骨架。host Giac 探针实测 `probe_x := 5` → `5`、`probe_x+1` → `6`。
+- **ans**：`CalculatorActivity` 的 `KeyAction.ANS` 插入 `ans`；历史预览/旧 `%` 显示统一为 `ans`（`MathLayout.displayMathText`）；`SymjaParser` 的 `%` 解析为 `ans`；控制台帮助 `%` → `ans`（`ConsoleCore.kt` 与 `lib/console_core.dart` 同步以保 golden）。Giac 内置 `ans` 读 `history_out`，而 JNI 直接 gen+eval 不写 `history_out`，故由 `SymjaMode.substituteAns` 在宿主把独立 `ans`/旧 `%` 注入为 `(上次结果)`，兼容 `2ans` 隐式乘法且不误伤 `x2ans`/`ansVar`。
+- 测试：新增 `Batch73Test`（5 个用例：面板布局契约、键位语法、solve 序列化、ans 全链路、ans 注入边界）；`GiacProbeTest` 增加 `solveEquationProbe`/`assignmentProbe`；更新 `CalcKeypadTest`/`Batch12Test`/`Batch31Test`。
+
+### 测试 / CI 证据
+- 提交：`565e7e1`（4 条修复 + 测试）、`a99210d`（host Giac 探针）、`359e40e`（ans `2ans` 隐式乘法边界）。
+- Native CI run **51472654590**（`359e40e`）全绿：native / release 成功，report 已产出 `native-success-51472654590`（release-handoff 按配置 skipped）。
+  - app 单测（release）：**tests=396 failures=0 errors=0 skipped=0**；native job 日志 **399 PASSED**（含插件 / 探针）；plugin_tests=3 failures=0。
+  - GIAC_PROBE：`solve(x^2-1=0, x) = list[-1,1]`、`probe_x := 5 = 5`、`probe_x+1 = 6`。
+- 前置 run `51471780448`（`565e7e1`）、`51472192501`（`a99210d`）均全绿；`a99210d` 已验证 396 tests / 0 failures。
+- 本轮未改版本号、未打 tag、未发 Release、未合 `main`。
+
+### 待老板确认：仍不符合 Giac 语法习惯（本轮只列不改）
+1. `keypad/CalcKeypad.kt:293` C 键长按 `P` payload=`FactorialPower`：Giac 无此函数名且 `GiacSyntax` 未映射 → 实际发送 `FactorialPower(a,b)`；`MathLayout.kt:492` 还把它显示成 `factorial`（语义错）。建议映射 Giac `perm(n,p)`（排列数）或下架该长按。
+2. `parity/ExprAst.kt:77` `Brace` 序列化为 `{...}`、`ExprDoc.kt:254` 矩阵模板 `{{1,2},{3,4}}`：Giac 中 `{}` 是集合，列表/矩阵应为 `[[1,2],[3,4]]` / `list[...]`。
+3. `parity/SymjaParser.kt:49-59,172,185-220` 仍解析 `Sin[x]`/`Solve[...]` 方括号调用、`==`、`->`、`{n,1,Infinity}`；运行时输入走 ExprDoc（仅 parity golden 使用），建议标注 legacy 并把新用例改 Giac 语法。
+4. `parity/SolutionRules.kt:20,249-290,416-430` 仍以 `x->v`、`{{}}`、`Sqrt[]`/`Pi`/`I`/`E`/`Infinity` 为主；Giac `solve` 的 `list[x=1]` 只经 `formatGiacSolutionList` 纯文本、未进结构化/TeX。建议以 `list[...]`/`x=1` 为主路径，`->` 仅兜底。
+5. `parity/MathLayout.kt:487-515,571-614,641-653` 显示层仍认 `==→=`、`Name[...]`、大写 `Sqrt/Abs/Surd/Log/N`，`atomOfText` 认 `->`/`/.`；`parity/SymjaMode.kt` 注释、`ToolsActivity.kt:240-241,277` 注释、`ParamHints.kt:11` 注释仍写 `Log[9]`/`N[Round[]]`/`Name[, , ]` 等旧口径。
+6. `keypad/CalcKeypad.kt` 内部 payload 仍是 Mathematica 大写名（`Sin/Cos/Tan/Log/ArcSin/Binomial/Solve/D/Integrate/Sum/Product/Limit/Sqrt/Surd` + `Pi/E/I/Infinity`）依赖 `GiacSyntax` 映射；建议直接用 Giac 小写名/常量，减少 #1 类失配（`ANS` 键标签仍大写，插入已是 `ans`）。
+7. `tools/ConsoleCore.kt:262`（及 `lib/console_core.dart:191`）帮助仍写「`a := 42 或 a = 42`」；Giac 中 `=` 是方程，建议只留 `a := 42`。
+8. `engine/GiacCore.kt:18-24,140-154` 保留旧语法兼容层（`Clear[x]`/`Sin[x]`/`==→=`/顶层 `a = 1→a := 1`/`N[...]`）；建议文档注明仅旧存档兼容。
+9. `tools/PlotSampler.kt:63-70` `isListResult` 把 `{...}` 当列表（Giac 是集合）；另 `plot ans` 走 `SymjaEvalPool` 未做 ans 注入（主计算/控制台求值走 `SymjaEngine` 已支持）。
+10. `README.md` 仍写 Flutter + Symja 求值/`SymjaBridge`/Symja 语法/LGPL Symja 依赖；`native/README.md:29` 仍写 `SymjaEngine.kt —— Symja 直连`；建议更新为 Android native + Giac 1.2.4 / JNI。
+11. 已扫 `functions.json` / `function_signatures.json`（各 123 项）：名称均为 Giac 可用名（`BesselI/J/K/Y/Gamma/Beta/Zeta` 是 Giac 内置大写名，`expand`/`log` 可用），无 `N[]`/`List[]`/`Sin[]` 残留。
