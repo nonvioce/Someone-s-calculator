@@ -506,9 +506,11 @@ class PluginSystemTest {
         assertTrue("批次 75 需保留 Material 公共 API 原名", proguard.contains("-keep class com.google.android.material.**"))
         assertTrue("批次 75 需保留 AppCompat 公共 API 原名", proguard.contains("-keep class androidx.appcompat.**"))
         val runtimeCheck = listOf(
-            "../../scripts/check_plugin_runtime.py",
+            "../scripts/check_plugin_runtime.py",
+            "../../native/scripts/check_plugin_runtime.py",
             "scripts/check_plugin_runtime.py",
             "native/scripts/check_plugin_runtime.py",
+            "../../scripts/check_plugin_runtime.py",
         )
             .map(::File).firstOrNull { it.isFile }?.readText() ?: error("缺少 check_plugin_runtime.py")
         assertTrue("CI 校验脚本需检查 kotlin CollectionsKt", runtimeCheck.contains("kotlin/collections/CollectionsKt"))
