@@ -652,6 +652,13 @@ jobs:
           echo "mapping=$mapping bytes=$bytes"
           echo "mapping_bytes=$bytes" > r8-mapping-info.txt
 
+      - name: 校验插件运行时类名未被 R8 重打包（批次 75）
+        run: |
+          set -euo pipefail
+          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          test -n "$apk"
+          python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
+
       - name: 体积报告（只输出数字，超限不卡红；批次 59）
         run: |
           set +e

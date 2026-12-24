@@ -157,6 +157,9 @@ dependencies {
 
 - **Kotlin stdlib 由宿主提供**，不要 `implementation(kotlin("stdlib"))`（会把 stdlib 打进 dex，
   既撞重复类又撑大插件）；
+- **插件可用运行时** = Android framework（含 `org.json`）+ **Kotlin stdlib**（宿主 release 保留原类名）
+  + `:plugin-api` 接口；官方插件的 `compileOnly` Material/AppCompat 公共 API 宿主也保留类名。
+  **不要自带 kotlin-stdlib**，也不要依赖宿主内部类 / 其他第三方库（见 §5.9）；
 - 入口类放 `src/main/java/.../YourPlugin.kt`，manifest 放 `src/main/assets/manifest.json`。
 
 ### 3.2 入口类示例
@@ -308,6 +311,22 @@ gradle -p native :plugin-math-tools:packagePluginZip
    否则插件按原名实现的接口会被改名，导致 `NoClassDefFoundError` 或 `isAssignableFrom` 失败。
    插件侧如果自己也开 minify，同样需要 keep 入口类。
 
+9. **R8 重打包会把 Kotlin stdlib 改成 `x.*`（真机 beta.3 → beta.4）**
+   现象：`InMemoryDexClassLoader` 已找到入口类，但加载时报
+   `NoClassDefFoundError: Failed resolution of: Lkotlin/collections/CollectionsKt;
+   ← caused by ClassNotFoundException: kotlin.collections.CollectionsKt`。
+   根因：`-repackageclasses 'x'` 把未被 keep 的 `kotlin.**`（以及插件引用的 Material 类）
+   全部改名；插件 dex 按原名向宿主 classloader 解析就失败。
+   修复：宿主 `proguard-rules.pro`（批次 75）保留 `kotlin.**` 完整原名、保留
+   `com.google.android.material.**` / `androidx.appcompat.**` 的类名与 public/protected API；
+   CI 用 `native/scripts/check_plugin_runtime.py` 解析 release APK dex，缺任一类名直接失败并提示。
+   **插件注意事项**：
+   - 可用运行时 = Android framework（含 `org.json`）+ **Kotlin stdlib（原名保留）** + `:plugin-api` 接口，
+     以及宿主已保留的 Material/AppCompat 公共 API；插件 **不要** 自带 kotlin-stdlib；
+   - 宿主开了 R8 且会裁剪/混淆/重打包内部类：**插件不能依赖宿主被混淆/重打包的内部类**，
+     只能通过 `:plugin-api` 接口和上面列出的公开运行时交互；
+   - 升级宿主依赖/改 keep 规则后，跑 CI 的 `check_plugin_runtime.py` 确认插件引用类名仍可解析。
+
 ---
 
 ## 6. 调试方案
@@ -393,4 +412,5 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `插件包缺少 classes.dex` / `插件缺少 classes.dex` | zip 根目录没有 `classes.dex`，或打在了子目录，或 d8 失败产出为空 | 重跑 `packagePluginZip`，`unzip -l` 确认根目录两个文件 |
 | `插件包缺少 manifest.json` / `manifest.json ...` | 缺 manifest 或字段/JSON 非法 | 按 §2.5 修正；`id` 需匹配 `^[a-z0-9][a-z0-9._-]{0,63}$` |
 | `NoClassDefFoundError` / `ClassCastException`（入口类相关） | 插件 dex 打包了 `plugin-api`/stdlib，或宿主 R8 改名了插件 API | 插件改 `compileOnly`；宿主保留 §5.8 keep 规则 |
+| `NoClassDefFoundError: kotlin.collections.CollectionsKt`（或 `x.*`） | 宿主 R8 `-repackageclasses 'x'` 把 kotlin stdlib / Material 类改名重打包 | 宿主升级到 beta.4+（§5.9）；插件不要自带 stdlib |
 | `onCreate` 崩溃 / 构造函数异常 | 入口类无 public 无参构造，或初始化代码抛异常 | 看 UI「加载失败」的 cause 链与 `logcat -s PluginLoader` 堆栈 |

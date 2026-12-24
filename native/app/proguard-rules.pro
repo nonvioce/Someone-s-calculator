@@ -14,6 +14,16 @@
 -keep class com.nonvioce.cal.plugin.PluginToolPage { *; }
 -keep class com.nonvioce.cal.plugin.PluginConsoleCommand { *; }
 
+# 批次 75：插件 dex 在宿主 classloader 里按原名解析运行时依赖；-repackageclasses 'x'
+# 会把未被 keep 的 Kotlin stdlib / Material 类改名成 x.*，插件就报
+# NoClassDefFoundError: kotlin.collections.CollectionsKt。这里保留插件可见的运行时原名。
+#  - Kotlin stdlib：插件不打包、全部按原名引用（含 internal 顶层函数），必须完整保留。
+-keep class kotlin.** { *; }
+#  - Material / AppCompat：官方插件 compileOnly 引用（MaterialButton/MaterialSwitch/
+#    RangeSlider/MaterialColors/R$attr 等）；保留类名与 public/protected API，允许裁剪私有成员。
+-keep class com.google.android.material.** { public protected *; }
+-keep class androidx.appcompat.** { public protected *; }
+
 # Android 上不存在的可选类（第三方注解/调试引用）不拦构建。
 -dontwarn java.awt.**
 -dontwarn java.beans.**
