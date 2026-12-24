@@ -1723,3 +1723,35 @@
 - Native CI run **51516501496**（`69dba70`）success：app 单测（release）**tests=411 failures=0 errors=0 skipped=0**；plugin_tests=3 failures=0；
   `FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`；`Batch76Test` 10 项、`FunctionAuditTest` 4 项全过（含 keypad 22 项 host 断言、控制台 9 命令 + help 结构断言）。未改版本号/未打 tag。
 - 前置 run **51515765610**（`ddce8af`）success：tests=409 failures=0；`b1150ee` 仅把 `p!!` 提为局部非空变量，测试逻辑不变。
+
+## 2026-12-24 · 批次 77：插件测试补齐 + 真 ART 模拟器端到端加载 + 预发布 2.0.0-beta.5
+
+### 已完成
+- **真 ART 端到端（androidTest）**：新增 `native/app/src/androidTest/java/com/nonvioce/cal/plugin/PluginLoaderInstrumentedTest.kt`（AndroidX runner）2 条用例：
+  1. `PluginManager.install(zip)`（真 `PluginInstaller` 解压 + dex 只读化）→ `PluginManager.loadEnabledPlugins`（API 26+ 真 `InMemoryDexClassLoader`）→ 加载官方 `math-tools-1.0.0.zip`，断言 `MathToolsPlugin` 实例化成功、17 个工具页注册（id/名称唯一且首尾为 `tool-01-cuowei`/`tool-17-parametric-plot`）、无控制台命令、错误为空、`classes.dex` 只读、`findToolPage` 命中、卸载后清空；
+  2. 直接 `PluginLoader.load` 返回 `Ok` 且 `host.evaluate` 委托注入 lambda；`apiVersion` 过高与缺 `classes.dex` 的错误文案。
+- **新增 CI job `android-instrumented`**（`native-ci.yml`）：`reactivecircus/android-emulator-runner@v2`（ubuntu-latest + KVM，API 34 `google_apis` x86_64 `pixel_5`）启动模拟器跑 `:app:connectedDebugAndroidTest`；前置 `:plugin-math-tools:packagePluginZip` 并拷 zip 到 `native/app/src/androidTest/assets/math-tools-1.0.0.zip`；上传 `native-androidtest-<sha>` artifact（日志/报告）。
+  - 干净检出没有 arm64 `jniLibs/`，APK 无原生库可装 x86_64 模拟器；求值器为测试注入 lambda，不触发 Giac JNI（真 Giac 求值仍由 JVM 单测 host .so / arm64 真机覆盖）。
+- **插件层 JVM 单测补齐**：
+  - 新增 `native/app/src/test/java/com/nonvioce/cal/plugin/Batch77PluginTest.kt` **15 条**：manifest 类型/边界/64 字符 id/permissions 非法项/apiVersion 数值字符串/坏类型；官方公开 `plugins/index.json` 夹具（`src/test/resources/plugins/index.json`，sha256 `2035dd51…aaf701`、131779 字节）解析；空索引/大小写 sha256/`sizeBytes` 字符串/非法 scheme；sha256 `"abc"` 向量与大小写匹配；`normalizeEntryName` 全量非法路径；原始 zip 构造重复条目拒绝；条目数 >2048、manifest >256KiB、解压总量 >64MiB 上限；`ensureDexReadOnly` 缺失文件、卸载幂等/非法 id、缺失 zip、下载非法 URL；manager 扫描容错（隐藏目录/坏 manifest/缺 manifest/id 不匹配）与禁用/启用清错误/失败下载不留临时文件；`PluginLoader` 源码契约（无实现入口/API 过高文案、内存 dex、只读兜底、cause 链）；`describeThrowable` 空 message/6 层上限；`proguard-rules.pro` keep 规则（PluginEntry/Host/ToolPage/ConsoleCommand/kotlin/Material/AppCompat）与 `check_plugin_runtime.py` 类名回归。
+  - 新增 `native/app/src/test/java/com/nonvioce/cal/plugin/MathToolsPluginE2ETest.kt` **2 条**：`MathToolsPlugin` 17 页注册与 `ToolCatalog` 名称/描述/id 稳定；17 个工具 core 经 `TestEngineBridge` + `PluginEval → PluginHost.evaluate → SymjaEvalPool` 真实 Giac 求值冒烟（含 `PlotSampler.sampleExplicit` 函数/参数方程采样）。
+  - 合计 app 单测 411 → **428**（+15 +2），插件模块 3 条不变。
+  - 调试过程：首轮 CI 仅 1 条新测试自身写目录失败（`File(".hidden").writeText`）已改为仅建目录；`android-emulator-runner` 多行续行被拆成 `Task '\'`，改为 `bash -c 'set -o pipefail; gradle … | tee …'` 单行后通过。**未发现新的生产代码 bug**（三次真机问题对应的 loader/proguard/只读逻辑均被测试锁住）。
+- **文档**：`native/docs/PLUGIN-API.md` 新增 §7「测试与调试：插件测试矩阵」（JVM 单测清单、androidTest 流程、模拟器为什么不带 Giac .so、本机/CI 跑法）；顶部批次更新为 77。
+- **版本**：`native/version.properties` → `buildNumber=33` / `versionName=2.0.0-beta.5`（versionCode 2033）；`Batch30Test`、`native/README.md` 同步。
+- 插件 zip 未重发：正式发布资产仍为 `math-tools-1.0.0.zip` 131,779 字节 / sha256 `2035dd51…aaf701`（未改插件代码）；CI 测试用重打包 zip 131,757 字节（`d8` 环境差异，仅进 androidTest）。
+
+### 测试 / CI 证据
+- 提交：`8b26cdd`（首版测试/CI/版本/文档）、`1599d08`（修测试建目录 + 模拟器脚本单行，tag 指向此提交）。
+- Native CI run **51520431434**（`1599d08`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`handoff`/`release-handoff` skipped）。
+  - app 单测 **tests=428 failures=0 errors=0 skipped=0**；`Batch77PluginTest` 15/15、`MathToolsPluginE2ETest` 2/2 PASSED；`plugin_tests=3 failures=0`；`FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`。
+  - `android-instrumented`：`Starting 2 tests on test(AVD) - 14` → `Finished 2 tests on test(AVD) - 14`，`BUILD SUCCESSFUL in 3m 9s`（真 ART/InMemoryDexClassLoader 加载官方插件成功）。
+  - release：`plugin_runtime_check: dex=1 types=4366 required=45 missing=0`；R8 mapping 16,267,737 字节；versionCode 2033 / versionName `2.0.0-beta.5` / non-debuggable；APK 15,209,410 字节；debug APK 17,972,627 字节。
+- build-apk run **51521542134**（`v2.0.0-beta.5` @ `1599d08`）success。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.5
+  （prerelease=True，draft=False，published 2026-12-24T05:58:35Z）；资产 `app-arm64-v8a-release.apk` **15,209,410 字节**，
+  sha256 `337c3de874b7c6eb7ae6e36d6fbd3fd2a6618fccd80603e9260b2757d0dfcb86`（重新下载校验一致，GitHub digest 一致）。
+
+### 遗留
+- x86_64 模拟器端到端只验证注册面与宿主注入求值，不触发 arm64 `libgiac_jni.so`；`host.evaluate` 真 Giac 结果需在 arm64 真机或 JVM host 单测验证（JVM 侧 17 工具已覆盖）。
+- 后续可加一个「假插件」（非 `PluginEntry` / 构造抛异常）的 dex 夹具，在真机上验证失败文案与隔离（当前失败路径由源码契约 + 模拟器 API/缺 dex 用例覆盖）。
