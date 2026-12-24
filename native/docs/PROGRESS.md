@@ -1775,3 +1775,38 @@
 - 提交：`14166f2`（批次 78 代码 + 测试 + Manifest）。
 - Native CI run **51569968719**（`14166f2`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`native` 步骤 14「编译 + 单元测试」/15「汇总插件单测」/18「采集 Giac 探针」成功；`release` 步骤 14「编译 + JVM 单测 + release（R8）」/16「汇总单测」/18 插件运行时类名校验成功）。
 - 公开 API 无法获取单测日志原文（logs/artifacts 需鉴权），本批新增 `Batch78Test` 4 条（推算 app 单测 428 → 432）；未改版本号/未打 tag/未合 main/未发 Release。
+
+
+## 2026-12-24 · 批次 79：「高中数学工具」插件 1.1.0 —— 17 工具逐一核对修复 + 插件 API 2 公式渲染（engine/giac）
+
+### 已完成
+- **插件 API 2**（`native/plugin-api/src/main/java/com/nonvioce/cal/plugin/PluginApi.kt`）：`PLUGIN_API_VERSION` `1 → 2`；`PluginHost` 新增：
+  - `createFormulaView(context, tex, plainText, fontSizeSp): View`（宿主 `ui/MathFormulaView.kt`：`TexView` 排版 + 外层 `HorizontalScrollView`，不缩字号、超宽横滚、解析失败退回 `plainText`、MD3 / E-Ink 配色）；
+  - `approxDigits(): Int`（读宿主 `AppSettings.approxDigits`，默认 10、0..15）、`isEInk(): Boolean`（读宿主主题）。
+  - 宿主 `PluginHostImpl` 实现三方法；安装/加载校验仍是 `manifest.apiVersion > PLUGIN_API_VERSION` → 旧 `apiVersion: 1` 插件（1.0.0）继续可装/可加载，2 需新宿主，3 被拒。
+- **插件结果区渲染**：`MathToolsPageView.renderResult` 的 `row.tex` 非空行改调 `PluginEval.host?.createFormulaView(...)`（旧宿主/单测回退等宽 `TextView`）；错位相减结果公式行等所有带 TeX 的行真正渲染（`rac`、`S_{n}`、`^{n}` 等），TeXR 解析失败由宿主 `TexView` 退回 `row.text`。
+- **17 工具逐一核对**（新增 `native/docs/PLUGIN-TOOLS-AUDIT.md` 逐工具核对表）与修复：
+  - 超几何/二项分布：`P(X = k)` 行保留 `精确分数 ≈ 小数` 文本并补 `rac{a}{b} pprox d` TeX（`ExactApproxFormatter.withApproxTex`；`N>2000` / `n>2000` 仍按 Dart 只给数值列）；EX/DX 精确+近似+TeX 不变。
+  - 卷积分布列：`X + Y = …`、`概率总和` 行补分数 TeX（`withApproxTex`；`概率总和 = 1` 无 TeX）。
+  - 对称变换：**修复模式 1 `C'` 符号错误**（直线 `Ax+By+C=0` 关于点 `(x,y)` 应为 `C' = -2Ax - 2By - C`，旧实现 `C - 2Ax - 2By` 在 `C≠0` 时静默算错；`C=0` 样例掩盖）；模式 0/1/2 近似 `evalf` 统一多取 10 位再排版。
+  - 三点法向量 TeX：`GiacMath.texOf` 独立 `pi → \pi`。
+  - 工具页不再硬编码 `approxDigits = 15` / `eInk = false`（批次 65 迁移遗留），改读宿主 `approxDigits()` / `isEInk()`（回退 10 / false）。
+- **插件 1.1.0**：`manifest.json` `version 1.1.0` / `apiVersion 2` / `minAppVersion 2.0.0-beta.6`；`plugin-math-tools/build.gradle.kts` `pluginVersion = 1.1.0`；`native-ci.yml` 全套 zip 路径改 `math-tools-1.1.0.zip`；`plugin-release.yml` 默认 tag `plugin-math-tools-v1.1.0`、说明 apiVersion=2；`check_plugin_runtime.py` 注释同步（外部类清单不变）。
+- **文档**：`native/docs/PLUGIN-API.md` 升至 API 2（`createFormulaView` / `approxDigits` / `isEInk`、manifest 示例 1.1.0、兼容规则、错误表）；新增 `native/docs/PLUGIN-TOOLS-AUDIT.md`（17 工具核对表 + 共性修复 + 测试证据）。
+- **测试**：新增 `Batch79PluginTest`（14 条：API 2 兼容/旧 apiVersion 1、manifest 1.1.0、宿主/插件渲染接线、分布/卷积/错位相减 TeX、对称变换 `C'` 符号、approxDigits/isEInk、workflow 契约）；`ToolParityBatch9dTest`/`Batch13Test` 同步概率行 TeX 断言；`MathToolsPluginE2ETest`/`MathToolsPluginTest` 补新接口；`PluginLoaderInstrumentedTest` 改 1.1.0 并加 apiVersion=1 旧 manifest 兼容断言。
+
+### 测试 / CI 证据
+- 提交：`6d45dba`（API 2 + 渲染 + 校对修复 + 测试）、`84871db`（Batch13Test 断言同步）、`b0ca923`（approxDigits/isEInk）、`f3d6f6d`（apiVersion 3 拒绝层断言）、`18460e9`（withApproxTex 用例修正，tag `plugin-math-tools-v1.1.0`）。
+- 前置失败与修复：run 51575381210（6d45dba）失败 3 条（Batch13Test P 行 TeX 旧断言、Batch79PluginTest 误以为解析层拒绝 apiVersion 3、withApproxTex 用例误调 `withApprox`）；run 51575802012/51576180808/51576556950 为后续中间提交，日志确认只剩未修用例（编译通过）。`18460e9` 修正后转绿。
+- Native CI run **51576983517**（`18460e9`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`result=success`；android-instrumented job `159409315753` 13 步全 success）。
+  - app 单测（release）：**tests=442 failures=0 errors=0 skipped=0**（批次 77 实测 428 + 批次 78 新增 4 = 432 + 本批新增 `Batch79PluginTest` 10 条 = 442）；插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**；
+  - CI 构建 zip：`math-tools-1.1.0.zip` **132,264 字节**（sha256 `2ffb9a11e68da7947c9ef868f577595b4232b3815400987dc7544ab8d7932889`，含时间戳与 Release 产物哈希不同）。
+- **Release**：tag **`plugin-math-tools-v1.1.0`** → `18460e9`；`plugin-release.yml` 建 Release 资产 `math-tools-1.1.0.zip` **132,264 字节**、sha256 `8da6672b0761874f5dd305e26b3db61bf003c04c0e060b8b5f3a3361e02a95cd`（本地重新下载校验字节/sha256 一致；zip 仅 `manifest.json` + `classes.dex`，manifest 为 1.1.0/apiVersion 2/minAppVersion 2.0.0-beta.6）。
+- `main` 的 `plugins/index.json` 已由 workflow 更新（commit `538e473` `chore(plugins): 更新 math-tools 插件索引到 1.1.0`）：version `1.1.0`、minAppVersion `2.0.0-beta.6`、sha256 `8da6672b…a95cd`、sizeBytes `132264`、url `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip`，核对一致。
+
+### 遗留
+- 插件 1.1.0 的公式渲染依赖宿主 API 2：旧宿主（2.0.0-beta.5，API 1）会在安装/加载阶段按 API 文案拒绝；`minAppVersion` 仅展示不做硬门控（文档口径），实际门控仍是 `manifest.apiVersion > PLUGIN_API_VERSION`。需批次 80 合 main 并随下一个宿主版本发布 API 2。
+- 超几何/二项 `N>2000` / `n>2000` 仍按 Dart 规格只给数值列（无精确分数）；二分法/线性回归/统计图表/绘图类按 Dart 规格无精确值行。
+- 错位相减结果行 label 原生沿用 ASCII `结果 S(n) = (A*n + B)*q^n - B`（Dart 为上下标形式），正文与公式一致；既有 parity 测试锁定。
+- tag `18460e9` 提交树内误带入 1 个临时文件 `.tmp-actions.html`（本地抓取 CI 状态用），已在后续 docs 提交删除；不影响插件 zip/Release/index。
+- 未合 `main` 代码（只 workflow 更新了 `plugins/index.json`）；未打 app tag/未发新宿主版本。

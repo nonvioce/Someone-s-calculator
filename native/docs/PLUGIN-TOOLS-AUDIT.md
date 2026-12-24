@@ -57,4 +57,5 @@
   - `Batch79PluginTest`（API 2 兼容、`createFormulaView` 宿主/插件接线、超几何/二项概率分数 TeX、卷积 TeX、错位相减 TeX、对称变换 `C'` 修复、1.1.0 workflow）；
   - `ToolParityBatch9dTest`（概率行 TeX 断言同步）；`Batch14Test`/`ToolParityBatch9eTest` 等原有 17 工具回归全量跑。
 - `android-instrumented`：CI 现场生成 `math-tools-1.1.0.zip` 进 `androidTest/assets`，真 ART 加载并断言 version `1.1.0` / apiVersion 2 / 17 页，以及 `apiVersion=1` 旧 manifest 仍可加载。
-- Release：tag `plugin-math-tools-v1.1.0` 触发 `plugin-release.yml`，产物 `math-tools-1.1.0.zip`，并更新 `main` 的 `plugins/index.json`。
+- CI：Native CI run **51576983517**（`18460e9`）全绿（native / release / android-instrumented / report）；app 单测 442/0/0，插件单测 3/0/0。
+- Release：tag `plugin-math-tools-v1.1.0`（`18460e9`）触发 `plugin-release.yml`，产物 `math-tools-1.1.0.zip` **132,264 字节**、sha256 `8da6672b0761874f5dd305e26b3db61bf003c04c0e060b8b5f3a3361e02a95cd`（重新下载校验一致）；`main` 的 `plugins/index.json`（commit `538e473`）已更新为 1.1.0 / minAppVersion 2.0.0-beta.6 / 同 sha256 / 132264 字节。
