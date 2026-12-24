@@ -1,7 +1,7 @@
 name: Release Math Tools Plugin
 
 # 批次 71：给「高中数学工具」插件打 GitHub Release 并更新主仓库 plugins/index.json。
-# 触发：推送 `plugin-math-tools-v*` tag（如 plugin-math-tools-v1.1.1），或手动 workflow_dispatch。
+# 触发：推送 `plugin-math-tools-v*` tag（如 plugin-math-tools-v1.1.2），或手动 workflow_dispatch。
 # 产物：GitHub Release 附 math-tools-<version>.zip；main 分支 plugins/index.json 写入
 # id/name/version/description/minAppVersion/sha256/url/sizeBytes（字段对齐 PluginRegistry.kt）。
 on:
@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag（如 plugin-math-tools-v1.1.1）'
+        description: 'Release tag（如 plugin-math-tools-v1.1.2）'
         required: true
-        default: 'plugin-math-tools-v1.1.1'
+        default: 'plugin-math-tools-v1.1.2'
       dry_run:
         description: '只构建并校验，不创建 Release / 不更新 index.json'
         type: boolean
@@ -45,7 +45,7 @@ jobs:
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             tag="${GITHUB_REF_NAME:?}"
           else
-            tag="${INPUT_TAG:-plugin-math-tools-v1.1.1}"
+            tag="${INPUT_TAG:-plugin-math-tools-v1.1.2}"
             git fetch --tags --force origin
             if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
               echo "::error::手动触发需要先推送 tag $tag（当前仓库没有该 tag）"

@@ -277,7 +277,7 @@ jobs:
       - name: 记录插件包体积
         if: always()
         run: |
-          zip_path=native/plugin-math-tools/build/dist/math-tools-1.1.1.zip
+          zip_path=native/plugin-math-tools/build/dist/math-tools-1.1.2.zip
           if [ -f "$zip_path" ]; then
             echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee plugin-zip.txt
           else
@@ -289,7 +289,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: native-plugin-math-tools-${{ github.sha }}
-          path: native/plugin-math-tools/build/dist/math-tools-1.1.1.zip
+          path: native/plugin-math-tools/build/dist/math-tools-1.1.2.zip
           if-no-files-found: ignore
 
       - name: 采集 Giac 探针输出
@@ -416,7 +416,7 @@ jobs:
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
             plugin-test-summary.txt
             plugin-zip.txt
-            native/plugin-math-tools/build/dist/math-tools-1.1.1.zip
+            native/plugin-math-tools/build/dist/math-tools-1.1.2.zip
             apk-size.txt
             badging.txt
             parity/build/golden.json
@@ -472,9 +472,9 @@ jobs:
           gradle --no-daemon -p native --no-build-cache \
             :plugin-math-tools:packagePluginZip 2>&1 | tee plugin-package.log
           mkdir -p native/app/src/androidTest/assets
-          cp native/plugin-math-tools/build/dist/math-tools-1.1.1.zip \
-            native/app/src/androidTest/assets/math-tools-1.1.1.zip
-          ls -l native/app/src/androidTest/assets/math-tools-1.1.1.zip
+          cp native/plugin-math-tools/build/dist/math-tools-1.1.2.zip \
+            native/app/src/androidTest/assets/math-tools-1.1.2.zip
+          ls -l native/app/src/androidTest/assets/math-tools-1.1.2.zip
 
       - name: 启用 KVM 权限
         run: |
@@ -1176,7 +1176,7 @@ jobs:
             giac-android-build.log giac-host-build.log \
             release-giac-size.txt release-giac-probe.txt release-ndk-info.txt \
             plugin-test-summary.txt plugin-zip.txt \
-            native/plugin-math-tools/build/dist/math-tools-1.1.1.zip \
+            native/plugin-math-tools/build/dist/math-tools-1.1.2.zip \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done

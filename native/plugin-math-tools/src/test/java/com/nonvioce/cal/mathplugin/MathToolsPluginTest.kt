@@ -3,6 +3,7 @@ package com.nonvioce.cal.mathplugin
 import android.content.Context
 import android.view.View
 import com.nonvioce.cal.plugin.PluginHost
+import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.ToolHints
 import org.junit.Assert.assertEquals
@@ -87,7 +88,7 @@ class MathToolsPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"math-tools\""))
         assertTrue(manifest.contains("\"name\": \"高中数学工具\""))
-        assertTrue(manifest.contains("\"version\": \"1.1.1\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.2\""))
         assertTrue(manifest.contains("\"apiVersion\": 2"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.0.0-beta.6\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mathplugin.MathToolsPlugin\""))
@@ -96,7 +97,7 @@ class MathToolsPluginTest {
         assertTrue(
             "插件打包版本号与 manifest 同步",
             File("build.gradle.kts").readText(Charsets.UTF_8)
-                .contains("val pluginVersion = \"1.1.1\""),
+                .contains("val pluginVersion = \"1.1.2\""),
         )
     }
 
@@ -165,4 +166,14 @@ class MathToolsPluginTest {
         assertEquals(10, ToolHints.MAX_HINT_HALF_WIDTH)
         assertEquals(2, ToolHints.HINT_MAX_LINES)
     }
+
+    @Test
+    fun exactLiteralRationalizesDecimalsAndDecimalFractions() {
+        assertEquals("(2/10)", GiacMath.exactLit("0.2"))
+        assertEquals("(50/100)", GiacMath.exactLit("0.50"))
+        assertEquals("0", GiacMath.exactLit("0.00"))
+        assertEquals("((-1)/(2))", GiacMath.exactLit("-1/2"))
+        assertEquals("((2/10)/(4/10))", GiacMath.exactLit("0.2/0.4"))
+    }
+
 }

@@ -57,10 +57,25 @@ internal object GiacMath {
         return t
     }
 
-    /** 把数值字面量转成 Giac 精确有理表达式（十进制→分数只做字符串搬位）。 */
+    /**
+     * 把数值字面量转成 Giac 精确有理表达式（十进制→分数只做字符串搬位）。
+     *
+     * 批次 82：分数的分子/分母也分别有理化，`0.2/0.4` 这类小数分数不会让 Giac
+     * 退回小数近似；卷积概率、二项/超几何等精确列统一受益。
+     */
     fun exactLit(raw: String): String {
         val t = raw.trim().replace(" ", "")
-        if (t.contains('/')) return "($t)"
+        val slash = t.indexOf('/')
+        if (slash >= 0) {
+            val num = rationalPart(t.substring(0, slash))
+            val den = rationalPart(t.substring(slash + 1))
+            return "($num/$den)"
+        }
+        return rationalPart(t)
+    }
+
+    private fun rationalPart(raw: String): String {
+        val t = raw.trim()
         val sign = if (t.startsWith("-")) "-" else ""
         val body = t.removePrefix("-").removePrefix("+")
         val dot = body.indexOf('.')
