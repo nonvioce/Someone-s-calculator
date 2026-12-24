@@ -492,6 +492,7 @@ class KeypadView @JvmOverloads constructor(
                     pendingLongKey = null
                     activeHit = null
                     activeKey = null
+                    releaseParentIntercept()
                     invalidate()
                 }
             }
@@ -542,13 +543,26 @@ class KeypadView @JvmOverloads constructor(
             dispatch(key)
             startRepeat(key)
         } else if (key.choices.isNotEmpty() || key.longPress != null) {
+            // 批次 83：键面在 ScrollView（keypadHost）里；长按期间按住父容器不拦截触摸，
+            // 否则手指轻微竖直漂移（> touchSlop）会让 ScrollView 抢走手势、长按被 CANCEL，
+            // 表现就是「长按 √ 出不来 ⁿ√」。UP / CANCEL / 移出键帽时恢复。
+            holdParentIntercept()
             pendingLongKey = key
             repeatHandler.postDelayed(longPressRunnable, LONG_PRESS_DELAY_MS)
         }
         invalidate()
     }
 
+    private fun holdParentIntercept() {
+        parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
+    private fun releaseParentIntercept() {
+        parent?.requestDisallowInterceptTouchEvent(false)
+    }
+
     private fun handleUp(x: Float, y: Float) {
+        releaseParentIntercept()
         repeatHandler.removeCallbacks(longPressRunnable)
         pendingLongKey = null
         val tabIndex = downTabIndex
@@ -580,6 +594,7 @@ class KeypadView @JvmOverloads constructor(
     }
 
     private fun cancelTouch() {
+        releaseParentIntercept()
         repeatHandler.removeCallbacks(longPressRunnable)
         stopRepeat()
         pendingLongKey = null

@@ -305,6 +305,8 @@ class ExprDoc {
 
   /// 在当前光标处插入一个节点；[enterSlot] 不为空则顺便把光标移进它的某个槽。
   void insert(ExprNode node, {int? enterSlot}) {
+    // 批次 83：有选区时键入即替换选区（与 Kotlin ExprDoc 同步）。
+    deleteSelection();
     final seq = current;
     final at = cursor.offset.clamp(0, seq.children.length);
     seq.children.insert(at, node);
@@ -321,6 +323,8 @@ class ExprDoc {
   /// 数字和小数点会**并进左边那个数字字面量**，而不是各建一个节点 ——
   /// 否则 `42` 是两个节点，退格只删最后一位、显示上还分不出是一个数还是两个。
   void insertChar(String ch) {
+    // 批次 83：有选区时键入即替换选区（如选中预置根指数 2 后直接打 3）。
+    deleteSelection();
     final seq = current;
     if (cursor.offset > 0 && seq.children.isNotEmpty) {
       final left = seq.children[cursor.offset - 1];
@@ -431,7 +435,11 @@ class ExprDoc {
       node.args.add(SeqNode());
       target = node.args.length - 1;
     }
-    cursor = parent.push(here.child, target);
+    final targetPath = parent.push(here.child, target);
+    cursor = targetPath;
+    // 批次 83：目标槽已有内容（如预置根指数 2、solve/diff 的 x）时整段选中，键入即替换。
+    final existing = node.args[target].children.length;
+    selection = existing > 0 ? SlotRange(targetPath, 0, existing) : null;
     return true;
   }
 

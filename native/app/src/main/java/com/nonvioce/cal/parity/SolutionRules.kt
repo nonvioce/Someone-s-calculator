@@ -534,8 +534,16 @@ private class TexWriter(private val src: String) {
                 for (a in args) {
                     texArgs.add(TexWriter(a).parse() ?: return null)
                 }
-                if (name == "Sqrt" && texArgs.size == 1) {
+                // 批次 83：键面/输入是新 Giac 小写名（sqrt/surd/abs），旧存档仍是大写，
+                // 两种都认；此前只认 Sqrt，历史预览把 sqrt(2)/surd(8, 3) 画成 \mathrm{...}。
+                if ((name == "Sqrt" || name == "sqrt") && texArgs.size == 1) {
                     return "\\sqrt{${texArgs[0]}}"
+                }
+                if ((name == "Surd" || name == "surd") && texArgs.size == 2) {
+                    return "\\sqrt[${texArgs[1]}]{${texArgs[0]}}"
+                }
+                if ((name == "Abs" || name == "abs") && texArgs.size == 1) {
+                    return "\\left|${texArgs[0]}\\right|"
                 }
                 return "\\mathrm{$name}$left${texArgs.joinToString(", ")}$right"
             }

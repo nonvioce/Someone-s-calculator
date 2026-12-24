@@ -676,6 +676,13 @@ class ExprLayout(
     private fun shrink(s: Float): Float = max(s * scriptScale, baseSize * minScale)
     private fun fracShrink(s: Float): Float = max(s * fractionScale, baseSize * minScale)
 
+    /**
+     * 批次 83：空槽最小可点尺寸按字号缩放。原值（26/30）是 20px 测试字号下的像素数，
+     * 真机 28sp≈80px 时仍是 26px≈5dp，ⁿ√ 的被开方数/根指数槽几乎点不中。基准 20f 下倍率=1，
+     * 单测几何不变。
+     */
+    private val targetScale = max(1f, baseSize / 20f)
+
     fun layout(): MathBox = slot(doc.root, SlotPath.ROOT, baseSize, pad = 3f)
 
     // ------------------------------------------------------------------ 槽
@@ -691,10 +698,10 @@ class ExprLayout(
         val focused = doc.cursor.sameSlotAs(path)
 
         val minW = if (focused && seq.children.isEmpty()) {
-            if (hug) 8f else if (compact) 22f else 26f
+            targetScale * (if (hug) 8f else if (compact) 22f else 26f)
         } else 0f
         val minH = if (focused && seq.children.isEmpty()) {
-            if (hug) 12f else if (compact) 24f else 30f
+            targetScale * (if (hug) 12f else if (compact) 24f else 30f)
         } else 0f
 
         val items = ArrayList<FlowItem>(seq.children.size * 2 + 2)
@@ -876,7 +883,9 @@ class ExprLayout(
         if (f.args.size < 2) return body
         val idx = slot(f.args[1], parent.push(index, 1), shrink(s), pad = 1f, compact = true, hug = true)
         if (idx.metrics.width <= 0f) return body
-        val dx = idx.metrics.width * 0.55f
+        // 批次 83：根指数放在根号钩子左上方，0.85 留出钩子起点，避免折线穿过指数数字；
+        // 指数后画，叠在根号笔画之上（命中区也无重叠，见 Batch83Test）。
+        val dx = idx.metrics.width * 0.85f
         val dy = idx.metrics.height * 0.30f
         val width = dx + body.metrics.width
         val ascent = dy + body.metrics.ascent
@@ -884,8 +893,8 @@ class ExprLayout(
         return MathBox(
             MathMetrics(width, ascent, descent),
             children = listOf(
-                Placed(0f, 0f, idx),
                 Placed(dx, dy, body),
+                Placed(0f, 0f, idx),
             ),
         )
     }
@@ -1108,16 +1117,24 @@ class MathLayoutResult(
 
 /**
  * 点击命中 → 光标。纯逻辑，JVM 可测：
- *  · 节点左半边 = 光标放它前面，右半边 = 放它后面；
+ *  · 槽里只有一个字面量（如预置根指数 2、指数 3）时整段选中，键入即替换（批次 83）；
+ *  · 其余节点左半边 = 光标放它前面，右半边 = 放它后面；
  *  · 槽的空白处 = 光标落到槽尾。
  *
  * 返回命中的节点标签（拖动选区要用），槽命中返回 null。
  */
 fun applyHit(doc: ExprDoc, region: HitRegion, x: Float): NodeTag? = when (val tag = region.tag) {
     is NodeTag -> {
-        val before = x < region.rect.x + region.rect.w / 2f
-        doc.cursor = SlotPath(tag.parent.steps, if (before) tag.index else tag.index + 1)
-        doc.clearSelection()
+        val slotSeq = doc.slotAt(tag.parent)
+        if (slotSeq.children.size == 1) {
+            // 点根指数/被开方数这类单字面量槽：选中内容，随后按键直接替换。
+            doc.cursor = SlotPath(tag.parent.steps, tag.index)
+            doc.selection = SlotRange(tag.parent, tag.index, tag.index + 1)
+        } else {
+            val before = x < region.rect.x + region.rect.w / 2f
+            doc.cursor = SlotPath(tag.parent.steps, if (before) tag.index else tag.index + 1)
+            doc.clearSelection()
+        }
         tag
     }
     is SlotTag -> {

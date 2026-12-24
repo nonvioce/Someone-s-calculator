@@ -173,6 +173,8 @@ class ExprDoc {
 
     /** 在当前光标处插入一个节点；[enterSlot] 不为空则顺便把光标移进它的某个槽。 */
     fun insert(node: Node, enterSlot: Int? = null) {
+        // 批次 83：有选区时键入即替换选区（见 nextArgument 选中预置参数的说明）。
+        deleteSelection()
         val seq = current
         val at = cursor.offset.coerceIn(0, seq.children.size)
         seq.children.add(at, node)
@@ -188,6 +190,8 @@ class ExprDoc {
      * 而不是各建一个节点 —— 否则 `42` 是两个节点，退格只删最后一位。
      */
     fun insertChar(ch: String) {
+        // 批次 83：有选区时键入即替换选区（如选中预置根指数 2 后直接打 3）。
+        deleteSelection()
         val seq = current
         if (cursor.offset > 0 && cursor.offset <= seq.children.size) {
             val left = seq.children[cursor.offset - 1]
@@ -210,6 +214,7 @@ class ExprDoc {
      * 字面量，序列化为 `2E3`）；不在数字后则插入独立的 `E` 记号。
      */
     fun insertScientificMarker() {
+        deleteSelection()
         val seq = current
         if (cursor.offset > 0 && cursor.offset <= seq.children.size) {
             val left = seq.children[cursor.offset - 1]
@@ -341,8 +346,12 @@ class ExprDoc {
             node.args.add(Seq())
             target = node.args.size - 1
         }
-        cursor = parent.push(here.child, target)
-        selection = null
+        val targetPath = parent.push(here.child, target)
+        cursor = targetPath
+        // 批次 83：目标槽已有内容（如长按 √ 预置的根指数 2、solve/diff 的 x）时整段选中，
+        // 直接键入即替换；否则旧行为是把新数字拼在 2 前面/后面（32 / 23），根指数改不了。
+        val existing = node.args[target].children.size
+        selection = if (existing > 0) SlotRange(targetPath, 0, existing) else null
         return true
     }
 
@@ -462,6 +471,15 @@ class ExprDoc {
                     ) {
                         val missing = if (node.lower.children.isEmpty()) "下限" else "上限"
                         return "${node.kind} 的${missing}还没填"
+                    }
+                    // 批次 83：ⁿ√ 模板（surd）两个槽没填时给可读提示，不把 surd(x, Null) 送进 Giac。
+                    if (node is Func && node.name == "surd") {
+                        if (node.args.isEmpty() || node.args[0].children.isEmpty()) {
+                            return "ⁿ√ 的被开方数还没填"
+                        }
+                        if (node.args.size < 2 || node.args[1].children.isEmpty()) {
+                            return "ⁿ√ 的根指数还没填"
+                        }
                     }
                     for (slot in slotsOf(node)) {
                         val e = walk(slot)
