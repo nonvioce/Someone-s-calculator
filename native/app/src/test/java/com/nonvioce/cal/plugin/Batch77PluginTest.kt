@@ -364,7 +364,7 @@ class Batch77PluginTest {
             val manager = PluginManager(pluginsDir, store)
             manager.install(validZip(File(root, "sample.zip")))
 
-            File(pluginsDir, ".hidden").apply { mkdirs(); writeText("x") }
+            File(pluginsDir, ".hidden").apply { mkdirs() }
             File(pluginsDir, "no-manifest").mkdirs()
             File(pluginsDir, "bad-json").apply {
                 mkdirs()

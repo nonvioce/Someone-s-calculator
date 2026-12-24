@@ -492,9 +492,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none -memory 2048
           script: |
-            set -euo pipefail
-            gradle --no-daemon -p native --no-build-cache --rerun-tasks \
-              :app:connectedDebugAndroidTest 2>&1 | tee android-test.log
+            bash -c 'set -o pipefail; gradle --no-daemon -p native --no-build-cache --rerun-tasks :app:connectedDebugAndroidTest 2>&1 | tee android-test.log'
 
       - name: 上传 androidTest 日志与报告
         if: always()
