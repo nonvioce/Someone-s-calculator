@@ -1641,5 +1641,15 @@
     plugin_tests=3 failures=0；插件 zip 131,779 字节未变。
   - release badging：versionCode 2031 / versionName `2.0.0-beta.3`；R8 mapping 7,665,390 字节。
   - 批次 73 Giac 探针仍为 `solve(x^2-1=0, x) = list[-1,1]`、`probe_x := 5 = 5`、`probe_x+1 = 6`。
+  - R8 mapping 核对：`PluginConsoleCommand/PluginEntry/PluginHost/PluginToolPage` 均保持原名
+    （`com.nonvioce.cal.plugin.* -> com.nonvioce.cal.plugin.*`），keep 规则生效。
+- 提交：`d99950b`（PLUGIN-API.md 补充 + README 索引 + PROGRESS 回填），tag `v2.0.0-beta.3`；
+  `engine/giac` 保留，未合 `main`，插件 zip/index 未动。
+- 最终 Native CI run **51475067109**（`d99950b`）全绿：native / release success，release tests=397 / 0 failures，
+  plugin_tests=3 / 0 failures；badging versionCode 2031 / versionName `2.0.0-beta.3`。
+- build-apk run **51475105340**（`v2.0.0-beta.3` @ `d99950b`）completed success。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.3
+  （prerelease=True，draft=False），资产 `app-arm64-v8a-release.apk` **13,516,454 字节**；
+  下载校验 sha256 `fb44efc84a659460d9c12e1928d202a82d67d47bea43c0cbf60c56ed146c3d4c`。
 - 真机端到端加载待用户安装 beta.3 验证（Android 16 `InMemoryDexClassLoader` 路径需真机确认）。
 
