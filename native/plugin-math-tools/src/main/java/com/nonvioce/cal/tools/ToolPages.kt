@@ -409,7 +409,12 @@ fun computeBinomialRows(inputs: List<String>, digits: Int): DistributionPageResu
         } else {
             nums[i]
         }
-        rows += ToolRow("P(X = $i)", text)
+        val tex = if (probsExact != null) {
+            ExactApproxFormatter.withApproxTex(probsExact[i], nums[i])
+        } else {
+            null
+        }
+        rows += ToolRow("P(X = $i)", text, tex)
     }
     if (totalCount > shown) {
         rows += ToolRow(
@@ -510,7 +515,12 @@ fun computeHypergeometricRows(inputs: List<String>, digits: Int): DistributionPa
         } else {
             nums[i]
         }
-        rows += ToolRow("P(X = ${start + i})", text)
+        val tex = if (probsExact != null) {
+            ExactApproxFormatter.withApproxTex(probsExact[i], nums[i])
+        } else {
+            null
+        }
+        rows += ToolRow("P(X = ${start + i})", text, tex)
     }
     if (supportCount > shown) {
         rows += ToolRow(

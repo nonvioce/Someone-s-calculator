@@ -36,6 +36,13 @@ class MathToolsPluginTest {
         }
 
         override fun evaluate(expr: String): String = evaluation(expr)
+
+        override fun createFormulaView(
+            context: Context,
+            tex: String,
+            plainText: String,
+            fontSizeSp: Float,
+        ): View = throw UnsupportedOperationException("单测不创建公式 View")
     }
 
     private data class RegisteredPage(
@@ -75,9 +82,9 @@ class MathToolsPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"math-tools\""))
         assertTrue(manifest.contains("\"name\": \"高中数学工具\""))
-        assertTrue(manifest.contains("\"version\": \"1.0.0\""))
-        assertTrue(manifest.contains("\"apiVersion\": 1"))
-        assertTrue(manifest.contains("\"minAppVersion\": \"1.2.5\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.0\""))
+        assertTrue(manifest.contains("\"apiVersion\": 2"))
+        assertTrue(manifest.contains("\"minAppVersion\": \"2.0.0-beta.6\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mathplugin.MathToolsPlugin\""))
         assertTrue(manifest.contains("\"description\""))
         assertFalse(manifest.contains("\"entry\": \"com.nonvioce.cal\""))

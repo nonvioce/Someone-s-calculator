@@ -10,7 +10,8 @@ import struct
 import sys
 import zipfile
 
-# 来自 plugin-math-tools-v1.0.0/math-tools-1.0.0.zip 的 classes.dex 的非 android/java
+# 来自 plugin-math-tools-v1.1.0/math-tools-1.1.0.zip 的 classes.dex 的非 android/java
+# （v1.1.0 仅新增 PluginHost.createFormulaView 调用，不新增外部类；v1.0.0 清单沿用）
 # 外部引用（kotlin stdlib + Material + :plugin-api）。插件 zip 更新时同步维护。
 REQUIRED = [
     # kotlin stdlib（34）

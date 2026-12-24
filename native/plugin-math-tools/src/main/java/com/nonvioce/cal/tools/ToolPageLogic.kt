@@ -218,11 +218,17 @@ fun computeConvolutionRows(
     for (i in uniqueSums.indices) {
         val exact = probsExact[i]
         val approx = GiacMath.approxOf(exact, digits)
-        rows += ToolRow("X + Y = ${uniqueSums[i]}", withApproxOf(exact, approx))
+        rows += ToolRow(
+            "X + Y = ${uniqueSums[i]}",
+            withApproxOf(exact, approx),
+            ExactApproxFormatter.withApproxTex(exact, approx),
+        )
     }
+    val grandApprox = GiacMath.approxOf(grandExact, digits)
     rows += ToolRow(
         "概率总和",
-        withApproxOf(grandExact, GiacMath.approxOf(grandExact, digits)),
+        withApproxOf(grandExact, grandApprox),
+        ExactApproxFormatter.withApproxTex(grandExact, grandApprox),
     )
     return rows
 }
@@ -380,7 +386,7 @@ fun computeSymmetryRows(
         val rxExpr = "(($x)-2*($A)*($tExpr))"
         val ryExpr = "(($y)-2*($B)*($tExpr))"
         val pair = GiacMath.exactList("[$rxExpr, $ryExpr]")
-        val approx = GiacMath.parseList(GiacMath.eval("evalf([$rxExpr, $ryExpr], $digits)"))
+        val approx = GiacMath.parseList(GiacMath.eval("evalf([$rxExpr, $ryExpr], ${digits + 10})"))
             .map { com.nonvioce.cal.mathplugin.SymjaApproxFormatter.format(it, digits) ?: it.trim() }
         return listOf(
             ToolRow(
@@ -396,7 +402,9 @@ fun computeSymmetryRows(
         val C = exactInput(v[2], "直线 C")
         val x = exactInput(v[3], "点 x")
         val y = exactInput(v[4], "点 y")
-        val c2Expr = "(($C)-2*($A)*($x)-2*($B)*($y))"
+        // 批次 79：直线 Ax+By+C=0 关于点 (x,y) 的对称直线 C' = -2Ax - 2By - C；
+        // 旧式写成 C - 2Ax - 2By，C≠0 时系数错号（C=0 的样例看不出来）。
+        val c2Expr = "(-2*($A)*($x)-2*($B)*($y)-($C))"
         val c2 = GiacMath.exactOf(c2Expr)
         val exact = listOf(A, B, c2)
         val approx = listOf(
@@ -420,7 +428,7 @@ fun computeSymmetryRows(
     val kExpr = "(2*(($P)*($A)+($Q)*($B))/($denom))"
     val coeffsExpr = "[($P)-($A)*($kExpr), ($Q)-($B)*($kExpr), ($R)-($C)*($kExpr)]"
     val exact = GiacMath.exactList(coeffsExpr)
-    val approx = GiacMath.parseList(GiacMath.eval("evalf($coeffsExpr, $digits)"))
+    val approx = GiacMath.parseList(GiacMath.eval("evalf($coeffsExpr, ${digits + 10})"))
         .map { com.nonvioce.cal.mathplugin.SymjaApproxFormatter.format(it, digits) ?: it.trim() }
     return symmetryLineRows(exact, approx)
 }

@@ -1,6 +1,6 @@
 # 插件开发文档（PLUGIN-API）
 
-面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 77）编写，
+面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 79）编写，
 所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`。
 
 ---
@@ -13,7 +13,7 @@
 - 宿主 App **默认不带任何插件**；用户在「插件管理」页从 **GitHub 官方插件库** 按需安装。
 - 官方插件库 = 主仓库 `main` 分支的 **`plugins/index.json`** + GitHub Release 上的 zip 资产 + `sha256` 校验。
   索引中的 `url` 指向 Release 资产（如
-  `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.0.0/math-tools-1.0.0.zip`）。
+  `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip`）。
 - 示例插件：`:plugin-math-tools`（「高中数学工具」，id=`math-tools`，17 个工具页），可直接当模板。
 
 ---
@@ -69,6 +69,17 @@ interface PluginHost {
 
     /** 同步阻塞求值，禁止在主线程调用。 */
     fun evaluate(expr: String): String
+
+    /**
+     * 批次 79（API 2）：创建公式渲染 View（宿主 TexView 排版，不缩字号，超宽横向滚动；
+     * TeX 解析失败退回 [plainText]）。[fontSizeSp] 为基准字号（sp）。
+     */
+    fun createFormulaView(
+        context: Context,
+        tex: String,
+        plainText: String,
+        fontSizeSp: Float,
+    ): View
 }
 ```
 
@@ -90,18 +101,26 @@ interface PluginHost {
   - **超时**：插件层没有强制超时参数；宿主 `SymjaEngine.evaluateSync` 默认 `TIMEOUT_MS = 15_000` ms
     （内核超时后最多再等 5s 取结果）。`plugin-math-tools` 的 `PluginEval.evaluate(expr, timeoutMs)`
     目前只是透传给 `host.evaluate(expr)`，`timeoutMs` 不生效；如调用方在 UI 线程，请自行切后台线程。
+- **`createFormulaView(context, tex, plainText, fontSizeSp)`（API 2，批次 79）**：
+  - 宿主用 `MathFormulaView`（内部 `TexView` + 外层 `HorizontalScrollView`）渲染 LaTeX：
+    **不缩字号**、超宽横向滚动、`TexView` 解析失败自动退回 `plainText`；配色跟随宿主
+    MD3 主题 / E-Ink 灰阶；
+  - 返回的 `View` 可直接 `addView` 到插件的 `LinearLayout`；返回类型只是 `android.view.View`，
+    插件不需要引用宿主 `TexView`/`MathLayout`；
+  - 旧 `apiVersion: 1` 插件不受影响；只有 `apiVersion >= 2` 的插件才应调用此方法。
 - 注意：`PluginHostImpl` 是宿主实现类，插件不要直接引用它；只依赖 `plugin-api` 里的接口。
 
 ### 2.4 `PLUGIN_API_VERSION`
 
 ```kotlin
-const val PLUGIN_API_VERSION = 1
+const val PLUGIN_API_VERSION = 2
 ```
 
-- 当前宿主 API 版本 = **1**；
+- 当前宿主 API 版本 = **2**（批次 79：新增 `PluginHost.createFormulaView` 公式渲染入口）；
 - 安装（`PluginInstaller.install`）与加载（`PluginLoader.load`）两处都会校验：
-  `manifest.apiVersion > PLUGIN_API_VERSION` 直接拒绝；
-- 插件必须写 `apiVersion: 1`（`>= 1` 且不超过宿主版本）。
+  `manifest.apiVersion > PLUGIN_API_VERSION` 直接拒绝；因此 **apiVersion 1（旧插件 1.0.0）仍可安装/加载**，
+  apiVersion 2（插件 1.1.0）需要本分支/后续版本的宿主，apiVersion 3 会被拒绝；
+- 插件按需写 `apiVersion: 1`（不依赖公式渲染）或 `apiVersion: 2`（使用 `createFormulaView`）。
 
 ### 2.5 `manifest.json` 全部字段与校验规则
 
@@ -110,7 +129,7 @@ const val PLUGIN_API_VERSION = 1
 | `id` | 是 | string | 匹配 `^[a-z0-9][a-z0-9._-]{0,63}$`；也是安装目录名 |
 | `name` | 是 | string | 非空（trim 后） |
 | `version` | 是 | string | 非空（宿主不做 SemVer 解析，建议 `X.Y.Z`） |
-| `apiVersion` | 是 | int（或数字字符串） | `>= 1` 且 `<= PLUGIN_API_VERSION`（当前 1） |
+| `apiVersion` | 是 | int（或数字字符串） | `>= 1` 且 `<= PLUGIN_API_VERSION`（当前 2；1=旧插件兼容，2=公式渲染） |
 | `minAppVersion` | 是 | string | 非空；**当前仅解析并在插件库 UI 展示，不做硬门控** |
 | `entry` | 是 | string | 匹配 `^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$` |
 | `description` | 否 | string | 默认 `""` |
@@ -123,9 +142,9 @@ JSON 非法、缺必填字段、字段为空、类型错误、`apiVersion<1` 均
 {
   "id": "math-tools",
   "name": "高中数学工具",
-  "version": "1.0.0",
-  "apiVersion": 1,
-  "minAppVersion": "1.2.5",
+  "version": "1.1.0",
+  "apiVersion": 2,
+  "minAppVersion": "2.0.0-beta.6",
   "entry": "com.nonvioce.cal.mathplugin.MathToolsPlugin",
   "description": "高中数学工具插件：17 个常用计算与绘图工具"
 }
@@ -206,7 +225,7 @@ class HelloPlugin : PluginEntry {
 
 ```bash
 gradle -p native :plugin-math-tools:packagePluginZip
-# 产物：native/plugin-math-tools/build/dist/math-tools-1.0.0.zip
+# 产物：native/plugin-math-tools/build/dist/math-tools-1.1.0.zip
 ```
 
 发布流程见 `.github/workflows/plugin-release.yml`：推 `plugin-math-tools-v*` tag 后自动编译、跑插件单测、
@@ -226,12 +245,12 @@ gradle -p native :plugin-math-tools:packagePluginZip
     {
       "id": "math-tools",
       "name": "高中数学工具",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "高中数学工具插件：17 个常用计算与绘图工具",
-      "minAppVersion": "1.2.5",
+      "minAppVersion": "2.0.0-beta.6",
       "sha256": "<64 位小写 hex>",
-      "sizeBytes": 131779,
-      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.0.0/math-tools-1.0.0.zip"
+      "sizeBytes": 0,
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip"
     }
   ]
 }
@@ -241,6 +260,7 @@ gradle -p native :plugin-math-tools:packagePluginZip
 - `plugins` 必须为数组；`id/name/version/url` 必填非空；`id` 要过 `isValidId` 且不重复；
 - `url` 仅接受 `http://` / `https://`；`sha256` 可选，存在时必须 64 位 hex（不区分大小写，统一转小写）；
 - `description`/`minAppVersion` 可选，默认 `""`；`sizeBytes` 可选，非负整数。
+- 插件 1.1.0 的 index 条目 `sizeBytes`/`sha256` 以 Release workflow 实际产物为准（上例 `sizeBytes` 只是占位）。
 - 宿主默认索引地址：
   `https://raw.githubusercontent.com/nonvioce/Someone-s-calculator/main/plugins/index.json`。
 
@@ -287,8 +307,9 @@ gradle -p native :plugin-math-tools:packagePluginZip
    发布前用 dex 类表核对（见 §6.2）。若入口类缺失，`Class.forName` 同样抛 CNFE，
    但与文件加载失败的区别是 cause 链里不会有 `SecurityException`/`IOException`。
 
-4. **`apiVersion` 必须与宿主 `PLUGIN_API_VERSION` 对齐**
-   宿主当前是 `1`。写成 2 会在安装阶段就被拒（`插件需要 API 2，当前宿主仅支持 1`）。
+4. **`apiVersion` 必须不超过宿主 `PLUGIN_API_VERSION`**
+   宿主当前是 `2`（批次 79）。写 3 会在安装阶段就被拒（`插件需要 API 3，当前宿主仅支持 2`）；
+   写 1 仍被接受（旧插件兼容），但调用 `createFormulaView` 需要 `apiVersion >= 2` 的新宿主。
 
 5. **不要把 `plugin-api` / Kotlin stdlib 打进插件 dex**
    `plugin-api` 必须 `compileOnly`；宿主类加载器会提供 `PluginEntry`/`PluginHost`。
@@ -348,14 +369,14 @@ adb logcat | grep -i plugin
 
 ```bash
 # 结构、条目、大小
-unzip -l math-tools-1.0.0.zip
-unzip -p math-tools-1.0.0.zip manifest.json
+unzip -l math-tools-1.1.0.zip
+unzip -p math-tools-1.1.0.zip manifest.json
 
 # 整包 sha256（与 index.json 对照）
-sha256sum math-tools-1.0.0.zip
+sha256sum math-tools-1.1.0.zip
 
 # 看 dex 是否包含入口类（从 build-tools 用 dexdump）
-unzip -o math-tools-1.0.0.zip classes.dex -d /tmp/plugin-check
+unzip -o math-tools-1.1.0.zip classes.dex -d /tmp/plugin-check
 $ANDROID_HOME/build-tools/35.0.0/dexdump -f /tmp/plugin-check/classes.dex | head
 $ANDROID_HOME/build-tools/35.0.0/dexdump /tmp/plugin-check/classes.dex | grep -n "MathToolsPlugin"
 # 期望能看到 Class descriptor  'Lcom/nonvioce/cal/mathplugin/MathToolsPlugin;'
@@ -388,7 +409,7 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 
      ```bash
      adb shell run-as com.nonvioce.cal mkdir -p files/plugins/math-tools
-     adb push math-tools-1.0.0.zip /data/local/tmp/math-tools.zip
+     adb push math-tools-1.1.0.zip /data/local/tmp/math-tools.zip
      adb shell run-as com.nonvioce.cal unzip -o /data/local/tmp/math-tools.zip -d files/plugins/math-tools
      adb shell run-as com.nonvioce.cal chmod 444 files/plugins/math-tools/classes.dex files/plugins/math-tools/manifest.json
      ```
@@ -407,7 +428,7 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `ClassNotFoundException: <entry>` + cause 链无权限异常 | dex 文件打不开（Android 16 文件路径限制）、或 dex 里根本没有入口类、或 `entry` 拼写/包名不一致 | 升级到用 `InMemoryDexClassLoader` 的宿主（beta.3+）；`dexdump` 核对 `L<entry>;`；核对 manifest `entry` |
 | `ClassNotFoundException` 且 cause 是 `SecurityException` | 同第 1 行（文件加载被拒） | 重装 / 只读；beta.3 已走内存加载 |
 | `入口类未实现 PluginEntry：...` | 入口类没实现 `com.nonvioce.cal.plugin.PluginEntry`，或打进了另一份 `plugin-api` 导致类加载器不同 | 加 `compileOnly(project(":plugin-api"))`，入口类 `: PluginEntry` |
-| `插件需要 API N，当前宿主仅支持 1` | `manifest.apiVersion` 高于宿主 `PLUGIN_API_VERSION` | 把 `apiVersion` 降为 1 或升级宿主 |
+| `插件需要 API N，当前宿主仅支持 2` | `manifest.apiVersion` 高于宿主 `PLUGIN_API_VERSION` | 把 `apiVersion` 降为 ≤2 或升级宿主（API 2 才支持公式渲染） |
 | `插件包 sha256 校验失败` | 索引里的 sha256 与下载 zip 不一致（资产被替换/上传错版本） | 核对 Release 资产 `sha256sum` 并重新生成 index.json |
 | `插件包缺少 classes.dex` / `插件缺少 classes.dex` | zip 根目录没有 `classes.dex`，或打在了子目录，或 d8 失败产出为空 | 重跑 `packagePluginZip`，`unzip -l` 确认根目录两个文件 |
 | `插件包缺少 manifest.json` / `manifest.json ...` | 缺 manifest 或字段/JSON 非法 | 按 §2.5 修正；`id` 需匹配 `^[a-z0-9][a-z0-9._-]{0,63}$` |
@@ -426,7 +447,8 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `plugin/PluginSystemTest.kt` | manifest 必填/默认、registry 坏 JSON/缺字段、zip 安装/traversal/sha、只读化、`PluginManager` 状态持久化/更新/卸载、`PluginLoader` 源码契约与 cause 链 |
 | `plugin/Batch77PluginTest.kt` | manifest 类型/边界、`plugins/index.json` 官方索引夹具解析、sha256 向量与大小写、重复条目/条目上限/`manifest.json` 上限/解压 64MiB 上限、目录容错、`installFromUrl`/`download` 非法 URL、proguard keep 与 `check_plugin_runtime.py` 回归 |
 | `plugin/MathToolsPluginE2ETest.kt` | `MathToolsPlugin` 注册 17 个工具页（id/名称/描述与 `ToolCatalog` 一致）+ 17 个工具 core 经 `PluginEval → PluginHost.evaluate → TestEngineBridge/SymjaEvalPool` 真实 Giac 求值冒烟（含绘图采样） |
-| `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约 |
+| `plugin/Batch79PluginTest.kt` | 插件 API 版本 2 / 旧插件 apiVersion 1 兼容、`createFormulaView` 宿主实现与插件接线、分布概率分数 TeX、卷积 TeX、错位相减结果 TeX、对称变换 C' 符号修复、1.1.0 manifest/zip/workflow 契约 |
+| `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约（1.1.0 / apiVersion 2） |
 
 `PluginSystemTest` / `Batch77PluginTest` 还会读取 `native/app/proguard-rules.pro` 断言：
 `PluginEntry`/`PluginHost`/`PluginToolPage`/`PluginConsoleCommand`、`kotlin.**`、Material、AppCompat
@@ -438,10 +460,10 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 
 1. `PluginManager.install(zip)` → `PluginInstaller` 解压并只读化 `classes.dex`；
 2. `PluginManager.loadEnabledPlugins` / `PluginLoader.load` → API 26+ 真 `InMemoryDexClassLoader`
-   加载官方 `math-tools-1.0.0.zip` 的 dex；
+   加载官方 `math-tools-1.1.0.zip` 的 dex；
 3. 断言入口 `MathToolsPlugin` 实例化成功、17 个工具页注册且 id/名称正确、无控制台命令、
    错误状态为空；`PluginHostImpl.evaluate` 委托给测试注入的 lambda；
-4. 断言 `apiVersion` 过高与缺 `classes.dex` 的错误文案。
+4. 断言 `apiVersion` 过高与缺 `classes.dex` 的错误文案；`apiVersion = 1` 的旧 manifest 仍加载成功（向后兼容）。
 
 ### 7.3 本地 / CI 怎么跑
 
@@ -451,8 +473,8 @@ gradle -p native :plugin-math-tools:packagePluginZip
 
 # 2) 放进 androidTest assets（CI 同款步骤）
 mkdir -p native/app/src/androidTest/assets
-cp native/plugin-math-tools/build/dist/math-tools-1.0.0.zip \
-   native/app/src/androidTest/assets/math-tools-1.0.0.zip
+cp native/plugin-math-tools/build/dist/math-tools-1.1.0.zip \
+   native/app/src/androidTest/assets/math-tools-1.1.0.zip
 
 # 3) 起模拟器（或连真机）后跑 instrumented test
 gradle -p native :app:connectedDebugAndroidTest

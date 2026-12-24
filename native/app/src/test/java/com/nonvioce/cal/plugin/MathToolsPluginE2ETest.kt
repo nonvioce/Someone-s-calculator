@@ -68,6 +68,13 @@ class MathToolsPluginE2ETest {
             evaluateCalls.incrementAndGet()
             return evaluator(expr)
         }
+
+        override fun createFormulaView(
+            context: Context,
+            tex: String,
+            plainText: String,
+            fontSizeSp: Float,
+        ): View = throw UnsupportedOperationException("JVM 单测不创建公式 View")
     }
 
     @After

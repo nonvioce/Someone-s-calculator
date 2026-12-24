@@ -44,6 +44,7 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
+import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
 
@@ -1287,14 +1288,29 @@ class MathToolsPageView(
                     )
                 })
             } else {
-                block.addView(TextView(hostContext).apply {
-                    text = row.text
-                    textSize = if (row.isApproximate) 16f else 20f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(
-                        if (row.isApproximate) colorOnSurfaceVariant() else colorOnSurface(),
-                    )
-                })
+                // 批次 79（插件 API 2）：TeX 行交给宿主 TexView 渲染；解析失败由宿主
+                // 退回 row.text。旧宿主/单测无渲染能力时回退等宽 TextView。
+                val formula = PluginEval.host?.createFormulaView(
+                    hostContext,
+                    tex ?: "",
+                    row.text,
+                    if (row.isApproximate) 16f else 20f,
+                )
+                if (formula != null) {
+                    block.addView(formula, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ))
+                } else {
+                    block.addView(TextView(hostContext).apply {
+                        text = row.text
+                        textSize = if (row.isApproximate) 16f else 20f
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(
+                            if (row.isApproximate) colorOnSurfaceVariant() else colorOnSurface(),
+                        )
+                    })
+                }
             }
             resultsHost.addView(block)
         }

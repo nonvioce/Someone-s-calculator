@@ -4,7 +4,7 @@ import android.content.Context
 import android.view.View
 
 /** 插件 API 版本。宿主与 manifest.apiVersion 不兼容时拒绝加载。 */
-const val PLUGIN_API_VERSION = 1
+const val PLUGIN_API_VERSION = 2
 
 /** 插件入口接口：插件 classes.dex 中的 entry 类必须实现它并提供无参构造。 */
 interface PluginEntry {
@@ -26,6 +26,15 @@ interface PluginHost {
 
     /** 调用计算引擎同步求值（阻塞，禁止在主线程调用）。 */
     fun evaluate(expr: String): String
+
+    /**
+     * 批次 79（API 2）：创建公式渲染 View。
+     *
+     * 宿主用数学排版渲染 [tex]（不缩字号、超宽横向滚动），TeX 解析失败或为空时
+     * 退回 [plainText]；[fontSizeSp] 为基准字号（sp）。返回的 View 可直接加进
+     * 插件的 `LinearLayout`。只支持 `apiVersion >= 2` 的宿主调用。
+     */
+    fun createFormulaView(context: Context, tex: String, plainText: String, fontSizeSp: Float): View
 }
 
 /** 宿主侧已注册的工具页描述。 */

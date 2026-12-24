@@ -15,7 +15,7 @@ import java.io.File
 /**
  * 批次 77：真 ART 上加载官方插件 zip 的端到端测试。
  *
- *  · androidTest assets 里的 `math-tools-1.0.0.zip` 由 CI 用
+ *  · androidTest assets 里的 `math-tools-1.1.0.zip` 由 CI 用
  *    `:plugin-math-tools:packagePluginZip` 现场生成并拷入；
  *  · 走真实 `PluginInstaller.install`（文件只读化）→ `PluginLoader.load`
  *    （API 26+ InMemoryDexClassLoader）→ `MathToolsPlugin.onCreate` 注册 17 个工具页；
@@ -43,8 +43,8 @@ class PluginLoaderInstrumentedTest {
 
     private fun copyPluginZip(targetContext: Context, workDir: File): File {
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val zip = File(workDir, "math-tools-1.0.0.zip")
-        val stream = testContext.assets.open("math-tools-1.0.0.zip")
+        val zip = File(workDir, "math-tools-1.1.0.zip")
+        val stream = testContext.assets.open("math-tools-1.1.0.zip")
         stream.use { input -> zip.outputStream().use { output -> input.copyTo(output) } }
         assertTrue("androidTest assets 的插件 zip 不应为空", zip.length() > 1000)
         return zip
@@ -61,7 +61,8 @@ class PluginLoaderInstrumentedTest {
 
             val installed = manager.install(zip)
             assertEquals("math-tools", installed.manifest.id)
-            assertEquals("1.0.0", installed.manifest.version)
+            assertEquals("1.1.0", installed.manifest.version)
+            assertEquals("apiVersion 2（批次 79 公式渲染 API）", 2, installed.manifest.apiVersion)
             assertEquals("com.nonvioce.cal.mathplugin.MathToolsPlugin", installed.manifest.entry)
             val dexFile = File(installed.dir, "classes.dex")
             assertTrue("安装后应存在 classes.dex", dexFile.isFile && dexFile.length() > 0)
@@ -110,6 +111,16 @@ class PluginLoaderInstrumentedTest {
             assertTrue("插件未注册控制台命令", result.host.consoleCommands().isEmpty())
             assertEquals("host-eval:1+1", result.host.evaluate("1+1"))
             assertEquals("host-eval:x^2", result.host.evaluate("x^2"))
+
+            // 批次 79：apiVersion=1 的旧插件 manifest 仍被宿主 API 2 接受（向后兼容）。
+            val oldApi = PluginLoader.load(
+                pluginDir,
+                manifest.copy(apiVersion = 1),
+                context,
+                dexCache,
+            ) { expr -> "host-eval:$expr" }
+            assertTrue("apiVersion=1 旧插件仍应加载成功，实际：$oldApi", oldApi is PluginLoadResult.Ok)
+            assertEquals(2, PLUGIN_API_VERSION)
 
             val badApi = PluginLoader.load(
                 pluginDir,

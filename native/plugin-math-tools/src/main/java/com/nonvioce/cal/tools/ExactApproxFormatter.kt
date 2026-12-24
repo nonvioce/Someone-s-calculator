@@ -72,6 +72,28 @@ object ExactApproxFormatter {
         return if (sameValue(exact.trim(), a)) exact else "$exact ≈ $a"
     }
 
+    /**
+     * 批次 79：`精确 ≈ 近似` 一行的 TeX（概率表用）。
+     *
+     * 精确值是分数时写成 `\frac{a}{b}`（分数按真分式渲染，不再只是斜杠纯文本）；
+     * 近似值附 `\approx` 小数。精确值不是分数（如 `0`/`1`）返回 null 走纯文本。
+     */
+    fun withApproxTex(exact: String, approx: String): String? {
+        val e = exact.trim()
+        val eTex = fractionTex(e) ?: return null
+        val a = approx.trim()
+        if (a.isEmpty() || sameValue(e, a)) return eTex
+        val aTex = fractionTex(a) ?: a
+        return "$eTex \\approx $aTex"
+    }
+
+    /** 分数原文 `a/b` → `\frac{a}{b}`；非分数返回 null。 */
+    fun fractionTex(value: String): String? {
+        val m = Regex("^(-?)(\\d+)/(\\d+)$").matchEntire(value.trim()) ?: return null
+        val sign = if (m.groupValues[1] == "-") "-" else ""
+        return "$sign\\frac{${m.groupValues[2]}}{${m.groupValues[3]}}"
+    }
+
     private fun approxTex(text: String): String? {
         val t = text.trim()
         if (t.isEmpty() || t.length > TEX_MAX_TEXT) return null

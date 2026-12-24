@@ -184,7 +184,8 @@ internal object GiacMath {
             val sign = if (sqrt.groupValues[1] == "-") "-" else ""
             return sign + "\\sqrt{" + sqrt.groupValues[2] + "}"
         }
-        return t.replace("*", " \\cdot ")
+        val pi = Regex("(?<![A-Za-z0-9_])pi(?![A-Za-z0-9_])").replace(t, "\\\\pi")
+        return pi.replace("*", " \\cdot ")
     }
 
     fun isZeroText(v: String): Boolean = Regex("^-?0+(?:\\.0+)?$").matches(v.trim())

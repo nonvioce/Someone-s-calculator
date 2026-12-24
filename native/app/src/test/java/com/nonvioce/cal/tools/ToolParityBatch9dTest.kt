@@ -143,8 +143,10 @@ class ToolParityBatch9dTest {
         assertEquals("16/81", items[0].text.substringBefore(" ≈ ").trim())
         assertEquals("32/81", items[1].text.substringBefore(" ≈ ").trim())
         assertEquals("32/81 ≈ 0.3950617284", items[1].text)
-        // 逐项不加 TeX（Dart `withApprox` 只拼纯文本）。
-        assertNull(items[1].tex)
+        // 批次 79：概率行带 TeX，分数按 \frac 渲染（精确 32/81 + 近似小数）。
+        assertNotNull("概率行应带分数 TeX", items[1].tex)
+        assertTrue("应含 \\frac{32}{81}：${items[1].tex}", items[1].tex!!.contains("\\frac{32}{81}"))
+        assertTrue("应含近似值：${items[1].tex}", items[1].tex!!.contains("\\approx 0.3950617284"))
     }
 
     @Test
@@ -162,6 +164,11 @@ class ToolParityBatch9dTest {
         assertEquals(4, items.size)
         assertEquals("1/6", items[0].text.substringBefore(" ≈ ").trim())
         assertEquals("1/6 ≈ 0.1666666667", items[0].text)
+        assertNotNull("超几何概率行应带分数 TeX", items[0].tex)
+        assertTrue("应含 \\frac{1}{6}：${items[0].tex}", items[0].tex!!.contains("\\frac{1}{6}"))
+        assertTrue("应含 \\approx 近似：${items[0].tex}", items[0].tex!!.contains("\\approx 0.1666666667"))
+        assertEquals("1/30", items[3].text.substringBefore(" ≈ ").trim())
+        assertTrue("P(X=3) 应为 \\frac{1}{30}：${items[3].tex}", items[3].tex!!.contains("\\frac{1}{30}"))
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import android.view.View
+import com.nonvioce.cal.ui.MathFormulaView
 import dalvik.system.DexClassLoader
 import dalvik.system.InMemoryDexClassLoader
 import java.io.File
@@ -52,6 +53,14 @@ class PluginHostImpl(
     }
 
     override fun evaluate(expr: String): String = evaluator(expr)
+
+    /** 批次 79（API 2）：插件公式行复用宿主 TexView 渲染（见 [MathFormulaView]）。 */
+    override fun createFormulaView(
+        context: Context,
+        tex: String,
+        plainText: String,
+        fontSizeSp: Float,
+    ): View = MathFormulaView.create(context, tex, plainText, fontSizeSp)
 
     fun toolPages(): List<PluginToolPage> = pages.toList()
 
