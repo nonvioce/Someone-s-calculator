@@ -222,8 +222,9 @@ class Batch76Test {
         for (cmd in CONSOLE_COMMANDS) {
             val p = planConsoleCommand(sample.getValue(cmd.name))
             assertNotNull("控制台命令 ${cmd.name} 应可解析", p)
-            assertNull("控制台命令 ${cmd.name} 不应报错：${p!!.error}", p.error)
-            assertEquals(cmd, p.command)
+            val plan = p!!
+            assertNull("控制台命令 ${cmd.name} 不应报错：${plan.error}", plan.error)
+            assertEquals(cmd, plan.command)
         }
         assertEquals("help", planConsoleCommand("?")?.command?.name)
         assertEquals("clear", planConsoleCommand("cls")?.command?.name)
