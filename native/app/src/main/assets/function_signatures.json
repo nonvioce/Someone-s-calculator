@@ -410,8 +410,8 @@
       "b"
     ]
   },
-  "iquorem": {
-    "example": "iquorem(x^2+1,x-1)",
+  "quorem": {
+    "example": "quorem(x^2+1,x-1)",
     "params": [
       "a",
       "b"
@@ -562,10 +562,10 @@
     ]
   },
   "prepend": {
-    "example": "prepend(0,[1,2])",
+    "example": "prepend([1,2],0)",
     "params": [
-      "item",
-      "list"
+      "list",
+      "item"
     ]
   },
   "prevprime": {
@@ -647,10 +647,11 @@
     ]
   },
   "rsolve": {
-    "example": "rsolve(u(n+1)=u(n)+1,u)",
+    "example": "rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)",
     "params": [
       "eq",
-      "u"
+      "u",
+      "init"
     ]
   },
   "sec": {

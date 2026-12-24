@@ -217,4 +217,30 @@ class FunctionAuditTest {
             println("FUNC_AUDIT|variant2|$expr|${eval(expr).replace('\n', ' ')}")
         }
     }
+
+    @Test
+    fun probeVariants3() {
+        val cases = listOf(
+            "Psi(1)",
+            "evalf(Psi(1), 10)",
+            "polylog(2,1)",
+            "evalf(polylog(2,1), 10)",
+            "LambertW(1)",
+            "evalf(LambertW(1), 10)",
+            "Ei(1)",
+            "evalf(Ei(1), 10)",
+            "Si(1)",
+            "evalf(Si(1), 10)",
+            "dilog(1/2)",
+            "evalf(dilog(1/2), 10)",
+            "inter(list[1,2,3],list[2,3,4])",
+            "select(x->x>1,[1,2,3])",
+            "remove(2,[1,2,3])",
+            "member(2,[1,2,3])"
+        )
+        for (expr in cases) {
+            GiacCore.clearAll()
+            println("FUNC_AUDIT|variant3|$expr|${eval(expr).replace('\n', ' ')}")
+        }
+    }
 }

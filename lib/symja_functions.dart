@@ -124,7 +124,7 @@ const List<String> kSymjaFunctions = <String>[
   'conj',
   'arg',
   'pcar',
-  'iquorem',
+  'quorem',
 ];
 
 const List<String> kSymjaConstants = <String>[
@@ -258,7 +258,7 @@ const Map<String, String> kSymjaFunctionHelp = <String, String>{
   'conj': '共轭',
   'arg': '辐角',
   'pcar': '特征多项式',
-  'iquorem': '带余除法',
+  'quorem': '多项式带余除法',
   'pi': '圆周率 π',
   'e': '自然常数 e（exp(1)）',
   'i': '虚数单位 i',

@@ -26,7 +26,7 @@ class BigOp(
     var lower: Seq,
     var upper: Seq,
 ) : Node() {
-    val needsUpper: Boolean get() = kind != "Limit"
+    val needsUpper: Boolean get() = kind != "Limit" && kind != "limit"
 }
 
 class Postfix(var operand: Seq, val op: String = "!") : Node()
@@ -84,7 +84,7 @@ object GiacSerializer {
     private fun serializeBigOp(b: BigOp): String {
         val body = serializeSeq(b.body)
         val variable = serializeSeq(b.variable)
-        if (b.kind == "Limit") {
+        if (b.kind == "Limit" || b.kind == "limit") {
             val to = serializeSeq(b.lower)
             return "limit($body, $variable, $to)"
         }

@@ -22,7 +22,7 @@ const List<FunctionGroupSpec> kFunctionGroups = <FunctionGroupSpec>[
   FunctionGroupSpec('stats', '统计', <String>['mean', 'median', 'variance', 'covariance', 'correlation', 'quantile']),
   FunctionGroupSpec('list', '列表', <String>['size', 'sort', 'revlist', 'concat', 'append', 'prepend', 'inter', 'seq']),
   FunctionGroupSpec('complex', '复数', <String>['re', 'im', 'conj', 'arg']),
-  FunctionGroupSpec('polynomial', '多项式', <String>['pcar', 'iquorem']),
+  FunctionGroupSpec('polynomial', '多项式', <String>['pcar', 'quorem']),
 ];
 
 Map<String, Object?> buildFunctionCatalog() {

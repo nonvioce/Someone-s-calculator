@@ -66,7 +66,7 @@ class Batch26Test {
         val key = CalcKeypad.secondarySection.keyAt(1, 3)!!
         assertEquals("lim", key.label)
         assertEquals(KeyAction.BIG_OP, key.action)
-        assertEquals("Limit", key.payload)
+        assertEquals("limit", key.payload)
         assertEquals(listOf("x", "0"), key.prefill)
 
         val doc = ExprDoc()

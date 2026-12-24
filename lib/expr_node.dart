@@ -104,7 +104,7 @@ class BigOpNode extends ExprNode {
     required this.upper,
   });
 
-  bool get needsUpper => kind != 'Limit';
+  bool get needsUpper => kind != 'Limit' && kind != 'limit';
   bool get isDefinite => !lower.isEmpty || (needsUpper && !upper.isEmpty);
 }
 
@@ -683,7 +683,7 @@ class ExprDoc {
     final body = ExprDoc().serializeSeq(b.body);
     final v = ExprDoc().serializeSeq(b.variable);
 
-    if (b.kind == 'Limit') {
+    if (b.kind == 'Limit' || b.kind == 'limit') {
       final to = ExprDoc().serializeSeq(b.lower);
       return 'limit($body, $v, $to)';
     }

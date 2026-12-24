@@ -611,8 +611,8 @@
       "group": "polynomial"
     },
     {
-      "name": "iquorem",
-      "help": "带余除法",
+      "name": "quorem",
+      "help": "多项式带余除法",
       "group": "polynomial"
     }
   ],
@@ -833,7 +833,7 @@
       "title": "多项式",
       "names": [
         "pcar",
-        "iquorem"
+        "quorem"
       ]
     }
   ],
