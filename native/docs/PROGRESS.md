@@ -1698,4 +1698,28 @@
 - 真机安装 beta.4 启用官方插件做端到端确认（Kotlin/Material 解析 + 工具页可用）。
 - 如后续对体积敏感，可把 Material/AppCompat 从 `{ *; }` 收窄为插件实际引用的类清单（需同步 `check_plugin_runtime.py`）。
 
+## 2026-12-24 · 批次 76：函数逐一实测排查（123 函数 + 键面 + 控制台）+ FactorialPower→perm + `:=` 长按 purge + 批次 73 审计清单收尾
 
+### 已完成
+- **`:=` 长按 `purge`**：`keypad/CalcKeypad.kt` `SUBST.longPress = choice("purge", FUNCTION_PREFIXED, "purge", listOf(""))`（与 solve/dx 同一模板，插 `purge(□)` 空槽）；`CalcKeypadTest`/`Batch73Test`/`Batch12Test`/`Batch76Test` 同步。
+  - host Giac 实测：`a := 5`→`5`、`purge(a)`→`5`、随后 `a`→`a`（已清除）；`b := 7`→`7`、`purge(b)`→`7`、`b`→`b`；`purge(a, c)` 对缺失变量返回 `"No such variable a",3` 不抛错且清除已定义变量；`purge(x)`→`"No such variable x"`。
+- **函数面板 123 函数 + 4 常量逐一实测**：新增 `FunctionAuditTest`（host Giac 1.2.4 JNI；按 `function_signatures.json` 真实样例走 `GiacCore.evaluateExact`，判定不报 ERROR、不原样返回未求值函数名；合法符号精确值要求 `evalf(...,10)` 得数值）+ `native/docs/FUNCTION-AUDIT.md` 全量表格。
+  - 结果：**functions=123 passed=120 symbolic=3 failures=0**（`exp(1)`/`erf(1)`/`LambertW(1)` 为合法符号精确值，evalf 分别为 `2.718281828`/`0.8427007929`/`0.5671432904`）；常量 4/4（`pi→pi`、`e→exp(1)`、`i→i`、`infinity→infinity`）；键面函数 22 项、控制台 9 命令 + help 结构全过。
+  - 修复：`FactorialPower` → `perm(n,k)`（C 长按 payload `perm`；`GiacSyntax` 旧名映射 `FactorialPower→perm`；`MathLayout` 显示 `perm` 不再显示成 `factorial`）；`rsolve` 样例补初值条件 `rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)`→`[n]`；`prepend` 改参数顺序 `prepend([1,2],0)`→`[0,1,2]`；`iquorem` 多项式带余除法更名 `quorem`（`quorem(x^2+1,x-1)`→`[x+1,2]`；`iquorem` 仅支持整数 `iquorem(17,5)=[3,2]`）；`inter`→`remove`（Giac `inter` 是几何求交，`remove(2,[1,2,3])=[1,3]`）；`BesselI`/`BesselK`（Giac 1.2.4 返回未求值且 evalf 无法数值化）→ `Psi`（`Psi(1)=-euler_gamma`）/`LambertW`（`LambertW(1)` evalf `0.5671432904`）；`functions.json`/`function_signatures.json`/`lib/symja_functions.dart`/`parity/lib/function_catalog.dart` 同步。
+- **批次 73 审计清单 1–10 收尾**：
+  1. `FactorialPower` → `perm`（见上；键面/语法/显示/测试同步）。
+  2. `{}` vs `[[...]]`：`ExprAst.kt` `Brace` 序列化 `[...]`（单个 `{1,2}`→`[1,2]`，矩阵模板 `[[1,2],[3,4]]`）；`lib/expr_node.dart` 同步；`ExprDoc.kt` 注释更新；`ExprDocScientificTest` 断言更新；golden 由 Dart 重新生成一致。
+  3. `SymjaParser.kt`/`lib/expr_parse.dart` 标注 **legacy / parity 专用**；`SymjaMode`/`ParamHints`/`ToolsActivity` 注释改为 Giac；新用例（`Batch73Test`/`Batch12Test`/`Batch76Test`/`FunctionAuditTest`）全部 Giac 语法。
+  4. `SolutionRules.kt` + `lib/solution_rules.dart` 新增 Giac 主路径 `list[x=1]`/`list[x=1,y=2]`/`list[list[...]]`/`x=1`（箭头 `->` 仅兜底）；`parseSolutionRules` 结构化返回 `SolutionGroup`，`formatCalculatorResult` 走结构化行，`solutionLineTex` 可生成 TeX；golden `solutionCases` 新增 9 个 Giac 形状。
+  5. `MathLayout.kt` 显示层清理：移除大写函数名映射表、`Log[9]`/`Sqrt[]` 方括号重写、`==→=` 替换；`atomOfText` 不再认 `->`/`/.`；`SymjaMode.kt`/`ParamHints.kt`/`ConsoleActivity.kt`/`ToolsActivity.kt` 注释同步；`Batch39Test` 改 Giac 断言。
+  6. `CalcKeypad.kt` payload 全部改 Giac 小写名/常量（`solve/diff/integrate/sum/product/limit/sin/cos/tan/log/log10/asin/acos/atan/infinity/i/binomial/perm/pi/e/surd`）；`CalculatorActivity` `keyDisplay` 改 `pi`/`infinity`、√ 用 `sqrt`；`ExprAst`/`lib/expr_node.dart` 的 `BigOp.needsUpper`/`Limit` 兼容小写 `limit`；`CalcKeypadTest`/`Batch26Test`/`Batch31Test` 同步。
+  7. 控制台帮助只留 `a := 42`（`ConsoleCore.kt` + `lib/console_core.dart` 同步，golden 重生成）。
+  8. `GiacCore.kt` 明确注释：`normalizeExpression` 旧 Mathematica 风格归一**仅旧存档/Flutter 历史兼容**，新输入直接 Giac。
+  9. `PlotSampler.isListResult`（app + plugin 镜像）去掉 `{...}`（Giac 集合）；控制台 `plot` 先经 `SymjaEngine.substituteAns(expr)` 做 `ans` 注入（`SymjaEngine.lastOutput @Volatile` + `substituteAns`）；`PlotSamplerTest`/`Batch76Test` 覆盖。
+  10. `README.md` / `native/README.md` 改写为 Android native（Kotlin）+ Giac 1.2.4（`e6a23b0`）JNI；Symja/Flutter 标注为已弃用历史与 golden 源；索引 `FUNCTION-AUDIT.md`。
+
+### 测试 / CI 证据
+- 提交：`9bbd9d8`（诊断探针）、`fe442ce`/`4918810`/`949af1e`（探针与中间修复）、`ddce8af`（坏函数修复 + 最终 FunctionAuditTest）。
+- Native CI run **51515765610**（`ddce8af`）success：app 单测（release）**tests=409 failures=0 errors=0 skipped=0**；plugin_tests=3 failures=0；
+  `FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`；`Batch76Test` 9 项、`FunctionAuditTest` 4 项全过。未改版本号/未打 tag。
+- 最终文档/补充测试提交与 CI 结果见下方追加（keypad 22 项 host 断言 + 控制台 9 命令断言 + `FUNCTION-AUDIT.md`）。

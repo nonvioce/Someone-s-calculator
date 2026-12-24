@@ -133,6 +133,40 @@ class FunctionAuditTest {
     }
 
     @Test
+    fun keypadFunctionPayloadsEvaluateOnHostGiac() {
+        val cases = linkedMapOf(
+            "sin(pi/2)" to "1",
+            "cos(0)" to "1",
+            "tan(pi/4)" to "1",
+            "log(9)" to "ln(9)",
+            "log10(100)" to "2",
+            "asin(1)" to "pi/2",
+            "acos(0)" to "1/2*pi",
+            "atan(1)" to "pi/4",
+            "solve(x^2-1=0, x)" to "list[-1,1]",
+            "diff(x^3, x)" to "3*x^2",
+            "integrate(x^2, x)" to "x^3/3",
+            "sum(n, n, 1, 10)" to "55",
+            "product(n, n, 1, 5)" to "120",
+            "limit(sin(x)/x, x, 0)" to "1",
+            "sqrt(50)" to "5*√2",
+            "surd(8, 3)" to "8^(1/3)",
+            "binomial(5, 2)" to "10",
+            "perm(5, 2)" to "20",
+            "i^2" to "-1",
+            "pi" to "pi",
+            "e" to "exp(1)",
+            "infinity" to "infinity",
+        )
+        for ((expr, expected) in cases) {
+            GiacCore.clearAll()
+            val out = eval(expr)
+            record("keypad", expr, out, "PASS")
+            assertEquals("键面函数 $expr", expected, out)
+        }
+    }
+
+    @Test
     fun purgeAndPermHostProbe() {
         GiacCore.clearAll()
         assertEquals("5", eval("a := 5"))

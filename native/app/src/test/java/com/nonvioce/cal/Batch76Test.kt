@@ -12,9 +12,11 @@ import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.parity.parseSolutionRules
 import com.nonvioce.cal.parity.solutionLineTex
 import com.nonvioce.cal.parity.solutionPlainLine
+import com.nonvioce.cal.tools.CONSOLE_COMMANDS
 import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
 import com.nonvioce.cal.tools.ConsoleHelpCommand
 import com.nonvioce.cal.tools.PlotSampler
+import com.nonvioce.cal.tools.planConsoleCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -197,6 +199,44 @@ class Batch76Test {
         assertEquals("Log[9]", displayMathText("Log[9]"))
         assertEquals("Solve[x==1, x]", displayMathText("Solve[x==1, x]"))
         assertFalse("atomOfText 不再把 -> 当关系符", atomOfText("->").name == "REL")
+    }
+
+    @Test
+    fun consoleCommandsAndHelpAllPlanCleanly() {
+        val sample = mapOf(
+            "help" to "help",
+            "clear" to "clear",
+            "vars" to "vars",
+            "reset" to "reset",
+            "del" to "del x",
+            "approx" to "approx on",
+            "history" to "history",
+            "plot" to "plot ans",
+            "settings" to "settings",
+        )
+        assertEquals(
+            "命令表每个命令都要有控制台实测样例",
+            CONSOLE_COMMANDS.map { it.name }.toSet(),
+            sample.keys,
+        )
+        for (cmd in CONSOLE_COMMANDS) {
+            val p = planConsoleCommand(sample.getValue(cmd.name))
+            assertNotNull("控制台命令 ${cmd.name} 应可解析", p)
+            assertNull("控制台命令 ${cmd.name} 不应报错：${p!!.error}", p.error)
+            assertEquals(cmd, p.command)
+        }
+        assertEquals("help", planConsoleCommand("?")?.command?.name)
+        assertEquals("clear", planConsoleCommand("cls")?.command?.name)
+        val plotAns = planConsoleCommand("plot ans")!!
+        assertEquals("ans", plotAns.expr)
+
+        val helpSyntaxes = CONSOLE_HELP_SECTIONS
+            .flatMap { it.items }
+            .filterIsInstance<ConsoleHelpCommand>()
+            .map { it.syntax }
+        for (cmd in CONSOLE_COMMANDS) {
+            assertTrue("help 应包含 ${cmd.usage}：$helpSyntaxes", helpSyntaxes.any { it.startsWith(cmd.usage.substringBefore(" / ")) })
+        }
     }
 
     @Test
