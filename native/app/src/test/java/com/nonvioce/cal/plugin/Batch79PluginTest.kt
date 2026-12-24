@@ -61,15 +61,20 @@ class Batch79PluginTest {
         assertTrue("API 2 同时暴露宿主近似位数", api.contains("fun approxDigits("))
         assertTrue("API 2 同时暴露宿主 E-Ink 状态", api.contains("fun isEInk("))
 
-        // 宿主接受 apiVersion 1（旧插件 1.0.0）与 2（新插件 1.1.0），拒绝 3。
+        // 宿主接受 apiVersion 1（旧插件 1.0.0）与 2（新插件 1.1.0）；解析层不判上限，
+        // 安装与加载两处按 `manifest.apiVersion > PLUGIN_API_VERSION` 拒绝 3。
         assertEquals(1, PluginManifest.parse(manifestJson("1", "1.0.0")).apiVersion)
         assertEquals(2, PluginManifest.parse(manifestJson("2")).apiVersion)
-        val tooNew = runCatching { PluginManifest.parse(manifestJson("3", "9.9.9")) }.exceptionOrNull()
-        assertTrue("apiVersion 3 应被拒绝", tooNew is PluginException)
+        assertEquals(3, PluginManifest.parse(manifestJson("3", "9.9.9")).apiVersion)
+        val loader = repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginLoader.kt")
+        val installer = repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginInstaller.kt")
         assertTrue(
-            "安装/加载校验仍是 manifest.apiVersion > PLUGIN_API_VERSION",
-            repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginLoader.kt")
-                .contains("manifest.apiVersion > PLUGIN_API_VERSION"),
+            "加载校验仍是 manifest.apiVersion > PLUGIN_API_VERSION",
+            loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"),
+        )
+        assertTrue(
+            "安装校验仍是 manifest.apiVersion > PLUGIN_API_VERSION",
+            installer.contains("manifest.apiVersion > PLUGIN_API_VERSION"),
         )
     }
 
