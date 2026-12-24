@@ -1,0 +1,23 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=15209370 (15.21 MB decimal)
+compressed bytes by group:
+  dex: 1898749 (1.90 MB)
+  res: 304092 (0.30 MB)
+  assets: 6826 (0.01 MB)
+  other: 564135 (0.56 MB)
+  lib: 12311032 (12.31 MB)
+top entries:
+    12311032 lib/arm64-v8a/libgiac_jni.so
+     1898749 classes.dex
+      547624 resources.arsc
+        5578 kotlin/kotlin.kotlin_builtins
+        2834 res/qD.9.png
+        2816 res/MF.9.png
+        2641 assets/functions.json
+        2505 res/NA.9.png
+        2463 res/zV.9.png
+        2305 res/1I.9.png
+        2228 assets/dexopt/baseline.prof
+        1902 META-INF/kotlin-stdlib.kotlin_module
+gate: OVER file-size=15209370 limit=6750000 delta=+8459370 (report-only)
+::warning title=size-report file-size=15209370 limit=6750000 delta=+8459370 dex=1898749 res=304092 assets=6826 other=564135 lib=12311032 (report-only, job not failed)
