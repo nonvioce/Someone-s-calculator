@@ -1853,3 +1853,23 @@
 ### 遗留
 - 插件 1.1.1 无功能/计算口径改动，仅输入提示与版本号；`apiVersion 2` / `minAppVersion 2.0.0-beta.6` 不变。
 - 未改 Dart 侧工具页（Flutter 版已归档弃用）；原生 app 侧无同类截断。
+
+## 2026-12-24 · 批次 82：卷积/分布精确分数收口 + 插件 1.1.2 + 正式版 v2.0.0（versionCode 2035）
+
+### 已完成
+- **卷积分布列**：`ToolPageLogic.computeConvolutionRows` 原本已给「精确 ≈ 近似」并带 `\frac{a}{b} \approx d` TeX；本批排查发现真正的精确性缺口在 `GiacMath.exactLit`：写成 `0.2/0.4` 这类小数分数时只包一层括号交给 Giac，Giac 会把小数除法当近似。改为**分子、分母分别转精确有理**（`0.2/0.4` → `(2/10)/(4/10)` → `1/2`），0.2 → 1/5 等纯小数路径保持一致；卷积概率/取值、二项/超几何等精确列统一受益。
+- **其它分布类工具审计**：卡方 K²、直方图统计、混合方差、二项/超几何既有精确分数+近似+TeX；分组分配/染色为整数结果（精确=近似单行精确输出）；线性回归/二分法按 Dart 规格仅数值；无新增「只有小数」的概率列需要补。
+- **测试**：新增 `Batch82PluginTest`（4 条：小数概率卷积 `1/20 ≈ 0.05`、`7/20 ≈ 0.35`、`3/5 ≈ 0.6` 与 `\frac` TeX、概率总和精确 `1`；`0.2/0.4` 小数分数有理化；卡方/直方图/分组分配审计；插件 1.1.2 / 宿主 2.0.0 / workflow 契约）；`MathToolsPluginTest` 补 `exactLit` 纯字符串用例（6 → 7 条）。
+- **插件 1.1.2**：`manifest.json` / `plugin-math-tools/build.gradle.kts` → 1.1.2（apiVersion 2）；`minAppVersion` 保持 `2.0.0-beta.6`（`PluginLoader` / `PluginInstaller` 实际门控只比较 `apiVersion > PLUGIN_API_VERSION`，`minAppVersion` 仅索引/页面展示，不改可确保已装 beta.6 的用户不被卡）；`native-ci.yml` / `plugin-release.yml` zip 路径/默认 tag 同步 1.1.2；`Batch79PluginTest` / `PluginLoaderInstrumentedTest` 版本断言同步。
+- **正式版 v2.0.0**：`native/version.properties` → `versionName=2.0.0` / `buildNumber=35`（versionCode **2035**）；`Batch30Test` 断言、`native/README.md` 同步；关于页仍读 `BuildConfig.VERSION_NAME` 不硬编码。
+- **提交**：`6589256`（代码 + 测试 + 版本 + workflow）；tag **`plugin-math-tools-v1.1.2`**、**`v2.0.0`** → `6589256`。
+
+### 测试 / CI 证据
+- Native CI run **51608315382**（`6589256` @ main）全绿：`native` / `release` / `android-instrumented` / `report` / `release-handoff` 均 success；app 单测 **tests=446 failures=0 errors=0 skipped=0**；插件单测 **plugin_tests=7 failures=0 errors=0 skipped=0**；release badging versionCode 2035 / versionName `2.0.0`，签名 SHA-256 `50fb4b76…a64c55` match=true；插件 zip 133,767 字节；debug APK 17,972,647 字节。
+- 插件发布 run **51608404383**（tag `plugin-math-tools-v1.1.2`）success：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-math-tools-v1.1.2 （prerelease=false，draft=false）；资产 `math-tools-1.1.2.zip` **133,767 字节**，sha256 **`243cbaafc11e6d217c0e2dea740ae22c4663e6231836e2d3e65cb4c406261e82`**（本地下载校验一致；zip 仅 `manifest.json` + `classes.dex`，manifest 1.1.2 / apiVersion 2 / minAppVersion 2.0.0-beta.6）；main `plugins/index.json` 已由 workflow 更新（commit `3a41f69`）：version `1.1.2`、minAppVersion `2.0.0-beta.6`、sha256 `243cbaaf…61e82`、sizeBytes 133767、url 指向 `plugin-math-tools-v1.1.2`。
+- 正式版构建 run **51608404634**（tag `v2.0.0`）success：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0 （prerelease=false，draft=false，**latest=true**，published 2026-12-24T14:54:09Z）；资产 `app-arm64-v8a-release.apk` **15,209,430 字节**，sha256 **`f29de43c722db4567aa258edf5a588f46e5dcd7d644bb97a1a43d42de16465f0`**（GitHub Release API digest 与本地下载校验一致）；badging versionCode **2035** / versionName **2.0.0**（非 debug），签名校验 match=true。
+
+### 遗留
+- 卷积精确分数逻辑/TeX 在批次 79 已存在；本批实际补的是小数分数精确字面量回归与专项测试，未改 Dart 侧。
+- `minAppVersion` 保持 `2.0.0-beta.6`（宿主无 semver 比较逻辑，兼容已装 beta 用户）。
+
