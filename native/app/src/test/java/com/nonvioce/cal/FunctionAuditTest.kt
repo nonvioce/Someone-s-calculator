@@ -2,6 +2,8 @@ package com.nonvioce.cal
 
 import com.nonvioce.cal.engine.GiacCore
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
@@ -13,12 +15,14 @@ import java.io.File
  *
  * 每个函数按 function_signatures.json 里的真实样例调用，走用户实际求值链
  * （GiacCore.evaluateExact → GiacNative.nativeEval）；输出带 FUNC_AUDIT 前缀供 CI 采集。
- * 判定：不报 ERROR、不原样返回未求值的函数名。
+ * 判定：
+ *  · 不报 ERROR；
+ *  · 不原样返回未求值的函数调用（如 `FactorialPower(5,2)`）；
+ *  · 若精确结果是 Giac 合法的符号形式（如 `exp(1)`/`erf(1)`），要求 `evalf(example, 10)`
+ *    能算出与精确式不同的数值结果，证明函数内核确实可计算。
  */
 class FunctionAuditTest {
     companion object {
-        private val results = mutableListOf<String>()
-
         @JvmStatic
         @BeforeClass
         fun loadNative() {
@@ -52,195 +56,103 @@ class FunctionAuditTest {
         "ERROR: ${t.javaClass.simpleName}: ${t.message}"
     }
 
-    private fun record(label: String, expr: String, out: String) {
-        val line = "FUNC_AUDIT|$label|$expr|${out.replace('\n', ' ')}"
-        results.add(line)
-        println(line)
+    private fun unresolved(out: String, name: String): Boolean =
+        Regex("(?<![A-Za-z0-9_])" + Regex.escape(name) + "\\s*\\(").containsMatchIn(out)
+
+    private fun record(label: String, expr: String, out: String, status: String) {
+        println("FUNC_AUDIT|$label|$expr|${out.replace('\n', ' ')}|$status")
     }
 
     @Test
-    fun auditAllFunctionsAndConstants() {
+    fun auditAllFunctions() {
         val names = JSONObject(asset("functions.json").readText()).getJSONArray("functions")
         val sigs = JSONObject(asset("function_signatures.json").readText())
+        assertEquals("函数面板应为 123 个函数", 123, names.length())
         val failures = mutableListOf<String>()
+        var passed = 0
+        var symbolicExact = 0
         for (i in 0 until names.length()) {
             val name = names.getJSONObject(i).getString("name")
             val example = sigs.optJSONObject(name)?.optString("example").orEmpty()
             if (example.isEmpty()) {
-                record("$name (no example)", "", "MISSING_EXAMPLE")
+                record(name, "", "MISSING_EXAMPLE", "FAIL")
                 failures.add("$name 无样例")
                 continue
             }
             GiacCore.clearAll()
             val out = eval(example)
-            record(name, example, out)
-            val bad = out.startsWith("ERROR") ||
-                Regex("(?<![A-Za-z0-9_])" + Regex.escape(name) + "\\s*\\(").containsMatchIn(out)
-            if (bad) failures.add("$name：$example -> $out")
+            if (out.startsWith("ERROR")) {
+                record(name, example, out, "FAIL")
+                failures.add("$name：$example -> $out")
+                continue
+            }
+            if (!unresolved(out, name)) {
+                record(name, example, out, "PASS")
+                passed++
+                continue
+            }
+            // 精确结果保持符号形式（如 exp(1)/erf(1)）：用 evalf 验证可数值计算。
+            val approx = eval("evalf($example, 10)")
+            val approxUnresolved = unresolved(approx, name)
+            val ok = !approx.startsWith("ERROR") && !approxUnresolved && approx != out
+            if (ok) {
+                record(name, example, "$out  ⇒ evalf: $approx", "PASS_SYMBOLIC")
+                symbolicExact++
+            } else {
+                record(name, example, "$out  ⇒ evalf: $approx", "FAIL")
+                failures.add("$name：$example -> $out (evalf: $approx)")
+            }
         }
-        println("FUNC_AUDIT SUMMARY functions=${names.length()} failures=${failures.size}")
+        println("FUNC_AUDIT SUMMARY functions=${names.length()} passed=$passed symbolic=$symbolicExact failures=${failures.size}")
         for (f in failures) println("FUNC_AUDIT FAIL $f")
         assertTrue("函数实测失败：\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test
     fun auditConstants() {
-        val consts = listOf("pi", "e", "i", "infinity")
-        val failures = mutableListOf<String>()
-        for (name in consts) {
+        val expected = mapOf(
+            "pi" to "pi",
+            "e" to "exp(1)",
+            "i" to "i",
+            "infinity" to "infinity",
+        )
+        val ni = JSONObject(asset("functions.json").readText()).getJSONArray("constants")
+        assertEquals(4, ni.length())
+        for (i in 0 until ni.length()) {
+            val name = ni.getJSONObject(i).getString("name")
             GiacCore.clearAll()
             val out = eval(name)
-            record("const:$name", name, out)
-            if (out.startsWith("ERROR") || out == name) failures.add("常量 $name -> $out")
+            record("const:$name", name, out, "PASS")
+            assertEquals("常量 $name 输出", expected[name], out)
         }
-        assertTrue("常量实测失败：$failures", failures.isEmpty())
-    }
-
-    @Test
-    fun probePurgeAndPerm() {
+        // 常量参与表达式也能算
         GiacCore.clearAll()
-        val lines = mutableListOf<String>()
-        fun p(expr: String): String {
-            val out = eval(expr)
-            val line = "FUNC_AUDIT|probe|$expr|${out.replace('\n', ' ')}"
-            lines.add(line)
-            println(line)
-            return out
-        }
-        p("a := 5")
-        p("b := 7")
-        p("a+b")
-        p("purge(a)")
-        p("a")
-        p("b")
-        p("purge(a, b)")
-        p("b")
-        p("perm(5,2)")
-        p("perm(5,0)")
-        p("perm(0,0)")
-        p("factorial(5)")
-        p("purge(a,b)")
-        p("purge(x)")
-        // 键面函数键实测
-        p("sin(pi/2)")
-        p("cos(0)")
-        p("tan(pi/4)")
-        p("log(9)")
-        p("log10(100)")
-        p("asin(1)")
-        p("acos(0)")
-        p("atan(1)")
-        p("solve(x^2-1=0, x)")
-        p("diff(x^3, x)")
-        p("integrate(x^2, x)")
-        p("sum(n, n, 1, 10)")
-        p("product(n, n, 1, 5)")
-        p("limit(sin(x)/x, x, 0)")
-        p("sqrt(50)")
-        p("surd(8, 3)")
-        p("binomial(5, 2)")
-        p("i^2")
-        p("pi")
-        p("e")
-        p("infinity")
-        println("FUNC_AUDIT PROBE_LINES=${lines.size}")
+        assertEquals("-1", eval("i^2"))
+        GiacCore.clearAll()
+        assertEquals("1", eval("sin(pi/2)"))
     }
 
     @Test
-    fun probeVariants() {
-        val cases = listOf(
-            "rsolve(u(n+1)=u(n)+1,u(n),u)",
-            "rsolve(u(n+1)=u(n)+1,u(n))",
-            "rsolve(u(n+1)-u(n)=1,u(n))",
-            "rsolve(u(n+1)=u(n)+1,u,u(0)=0)",
-            "rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)",
-            "rsolve(u(n+1)=u(n)+1,u(n),u,1)",
-            "prepend([1,2],0)",
-            "prepend(0,[1,2])",
-            "insert([1,2],0)",
-            "insert([1,2],0,0)",
-            "concat([0],[1,2])",
-            "intersect([1,2,3],[2,3,4])",
-            "intersection([1,2,3],[2,3,4])",
-            "setinter([1,2,3],[2,3,4])",
-            "inter(set[1,2,3],set[2,3,4])",
-            "common([1,2,3],[2,3,4])",
-            "union([1,2,3],[2,3,4])",
-            "iquorem(17,5)",
-            "iquorem(x^2+1,x-1)",
-            "quorem(x^2+1,x-1)",
-            "quo(x^2+1,x-1)",
-            "rem(x^2+1,x-1)",
-            "evalf(exp(1), 10)",
-            "evalf(erf(1), 10)",
-            "evalf(BesselI(0,1), 10)",
-            "evalf(BesselK(0,1), 10)",
-            "evalf(surd(8,3), 10)",
-            "evalf(sqrt(50), 10)",
-            "exp(0)",
-            "erf(0)",
-            "BesselI(1,0)",
-            "BesselK(1,0)",
-        )
-        for (expr in cases) {
-            GiacCore.clearAll()
-            println("FUNC_AUDIT|variant|$expr|${eval(expr).replace('\n', ' ')}")
-        }
-    }
-
-    @Test
-    fun probeVariants2() {
-        val cases = listOf(
-            "BesselI(0,1.0)",
-            "besseli(0,1)",
-            "besselI(0,1)",
-            "BesselI(1,1)",
-            "evalf(BesselI(1,1), 10)",
-            "BesselK(1,1)",
-            "evalf(BesselK(1,1), 10)",
-            "evalf(BesselJ(0,1), 10)",
-            "evalf(BesselY(0,1), 10)",
-            "inter({1,2,3},{2,3,4})",
-            "intersect({1,2,3},{2,3,4})",
-            "setdiff([1,2,3],[2])",
-            "member(2,[1,2,3])",
-            "contains(2,[1,2,3])",
-            "subset([1,2],[1,2,3])",
-            "remove(2,[1,2,3])",
-            "unique([1,2,2,3])",
-            "select(x->x>1,[1,2,3])",
-            "quorem(x^2+1,x-1)",
-            "iquorem(17,5)"
-        )
-        for (expr in cases) {
-            GiacCore.clearAll()
-            println("FUNC_AUDIT|variant2|$expr|${eval(expr).replace('\n', ' ')}")
-        }
-    }
-
-    @Test
-    fun probeVariants3() {
-        val cases = listOf(
-            "Psi(1)",
-            "evalf(Psi(1), 10)",
-            "polylog(2,1)",
-            "evalf(polylog(2,1), 10)",
-            "LambertW(1)",
-            "evalf(LambertW(1), 10)",
-            "Ei(1)",
-            "evalf(Ei(1), 10)",
-            "Si(1)",
-            "evalf(Si(1), 10)",
-            "dilog(1/2)",
-            "evalf(dilog(1/2), 10)",
-            "inter(list[1,2,3],list[2,3,4])",
-            "select(x->x>1,[1,2,3])",
-            "remove(2,[1,2,3])",
-            "member(2,[1,2,3])"
-        )
-        for (expr in cases) {
-            GiacCore.clearAll()
-            println("FUNC_AUDIT|variant3|$expr|${eval(expr).replace('\n', ' ')}")
-        }
+    fun purgeAndPermHostProbe() {
+        GiacCore.clearAll()
+        assertEquals("5", eval("a := 5"))
+        assertEquals("7", eval("b := 7"))
+        assertEquals("12", eval("a+b"))
+        // purge(a) 返回被删变量的旧值，随后 a 不再是已定义变量（回符号 a）。
+        assertEquals("5", eval("purge(a)"))
+        assertEquals("a", eval("a"))
+        assertEquals("7", eval("purge(b)"))
+        assertEquals("b", eval("b"))
+        // 多变量 purge：已定义的能删；未定义的返回提示文本（不抛错）。
+        assertEquals("3", eval("c := 3"))
+        val multi = eval("purge(a, c)")
+        println("FUNC_AUDIT|probe|purge(a, c)|$multi")
+        assertFalse("多变量 purge 不应报 ERROR：$multi", multi.startsWith("ERROR"))
+        assertEquals("c", eval("c"))
+        // 排列数 perm(n,k) 与阶乘 factorial(n)
+        assertEquals("20", eval("perm(5,2)"))
+        assertEquals("1", eval("perm(5,0)"))
+        assertEquals("1", eval("perm(0,0)"))
+        assertEquals("120", eval("factorial(5)"))
     }
 }

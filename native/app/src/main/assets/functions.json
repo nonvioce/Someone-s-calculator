@@ -501,13 +501,13 @@
       "group": "special"
     },
     {
-      "name": "BesselI",
-      "help": "第一类修正贝塞尔",
+      "name": "Psi",
+      "help": "双伽马函数（digamma）",
       "group": "special"
     },
     {
-      "name": "BesselK",
-      "help": "第二类修正贝塞尔",
+      "name": "LambertW",
+      "help": "朗伯 W 函数",
       "group": "special"
     },
     {
@@ -576,8 +576,8 @@
       "group": "list"
     },
     {
-      "name": "inter",
-      "help": "交集",
+      "name": "remove",
+      "help": "删除列表中的元素",
       "group": "list"
     },
     {
@@ -787,8 +787,8 @@
         "erfc",
         "BesselJ",
         "BesselY",
-        "BesselI",
-        "BesselK",
+        "Psi",
+        "LambertW",
         "bernoulli"
       ]
     },
@@ -814,7 +814,7 @@
         "concat",
         "append",
         "prepend",
-        "inter",
+        "remove",
         "seq"
       ]
     },

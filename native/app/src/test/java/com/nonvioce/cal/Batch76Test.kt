@@ -100,7 +100,9 @@ class Batch76Test {
         val doc = ExprDoc()
         doc.makeFunction("FactorialPower", listOf("5", "2"))
         assertEquals("perm(5, 2)", doc.toGiac())
-        assertEquals("perm(5, 2)", displayMathText("FactorialPower[5, 2]"))
+        assertEquals("perm(5, 2)", displayMathText("perm(5, 2)"))
+        // 显示层只认 Giac 语法，旧方括号写法不再被改写（仍原样显示）。
+        assertEquals("FactorialPower[5, 2]", displayMathText("FactorialPower[5, 2]"))
         assertFalse(displayMathText("perm(5, 2)").contains("factorial"))
 
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
@@ -143,7 +145,7 @@ class Batch76Test {
         val nested = parseSolutionRules("list[list[x=1,y=2],list[x=3,y=4]]")!!
         assertEquals(2, nested.size)
         assertEquals(listOf("x" to "3", "y" to "4"), nested[1].assigns)
-        assertEquals("x_2=3,\\;y_2=4", solutionLineTex(nested, 1))
+        assertEquals("x_{2}=3,\\;y_{2}=4", solutionLineTex(nested, 1))
 
         val bare = parseSolutionRules("x=1")!!
         assertEquals(listOf("x" to "1"), bare[0].assigns)

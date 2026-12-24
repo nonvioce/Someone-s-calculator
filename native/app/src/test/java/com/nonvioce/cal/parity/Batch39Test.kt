@@ -104,7 +104,7 @@ class Batch39Test {
         assertEquals("atan(1)", displayMathText("atan(1)"))
         assertEquals("³√8", displayMathText("surd(8, 3)"))
         assertEquals("ⁿ√x", displayMathText("surd(x, n)"))
-        assertEquals("solve(x = 1, x)", displayMathText("solve(x=1, x)"))
+        assertEquals("solve(x=1, x)", displayMathText("solve(x=1, x)"))
         assertEquals("log(sin(1))", displayMathText("log(sin(1))"))
         assertEquals("2 × log(9)", displayMathText("2*log(9)"))
         // 批次 76：显示层只认 Giac 语法，旧大写/方括号形式不再被改写。

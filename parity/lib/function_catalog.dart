@@ -18,9 +18,9 @@ const List<FunctionGroupSpec> kFunctionGroups = <FunctionGroupSpec>[
   FunctionGroupSpec('equation', '方程', <String>['solve', 'fsolve', 'zeros', 'linsolve', 'proot', 'realroot']),
   FunctionGroupSpec('matrix', '线性代数', <String>['det', 'inverse', 'transpose', 'eigenvals', 'eigenvectors', 'matpow', 'rank', 'trace', 'norm', 'identity', 'rref', 'dot', 'cross', 'charpoly']),
   FunctionGroupSpec('numberTheory', '数论组合', <String>['gcd', 'lcm', 'irem', 'iquo', 'idivis', 'ifactor', 'isprime', 'nextprime', 'prevprime', 'ithprime', 'perm']),
-  FunctionGroupSpec('special', '特殊函数', <String>['Gamma', 'Beta', 'Zeta', 'erf', 'erfc', 'BesselJ', 'BesselY', 'BesselI', 'BesselK', 'bernoulli']),
+  FunctionGroupSpec('special', '特殊函数', <String>['Gamma', 'Beta', 'Zeta', 'erf', 'erfc', 'BesselJ', 'BesselY', 'Psi', 'LambertW', 'bernoulli']),
   FunctionGroupSpec('stats', '统计', <String>['mean', 'median', 'variance', 'covariance', 'correlation', 'quantile']),
-  FunctionGroupSpec('list', '列表', <String>['size', 'sort', 'revlist', 'concat', 'append', 'prepend', 'inter', 'seq']),
+  FunctionGroupSpec('list', '列表', <String>['size', 'sort', 'revlist', 'concat', 'append', 'prepend', 'remove', 'seq']),
   FunctionGroupSpec('complex', '复数', <String>['re', 'im', 'conj', 'arg']),
   FunctionGroupSpec('polynomial', '多项式', <String>['pcar', 'quorem']),
 ];
