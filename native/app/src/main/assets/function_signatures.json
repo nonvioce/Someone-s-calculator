@@ -1,1381 +1,799 @@
 {
-  "Abs": {
-    "example": "Abs[-3]",
+  "abs": {
+    "example": "abs(-3)",
     "params": [
       "expr"
     ]
   },
-  "Accumulate": {
-    "example": "Accumulate[{1,2,3}]",
-    "params": [
-      "list"
-    ]
-  },
-  "And": {
-    "example": "And[True, False]",
-    "params": [
-      "expr1",
-      "expr2",
-      "..."
-    ]
-  },
-  "Apart": {
-    "example": "Apart[1/(x^2-1)]",
+  "sign": {
+    "example": "sign(-4)",
     "params": [
       "expr"
     ]
   },
-  "Append": {
-    "example": "Append[{1,2}, 3]",
-    "params": [
-      "expr",
-      "item"
-    ]
-  },
-  "ArcCos": {
-    "example": "ArcCos[1]",
-    "params": [
-      "expr"
-    ]
-  },
-  "ArcCosh": {
-    "example": "ArcCosh[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcCot": {
-    "example": "ArcCot[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcCoth": {
-    "example": "ArcCoth[2]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcCsc": {
-    "example": "ArcCsc[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcCsch": {
-    "example": "ArcCsch[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcSec": {
-    "example": "ArcSec[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcSech": {
-    "example": "ArcSech[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcSin": {
-    "example": "ArcSin[0]",
-    "params": [
-      "expr"
-    ]
-  },
-  "ArcSinh": {
-    "example": "ArcSinh[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "ArcTan": {
-    "example": "ArcTan[0]",
-    "params": [
-      "expr"
-    ]
-  },
-  "ArcTanh": {
-    "example": "ArcTanh[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Arg": {
-    "example": "Arg[I]",
-    "params": [
-      "expr"
-    ]
-  },
-  "BernoulliB": {
-    "example": "BernoulliB[2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "BesselI": {
-    "example": "BesselI[0, 0]",
-    "params": [
-      "n",
-      "z"
-    ]
-  },
-  "BesselJ": {
-    "example": "BesselJ[0, 0]",
-    "params": [
-      "n",
-      "z"
-    ]
-  },
-  "BesselK": {
-    "example": "BesselK[0, 1]",
-    "params": [
-      "n",
-      "z"
-    ]
-  },
-  "BesselY": {
-    "example": "BesselY[0, 1]",
-    "params": [
-      "n",
-      "z"
-    ]
-  },
-  "Beta": {
-    "example": "Beta[2, 3]",
+  "max": {
+    "example": "max(25,35)",
     "params": [
       "a",
       "b"
     ]
   },
-  "Binomial": {
-    "example": "Binomial[5, 2]",
+  "min": {
+    "example": "min(25,35)",
+    "params": [
+      "a",
+      "b"
+    ]
+  },
+  "sqrt": {
+    "example": "sqrt(50)",
+    "params": [
+      "expr"
+    ]
+  },
+  "surd": {
+    "example": "surd(8,3)",
+    "params": [
+      "expr",
+      "n"
+    ]
+  },
+  "exp": {
+    "example": "exp(1)",
+    "params": [
+      "expr"
+    ]
+  },
+  "log": {
+    "example": "log(9)",
+    "params": [
+      "expr"
+    ]
+  },
+  "log10": {
+    "example": "log10(100)",
+    "params": [
+      "expr"
+    ]
+  },
+  "logb": {
+    "example": "logb(8,2)",
+    "params": [
+      "expr",
+      "b"
+    ]
+  },
+  "floor": {
+    "example": "floor(-2.5)",
+    "params": [
+      "expr"
+    ]
+  },
+  "ceil": {
+    "example": "ceil(4.3)",
+    "params": [
+      "expr"
+    ]
+  },
+  "round": {
+    "example": "round(2.5)",
+    "params": [
+      "expr"
+    ]
+  },
+  "factorial": {
+    "example": "factorial(5)",
+    "params": [
+      "n"
+    ]
+  },
+  "binomial": {
+    "example": "binomial(5,2)",
     "params": [
       "n",
       "k"
     ]
   },
-  "Cancel": {
-    "example": "Cancel[(x^2-1)/(x-1)]",
-    "params": [
-      "expr"
-    ]
-  },
-  "CatalanNumber": {
-    "example": "CatalanNumber[4]",
-    "params": [
-      "n"
-    ]
-  },
-  "Ceiling": {
-    "example": "Ceiling[2.2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "ChebyshevT": {
-    "example": "ChebyshevT[2, x]",
+  "comb": {
+    "example": "comb(5,2)",
     "params": [
       "n",
-      "x"
+      "k"
     ]
   },
-  "ChebyshevU": {
-    "example": "ChebyshevU[2, x]",
-    "params": [
-      "n",
-      "x"
-    ]
-  },
-  "CholeskyDecomposition": {
-    "example": "CholeskyDecomposition[{{2,1},{1,2}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "Chop": {
-    "example": "Chop[1.0*10^-10]",
-    "params": [
-      "numerical-expr"
-    ]
-  },
-  "Coefficient": {
-    "example": "Coefficient[x^2+2*x+1, x, 1]",
-    "params": [
-      "polynomial",
-      "variable",
-      "exponent"
-    ]
-  },
-  "CoefficientList": {
-    "example": "CoefficientList[x^2+2*x+1, x]",
-    "params": [
-      "polynomial",
-      "variable"
-    ]
-  },
-  "Collect": {
-    "example": "Collect[x^2+2*x+1, x]",
+  "evalf": {
+    "example": "evalf(pi,20)",
     "params": [
       "expr",
-      "variable"
+      "digits"
     ]
   },
-  "Complement": {
-    "example": "Complement[{1,2,3}, {2}]",
-    "params": [
-      "set1",
-      "set2"
-    ]
-  },
-  "ComplexExpand": {
-    "example": "ComplexExpand[Re[a+b*I]]",
+  "approx": {
+    "example": "approx(pi)",
     "params": [
       "expr"
     ]
   },
-  "Conjugate": {
-    "example": "Conjugate[3+4*I]",
+  "sin": {
+    "example": "sin(pi/2)",
     "params": [
-      "z"
+      "x"
     ]
   },
-  "Correlation": {
-    "example": "Correlation[{1,2,3}, {1,2,3}]",
+  "cos": {
+    "example": "cos(0)",
     "params": [
+      "x"
+    ]
+  },
+  "tan": {
+    "example": "tan(pi/4)",
+    "params": [
+      "x"
+    ]
+  },
+  "cot": {
+    "example": "cot(pi/4)",
+    "params": [
+      "x"
+    ]
+  },
+  "sec": {
+    "example": "sec(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "csc": {
+    "example": "csc(pi/2)",
+    "params": [
+      "x"
+    ]
+  },
+  "asin": {
+    "example": "asin(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "acos": {
+    "example": "acos(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "atan": {
+    "example": "atan(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "acot": {
+    "example": "acot(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "asec": {
+    "example": "asec(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "acsc": {
+    "example": "acsc(2)",
+    "params": [
+      "x"
+    ]
+  },
+  "trigexpand": {
+    "example": "trigexpand(sin(x+y))",
+    "params": [
+      "expr"
+    ]
+  },
+  "trig2exp": {
+    "example": "trig2exp(sin(x))",
+    "params": [
+      "expr"
+    ]
+  },
+  "exp2trig": {
+    "example": "exp2trig(exp(i*x))",
+    "params": [
+      "expr"
+    ]
+  },
+  "sinh": {
+    "example": "sinh(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "cosh": {
+    "example": "cosh(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "tanh": {
+    "example": "tanh(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "asinh": {
+    "example": "asinh(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "acosh": {
+    "example": "acosh(2)",
+    "params": [
+      "x"
+    ]
+  },
+  "atanh": {
+    "example": "atanh(0)",
+    "params": [
+      "x"
+    ]
+  },
+  "diff": {
+    "example": "diff(x^3,x)",
+    "params": [
+      "expr",
+      "x"
+    ]
+  },
+  "integrate": {
+    "example": "integrate(x^2,x)",
+    "params": [
+      "expr",
+      "x"
+    ]
+  },
+  "limit": {
+    "example": "limit(sin(x)/x,x,0)",
+    "params": [
+      "expr",
+      "x",
+      "point"
+    ]
+  },
+  "sum": {
+    "example": "sum(n,n,1,10)",
+    "params": [
+      "expr",
+      "n",
       "a",
       "b"
     ]
   },
-  "Cos": {
-    "example": "Cos[0]",
+  "product": {
+    "example": "product(n,n,1,5)",
     "params": [
-      "expr"
-    ]
-  },
-  "Cosh": {
-    "example": "Cosh[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Cot": {
-    "example": "Cot[Pi/4]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Coth": {
-    "example": "Coth[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "Covariance": {
-    "example": "Covariance[{1,2,3}, {1,2,3}]",
-    "params": [
+      "expr",
+      "n",
       "a",
       "b"
     ]
   },
-  "Cross": {
-    "example": "Cross[{1,0,0}, {0,1,0}]",
-    "params": [
-      "a",
-      "b"
-    ]
-  },
-  "Csc": {
-    "example": "Csc[Pi/2]",
-    "params": [
-      "z"
-    ]
-  },
-  "Csch": {
-    "example": "Csch[1]",
-    "params": [
-      "z"
-    ]
-  },
-  "D": {
-    "example": "D[x^3, x]",
-    "params": [
-      "f",
-      "x"
-    ]
-  },
-  "DSolve": {
-    "example": "DSolve[y'[x] == y[x], y[x], x]",
-    "params": [
-      "equation",
-      "f(var)",
-      "var"
-    ]
-  },
-  "Delete": {
-    "example": "Delete[{1,2,3}, 2]",
+  "series": {
+    "example": "series(sin(x),x,0,5)",
     "params": [
       "expr",
-      "n"
-    ]
-  },
-  "Denominator": {
-    "example": "Denominator[(x+1)/y]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Det": {
-    "example": "Det[{{1,2},{3,4}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "DiagonalMatrix": {
-    "example": "DiagonalMatrix[{1,2}]",
-    "params": [
-      "list"
-    ]
-  },
-  "DivisorSigma": {
-    "example": "DivisorSigma[1, 6]",
-    "params": [
-      "k",
-      "n"
-    ]
-  },
-  "Divisors": {
-    "example": "Divisors[12]",
-    "params": [
-      "n"
-    ]
-  },
-  "Dot": {
-    "example": "Dot[{{1,2}}, {{3},{4}}]",
-    "params": [
       "x",
+      "order"
+    ]
+  },
+  "dsolve": {
+    "example": "dsolve(y'=y,x,y)",
+    "params": [
+      "eq",
       "y"
     ]
   },
-  "Drop": {
-    "example": "Drop[{1,2,3}, 1]",
+  "rsolve": {
+    "example": "rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)",
+    "params": [
+      "eq",
+      "u",
+      "init"
+    ]
+  },
+  "laplace": {
+    "example": "laplace(e^(a*t),t,s)",
     "params": [
       "expr",
-      "n"
-    ]
-  },
-  "Eigenvalues": {
-    "example": "Eigenvalues[{{1,0},{0,2}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "Eigenvectors": {
-    "example": "Eigenvectors[{{1,0},{0,2}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "Eliminate": {
-    "example": "Eliminate[{x+y == 1, x-y == 0}, x]",
-    "params": [
-      "list-of-equations",
-      "list-of-variables"
-    ]
-  },
-  "Equal": {
-    "example": "Equal[1, 1]",
-    "params": [
-      "x",
-      "y"
-    ]
-  },
-  "Equivalent": {
-    "example": "Equivalent[True, True]",
-    "params": [
-      "arg1",
-      "arg2",
-      "..."
-    ]
-  },
-  "Erf": {
-    "example": "Erf[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Erfc": {
-    "example": "Erfc[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "EulerPhi": {
-    "example": "EulerPhi[10]",
-    "params": [
-      "n"
-    ]
-  },
-  "Exp": {
-    "example": "Exp[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Expand": {
-    "example": "Expand[(x+1)^2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "ExpandAll": {
-    "example": "ExpandAll[(x+1)^2*(y+1)]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Exponent": {
-    "example": "Exponent[x^3+2*x, x]",
-    "params": [
-      "polynomial",
-      "x"
-    ]
-  },
-  "Factor": {
-    "example": "Factor[x^2-1]",
-    "params": [
-      "expr"
-    ]
-  },
-  "FactorInteger": {
-    "example": "FactorInteger[12]",
-    "params": [
-      "n"
-    ]
-  },
-  "Factorial": {
-    "example": "Factorial[5]",
-    "params": [
-      "n"
-    ]
-  },
-  "Fibonacci": {
-    "example": "Fibonacci[10]",
-    "params": [
-      "n"
-    ]
-  },
-  "FindFit": {
-    "example": "FindFit[{{1,1},{2,4}}, a*x^2, {a}, x]",
-    "params": [
-      "list-of-data-points",
-      "function",
-      "parameters",
-      "variable"
-    ]
-  },
-  "FindMaximum": {
-    "example": "FindMaximum[-x^2, {x, 1}]",
-    "params": [
-      "f",
-      "{x, xstart}"
-    ]
-  },
-  "FindMinimum": {
-    "example": "FindMinimum[x^2, {x, 1}]",
-    "params": [
-      "f",
-      "{x, xstart}"
-    ]
-  },
-  "FindRoot": {
-    "example": "FindRoot[x^2-2 == 0, {x, 1}]",
-    "params": [
-      "f",
-      "{x, xmin, xmax}"
-    ]
-  },
-  "First": {
-    "example": "First[{1,2,3}]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Fit": {
-    "example": "Fit[{{1,1},{2,4},{3,9}}, {1,x}, x]",
-    "params": [
-      "list-of-data-points",
-      "terms-list",
-      "variable"
-    ]
-  },
-  "Flatten": {
-    "example": "Flatten[{{1,2},{3}}]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Floor": {
-    "example": "Floor[2.7]",
-    "params": [
-      "expr"
-    ]
-  },
-  "FullSimplify": {
-    "example": "FullSimplify[Sin[x]^2+Cos[x]^2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "GCD": {
-    "example": "GCD[12, 18]",
-    "params": [
-      "n1",
-      "n2",
-      "..."
-    ]
-  },
-  "Gamma": {
-    "example": "Gamma[5]",
-    "params": [
-      "z"
-    ]
-  },
-  "Greater": {
-    "example": "Greater[2, 1]",
-    "params": [
-      "x",
-      "y"
-    ]
-  },
-  "GreaterEqual": {
-    "example": "GreaterEqual[1, 1]",
-    "params": [
-      "x",
-      "y"
-    ]
-  },
-  "HarmonicNumber": {
-    "example": "HarmonicNumber[2]",
-    "params": [
-      "n"
-    ]
-  },
-  "HermiteH": {
-    "example": "HermiteH[2, x]",
-    "params": [
-      "n",
-      "x"
-    ]
-  },
-  "IdentityMatrix": {
-    "example": "IdentityMatrix[2]",
-    "params": [
-      "n"
-    ]
-  },
-  "If": {
-    "example": "If[True, 1, 2]",
-    "params": [
-      "cond",
-      "pos",
-      "neg"
-    ]
-  },
-  "Im": {
-    "example": "Im[3+4*I]",
-    "params": [
-      "z"
-    ]
-  },
-  "Implies": {
-    "example": "Implies[True, False]",
-    "params": [
-      "arg1",
-      "arg2"
-    ]
-  },
-  "Insert": {
-    "example": "Insert[{1,2,3}, 9, 2]",
-    "params": [
-      "list",
-      "elem",
-      "n"
-    ]
-  },
-  "Integrate": {
-    "example": "Integrate[x^2, x]",
-    "params": [
-      "f",
-      "x"
-    ]
-  },
-  "Intersection": {
-    "example": "Intersection[{1,2,3}, {2,3,4}]",
-    "params": [
-      "set1",
-      "set2",
-      "..."
-    ]
-  },
-  "Inverse": {
-    "example": "Inverse[{{1,0},{0,1}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "InverseLaplaceTransform": {
-    "example": "InverseLaplaceTransform[1/s, s, t]",
-    "params": [
-      "f",
-      "s",
-      "t"
-    ]
-  },
-  "InverseZTransform": {
-    "example": "InverseZTransform[z/(z-1), z, n]",
-    "params": [
-      "x",
-      "z",
-      "n"
-    ]
-  },
-  "JacobiSymbol": {
-    "example": "JacobiSymbol[1, 3]",
-    "params": [
-      "m",
-      "n"
-    ]
-  },
-  "Join": {
-    "example": "Join[{1,2}, {3}]",
-    "params": [
-      "l1",
-      "l2"
-    ]
-  },
-  "LCM": {
-    "example": "LCM[4, 6]",
-    "params": [
-      "n1",
-      "n2",
-      "..."
-    ]
-  },
-  "LUDecomposition": {
-    "example": "LUDecomposition[{{1,2},{3,4}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "LaguerreL": {
-    "example": "LaguerreL[2, x]",
-    "params": [
-      "n",
-      "x"
-    ]
-  },
-  "LaplaceTransform": {
-    "example": "LaplaceTransform[Exp[a*t], t, s]",
-    "params": [
-      "f",
       "t",
       "s"
     ]
   },
-  "Last": {
-    "example": "Last[{1,2,3}]",
+  "ilaplace": {
+    "example": "ilaplace(1/(s^2+1),s,t)",
+    "params": [
+      "expr",
+      "s",
+      "t"
+    ]
+  },
+  "expand": {
+    "example": "expand((x+1)^2)",
     "params": [
       "expr"
     ]
   },
-  "LeastSquares": {
-    "example": "LeastSquares[{{1},{1}}, {1,2}]",
+  "factor": {
+    "example": "factor(x^4-1)",
     "params": [
-      "matrix",
-      "right"
+      "expr"
     ]
   },
-  "LegendreP": {
-    "example": "LegendreP[2, x]",
+  "simplify": {
+    "example": "simplify(4*atan(1/5)-atan(1/239))",
     "params": [
-      "n",
+      "expr"
+    ]
+  },
+  "normal": {
+    "example": "normal(2*x*2)",
+    "params": [
+      "expr"
+    ]
+  },
+  "ratnormal": {
+    "example": "ratnormal((x^2-1)/(x-1))",
+    "params": [
+      "expr"
+    ]
+  },
+  "partfrac": {
+    "example": "partfrac(x/(4-x^2))",
+    "params": [
+      "expr"
+    ]
+  },
+  "collect": {
+    "example": "collect(x^2-4)",
+    "params": [
+      "expr"
+    ]
+  },
+  "numer": {
+    "example": "numer(1/(x+1))",
+    "params": [
+      "expr"
+    ]
+  },
+  "denom": {
+    "example": "denom(1/(x+1))",
+    "params": [
+      "expr"
+    ]
+  },
+  "coeff": {
+    "example": "coeff(x^2+3*x+2,x)",
+    "params": [
+      "expr",
       "x"
     ]
   },
-  "Length": {
-    "example": "Length[{1,2,3}]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Less": {
-    "example": "Less[1, 2]",
-    "params": [
-      "x",
-      "y"
-    ]
-  },
-  "LessEqual": {
-    "example": "LessEqual[1, 1]",
-    "params": [
-      "x",
-      "y"
-    ]
-  },
-  "Limit": {
-    "example": "Limit[Sin[x]/x, x -> 0]",
+  "coeffs": {
+    "example": "coeffs(x^2+3*x+2,x)",
     "params": [
       "expr",
-      "x->x0"
+      "x"
     ]
   },
-  "LinearModelFit": {
-    "example": "LinearModelFit[{{1,1},{2,3}}, x]",
+  "resultant": {
+    "example": "resultant(x^2-1,x+2,x)",
     "params": [
-      "{{x11,x12,y1},{x21,x22,y2},...}",
-      "{Func1, func2,...}",
-      "{var1, var2,...}"
+      "p",
+      "q",
+      "x"
     ]
   },
-  "LinearSolve": {
-    "example": "LinearSolve[{{1,0},{0,1}}, {1,2}]",
+  "subst": {
+    "example": "subst(x^2+1,x=3)",
     "params": [
-      "matrix",
-      "right"
+      "expr",
+      "x=value"
     ]
   },
-  "Log": {
-    "example": "Log[E]",
+  "solve": {
+    "example": "solve(x^2-1,x)",
     "params": [
-      "z"
+      "eq",
+      "x"
     ]
   },
-  "Log10": {
-    "example": "Log10[100]",
+  "fsolve": {
+    "example": "fsolve(cos(x)=x,x,0.7)",
     "params": [
-      "z"
+      "eq",
+      "x",
+      "guess"
     ]
   },
-  "Log2": {
-    "example": "Log2[8]",
+  "zeros": {
+    "example": "zeros(x^2-4,x)",
     "params": [
-      "z"
+      "expr",
+      "x"
     ]
   },
-  "LucasL": {
-    "example": "LucasL[5]",
+  "linsolve": {
+    "example": "linsolve([x+y=1,x-y=0],[x,y])",
     "params": [
-      "n"
+      "eqs",
+      "vars"
     ]
   },
-  "Map": {
-    "example": "Map[Sqrt, {1,4,9}]",
+  "proot": {
+    "example": "proot(x^2-1)",
     "params": [
-      "f",
-      "expr"
+      "poly"
     ]
   },
-  "MatrixPower": {
-    "example": "MatrixPower[{{1,0},{0,1}}, 2]",
+  "realroot": {
+    "example": "realroot(x^2-2)",
     "params": [
-      "matrix",
-      "n"
+      "poly"
     ]
   },
-  "MatrixRank": {
-    "example": "MatrixRank[{{1,2},{3,4}}]",
+  "det": {
+    "example": "det([[1,2],[3,4]])",
     "params": [
       "matrix"
     ]
   },
-  "Max": {
-    "example": "Max[2, 5, 1]",
+  "inverse": {
+    "example": "inverse([[1,2],[3,4]])",
     "params": [
-      "e_1",
-      "e_2",
-      "...",
-      "e_i"
+      "matrix"
     ]
   },
-  "Maximize": {
-    "example": "Maximize[-x^2, x]",
+  "transpose": {
+    "example": "transpose([[1,2],[3,4]])",
     "params": [
-      "unary-function",
-      "variable"
+      "matrix"
     ]
   },
-  "Mean": {
-    "example": "Mean[{1,2,3,4}]",
+  "eigenvals": {
+    "example": "eigenvals([[1,2],[3,4]])",
     "params": [
-      "list"
+      "matrix"
     ]
   },
-  "Median": {
-    "example": "Median[{1,2,3}]",
+  "eigenvectors": {
+    "example": "eigenvectors([[1,2],[3,4]])",
     "params": [
-      "list"
+      "matrix"
     ]
   },
-  "MemberQ": {
-    "example": "MemberQ[{1,2,3}, 2]",
+  "matpow": {
+    "example": "matpow([[1,1],[0,1]],3)",
     "params": [
-      "list",
-      "pattern"
-    ]
-  },
-  "Min": {
-    "example": "Min[2, 5, 1]",
-    "params": [
-      "e_1",
-      "e_2",
-      "...",
-      "e_i"
-    ]
-  },
-  "Minimize": {
-    "example": "Minimize[x^2, x]",
-    "params": [
-      "unary-function",
-      "variable"
-    ]
-  },
-  "Mod": {
-    "example": "Mod[7, 3]",
-    "params": [
-      "x",
-      "m"
-    ]
-  },
-  "MoebiusMu": {
-    "example": "MoebiusMu[6]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Most": {
-    "example": "Most[{1,2,3}]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Multinomial": {
-    "example": "Multinomial[2, 2]",
-    "params": [
-      "n1",
-      "n2",
-      "..."
-    ]
-  },
-  "N": {
-    "example": "N[1/2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "NMaximize": {
-    "example": "NMaximize[-x^2, x]",
-    "params": [
-      "{maximize_function, constraints}",
-      "variables_list"
-    ]
-  },
-  "NMinimize": {
-    "example": "NMinimize[x^2, x]",
-    "params": [
-      "{maximize_function, constraints}",
-      "variables_list"
-    ]
-  },
-  "NSolve": {
-    "example": "NSolve[x^2-2 == 0, x]",
-    "params": [
-      "equations",
-      "vars"
-    ]
-  },
-  "NextPrime": {
-    "example": "NextPrime[10]",
-    "params": [
+      "matrix",
       "n"
     ]
   },
-  "Norm": {
-    "example": "Norm[{3,4}]",
+  "rank": {
+    "example": "rank([[1,2],[2,4]])",
+    "params": [
+      "matrix"
+    ]
+  },
+  "trace": {
+    "example": "trace([[1,2],[3,4]])",
+    "params": [
+      "matrix"
+    ]
+  },
+  "norm": {
+    "example": "norm([1,2,3])",
     "params": [
       "v"
     ]
   },
-  "Not": {
-    "example": "Not[True]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Numerator": {
-    "example": "Numerator[(x+1)/y]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Or": {
-    "example": "Or[True, False]",
-    "params": [
-      "expr1",
-      "expr2",
-      "..."
-    ]
-  },
-  "Partition": {
-    "example": "Partition[{1,2,3,4}, 2]",
-    "params": [
-      "list",
-      "n"
-    ]
-  },
-  "PartitionsP": {
-    "example": "PartitionsP[5]",
+  "identity": {
+    "example": "identity(3)",
     "params": [
       "n"
     ]
   },
-  "Permutations": {
-    "example": "Permutations[{1,2}]",
+  "rref": {
+    "example": "rref([[1,2],[3,4]])",
     "params": [
-      "list"
+      "matrix"
     ]
   },
-  "PolyGamma": {
-    "example": "PolyGamma[0, 1]",
-    "params": [
-      "value"
-    ]
-  },
-  "PolynomialGCD": {
-    "example": "PolynomialGCD[x^2-1, x-1]",
-    "params": [
-      "p",
-      "q"
-    ]
-  },
-  "PolynomialLCM": {
-    "example": "PolynomialLCM[x^2-1, x-1]",
-    "params": [
-      "p",
-      "q"
-    ]
-  },
-  "PolynomialQ": {
-    "example": "PolynomialQ[x^2+1, x]",
-    "params": [
-      "p",
-      "x"
-    ]
-  },
-  "PolynomialQuotient": {
-    "example": "PolynomialQuotient[x^2-1, x-1, x]",
-    "params": [
-      "p",
-      "q",
-      "x"
-    ]
-  },
-  "PolynomialRemainder": {
-    "example": "PolynomialRemainder[x^2-1, x-1, x]",
-    "params": [
-      "p",
-      "q",
-      "x"
-    ]
-  },
-  "Power": {
-    "example": "Power[2, 3]",
+  "dot": {
+    "example": "dot([1,2],[3,4])",
     "params": [
       "a",
       "b"
     ]
   },
-  "Prepend": {
-    "example": "Prepend[{1,2}, 3]",
+  "cross": {
+    "example": "cross([1,2,3],[4,5,6])",
     "params": [
-      "expr",
-      "item"
+      "a",
+      "b"
     ]
   },
-  "Prime": {
-    "example": "Prime[10]",
+  "charpoly": {
+    "example": "charpoly([[1,2],[3,4]],x)",
+    "params": [
+      "matrix",
+      "x"
+    ]
+  },
+  "gcd": {
+    "example": "gcd(45,75)",
+    "params": [
+      "a",
+      "b"
+    ]
+  },
+  "lcm": {
+    "example": "lcm(6,4)",
+    "params": [
+      "a",
+      "b"
+    ]
+  },
+  "irem": {
+    "example": "irem(17,5)",
+    "params": [
+      "a",
+      "b"
+    ]
+  },
+  "iquo": {
+    "example": "iquo(17,5)",
+    "params": [
+      "a",
+      "b"
+    ]
+  },
+  "idivis": {
+    "example": "idivis(36)",
     "params": [
       "n"
     ]
   },
-  "PrimePi": {
-    "example": "PrimePi[10]",
+  "ifactor": {
+    "example": "ifactor(50)",
+    "params": [
+      "n"
+    ]
+  },
+  "isprime": {
+    "example": "isprime(1999)",
+    "params": [
+      "n"
+    ]
+  },
+  "nextprime": {
+    "example": "nextprime(100)",
+    "params": [
+      "n"
+    ]
+  },
+  "prevprime": {
+    "example": "prevprime(100)",
+    "params": [
+      "n"
+    ]
+  },
+  "ithprime": {
+    "example": "ithprime(10)",
+    "params": [
+      "n"
+    ]
+  },
+  "perm": {
+    "example": "perm(5,2)",
+    "params": [
+      "n",
+      "k"
+    ]
+  },
+  "Gamma": {
+    "example": "Gamma(5)",
     "params": [
       "x"
     ]
   },
-  "PrimeQ": {
-    "example": "PrimeQ[7]",
+  "Beta": {
+    "example": "Beta(3,2)",
+    "params": [
+      "x",
+      "y"
+    ]
+  },
+  "Zeta": {
+    "example": "Zeta(2)",
+    "params": [
+      "s"
+    ]
+  },
+  "erf": {
+    "example": "erf(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "erfc": {
+    "example": "erfc(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "BesselJ": {
+    "example": "BesselJ(0,1)",
+    "params": [
+      "n",
+      "x"
+    ]
+  },
+  "BesselY": {
+    "example": "BesselY(0,1)",
+    "params": [
+      "n",
+      "x"
+    ]
+  },
+  "Psi": {
+    "example": "Psi(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "LambertW": {
+    "example": "LambertW(1)",
+    "params": [
+      "x"
+    ]
+  },
+  "bernoulli": {
+    "example": "bernoulli(4)",
     "params": [
       "n"
     ]
   },
-  "Product": {
-    "example": "Product[k, {k, 1, 5}]",
-    "params": [
-      "expr",
-      "{i, imin, imax}"
-    ]
-  },
-  "QRDecomposition": {
-    "example": "QRDecomposition[{{1,0},{0,1}}]",
-    "params": [
-      "A"
-    ]
-  },
-  "Quantile": {
-    "example": "Quantile[{1,2,3,4}, 1/2]",
-    "params": [
-      "list",
-      "q"
-    ]
-  },
-  "Quartiles": {
-    "example": "Quartiles[{1,2,3,4,5}]",
-    "params": [
-      "arg"
-    ]
-  },
-  "Random": {
-    "example": "Random[]",
-    "params": []
-  },
-  "RandomChoice": {
-    "example": "RandomChoice[{1,2,3}]",
-    "params": [
-      "{item1, item2, item3,...}"
-    ]
-  },
-  "RandomInteger": {
-    "example": "RandomInteger[10]",
-    "params": [
-      "n"
-    ]
-  },
-  "RandomReal": {
-    "example": "RandomReal[1]",
-    "params": []
-  },
-  "RandomSample": {
-    "example": "RandomSample[{1,2,3}, 2]",
-    "params": [
-      "items"
-    ]
-  },
-  "Range": {
-    "example": "Range[3]",
-    "params": [
-      "n"
-    ]
-  },
-  "Rationalize": {
-    "example": "Rationalize[0.5]",
-    "params": [
-      "expression"
-    ]
-  },
-  "Re": {
-    "example": "Re[3+4*I]",
-    "params": [
-      "z"
-    ]
-  },
-  "Reduce": {
-    "example": "Reduce[x > 0 && x < 1, x]",
-    "params": [
-      "logic-expression",
-      "var"
-    ]
-  },
-  "Rest": {
-    "example": "Rest[{1,2,3}]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Reverse": {
-    "example": "Reverse[{1,2,3}]",
+  "mean": {
+    "example": "mean([1,2,3])",
     "params": [
       "list"
     ]
   },
-  "Riffle": {
-    "example": "Riffle[{1,2,3}, 0]",
+  "median": {
+    "example": "median([1,2,3])",
+    "params": [
+      "list"
+    ]
+  },
+  "variance": {
+    "example": "variance([1,2,3])",
+    "params": [
+      "list"
+    ]
+  },
+  "covariance": {
+    "example": "covariance([1,2,3],[2,4,6])",
     "params": [
       "list1",
       "list2"
     ]
   },
-  "Roots": {
-    "example": "Roots[x^2-1 == 0, x]",
+  "correlation": {
+    "example": "correlation([1,2,3],[2,4,6])",
     "params": [
-      "polynomial-equation",
-      "var"
+      "list1",
+      "list2"
     ]
   },
-  "Round": {
-    "example": "Round[2.4]",
+  "quantile": {
+    "example": "quantile([1,2,3,4],1/2)",
     "params": [
-      "expr"
+      "list",
+      "p"
     ]
   },
-  "RowReduce": {
-    "example": "RowReduce[{{1,2},{3,4}}]",
+  "size": {
+    "example": "size([1,2,3])",
     "params": [
-      "matrix"
+      "list"
     ]
   },
-  "Sec": {
-    "example": "Sec[0]",
+  "sort": {
+    "example": "sort([3,1,2])",
     "params": [
-      "z"
+      "list"
     ]
   },
-  "Sech": {
-    "example": "Sech[0]",
+  "revlist": {
+    "example": "revlist([1,2,3])",
     "params": [
-      "z"
+      "list"
     ]
   },
-  "Select": {
-    "example": "Select[{1,2,3,4}, EvenQ]",
+  "concat": {
+    "example": "concat([1,2],[3])",
     "params": [
-      "{e1, e2, ...}",
-      "head"
+      "list1",
+      "list2"
     ]
   },
-  "Series": {
-    "example": "Series[Exp[x], {x, 0, 3}]",
+  "append": {
+    "example": "append([1,2],3)",
+    "params": [
+      "list",
+      "item"
+    ]
+  },
+  "prepend": {
+    "example": "prepend([1,2],0)",
+    "params": [
+      "list",
+      "item"
+    ]
+  },
+  "remove": {
+    "example": "remove(2,[1,2,3])",
+    "params": [
+      "item",
+      "list"
+    ]
+  },
+  "seq": {
+    "example": "seq(x^2,x,1,5)",
     "params": [
       "expr",
-      "{x, x0, n}"
-    ]
-  },
-  "Sign": {
-    "example": "Sign[-2]",
-    "params": [
-      "x"
-    ]
-  },
-  "Simplify": {
-    "example": "Simplify[(x^2-1)/(x-1)]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Sin": {
-    "example": "Sin[0]",
-    "params": [
-      "expr"
-    ]
-  },
-  "SingularValueDecomposition": {
-    "example": "SingularValueDecomposition[{{1,0},{0,2}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "Sinh": {
-    "example": "Sinh[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Solve": {
-    "example": "Solve[x^2-1 == 0, x]",
-    "params": [
-      "equations",
-      "vars"
-    ]
-  },
-  "Sort": {
-    "example": "Sort[{3,1,2}]",
-    "params": [
-      "list"
-    ]
-  },
-  "Split": {
-    "example": "Split[{1,1,2}]",
-    "params": [
-      "list"
-    ]
-  },
-  "Sqrt": {
-    "example": "Sqrt[4]",
-    "params": [
-      "expr"
-    ]
-  },
-  "StandardDeviation": {
-    "example": "StandardDeviation[{1,2,3,4}]",
-    "params": [
-      "list"
-    ]
-  },
-  "StirlingS1": {
-    "example": "StirlingS1[3, 1]",
-    "params": [
-      "n",
-      "k"
-    ]
-  },
-  "StirlingS2": {
-    "example": "StirlingS2[3, 2]",
-    "params": [
-      "n",
-      "k"
-    ]
-  },
-  "Subsets": {
-    "example": "Subsets[{1,2}]",
-    "params": [
-      "list"
-    ]
-  },
-  "Sum": {
-    "example": "Sum[k, {k, 1, 10}]",
-    "params": [
-      "expr",
-      "{i, imin, imax}"
-    ]
-  },
-  "Table": {
-    "example": "Table[i^2, {i, 1, 3}]",
-    "params": [
-      "expr",
-      "{i, n}"
-    ]
-  },
-  "Take": {
-    "example": "Take[{1,2,3}, 2]",
-    "params": [
-      "expr",
-      "n"
-    ]
-  },
-  "Tan": {
-    "example": "Tan[0]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Tanh": {
-    "example": "Tanh[0]",
-    "params": [
-      "z"
-    ]
-  },
-  "Together": {
-    "example": "Together[1/x + 1/y]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Total": {
-    "example": "Total[{1,2,3}]",
-    "params": [
-      "list"
-    ]
-  },
-  "Tr": {
-    "example": "Tr[{{1,2},{3,4}}]",
-    "params": [
-      "matrix"
-    ]
-  },
-  "Transpose": {
-    "example": "Transpose[{{1,2},{3,4}}]",
-    "params": [
-      "m"
-    ]
-  },
-  "TrigExpand": {
-    "example": "TrigExpand[Sin[2*x]]",
-    "params": [
-      "expr"
-    ]
-  },
-  "TrigReduce": {
-    "example": "TrigReduce[Sin[x]^2]",
-    "params": [
-      "expr"
-    ]
-  },
-  "TrigToExp": {
-    "example": "TrigToExp[Sin[x]]",
-    "params": [
-      "expr"
-    ]
-  },
-  "Unequal": {
-    "example": "Unequal[1, 2]",
-    "params": [
       "x",
-      "y"
+      "a",
+      "b"
     ]
   },
-  "Union": {
-    "example": "Union[{1,2}, {2,3}]",
-    "params": [
-      "set1",
-      "set2"
-    ]
-  },
-  "Variables": {
-    "example": "Variables[x^2+y]",
+  "re": {
+    "example": "re(1+2*i)",
     "params": [
       "expr"
     ]
   },
-  "Variance": {
-    "example": "Variance[{1,2,3,4}]",
+  "im": {
+    "example": "im(1+2*i)",
     "params": [
-      "list"
+      "expr"
     ]
   },
-  "Which": {
-    "example": "Which[False, 1, True, 2]",
+  "conj": {
+    "example": "conj(1+2*i)",
     "params": [
-      "cond1",
-      "expr1",
-      "cond2",
-      "expr2",
-      "..."
+      "expr"
     ]
   },
-  "Xor": {
-    "example": "Xor[True, False]",
+  "arg": {
+    "example": "arg(1+i)",
     "params": [
-      "arg1",
-      "arg2",
-      "..."
+      "expr"
     ]
   },
-  "ZTransform": {
-    "example": "ZTransform[1, n, z]",
+  "pcar": {
+    "example": "pcar([[1,2],[3,4]])",
     "params": [
-      "x",
-      "n",
-      "z"
+      "matrix"
     ]
   },
-  "Zeta": {
-    "example": "Zeta[2]",
+  "quorem": {
+    "example": "quorem(x^2+1,x-1)",
     "params": [
-      "z"
+      "a",
+      "b"
     ]
   }
 }

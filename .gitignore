@@ -38,3 +38,6 @@ android/gradle/wrapper/gradle-wrapper.jar.bak
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 本地 Giac 源码/资产生成工作目录（不入库）
+.giac-src/

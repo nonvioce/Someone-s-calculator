@@ -121,6 +121,9 @@ class DisplaySpecTest {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 }

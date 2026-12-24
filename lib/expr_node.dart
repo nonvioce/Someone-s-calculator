@@ -104,7 +104,7 @@ class BigOpNode extends ExprNode {
     required this.upper,
   });
 
-  bool get needsUpper => kind != 'Limit';
+  bool get needsUpper => kind != 'Limit' && kind != 'limit';
   bool get isDefinite => !lower.isEmpty || (needsUpper && !upper.isEmpty);
 }
 
@@ -615,34 +615,86 @@ class ExprDoc {
     return '*';
   }
 
+  static const Map<String, String> _giacFunctionNames = <String, String>{
+    'Sin': 'sin', 'Cos': 'cos', 'Tan': 'tan', 'Cot': 'cot', 'Sec': 'sec', 'Csc': 'csc',
+    'ArcSin': 'asin', 'ArcCos': 'acos', 'ArcTan': 'atan', 'ArcCot': 'acot',
+    'ArcSec': 'asec', 'ArcCsc': 'acsc',
+    'Sinh': 'sinh', 'Cosh': 'cosh', 'Tanh': 'tanh',
+    'ArcSinh': 'asinh', 'ArcCosh': 'acosh', 'ArcTanh': 'atanh',
+    'TrigExpand': 'trigexpand', 'TrigToExp': 'trig2exp', 'ExpToTrig': 'exp2trig',
+    'Abs': 'abs', 'Sign': 'sign', 'Max': 'max', 'Min': 'min', 'Sqrt': 'sqrt',
+    'Exp': 'exp', 'Log': 'log', 'Log10': 'log10', 'Log2': 'log2',
+    'Floor': 'floor', 'Ceiling': 'ceil', 'Round': 'round',
+    'Gamma': 'Gamma', 'Beta': 'Beta', 'Erf': 'erf', 'Erfc': 'erfc',
+    'Factorial': 'factorial', 'Binomial': 'binomial', 'Surd': 'surd',
+    'HarmonicNumber': 'harmonic_sum', 'Re': 're', 'Im': 'im', 'Conjugate': 'conj',
+    'Arg': 'arg', 'N': 'evalf',
+    'D': 'diff', 'Derivative': 'diff', 'Integrate': 'integrate', 'Limit': 'limit',
+    'Sum': 'sum', 'Product': 'product', 'Series': 'series', 'DSolve': 'dsolve',
+    'LaplaceTransform': 'laplace', 'InverseLaplaceTransform': 'ilaplace',
+    'Solve': 'solve', 'NSolve': 'fsolve', 'FindRoot': 'fsolve',
+    'Expand': 'expand', 'Factor': 'factor', 'Simplify': 'simplify',
+    'FullSimplify': 'simplify', 'Together': 'normal', 'Apart': 'partfrac',
+    'Cancel': 'normal', 'Collect': 'collect', 'Numerator': 'numer',
+    'Denominator': 'denom', 'Resultant': 'resultant', 'Coefficient': 'coeff',
+    'CoefficientList': 'coeffs',
+    'Det': 'det', 'Inverse': 'inverse', 'Transpose': 'transpose',
+    'Eigenvalues': 'eigenvals', 'Eigenvectors': 'eigenvectors',
+    'MatrixPower': 'matpow', 'MatrixRank': 'rank', 'Tr': 'trace', 'Norm': 'norm',
+    'IdentityMatrix': 'identity', 'DiagonalMatrix': 'diag', 'RowReduce': 'rref',
+    'Dot': 'dot', 'Cross': 'cross', 'LinearSolve': 'linsolve',
+    'Prime': 'ithprime', 'PrimeQ': 'isprime', 'NextPrime': 'nextprime',
+    'FactorInteger': 'ifactor', 'GCD': 'gcd', 'LCM': 'lcm', 'Mod': 'irem',
+    'Divisors': 'idivis', 'Permutations': 'permutations',
+    'Mean': 'mean', 'Median': 'median', 'Variance': 'variance',
+    'Covariance': 'covariance', 'Correlation': 'correlation', 'Quantile': 'quantile',
+    'Length': 'size', 'Sort': 'sort', 'Reverse': 'revlist', 'Join': 'concat',
+    'Append': 'append', 'Union': 'union', 'Intersection': 'inter',
+    'Difference': 'setdiff', 'Subs': 'subst', 'ReplaceAll': 'subst',
+  };
+
+  static String _giacName(String name) => _giacFunctionNames[name] ?? name;
+
+  static String _giacLiteral(String text) => switch (text) {
+        'Pi' => 'pi',
+        'E' => 'e',
+        'I' => 'i',
+        'Infinity' => 'infinity',
+        'ComplexInfinity' => 'infinity',
+        'True' => 'true',
+        'False' => 'false',
+        _ => text,
+      };
+
   String serialize(ExprNode node) => switch (node) {
-        LitNode l => l.text,
-        FuncNode f => '${f.name}[${f.args.map(serializeSeq).join(', ')}]',
+        LitNode l => _giacLiteral(l.text),
+        FuncNode f => '${_giacName(f.name)}(${f.args.map(serializeSeq).join(', ')})',
         FracNode f => '${_grouped(serializeSeq(f.num))}/${_grouped(serializeSeq(f.den))}',
         PowNode p => '${_grouped(serializeSeq(p.base))}^${_grouped(serializeSeq(p.exp))}',
         GroupNode g => '(${serializeSeq(g.inner)})',
-        BraceNode b => '{${serializeSeq(b.inner)}}',
+        // Giac `{...}` 是集合；花括号键/矩阵行对应 Giac 列表/矩阵 `[...]`。
+        BraceNode b => '[${serializeSeq(b.inner)}]',
         BigOpNode b => _serializeBigOp(b),
         PostfixNode p => '${_grouped(serializeSeq(p.operand))}${p.op}',
       };
 
-  /// 大运算符还原成 Symja 写法。
+  /// 大运算符还原成 Giac 写法。
   static String _serializeBigOp(BigOpNode b) {
     final body = ExprDoc().serializeSeq(b.body);
     final v = ExprDoc().serializeSeq(b.variable);
 
-    if (b.kind == 'Limit') {
-      // Limit[f, x -> 0]
+    if (b.kind == 'Limit' || b.kind == 'limit') {
       final to = ExprDoc().serializeSeq(b.lower);
-      return 'Limit[$body, $v -> $to]';
+      return 'limit($body, $v, $to)';
     }
+    final kind = _giacName(b.kind);
     // 上下限都空 → 不定积分这种，只给变量
     if (b.lower.isEmpty && b.upper.isEmpty) {
-      return '${b.kind}[$body, $v]';
+      return '$kind($body, $v)';
     }
     final lo = ExprDoc().serializeSeq(b.lower);
     final hi = ExprDoc().serializeSeq(b.upper);
-    return '${b.kind}[$body, {$v, $lo, $hi}]';
+    return '$kind($body, $v, $lo, $hi)';
   }
 
   /// 复合结构当操作数时要加括号，否则 `x+1` 当分母会算错优先级。

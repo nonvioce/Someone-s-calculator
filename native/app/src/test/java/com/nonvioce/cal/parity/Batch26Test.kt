@@ -20,6 +20,9 @@ class Batch26Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -63,7 +66,7 @@ class Batch26Test {
         val key = CalcKeypad.secondarySection.keyAt(1, 3)!!
         assertEquals("lim", key.label)
         assertEquals(KeyAction.BIG_OP, key.action)
-        assertEquals("Limit", key.payload)
+        assertEquals("limit", key.payload)
         assertEquals(listOf("x", "0"), key.prefill)
 
         val doc = ExprDoc()
@@ -74,7 +77,7 @@ class Batch26Test {
             upper = key.prefill.getOrNull(2).orEmpty(),
         )
         doc.insertChar("x")
-        assertEquals("Limit[x, x -> 0]", doc.toSymja())
+        assertEquals("limit(x, x, 0)", doc.toSymja())
 
         val seq = TexParser("\\lim_{x \\to 0} x").parse()
         val op = seq.children[0] as TexBigOp

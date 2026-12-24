@@ -31,6 +31,9 @@ class MulSymbolDisplayTest {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -68,7 +71,7 @@ class MulSymbolDisplayTest {
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
         assertTrue("键面 × 键显式显示为 ×", calc.contains("\"*\" -> \"×\""))
         val edit = source("java/com/nonvioce/cal/ui/EditView.kt")
-        assertTrue("无障碍描述同样使用显示符号", edit.contains("displayMathText(symjaText)"))
+        assertTrue("无障碍描述同样使用显示符号", edit.contains("displayMathText(giacText)"))
     }
 
     @Test
@@ -91,7 +94,7 @@ class MulSymbolDisplayTest {
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue("控制台输入框提交前还原 *", console.contains("replace('×', '*')"))
         assertTrue("控制台输入框显示 ×", console.contains("displayMultiplication(shown)"))
-        assertTrue("控制台条目头显示 ×", console.contains("[\$index]: \${displayMathText(input)}"))
+        assertTrue("控制台条目头显示 ×", console.contains("displayMathText(input)"))
         assertTrue("控制台结果行显示 ×", console.contains("text = displayMathText(body)"))
         assertEquals("2 × 3", displayMathText("2*3"))
         assertEquals("2 × 3", displayMathText("2 * 3"))

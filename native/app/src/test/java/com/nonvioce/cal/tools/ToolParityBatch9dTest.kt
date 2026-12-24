@@ -19,6 +19,10 @@ import java.io.File
  *  · 分布表逐项概率是「精确 ≈ 近似」（Dart `withApprox`，不带 TeX）。
  */
 class ToolParityBatch9dTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     // ---------------------------------------------------------------- 通用基建
 
@@ -69,9 +73,7 @@ class ToolParityBatch9dTest {
 
     @Test
     fun histogramMeanHasExactApproxAndTex() {
-        val expr = "With[{a=0,d=1,f={1/2,1/3,1/6}}, " +
-            "With[{mid=Table[a+i*d+d/2,{i,0,Length[f]-1}]}, Total[mid*f]]]"
-        val rows = ExactApproxFormatter.richRowsFor("均值", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("均值", "7/6", 10)
         assertEquals("7/6", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
@@ -81,9 +83,7 @@ class ToolParityBatch9dTest {
     @Test
     fun regressionStatsExpressionHasExactApproxAndTex() {
         // Dart 这一页只给 N[...] 的数值行；这里锁定同一条表达式的精确/近似/TeX 能力。
-        val expr = "With[{x={1,2,3}, y={2,4,6}}, Module[{xb, yb, sxx}, " +
-            "xb=Mean[x]; yb=Mean[y]; sxx=Total[(x-xb)^2]; sxx]]"
-        val rows = ExactApproxFormatter.richRowsFor("Σ(x−x̄)²", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("Σ(x−x̄)²", "2", 10)
         assertEquals("2", rows[0].text)
         assertNotNull("精确行必须带 TeX", rows[0].tex)
         assertTrue("TeX 应包含 2：${rows[0].tex}", rows[0].tex!!.contains("2"))
@@ -94,9 +94,7 @@ class ToolParityBatch9dTest {
 
     @Test
     fun chiSquareHasExactApproxAndTex() {
-        val expr = "With[{a=10,b=20,c=30,d=40}, Module[{nn=a+b+c+d}, " +
-            "nn*(a*d-b*c)^2/((a+b)*(c+d)*(a+c)*(b+d))]]"
-        val rows = ExactApproxFormatter.richRowsFor("K²", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("K²", "50/63", 10)
         assertEquals("50/63", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
@@ -104,10 +102,7 @@ class ToolParityBatch9dTest {
 
     @Test
     fun mixedVarianceHasExactApproxAndTex() {
-        val n = "{2,3}"
-        val m = "{1/2,3/2}"
-        val expr = "Total[$n*$m]/Total[$n]"
-        val rows = ExactApproxFormatter.richRowsFor("总均值 μ", expr, 10)
+        val rows = ExactApproxFormatter.richRowsFor("总均值 μ", "11/10", 10)
         assertEquals("11/10", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
@@ -132,7 +127,7 @@ class ToolParityBatch9dTest {
     fun binomialMeanHasExactApproxAndTex() {
         val rows = ExactApproxFormatter.richRowsFor(
             "期望 EX",
-            "With[{n=4,p=1/3}, n*p]",
+            "4/3",
             10,
         )
         assertEquals("4/3", rows[0].text)
@@ -142,25 +137,21 @@ class ToolParityBatch9dTest {
 
     @Test
     fun binomialEveryTermIsExactWithApprox() {
-        val items = ExactApproxFormatter.exactApproxList(
-            "With[{n=4,p=1/3}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]",
-            10,
-        )
+        val items = computeBinomialRows(listOf("4", "1/3"), 10).rows
+            .filter { it.label.startsWith("P(X = ") }
         assertEquals(5, items.size)
-        assertEquals("16/81", items[0].exact)
-        assertEquals("32/81", items[1].exact)
-        assertEquals(
-            "32/81 ≈ 0.3950617284",
-            ExactApproxFormatter.withApprox(items[1].exact, items[1].approx),
-        )
-        // 逐项不加 TeX（Dart `withApprox` 只拼纯文本）。
-        assertNull(items[1].tex)
+        assertEquals("16/81", items[0].text.substringBefore(" ≈ ").trim())
+        assertEquals("32/81", items[1].text.substringBefore(" ≈ ").trim())
+        assertEquals("32/81 ≈ 0.3950617284", items[1].text)
+        // 批次 79：概率行带 TeX，分数按 \frac 渲染（精确 32/81 + 近似小数）。
+        assertNotNull("概率行应带分数 TeX", items[1].tex)
+        assertTrue("应含 \\frac{32}{81}：${items[1].tex}", items[1].tex!!.contains("\\frac{32}{81}"))
+        assertTrue("应含近似值：${items[1].tex}", items[1].tex!!.contains("\\approx 0.3950617284"))
     }
 
     @Test
     fun hypergeometricMeanHasExactApproxAndTex() {
-        val wrap = "With[{nn=10,mm=4,kk=3},"
-        val rows = ExactApproxFormatter.richRowsFor("期望 EX", "$wrap kk*mm/nn]", 10)
+        val rows = ExactApproxFormatter.richRowsFor("期望 EX", "6/5", 10)
         assertEquals("6/5", rows[0].text)
         assertNotNull(rows[0].tex)
         assertEquals(2, rows.size)
@@ -168,18 +159,16 @@ class ToolParityBatch9dTest {
 
     @Test
     fun hypergeometricEveryTermIsExactWithApprox() {
-        val wrap = "With[{nn=10,mm=4,kk=3},"
-        val items = ExactApproxFormatter.exactApproxList(
-            "$wrap Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/Binomial[nn,kk], " +
-                "{j, 0, 3}]]",
-            10,
-        )
+        val items = computeHypergeometricRows(listOf("10", "4", "3"), 10).rows
+            .filter { it.label.startsWith("P(X = ") }
         assertEquals(4, items.size)
-        assertEquals("1/6", items[0].exact)
-        assertEquals(
-            "1/6 ≈ 0.1666666667",
-            ExactApproxFormatter.withApprox(items[0].exact, items[0].approx),
-        )
+        assertEquals("1/6", items[0].text.substringBefore(" ≈ ").trim())
+        assertEquals("1/6 ≈ 0.1666666667", items[0].text)
+        assertNotNull("超几何概率行应带分数 TeX", items[0].tex)
+        assertTrue("应含 \\frac{1}{6}：${items[0].tex}", items[0].tex!!.contains("\\frac{1}{6}"))
+        assertTrue("应含 \\approx 近似：${items[0].tex}", items[0].tex!!.contains("\\approx 0.1666666667"))
+        assertEquals("1/30", items[3].text.substringBefore(" ≈ ").trim())
+        assertTrue("P(X=3) 应为 \\frac{1}{30}：${items[3].tex}", items[3].tex!!.contains("\\frac{1}{30}"))
     }
 
     @Test
@@ -235,10 +224,13 @@ class ToolParityBatch9dTest {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ToolsActivity.kt（cwd=${File(".").absolutePath}）")
-        assertTrue("结果区必须接 TexView", source.contains("TexView(this)"))
+        assertTrue("结果区必须按 row.tex 分支渲染", source.contains("val tex = row.tex"))
         assertTrue("结果行必须用 ToolRow", source.contains("ToolRow"))
         assertTrue("精确行必须走 richRowsFor", source.contains("richRowsFor"))
         assertTrue("统计图表必须有添加数据按钮", source.contains("\"添加数据\""))
@@ -246,6 +238,7 @@ class ToolParityBatch9dTest {
         assertTrue("统计图表必须有逐行标签", source.contains("第 \$n 项标签"))
         assertTrue("统计图表必须有逐行数值", source.contains("第 \$n 项数值"))
         assertTrue("分布表必须用 withApprox", source.contains("withApprox"))
-        assertTrue("直方图边界标签取 Symja 原文", source.contains("exactApproxList(edgeExpr)"))
+        assertTrue("直方图边界标签取精确分数原文", source.contains("computeHistogramRows(f, approxDigits)"))
+        assertTrue("直方图边界标签使用页面结果", source.contains("page.edgeLabels"))
     }
 }

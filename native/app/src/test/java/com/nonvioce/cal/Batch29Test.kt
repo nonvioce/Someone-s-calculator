@@ -2,9 +2,8 @@ package com.nonvioce.cal
 
 import com.nonvioce.cal.keypad.KeypadLayout
 import com.nonvioce.cal.keypad.KeypadSpec
-import com.nonvioce.cal.tools.McpBodyDecision
-import com.nonvioce.cal.tools.McpHttpFraming
 import com.nonvioce.cal.tools.SymjaEvalPool
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -17,78 +16,22 @@ import java.util.concurrent.TimeUnit
 
 /** 批次 29：ocr2 剩余 medium（MCP 分帧 / 共享求值池 / Console 启动异步 / Keypad 行高）。 */
 class Batch29Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
     // ── 1. McpServer 411/413 与请求体排空 ────────────────────────────
-
-    @Test
-    fun mcpFramingRejectsMissingOrMalformedLengthWith411() {
-        for (raw in listOf(null, "", "   ", "abc", "-1", "+5", "1.5", "1_0")) {
-            val plan = McpHttpFraming.plan(raw)
-            assertEquals(
-                "Content-Length=$raw 应回 411：$plan",
-                McpBodyDecision.LENGTH_REQUIRED,
-                plan.decision,
-            )
-        }
-        assertEquals(
-            "chunked 请求体 NanoHTTPD 不解码，按缺长度 411",
-            McpBodyDecision.LENGTH_REQUIRED,
-            McpHttpFraming.plan("10", "chunked").decision,
-        )
-    }
-
-    @Test
-    fun mcpFramingCapsBodyAt1MiBWith413() {
-        val ok = McpHttpFraming.plan(McpHttpFraming.MAX_BODY_BYTES.toString())
-        assertEquals(McpBodyDecision.READ, ok.decision)
-        assertEquals(McpHttpFraming.MAX_BODY_BYTES, ok.length)
-        val zero = McpHttpFraming.plan("0")
-        assertEquals(McpBodyDecision.READ, zero.decision)
-        assertEquals(0, zero.length)
-        val big = McpHttpFraming.plan((McpHttpFraming.MAX_BODY_BYTES + 1).toString())
-        assertEquals(McpBodyDecision.PAYLOAD_TOO_LARGE, big.decision)
-        val overflow = McpHttpFraming.plan("999999999999999999999")
-        assertEquals("数字溢出也按超限 413", McpBodyDecision.PAYLOAD_TOO_LARGE, overflow.decision)
-    }
-
-    @Test
-    fun mcpReadFullyDoesNotOverReadAndDrainAlignsFraming() {
-        val input = ByteArrayInputStream("abcdef".toByteArray())
-        val body = McpHttpFraming.readFully(input, 3)
-        assertEquals("abc", String(body!!))
-        // 剩余的 "def" 还在流里：按精确长度读取不应多吃下一个请求的字节。
-        assertEquals("def", String(input.readBytes()))
-        assertNull(
-            "提前 EOF 必须判定为不完整请求体",
-            McpHttpFraming.readFully(ByteArrayInputStream("ab".toByteArray()), 3),
-        )
-
-        val drainIn = ByteArrayInputStream("abcdef".toByteArray())
-        assertEquals(4, McpHttpFraming.drain(drainIn, 4))
-        assertEquals("ef", String(drainIn.readBytes()))
-    }
-
-    @Test
-    fun mcpServerUses411And413AndDrainsBeforeEarlyReturns() {
-        val src = source("java/com/nonvioce/cal/McpServer.kt")
-        assertTrue("接入分帧判定", src.contains("McpHttpFraming.plan("))
-        assertTrue("缺/非法长度回 411", src.contains("Response.Status.LENGTH_REQUIRED"))
-        assertTrue("超限回 413", src.contains("Response.Status.PAYLOAD_TOO_LARGE"))
-        assertTrue("按 Content-Length 精确读满", src.contains("McpHttpFraming.readFully("))
-        assertTrue("未读/超限请求体关连接", src.contains("closeConnection(true)"))
-        assertTrue("POST 请求体在准入检查前处理", src.indexOf("McpHttpFraming.plan(") < src.indexOf("McpBindPolicy.isAllowedHost"))
-        assertTrue("不再走旧的 readBody 路径", !src.contains("private fun readBody("))
-        assertTrue("旧 1MiB 常量已集中到分帧器", !src.contains("private const val MAX_BODY_BYTES"))
-    }
-
-    // ── 2. 工具/PlotSampler 共享 evaluator ────────────────────────────
 
     @Test
     fun symjaEvalPoolSerializesSharedEvaluatorAndWorks() {
@@ -115,36 +58,6 @@ class Batch29Test {
             pool.shutdownNow()
         }
     }
-
-    @Test
-    fun toolEvaluatorsSharePoolAndNoLongerCreateEnginesPerCall() {
-        val plot = source("java/com/nonvioce/cal/tools/PlotSampler.kt")
-        assertTrue("PlotSampler 走共享池", plot.contains("SymjaEvalPool.evaluateWithTimeout("))
-        assertTrue("PlotSampler 仍保留超时语义", plot.contains("采样超时"))
-        val exact = source("java/com/nonvioce/cal/tools/ExactApproxFormatter.kt")
-        assertTrue("ExactApproxFormatter 走共享池", exact.contains("SymjaEvalPool.evaluate("))
-        assertTrue("ExactApprox 每次求值带超时", exact.contains("SymjaEvalPool.evaluate(expr, TIMEOUT_MS)"))
-        val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        val chart = source("java/com/nonvioce/cal/tools/ToolChartData.kt")
-        assertTrue(logic.contains("SymjaEvalPool.evaluate("))
-        assertTrue(chart.contains("SymjaEvalPool.evaluate("))
-        for ((name, src) in listOf(
-            "PlotSampler" to plot,
-            "ExactApproxFormatter" to exact,
-            "ToolPageLogic" to logic,
-            "ToolChartData" to chart,
-        )) {
-            assertTrue("$name 不应再自建 ExprEvaluator", !src.contains("ExprEvaluator("))
-        }
-        val poolSrc = source("java/com/nonvioce/cal/tools/SymjaEvalPool.kt")
-        assertTrue("共享池单线程", poolSrc.contains("newSingleThreadExecutor"))
-        assertTrue("worker 为 daemon 线程", poolSrc.contains("isDaemon = true"))
-        assertTrue("每次求值走 evaluateWithTimeout", poolSrc.contains("evaluateWithTimeout("))
-        assertTrue("超时重置求值器", poolSrc.contains("evaluatorRef = null"))
-        assertTrue("识别 Symja 超时哨兵 \$Aborted", poolSrc.contains("Aborted"))
-    }
-
-    // ── 3. Console 启动异步 IO + 失败写内存历史 ──────────────────────
 
     @Test
     fun consoleStartupLoadsCatalogAndHistoryOffMainThread() {

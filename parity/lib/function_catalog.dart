@@ -1,9 +1,5 @@
-// 函数面板目录：唯一的名字 / 中文说明来源是 lib/symja_functions.dart。
-// 这里只补分组（面板展示用），并校验：
-//   · 每个分组里的名字都真实存在于 kSymjaFunctions；
-//   · 没有重名、没有漏项（总数与 kSymjaFunctions 完全一致）。
-// 生成物同时写进 golden.json 的 functions 段与 assets/functions.json，
-// Kotlin 侧 FunctionCatalogTest 断言两边数量、名称集合、分组全等。
+// 函数面板目录：由 native/app/src/main/assets/functions.json（Giac 小写函数集）同步生成。
+// 生成物同时写进 golden.json 的 functions 段；Kotlin 侧 FunctionCatalogTest 逐项全等断言。
 import '../../lib/symja_functions.dart';
 
 class FunctionGroupSpec {
@@ -13,85 +9,20 @@ class FunctionGroupSpec {
   final List<String> names;
 }
 
-/// 面板分组（18 组）。顺序即 UI 里的展示顺序；names 仅作为分组归属，
-/// 校验时会与 Dart 源码里的 218 个函数做全等比对。
 const List<FunctionGroupSpec> kFunctionGroups = <FunctionGroupSpec>[
-  FunctionGroupSpec('basic', '基本数学', <String>[
-    'Abs', 'Sign', 'Max', 'Min', 'Sqrt', 'Power', 'Exp', 'Log', 'Log10', 'Log2',
-  ]),
-  FunctionGroupSpec('trig', '三角', <String>[
-    'Sin', 'Cos', 'Tan', 'Cot', 'Sec', 'Csc',
-    'ArcSin', 'ArcCos', 'ArcTan', 'ArcCot', 'ArcSec', 'ArcCsc',
-    'TrigExpand', 'TrigReduce', 'TrigToExp', 'ExpToTrig',
-  ]),
-  FunctionGroupSpec('hyperbolic', '双曲', <String>[
-    'Sinh', 'Cosh', 'Tanh', 'Coth', 'Sech', 'Csch',
-    'ArcSinh', 'ArcCosh', 'ArcTanh', 'ArcCoth', 'ArcSech', 'ArcCsch',
-  ]),
-  FunctionGroupSpec('calculus', '微积分', <String>[
-    'D', 'Derivative', 'Integrate', 'Limit', 'Sum', 'Product', 'Series', 'DSolve',
-  ]),
-  FunctionGroupSpec('algebra', '代数', <String>[
-    'Expand', 'Factor', 'Simplify', 'FullSimplify', 'Together', 'Apart',
-    'Cancel', 'ExpandAll', 'Collect', 'Coefficient', 'Numerator', 'Denominator',
-  ]),
-  FunctionGroupSpec('equation', '方程', <String>[
-    'Solve', 'NSolve', 'Reduce', 'FindRoot', 'Eliminate', 'Roots',
-  ]),
-  FunctionGroupSpec('matrix', '矩阵', <String>[
-    'Det', 'Inverse', 'Transpose', 'Eigenvalues', 'Eigenvectors', 'MatrixPower',
-    'MatrixRank', 'Tr', 'Norm', 'IdentityMatrix', 'DiagonalMatrix', 'RowReduce',
-    'Dot', 'Cross', 'LinearSolve', 'LeastSquares', 'QRDecomposition',
-    'LUDecomposition', 'CholeskyDecomposition', 'SingularValueDecomposition',
-  ]),
-  FunctionGroupSpec('polynomial', '多项式', <String>[
-    'PolynomialQ', 'PolynomialQuotient', 'PolynomialRemainder', 'PolynomialGCD',
-    'PolynomialLCM', 'CoefficientList', 'Exponent', 'Variables',
-  ]),
-  FunctionGroupSpec('numberTheory', '数论组合', <String>[
-    'Prime', 'PrimeQ', 'NextPrime', 'PrimePi', 'FactorInteger', 'GCD', 'LCM',
-    'Mod', 'Divisors', 'EulerPhi', 'MoebiusMu', 'DivisorSigma', 'JacobiSymbol',
-    'Factorial', 'Binomial', 'Multinomial', 'Permutations', 'Fibonacci', 'LucasL',
-    'BernoulliB', 'StirlingS1', 'StirlingS2', 'CatalanNumber', 'PartitionsP',
-  ]),
-  FunctionGroupSpec('special', '特殊函数', <String>[
-    'Gamma', 'Beta', 'Erf', 'Erfc', 'BesselJ', 'BesselY', 'BesselI', 'BesselK',
-    'HermiteH', 'LaguerreL', 'LegendreP', 'ChebyshevT', 'ChebyshevU', 'Zeta',
-    'PolyGamma', 'HarmonicNumber',
-  ]),
-  FunctionGroupSpec('stats', '统计', <String>[
-    'Mean', 'Median', 'Variance', 'StandardDeviation', 'Covariance', 'Correlation',
-    'Quantile', 'Quartiles',
-  ]),
-  FunctionGroupSpec('list', '列表', <String>[
-    'Table', 'Range', 'Length', 'First', 'Last', 'Rest', 'Most', 'Take', 'Drop',
-    'Join', 'Append', 'Prepend', 'Insert', 'Delete', 'Select', 'Map', 'Apply',
-    'Sort', 'Reverse', 'Flatten', 'Partition', 'Riffle', 'Split', 'Union',
-    'Intersection', 'Complement', 'Subsets', 'MemberQ',
-  ]),
-  FunctionGroupSpec('logic', '逻辑', <String>[
-    'And', 'Or', 'Not', 'Xor', 'Implies', 'Equivalent', 'Equal', 'Unequal',
-    'Less', 'Greater', 'LessEqual', 'GreaterEqual',
-  ]),
-  FunctionGroupSpec('numeric', '数值与控制', <String>[
-    'If', 'Which', 'N', 'Round', 'Floor', 'Ceiling', 'Rationalize', 'RealDigits',
-    'Precision', 'Accuracy', 'Chop',
-  ]),
-  FunctionGroupSpec('complex', '复数', <String>[
-    'Re', 'Im', 'Conjugate', 'Arg', 'ComplexExpand',
-  ]),
-  FunctionGroupSpec('random', '随机', <String>[
-    'Random', 'RandomInteger', 'RandomReal', 'RandomComplex', 'SeedRandom',
-    'RandomChoice', 'RandomSample',
-  ]),
-  FunctionGroupSpec('transform', '变换与优化', <String>[
-    'LaplaceTransform', 'InverseLaplaceTransform', 'ZTransform', 'InverseZTransform',
-    'Minimize', 'Maximize', 'FindMinimum', 'FindMaximum', 'NMinimize', 'NMaximize',
-    'Fit', 'LinearModelFit', 'FindFit',
-  ]),
-  FunctionGroupSpec('misc', '杂项', <String>[
-    'Total', 'Accumulate',
-  ]),
+  FunctionGroupSpec('basic', '基本数学', <String>['abs', 'sign', 'max', 'min', 'sqrt', 'surd', 'exp', 'log', 'log10', 'logb', 'floor', 'ceil', 'round', 'factorial', 'binomial', 'comb', 'evalf', 'approx']),
+  FunctionGroupSpec('trig', '三角', <String>['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan', 'acot', 'asec', 'acsc', 'trigexpand', 'trig2exp', 'exp2trig']),
+  FunctionGroupSpec('hyperbolic', '双曲', <String>['sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh']),
+  FunctionGroupSpec('calculus', '微积分', <String>['diff', 'integrate', 'limit', 'sum', 'product', 'series', 'dsolve', 'rsolve', 'laplace', 'ilaplace']),
+  FunctionGroupSpec('algebra', '代数', <String>['expand', 'factor', 'simplify', 'normal', 'ratnormal', 'partfrac', 'collect', 'numer', 'denom', 'coeff', 'coeffs', 'resultant', 'subst']),
+  FunctionGroupSpec('equation', '方程', <String>['solve', 'fsolve', 'zeros', 'linsolve', 'proot', 'realroot']),
+  FunctionGroupSpec('matrix', '线性代数', <String>['det', 'inverse', 'transpose', 'eigenvals', 'eigenvectors', 'matpow', 'rank', 'trace', 'norm', 'identity', 'rref', 'dot', 'cross', 'charpoly']),
+  FunctionGroupSpec('numberTheory', '数论组合', <String>['gcd', 'lcm', 'irem', 'iquo', 'idivis', 'ifactor', 'isprime', 'nextprime', 'prevprime', 'ithprime', 'perm']),
+  FunctionGroupSpec('special', '特殊函数', <String>['Gamma', 'Beta', 'Zeta', 'erf', 'erfc', 'BesselJ', 'BesselY', 'Psi', 'LambertW', 'bernoulli']),
+  FunctionGroupSpec('stats', '统计', <String>['mean', 'median', 'variance', 'covariance', 'correlation', 'quantile']),
+  FunctionGroupSpec('list', '列表', <String>['size', 'sort', 'revlist', 'concat', 'append', 'prepend', 'remove', 'seq']),
+  FunctionGroupSpec('complex', '复数', <String>['re', 'im', 'conj', 'arg']),
+  FunctionGroupSpec('polynomial', '多项式', <String>['pcar', 'quorem']),
 ];
 
 Map<String, Object?> buildFunctionCatalog() {

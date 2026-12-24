@@ -45,6 +45,71 @@ jobs:
           fi
           exit 0
 
+      - name: 恢复 Giac 构建缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/giac-probe
+          key: giac-e6a23b0-${{ runner.os }}-${{ hashFiles('native/scripts/giac_common.sh', 'native/scripts/build_giac_android.sh', 'native/scripts/build_giac_host.sh', 'native/app/src/main/cpp/giac_jni.cpp') }}
+          restore-keys: |
+            giac-e6a23b0-${{ runner.os }}-
+
+      - name: 准备 NDK（Giac arm64 交叉编译）
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          touch ndk-setup.log
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || true)
+            if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+            test -x "$sdkm"
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION" 2>&1 | tee -a ndk-setup.log
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          {
+            echo "ndk=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ndk_version=$NDK_VERSION"
+            echo "cxx_version=$("$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" --version | head -n 1)"
+          } | tee ndk-info.txt
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
+      # 与 native-ci.yml 的 release job 保持同口径：Giac arm64（进 APK jniLibs）
+      # + host linux-x86_64（JVM 单测用），否则 :app 编译/单测找不到 libgiac_jni.so。
+      - name: 构建 Giac 原生库（Android arm64 + host JVM）
+        id: giac
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set -euo pipefail
+          t0=$(date +%s)
+          bash native/scripts/build_giac_android.sh 2>&1 | tee giac-android-build.log
+          t1=$(date +%s)
+          bash native/scripts/build_giac_host.sh 2>&1 | tee giac-host-build.log
+          t2=$(date +%s)
+          echo "android_seconds=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "host_seconds=$((t2 - t1))" >> "$GITHUB_OUTPUT"
+
+      - name: 记录 Giac .so 体积与构建耗时
+        run: |
+          set -euo pipefail
+          so=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+          host_so=native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+          test -s "$so"
+          bytes=$(wc -c < "$so")
+          host_bytes=$(wc -c < "$host_so" 2>/dev/null || echo 0)
+          {
+            echo "lib-size=$bytes"
+            echo "host-lib-size=$host_bytes"
+            echo "lib=$so"
+            echo "android_seconds=${{ steps.giac.outputs.android_seconds }}"
+            echo "host_seconds=${{ steps.giac.outputs.host_seconds }}"
+            test -f ndk-info.txt && cat ndk-info.txt || true
+          } > giac-size.txt
+          cat giac-size.txt
+
       - name: 从 tag 推导版本
         id: version
         run: |
@@ -67,14 +132,21 @@ jobs:
           elif [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+))$ ]]; then
             version_name="${BASH_REMATCH[1]}"
             beta_num=$((10#${BASH_REMATCH[2]}))
-            # 沿用历史映射：beta.10 → versionCode 2018（buildNumber = beta + 8）。
-            build_number=$((8 + beta_num))
+            props_name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
+            props_build=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
+            # 仓库 version.properties 已写明同版本（如 2.0.0-beta.1 / buildNumber=29）时以它为准；
+            # 只有历史 beta tag（仓库版本是别的值）才回退旧映射 beta.10 → buildNumber 18。
+            if [[ "$props_name" == "$version_name" && "$props_build" =~ ^[0-9]+$ ]]; then
+              build_number="$props_build"
+            else
+              build_number=$((8 + beta_num))
+            fi
           elif [[ "${GITHUB_REF_TYPE:-}" != "tag" && -f native/version.properties ]]; then
             # 手动 workflow_dispatch / 分支触发时回落到仓库默认版本。
             build_number=$(sed -n 's/^buildNumber=//p' native/version.properties | tr -d ' \r')
             version_name=$(sed -n 's/^versionName=//p' native/version.properties | tr -d ' \r')
           else
-            echo "::error::版本 tag 必须形如 vX.Y.Z 或 v1.2.0-beta.N（实际：$tag）"
+            echo "::error::版本 tag 必须形如 vX.Y.Z 或 vX.Y.Z-beta.N（实际：$tag）"
             exit 1
           fi
           version_code=$((2000 + build_number))
@@ -143,6 +215,7 @@ jobs:
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
+            :plugin-math-tools:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
@@ -153,8 +226,17 @@ jobs:
           test -s native/app/build/outputs/mapping/release/mapping.txt
           wc -c native/app/build/outputs/mapping/release/mapping.txt
 
-      # 体积闸门：硬指标 < 6,750,000 字节（超过即 job 红）。
-      - name: 体积闸门（硬指标 < 6,750,000 字节）
+      - name: 校验插件运行时类名未被 R8 重打包（批次 75）
+        run: |
+          set -euo pipefail
+          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          test -n "$apk"
+          python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
+
+      # 体积报告（批次 59/71）：Giac 原生库 libgiac_jni.so 约 12.3MB，
+      # APK 必然超过 6,750,000 字节；与 native-ci.yml 的 release job 对齐为 report-only，
+      # 超限只告警不卡 tag/预发布构建。
+      - name: 体积报告（6,750,000 字节，report-only）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
@@ -194,8 +276,11 @@ jobs:
           for key in ("dex", "res", "assets", "other", "lib"):
               value = groups.get(key, 0)
               print(f"  {key}: {value} ({value / 1_000_000:.2f} MB)")
-          print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
-          sys.exit(0 if passed else 1)
+          print(f"gate: {'PASS' if passed else 'OVER'} file-size={total} limit={limit} delta={total - limit:+d} (report-only)")
+          if not passed:
+              detail = " ".join(f"{k}={groups.get(k, 0)}" for k in ("dex", "res", "assets", "other", "lib"))
+              print(f"::warning title=size-report file-size={total} limit={limit} delta={total - limit:+d} {detail} (report-only, job not failed)")
+          sys.exit(0)
           PY
           rc=$?
           cat apk-size.txt
@@ -286,8 +371,14 @@ jobs:
             signing-check.txt
             sdkmanager.log
             parity/golden.log
+            giac-size.txt
+            giac-android-build.log
+            giac-host-build.log
+            ndk-setup.log
+            ndk-info.txt
             native/app/build/outputs/mapping/release/mapping.txt
             native/app/build/test-results/testDebugUnitTest/**
+            native/plugin-math-tools/build/test-results/testDebugUnitTest/**
           if-no-files-found: ignore
 
       # 发布门控（只有 tag 推送才会走到这里）：

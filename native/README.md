@@ -1,6 +1,6 @@
 # native/ —— Flutter → 纯 Android 原生重写
 
-分支：`rewrite/android-native`。本目录是独立的 Gradle 工程，**不影响**仓库根的 Flutter 工程。
+分支：`engine/giac`（Android native + Giac 1.2.4 JNI）。本目录是独立的 Gradle 工程，**不影响**仓库根已弃用的 Flutter 工程（`lib/` 仅作 parity golden 源保留）。
 
 ## 快速开始
 
@@ -26,17 +26,17 @@ gradle -p native :app:testDebugUnitTest :app:assembleDebug
 - `app/` —— 应用模块（`applicationId=com.nonvioce.cal`，`versionCode=2000+build`）
 - `app/src/main/java/com/nonvioce/cal/`
   - `CalculatorActivity.kt` —— 主计算页
-  - `SymjaEngine.kt` —— Symja 直连（单线程串行）
+  - `SymjaEngine.kt` / `engine/GiacCore.kt` —— Giac 引擎门面 + JNI（1.2.4，单线程串行）
   - `keypad/` —— 键位定义与键面渲染
   - `parity/` —— Dart 逻辑的 Kotlin 对照实现
-- `docs/` —— 架构、一致性、批次计划、风险
+- `docs/` —— 架构、一致性、批次计划、风险；插件开发见 `docs/PLUGIN-API.md`；函数逐一实测报告见 `docs/FUNCTION-AUDIT.md`
 - `parity/`（仓库根）—— 纯 Dart golden 生成器
 
 ## 版本身份
 
 - `applicationId`：`com.nonvioce.cal`（释放变体）
-- `versionName`：`1.2.5`（与 tag / pubspec 一致，不再带 `-native.*` 后缀）
-- `versionCode`：`2000 + build`；本批 build=28 → **2028**（main beta.10 是 2018）
+- `versionName`：`2.0.0-beta.6`（与 tag 一致，不再带 `-native.*` 后缀）
+- `versionCode`：`2000 + build`；本批 build=34 → **2034**（1.2.5 是 2028）
 - Flutter 版止于 `flutter-final-1.2.0-beta.10`，已弃用；后续发布为 `native/` 原生实现
 - 签名：`native/key.properties`（CI 从 Secrets 还原；本地缺失时 release 退回 debug 签名）
 

@@ -20,7 +20,7 @@ class SymjaModeTest {
     @Test
     fun equationsAreNotMistakenForAssignments() {
         // 旧实现 (?!=) 只挡住 == 的第一个等号；这里必须放行。
-        assertTrue(SymjaMode.shouldApplyApproximation("Solve[x^2-1==0, x]", true))
+        assertTrue(SymjaMode.shouldApplyApproximation("solve(x^2-1=0, x)", true))
         assertTrue(SymjaMode.shouldApplyApproximation("x!=1", true))
         assertTrue(SymjaMode.shouldApplyApproximation("1/3", true))
     }
@@ -32,10 +32,10 @@ class SymjaModeTest {
         assertTrue(SymjaMode.isNumericResultText("1/3"))
         assertTrue(SymjaMode.isNumericResultText("1.0*10^-20"))
         assertFalse(SymjaMode.isNumericResultText("x^2+2*x+1"))
-        assertFalse(SymjaMode.isNumericResultText("Sqrt[2]"))
-        assertFalse(SymjaMode.isNumericResultText("{1,2}"))
-        assertFalse(SymjaMode.isNumericResultText("Infinity"))
-        assertFalse(SymjaMode.isNumericResultText("2*I"))
+        assertFalse(SymjaMode.isNumericResultText("sqrt(2)"))
+        assertFalse(SymjaMode.isNumericResultText("[1,2]"))
+        assertFalse(SymjaMode.isNumericResultText("infinity"))
+        assertFalse(SymjaMode.isNumericResultText("2*i"))
         assertFalse(SymjaMode.isNumericResultText(""))
         // 批次 45：Symja 复数数值 toString() 带外层括号 `(0.20788)`。
         assertTrue(SymjaMode.isNumericResultText("(0.20788)"))
@@ -47,22 +47,22 @@ class SymjaModeTest {
     @Test
     fun numericFunctionResultsAreApproximable() {
         // 批次 11b 根因回归：ln(9) 的精确结果 Log[9] 必须允许进入近似第二段。
-        assertTrue(SymjaMode.isApproximableResultText("Log[9]"))
-        assertTrue(SymjaMode.isApproximableResultText("2*Log[3]"))
-        assertTrue(SymjaMode.isApproximableResultText("Sin[1]"))
-        assertTrue(SymjaMode.isApproximableResultText("Sqrt[2]"))
-        assertTrue(SymjaMode.isApproximableResultText("Sqrt[2]/2"))
-        assertTrue(SymjaMode.isApproximableResultText("Pi/2"))
+        assertTrue(SymjaMode.isApproximableResultText("log(9)"))
+        assertTrue(SymjaMode.isApproximableResultText("2*log(3)"))
+        assertTrue(SymjaMode.isApproximableResultText("sin(1)"))
+        assertTrue(SymjaMode.isApproximableResultText("sqrt(2)"))
+        assertTrue(SymjaMode.isApproximableResultText("sqrt(2)/2"))
+        assertTrue(SymjaMode.isApproximableResultText("pi/2"))
         assertTrue(SymjaMode.isApproximableResultText("1/3"))
         assertTrue(SymjaMode.isApproximableResultText("-3"))
-        // 批次 45：I 进入白名单，`I^I` 的精确结果可进第二段近似。
-        assertTrue(SymjaMode.isApproximableResultText("I^I"))
-        assertTrue(SymjaMode.isApproximableResultText("2*I"))
+        // 虚数单位 i 在白名单，`i^i` 的精确结果可进第二段近似。
+        assertTrue(SymjaMode.isApproximableResultText("i^i"))
+        assertTrue(SymjaMode.isApproximableResultText("2*i"))
         assertFalse(SymjaMode.isApproximableResultText("x^2+2*x+1"))
-        assertFalse(SymjaMode.isApproximableResultText("Log[x]"))
-        assertFalse(SymjaMode.isApproximableResultText("{1,2}"))
-        assertFalse(SymjaMode.isApproximableResultText("Infinity"))
-        assertFalse(SymjaMode.isApproximableResultText("Solve[x^2-1==0, x]"))
+        assertFalse(SymjaMode.isApproximableResultText("log(x)"))
+        assertFalse(SymjaMode.isApproximableResultText("[1,2]"))
+        assertFalse(SymjaMode.isApproximableResultText("infinity"))
+        assertFalse(SymjaMode.isApproximableResultText("solve(x^2-1=0, x)"))
         assertFalse(SymjaMode.isApproximableResultText(""))
     }
 
@@ -70,45 +70,44 @@ class SymjaModeTest {
     fun numericFunctionResultTriggersSecondStage() {
         var asked = ""
         val result = SymjaMode.twoStage(
-            expr = "Log[9]",
+            expr = "log(9)",
             approximate = true,
             digits = 10,
-            evalExact = { "Log[9]" },
+            evalExact = { "log(9)" },
             evalApprox = {
                 asked = it
                 "2.1972245773"
             },
             textOf = { it },
         )
-        assertEquals("N[Round[Log[9], 1/10^10]]", asked)
+        assertEquals("evalf(log(9), 10)", asked)
         assertEquals("2.1972245773", result)
     }
 
     @Test
     fun secondStageSymbolicResultStillKeepsExact() {
         val result = SymjaMode.twoStage(
-            expr = "Log[9]",
+            expr = "log(9)",
             approximate = true,
             digits = 10,
-            evalExact = { "Log[9]" },
-            evalApprox = { "Log[9]" },
+            evalExact = { "log(9)" },
+            evalApprox = { "log(9)" },
             textOf = { it },
         )
-        assertEquals("Log[9]", result)
+        assertEquals("log(9)", result)
     }
 
     @Test
-    fun approximateWrapperUsesRoundNotN() {
+    fun approximateWrapperUsesGiacEvalf() {
         assertEquals(
-            "N[Round[0.3333333333333333, 1/10^15]]",
+            "evalf(0.3333333333333333, 15)",
             SymjaMode.approximateResultExpr("0.3333333333333333", 15),
         )
         assertEquals(
-            "N[Round[1/3, 1/10^5]]",
+            "evalf(1/3, 5)",
             SymjaMode.approximateResultExpr("1/3", 5),
         )
-        // 含 I 的结果用 N[...]（Round 对复数按逐部取整，不保留设置位数）。
-        assertEquals("N[I^I]", SymjaMode.approximateResultExpr("I^I", 10))
+        assertEquals("evalf(i^i, 10)", SymjaMode.approximateResultExpr("i^i", 10))
     }
 
     @Test
@@ -146,7 +145,7 @@ class SymjaModeTest {
     fun symbolicResultDoesNotTriggerSecondStage() {
         var secondCalled = false
         val result = SymjaMode.twoStage(
-            expr = "Expand[(x+1)^2]",
+            expr = "expand((x+1)^2)",
             approximate = true,
             digits = 15,
             evalExact = { "x^2+2*x+1" },

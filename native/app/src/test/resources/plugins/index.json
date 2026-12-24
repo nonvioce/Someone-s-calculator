@@ -1,0 +1,14 @@
+{
+  "plugins": [
+    {
+      "id": "math-tools",
+      "name": "高中数学工具",
+      "version": "1.0.0",
+      "description": "高中数学工具插件：17 个常用计算与绘图工具",
+      "minAppVersion": "1.2.5",
+      "sha256": "2035dd519428eb3954d9290fa3947055c82c9e926e400ddde8e799ae6baaf701",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.0.0/math-tools-1.0.0.zip",
+      "sizeBytes": 131779
+    }
+  ]
+}

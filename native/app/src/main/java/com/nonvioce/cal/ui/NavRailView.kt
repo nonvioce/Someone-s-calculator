@@ -19,7 +19,8 @@ import com.nonvioce.cal.R
  * 顶栏图标条（批次 9c，对照 Flutter `lib/nav_rail.dart`）。
  *
  *  · 收起时只有一个菜单图标按钮；
- *  · 点击后向右展开一排图标：工具 / 控制台 / MCP / 设置 / 关于（顺序同 `lib/main.dart`）；
+ *  · 点击后向右展开一排图标：插件工具 / 控制台 / 设置 / 关于（工具与 MCP 入口已移除）；
+ *    批次 78：插件图标进入已注册工具 / 命令页，插件管理只在设置里。
  *  · 只给图标不给可见汉字，名称只写进 contentDescription（无障碍）。
  *  · 只占顶栏一条（44dp），展开不挤键盘；窄屏横向滚动兜底，不溢出。
  *  · 右侧固定两个动作：精确/近似切换（纯图标 "=" / "≈" + 状态色 + 无障碍描述）与函数面板。
@@ -103,9 +104,8 @@ class NavRailView @JvmOverloads constructor(
 
     fun setCallbacks(
         onToggle: (Boolean) -> Unit,
-        onTools: () -> Unit,
+        onPlugins: () -> Unit,
         onConsole: () -> Unit,
-        onMcp: () -> Unit,
         onSettings: () -> Unit,
         onAbout: () -> Unit,
         onApproxToggle: () -> Unit,
@@ -115,9 +115,8 @@ class NavRailView @JvmOverloads constructor(
         this.onApproxToggle = onApproxToggle
         this.onFunctions = onFunctions
         itemsRow.removeAllViews()
-        addItem(R.drawable.ic_nav_tools, "工具") { runAndCollapse(onTools) }
+        addItem(R.drawable.ic_nav_plugin, "插件工具") { runAndCollapse(onPlugins) }
         addItem(R.drawable.ic_nav_console, "控制台") { runAndCollapse(onConsole) }
-        addItem(R.drawable.ic_nav_mcp, "MCP 服务器") { runAndCollapse(onMcp) }
         addItem(R.drawable.ic_nav_settings, "设置") { runAndCollapse(onSettings) }
         addItem(R.drawable.ic_nav_about, "关于") { runAndCollapse(onAbout) }
         renderState()

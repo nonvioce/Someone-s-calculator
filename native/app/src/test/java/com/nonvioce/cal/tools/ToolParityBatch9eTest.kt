@@ -17,6 +17,10 @@ import kotlin.math.abs
  * 与 Dart 生成的 golden 逐项数值对齐。
  */
 class ToolParityBatch9eTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun goldenOrNull(): JSONObject? {
         val path = System.getProperty("parity.golden") ?: return null
@@ -48,8 +52,8 @@ class ToolParityBatch9eTest {
     @Test
     fun cuoWeiFormulaMatchesDart() {
         val plain = cuoWeiFormula("8", "-4", "2").first
-        assertEquals("S(n) = (8·n - 4)·2^n + 4", plain)
-        assertEquals("S(n) = (4·n + 2)·2^n - 2", cuoWeiFormula("4", "2", "2").first)
+        assertEquals("S(n) = (8*n - 4)*2^n + 4", plain)
+        assertEquals("S(n) = (4*n + 2)*2^n - 2", cuoWeiFormula("4", "2", "2").first)
         val tex = cuoWeiFormula("1/2", "-1/3", "3").second
         assertTrue("TeX 应含 \\frac{1}{2}: $tex", tex.contains("\\frac{1}{2}"))
         assertTrue("TeX 应含 \\frac{1}{3}: $tex", tex.contains("\\frac{1}{3}"))
@@ -60,8 +64,8 @@ class ToolParityBatch9eTest {
     fun cuoWeiRowsMatchDartOrderAndApprox() {
         val rows = computeCuoWeiRows(listOf("1", "0", "3", "0"), 6)
         assertEquals(5, rows.size)
-        assertEquals("结果 Sₙ = (A·n + B)·qⁿ − B", rows[0].label)
-        assertEquals("S(n) = (3/2·n - 3/4)·3^n + 3/4", rows[0].text)
+        assertEquals("结果 S(n) = (A*n + B)*q^n - B", rows[0].label)
+        assertEquals("S(n) = (3/2*n - 3/4)*3^n + 3/4", rows[0].text)
         assertNotNull("结果行必须带 TeX", rows[0].tex)
         assertEquals("A", rows[1].label)
         assertEquals("3/2", rows[1].text)
@@ -371,9 +375,9 @@ class ToolParityBatch9eTest {
         val empty = computeVectorNormalRows(List(9) { "" })
         assertTrue("空输入应为零向量：${empty[0].text}", empty[0].text.contains("0"))
         val symbolic = computeVectorNormalRows(
-            listOf("0", "0", "0", "Sqrt[2]", "0", "0", "0", "1", "0"),
+            listOf("0", "0", "0", "sqrt(2)", "0", "0", "0", "1", "0"),
         )
-        assertTrue("符号坐标应保留根式：${symbolic[0].text}", symbolic[0].text.contains("Sqrt"))
+        assertTrue("符号坐标应保留根式：${symbolic[0].text}", symbolic[0].text.contains("sqrt"))
         assertNotNull(symbolic[0].tex)
     }
 
@@ -457,24 +461,24 @@ class ToolParityBatch9eTest {
 
     @Test
     fun parametricEquationLineAndPresetsMatchDart() {
-        val spec = planParametricRequest("Cos[t]", "Sin[t]", "0", "6.3", "0.1")
+        val spec = planParametricRequest("cos(t)", "sin(t)", "0", "6.3", "0.1")
         assertEquals(64, spec.count)
         assertEquals(
-            "x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
-            parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1", spec.count),
+            "x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
+            parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1", spec.count),
         )
         assertEquals(
             listOf("椭圆", "螺旋线", "抛物线", "心形线"),
             PARAMETRIC_PRESETS.map { it.name },
         )
         val ellipse = PARAMETRIC_PRESETS[0]
-        assertEquals(listOf("2*Cos[t]", "Sin[t]", "0", "6.3"), listOf(ellipse.x, ellipse.y, ellipse.tMin, ellipse.tMax))
+        assertEquals(listOf("2*cos(t)", "sin(t)", "0", "6.3"), listOf(ellipse.x, ellipse.y, ellipse.tMin, ellipse.tMax))
         val heart = PARAMETRIC_PRESETS[3]
-        assertEquals("2*Cos[t]-Cos[2*t]", heart.x)
-        assertEquals("2*Sin[t]-Sin[2*t]", heart.y)
+        assertEquals("2*cos(t)-cos(2*t)", heart.x)
+        assertEquals("2*sin(t)-sin(2*t)", heart.y)
 
         val blank = runCatching {
-            planParametricRequest("", "Sin[t]", "0", "6.3", "0.1")
+            planParametricRequest("", "sin(t)", "0", "6.3", "0.1")
         }.exceptionOrNull() as ToolInputException
         assertEquals("请填写 x(t) 和 y(t) 表达式", blank.message)
     }
@@ -487,6 +491,9 @@ class ToolParityBatch9eTest {
             "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
             "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ToolsActivity.kt（cwd=${File(".").absolutePath}）")
@@ -525,6 +532,9 @@ class ToolParityBatch9eTest {
             "src/main/java/com/nonvioce/cal/ui/ChartView.kt",
             "app/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
             "native/app/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "../plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
+            "native/plugin-math-tools/src/main/java/com/nonvioce/cal/ui/ChartView.kt",
         ).map(::File).firstOrNull { it.isFile }
             ?.readText(Charsets.UTF_8)
             ?: error("找不到 ChartView.kt（cwd=${File(".").absolutePath}）")

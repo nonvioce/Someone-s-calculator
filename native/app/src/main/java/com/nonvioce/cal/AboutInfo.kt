@@ -15,7 +15,7 @@ object AboutInfo {
     const val LICENSE_NAME = "MIT"
     const val COPYRIGHT = "Copyright (c) 2026 nonvioce"
 
-    const val TAGLINE = "运行在 Android 上的符号计算器：原生 Kotlin 界面，Symja 做符号运算。"
+    const val TAGLINE = "运行在 Android 上的符号计算器：原生 Kotlin 界面，Giac 做符号运算。"
 
     data class Dependency(
         val name: String,
@@ -26,22 +26,10 @@ object AboutInfo {
 
     val DEPENDENCIES: List<Dependency> = listOf(
         Dependency(
-            "Symja / matheclipse",
-            "3.2.0",
-            "LGPL-3.0",
-            "https://github.com/axkr/symja_android_library",
-        ),
-        Dependency(
-            "Guava",
-            "33.5.0-android",
-            "Apache-2.0",
-            "https://github.com/google/guava",
-        ),
-        Dependency(
-            "log4j2-android",
-            "1.0.0",
-            "Apache-2.0",
-            "https://github.com/celeral/log4j2-android",
+            "Giac",
+            "1.2.4-e6a23b0",
+            "GPL-3.0-or-later",
+            "https://github.com/geogebra/giac",
         ),
         Dependency(
             "AndroidX AppCompat",
@@ -61,25 +49,15 @@ object AboutInfo {
             "Apache-2.0",
             "https://developer.android.com/build/desugar",
         ),
-        Dependency(
-            "NanoHTTPD",
-            "2.3.1",
-            "BSD-3-Clause",
-            "https://github.com/NanoHttpd/nanohttpd",
-        ),
     )
 
     const val LGPL_NOTE =
-        "本软件静态链接了 LGPL-3.0 的 Symja / matheclipse-core（含 " +
-            "matheclipse-parser、matheclipse-external）。这些库不受本软件 MIT " +
-            "协议约束；仓库提供完整源码与 Gradle 配置（" +
-            "native/app/build.gradle.kts 中的 " +
-            "implementation(\"org.matheclipse:matheclipse-core:3.2.0\") " +
-            "即替换点），可自行修改并重新链接。完整第三方声明见仓库的 " +
-            "NOTICE.md，LGPL-3.0 与 GPL-3.0 全文见 LICENSES/ 目录。"
+        "批次 60 起已移除 Symja / matheclipse 与 Guava、log4j、NanoHTTPD 依赖；" +
+            "符号运算由 Giac 1.2.4-e6a23b0（JNI，arm64-v8a libgiac_jni.so）承担。" +
+            "完整第三方声明见仓库的 NOTICE.md。"
 
     const val THANKS =
-        "界面排版参考 TeX 的基线模型；函数面板的说明文本来自 Symja 文档。"
+        "界面排版参考 TeX 的基线模型；函数面板的说明文本来自原函数目录。"
 
     const val COPY_LINK_OK = "链接已复制"
     const val COPY_LINK_FAIL_PREFIX = "复制失败，请手动输入："

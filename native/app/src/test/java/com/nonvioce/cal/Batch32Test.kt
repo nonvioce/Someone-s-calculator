@@ -8,6 +8,7 @@ import com.nonvioce.cal.parity.TexParser
 import com.nonvioce.cal.parity.TexScript
 import com.nonvioce.cal.parity.TexSeq
 import com.nonvioce.cal.tools.SymjaEvalPool
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.TOOL_EPS
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeGroupAllocation
@@ -24,11 +25,17 @@ import java.util.concurrent.TimeUnit
 
 /** 批次 32：ocr2 剩余 medium（共享求值内核、Symja 稳定性、会话 defs、解析/UI/CI/Dart 边界）。 */
 class Batch32Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -123,7 +130,7 @@ class Batch32Test {
         assertFalse("SymjaEngine 不再自建 worker", engine.contains("Executors.newSingleThreadExecutor"))
         assertTrue("SymjaEngine 复用 SymjaEvalPool 内核", engine.contains("SymjaEvalPool.kernelExecutor"))
         assertTrue("预览有令牌丢弃旧请求", engine.contains("previewToken") && engine.contains("PREVIEW_TIMEOUT_MS"))
-        assertTrue("clearAll 逐符号带超时", engine.contains("evaluateWithTimeout(") && engine.contains("清除变量失败"))
+        assertTrue("clearAll 走 Giac 上下文重置", engine.contains("GiacCore.clearAll()"))
         assertTrue("近似两段式走 SymjaMode.twoStage", engine.contains("SymjaMode.twoStage("))
         assertTrue("E 键科学计数法送 Symja 前归一化", engine.contains("SymjaScientific.normalize"))
         assertEquals("2000", SymjaEvalPool.evaluate("2E3").toString())
@@ -235,9 +242,9 @@ class Batch32Test {
         for (name in listOf("release", "release-handoff", "report")) {
             assertTrue("$name 应覆盖 main 分支", block(name).contains("refs/heads/main"))
         }
-        val audit = repoFile("symja-audit/build.gradle.kts")
-        assertFalse("ExprEvaluator 不再整类 keep", audit.contains("ExprEvaluator { *; }"))
-        assertTrue("只保留 evaluate(String) 供测试链接", audit.contains("evaluate(java.lang.String)"))
+        val proguard = repoFile("native/app/proguard-rules.pro")
+        assertTrue("保留 Giac JNI 入口", proguard.contains("com.nonvioce.cal.engine.GiacNative"))
+        assertFalse("旧 Symja keep 已移除", proguard.contains("org.matheclipse"))
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.nonvioce.cal.parity
 import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.AppTheme
 import com.nonvioce.cal.tools.ConvRow
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.computeConvolutionRows
 import com.nonvioce.cal.ui.ChartKind
 import com.nonvioce.cal.ui.ChartSpec
@@ -21,11 +22,17 @@ import java.io.File
  * 5 单调三次平滑；6 输入行重排；7 主题（默认/E-Ink/樱花 + 迁移）。
  */
 class Batch25Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -33,6 +40,9 @@ class Batch25Test {
         "src/main/$path",
         "app/src/main/$path",
         "native/app/src/main/$path",
+        "../plugin-math-tools/src/main/$path",
+        "plugin-math-tools/src/main/$path",
+        "native/plugin-math-tools/src/main/$path",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到资源 $path")
 
@@ -80,8 +90,8 @@ class Batch25Test {
         assertEquals("1/8 ≈ 0.125", decimalRows[0].text)
         assertTrue(decimalRows[1].text.startsWith("1/2"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("卷积总概率精确列强制 Rationalize", logic.contains("val exactExpr = \"Rationalize[\$expr]\""))
-        assertTrue("概率总和精确列同样 Rationalize", logic.contains("Rationalize[\$grandExpr]"))
+        assertTrue("卷积概率走 Kotlin 精确有理数", logic.contains("fun computeConvolutionRows"))
+        assertFalse("不再生成 Rationalize 表达式", logic.contains("Rationalize["))
     }
 
     // ---------------------------------------------------------------- 3. 卡方 2×2 田字格
@@ -173,9 +183,9 @@ class Batch25Test {
         assertTrue(src.contains("FieldSpec(\"点2 y\", \"分数如 1/2，或小数\", sameRow = true)"))
         assertTrue(src.contains("FieldSpec(\"点3 y\", \"分数如 1/2，或小数\", sameRow = true)"))
         // 三点法向量：每个点 x/y/z 同排。
-        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
-        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"例如 2/3、Sqrt[2]、Pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 y\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 A 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
+        assertTrue(src.contains("FieldSpec(\"点 C 的 z\", \"例如 2/3、sqrt(2)、pi\", sameRow = true)"))
         assertTrue("字段标签与 tag 顺序保持", src.contains("edit.tag = \"field_\$k\""))
     }
 
@@ -217,8 +227,6 @@ class Batch25Test {
         assertTrue("樱花主色角色", colors.contains("<color name=\"sakura_primary\">#B4436C</color>"))
         for (rel in listOf(
             "java/com/nonvioce/cal/CalculatorActivity.kt",
-            "java/com/nonvioce/cal/ToolsHomeActivity.kt",
-            "java/com/nonvioce/cal/ToolsActivity.kt",
             "java/com/nonvioce/cal/SettingsActivity.kt",
             "java/com/nonvioce/cal/AboutActivity.kt",
             "java/com/nonvioce/cal/ui/ConsoleActivity.kt",

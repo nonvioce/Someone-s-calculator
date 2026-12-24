@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MCP 服务器（批次 7）：内嵌 HTTP 监听 + 前台服务；不申请存储权限。
-         最小权限（批次 34）：清单不声明通知权限。Android 13+ 未授通知权限时
-         前台服务仍可正常启动，只是前台通知不展示。 -->
+    <!-- 批次 52：MCP 已弃用，只保留更新检查所需的 INTERNET。 -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <application
         android:name=".CalApplication"
@@ -29,17 +25,23 @@
             </intent-filter>
         </activity>
 
+        <!-- 批次 63：旧工具导航页/表单页已从 Manifest 摘除。
+             工具实现代码暂留，后续做「高中数学工具」官方插件时再迁移。 -->
         <activity
-            android:name=".ToolsHomeActivity"
+            android:name=".PluginManagerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ToolsActivity"
+            android:name=".RegisteredPluginsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:exported="false" />
+
+        <activity
+            android:name=".PluginToolHostActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
 
         <activity
             android:name=".ui.ConsoleActivity"
@@ -58,12 +60,5 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />
 
-        <!-- MCP 服务器前台服务：Android 14+ 必须声明 dataSync 类型（与 Flutter 侧一致）。
-             Android 15+ 对 dataSync 有 6 小时/24 小时运行上限，超时由 McpService.onTimeout
-             主动停服并写 lastError。 -->
-        <service
-            android:name=".McpService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

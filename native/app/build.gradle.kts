@@ -29,8 +29,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // Symja 使用 java.time（API 26 才有）；minSdk 24 必须开 desugaring。
-        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -48,11 +46,11 @@ android {
             ?: versionProperties.getProperty("versionName")
             ?: "1.2.5"
 
-        // Symja 约 42k 方法，必须 multiDex。
-        multiDexEnabled = true
-
         // 批次 10：只保留中文/英文资源，裁掉 Material/AppCompat 的其他语言翻译。
         resourceConfigurations += listOf("zh", "en")
+
+        // 批次 77：真 ART 端到端插件加载（androidTest）走 AndroidX runner。
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -84,7 +82,7 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            // 与 main 一致：R8 默认关闭，等 symja-audit 的 218 函数审计全绿后再打开。
+            // R8 默认关闭；Giac 通过 JNI 引入，无反射扫描的 Java 依赖。
             val enableR8 = providers.gradleProperty("enableR8").getOrElse("false").toBoolean()
             isMinifyEnabled = enableR8
             isShrinkResources = enableR8
@@ -112,15 +110,12 @@ android {
                 "META-INF/*.version",
                 "META-INF/*.md",
                 "**/module-info.class",
-                // 批次 10：清 jar 里的文档/OSGi 源码/无运行时用途的元数据；
-                // 保留 META-INF/services、Log4j2/charsets 配置与 xsd（ServiceLoader/资源加载不受影响）。
+                // 通用打包清理（旧 Symja 时代的第三方资源规则保留，均为无害兜底）。
                 "doc/**",
                 "OSGI-OPT/**",
                 "colors.txt",
                 "kotlin-tooling-metadata.json",
                 "**/*.version",
-                // log4j2 的插件描述文件由 log4j2-android 提供，合并多个 jar 会冲突。
-                "Log4j2Plugins.dat",
                 // 批次 17 第 2/3 刀：第三方 jar 里 R8 已裁掉消费方 / App 语言不含 fr 的资源。
                 // 依据（旧 release APK / R8 mapping 核对）：
                 //  · new-joe-kuo 只被 Hipparchus SobolSequenceGenerator 读取，该类已被 R8 移除；
@@ -180,35 +175,23 @@ kotlin {
 }
 
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // 插件 API 独立模块（宿主与插件共用接口）。
+    implementation(project(":plugin-api"))
 
     // MD3 View 体系：Material Components + AppCompat（core 由它们传递引入）。
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
 
-    // MCP 服务器 HTTP 载体（批次 7）；坐标与 Flutter 侧 android/app/build.gradle 一致。
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    // 求值内核：Giac 通过 JNI 以 libgiac_jni.so（arm64-v8a）引入，无 Java 求值依赖。
 
-    // 求值内核：原生直连，不再走 MethodChannel。
-    implementation("org.matheclipse:matheclipse-core:3.2.0")
-    runtimeOnly("com.celeral:log4j2-android:1.0.0")
-    implementation("com.google.guava:guava:33.5.0-android")
-
+    // 工具实现已迁 plugin-math-tools；宿主 JVM 单测仍复用其纯逻辑类（不进 APK）。
+    testImplementation(project(":plugin-math-tools"))
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")
 
-    // 批次 20：choco-solver 5.0.1 -> org.ehcache:sizeof:0.4.3 声明
-    // org.slf4j:slf4j-api:[1.7.32,1.7.9999) 动态版本区间，Gradle 需查
-    // maven-metadata.xml；阿里云 public 缺该元数据回落到 Maven Central 被 429。
-    // 钉死到 1.7.x 末版，避免再查元数据（choco-solver 自身用 slf4j-nop 1.7.36）。
-    constraints {
-        implementation("org.slf4j:slf4j-api:1.7.36")
-    }
-}
-
-configurations.all {
-    resolutionStrategy {
-        force("com.google.guava:guava:33.5.0-android")
-    }
+    // 批次 77：instrumented test 只进 androidTest APK，不占 release 体积。
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
 }

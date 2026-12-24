@@ -114,9 +114,9 @@ class ExprDoc {
             return children.subList(from, to).toList()
         }
 
-    /** 选区的 Symja 文本（复制到剪贴板的内容）。 */
+    /** 选区的 Giac 文本（复制到剪贴板的内容）。 */
     val selectionText: String
-        get() = SymjaSerializer.serializeSeq(Seq(selectedNodes.toMutableList()))
+        get() = GiacSerializer.serializeSeq(Seq(selectedNodes.toMutableList()))
 
     /** 删掉选区，光标落到选区起点。 */
     fun deleteSelection() {
@@ -248,7 +248,7 @@ class ExprDoc {
     }
 
     /**
-     * 插入 2×2 矩阵模板 `{{1,2},{3,4}}`（批次 11b 矩阵键）。
+     * 插入 2×2 矩阵模板 `[[1,2],[3,4]]`（批次 11b 矩阵键；Giac 矩阵语法）。
      * 光标停在第 1 行第 1 列元素槽，用户可直接开始改第一个元素。
      */
     fun makeMatrix2x2() {
@@ -447,7 +447,10 @@ class ExprDoc {
 
     // ------------------------------------------------------------------ 序列化
 
-    fun toSymja(): String = SymjaSerializer.serializeSeq(root)
+    fun toGiac(): String = GiacSerializer.serializeSeq(root)
+
+    /** 兼容旧调用名（批次 60 起输出 Giac 语法）。 */
+    fun toSymja(): String = toGiac()
 
     /** 找出「上下限只填了一边」的大运算符，没有就返回 null。 */
     val incompleteBoundsError: String?

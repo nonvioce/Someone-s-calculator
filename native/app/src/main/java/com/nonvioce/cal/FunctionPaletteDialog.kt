@@ -1,35 +1,51 @@
 package com.nonvioce.cal
 
 import android.app.Activity
+import android.app.Dialog
 import android.graphics.Color
-import android.graphics.PorterDuff
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.nonvioce.cal.tools.FunctionCatalog
-import com.nonvioce.cal.tools.FunctionEntry
-import com.nonvioce.cal.tools.FunctionGroup
 import kotlin.math.roundToInt
 
 /**
- * 函数面板（批次 5 全量）：
+ * 函数面板（批次 5 全量；批次 73 修复真机滑不到底）：
  *  · 内容来自 `assets/functions.json`（Dart 源码生成，218 函数 + 8 常量，18+1 组）；
  *  · 搜索支持函数名（大小写不敏感）与中文说明；
  *  · 按组展示；点击函数插入当前槽位（`makeFunction`），点击常量插入字面量。
+ *
+ * 批次 73：旧实现把固定 360dp 的 ScrollView 塞进 MaterialAlertDialog 的
+ * 外层滚动容器里，窗口被软键盘/小屏压矮时内层 ScrollView 吃掉手势但自身
+ * 已到底，外层永远滚不到最后一项。改为自建 Dialog：窗口高度受屏幕约束，
+ * 列表 ScrollView 用 `height=0 + weight=1` 吃掉剩余高度，底部留 16dp 内边距，
+ * 并处理 IME inset + SOFT_INPUT_ADJUST_RESIZE，保证最后一项永远可滚到。
  */
 object FunctionPaletteDialog {
 
     enum class PickKind { FUNCTION, CONSTANT }
+
+    /** 面板占屏幕高度的比例（留出上下边距，避免贴边被系统栏/键盘裁掉）。 */
+    private const val DIALOG_HEIGHT_FRACTION = 0.84f
+
+    /** 列表末端留白（dp），防止最后一项贴底/被手势条盖住。 */
+    private const val LIST_BOTTOM_PADDING_DP = 16
 
     fun show(
         activity: Activity,
@@ -63,11 +79,39 @@ object FunctionPaletteDialog {
             com.google.android.material.R.attr.colorOnSurfaceVariant,
             0xFF49454F.toInt(),
         )
+        val surface = colorOf(
+            activity,
+            com.google.android.material.R.attr.colorSurface,
+            Color.WHITE,
+        )
+
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
+            setPadding(dp(20), dp(12), dp(20), 0)
+            background = GradientDrawable().apply {
+                setColor(if (eInk) Color.WHITE else surface)
+                if (eInk) setStroke(dp(1), Color.BLACK)
+                cornerRadius = dp(12).toFloat()
+            }
         }
+
+        val titleView = TextView(activity).apply {
+            text = activity.getString(R.string.function_palette_title)
+            textSize = 20f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            setTextColor(if (eInk) Color.BLACK else onSurface)
+            setPadding(0, 0, 0, dp(8))
+        }
+        container.addView(
+            titleView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
 
         val search = EditText(activity).apply {
             hint = activity.getString(R.string.function_palette_hint)
@@ -94,9 +138,12 @@ object FunctionPaletteDialog {
 
         val scroll = ScrollView(activity).apply {
             if (eInk) setBackgroundColor(Color.WHITE)
+            isVerticalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
         val listHost = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(LIST_BOTTOM_PADDING_DP))
         }
         scroll.addView(
             listHost,
@@ -105,19 +152,32 @@ object FunctionPaletteDialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
+        // height=0 + weight=1：列表吃掉面板的剩余高度，窗口无论多高（含软键盘弹出）
+        // 都由内层 ScrollView 自己滚到底，不再依赖 Dialog 外层滚动容器。
         container.addView(
             scroll,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(360),
+                0,
+                1f,
             ),
         )
 
-        val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.function_palette_title)
-            .setView(container)
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
+        val cancel = TextView(activity).apply {
+            text = activity.getString(android.R.string.cancel)
+            textSize = 15f
+            setTextColor(if (eInk) Color.BLACK else primary)
+            setPadding(dp(12), dp(12), dp(4), dp(12))
+            gravity = Gravity.END
+            setOnClickListener { dialog.dismiss() }
+        }
+        container.addView(
+            cancel,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
 
         fun row(title: String, subtitle: String, titleColor: Int): TextView {
             return TextView(activity).apply {
@@ -196,30 +256,26 @@ object FunctionPaletteDialog {
             }
         })
 
-        if (eInk) {
-            container.setBackgroundColor(Color.WHITE)
+        // IME 弹出时把底部 inset 加到面板 padding 上，ScrollView 随权重收缩，
+        // 输入搜索词时依然能滚到最后一项。
+        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(dp(20), dp(12), dp(20), ime.bottom)
+            insets
         }
 
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setContentView(container)
         dialog.show()
-
-        if (eInk) {
-            // 白底 + 1dp 黑描边：与主界面 keypad / 工具栏同一套灰阶规则。
-            dialog.window?.setBackgroundDrawable(
-                GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.BLACK)
-                    cornerRadius = dp(12).toFloat()
-                },
-            )
-            val titleId = activity.resources.getIdentifier(
-                "alertTitle",
-                "id",
-                activity.packageName,
-            )
-            if (titleId != 0) {
-                dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
-            }
-            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)
+        dialog.window?.apply {
+            val dm = activity.resources.displayMetrics
+            val width = (dm.widthPixels * 0.92f).toInt().coerceAtMost(dp(600))
+            val height = (dm.heightPixels * DIALOG_HEIGHT_FRACTION).toInt()
+                .coerceAtLeast(dp(280))
+            setLayout(width, height)
+            setGravity(Gravity.CENTER)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         }
     }
 

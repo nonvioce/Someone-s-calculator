@@ -46,6 +46,20 @@ object MathSpace {
     const val AXIS = 0.25f
 }
 
+/**
+ * 大运算符（∫ / ∑ / ∏）显示字形。
+ * 批次 78：键面 payload 已是 Giac 小写名（integrate/sum/product），
+ * 这里统一按小写比较，大小写旧名（Integrate/Sum/Product）仍兼容。
+ */
+fun bigOpGlyph(kind: String): String = when (kind.lowercase()) {
+    "integrate" -> "∫"
+    "product" -> "∏"
+    else -> "∑"
+}
+
+/** 大运算符类别归一：兼容旧的 Mathematica 大写名与 Giac 小写名。 */
+fun bigOpKind(kind: String): String = kind.lowercase()
+
 /** 行首的二元运算符实际是正负号；跟在运算符/关系符/左括号/逗号后面同理。 */
 fun effectiveAtom(atom: MathAtom, previous: MathAtom?): MathAtom {
     if (atom != MathAtom.BIN) return atom
@@ -481,24 +495,15 @@ fun displayMultiplication(text: String): String = text.replace('*', '×')
 private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
 
 /**
- * 显示层函数名映射：键面标签与 Symja 函数名不一致时只改显示。
- * 内部 Func.name、序列化与求值一律保持原 Symja 名称。
+ * 显示层函数名：批次 76 起内部 Func.name 直接使用 Giac 小写名（`sin`/`log`/`sqrt`/`perm`…），
+ * 显示与序列化同名；仅保留旧存档/旧 AST 的两个历史别名兜底，不再维护大写 Mathematica 名称表。
  */
-private val FUNCTION_DISPLAY_NAMES = mapOf(
-    "Log" to "ln",
-    "Log10" to "lg",
-    "Binomial" to "C",
-    "FactorialPower" to "P",
-    "ArcSin" to "asin",
-    "ArcCos" to "acos",
-    "ArcTan" to "atan",
-    "Sin" to "sin",
-    "Cos" to "cos",
-    "Tan" to "tan",
-    "Solve" to "solve",
+private val LEGACY_DISPLAY_ALIASES = mapOf(
+    "FactorialPower" to "perm",
+    "Perm" to "perm",
 )
 
-fun displayFunctionName(name: String): String = FUNCTION_DISPLAY_NAMES[name] ?: name
+fun displayFunctionName(name: String): String = LEGACY_DISPLAY_ALIASES[name] ?: name
 
 private val SUPERSCRIPTS = mapOf(
     '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
@@ -552,7 +557,10 @@ private fun splitDisplayArgs(inner: String): List<String> {
     return out
 }
 
-/** 纯文本显示层：把 Symja 函数调用改写成键面标签（`Log[9]` → `ln(9)`、`Surd[8, 3]` → `³√8`）。 */
+/**
+ * 纯文本显示层：按 Giac 圆括号调用改写成键面标签
+ * （`sqrt(2)` → `√2`、`surd(8, 3)` → `³√8`、`abs(-3)` → `|-3|`）。
+ */
 private fun rewriteFunctionCalls(text: String): String {
     val sb = StringBuilder(text.length)
     var i = 0
@@ -562,17 +570,20 @@ private fun rewriteFunctionCalls(text: String): String {
             var j = i + 1
             while (j < text.length && isIdentPart(text[j])) j++
             val name = text.substring(i, j)
-            val mapped = FUNCTION_DISPLAY_NAMES[name]
-            if (mapped != null || name == "Sqrt" || name == "Abs" || name == "Surd") {
+            val mapped = LEGACY_DISPLAY_ALIASES[name]
+            val isSqrt = name == "sqrt"
+            val isAbs = name == "abs"
+            val isSurd = name == "surd"
+            if (mapped != null || isSqrt || isAbs || isSurd) {
                 var k = j
                 while (k < text.length && text[k] == ' ') k++
-                if (k < text.length && (text[k] == '[' || text[k] == '(')) {
+                if (k < text.length && text[k] == '(') {
                     val close = matchingDelimiter(text, k)
                     if (close > k) {
                         val args = splitDisplayArgs(text.substring(k + 1, close))
                             .map { rewriteFunctionCalls(it).trim() }
                         when {
-                            name == "Surd" && args.size >= 2 -> {
+                            isSurd && args.size >= 2 -> {
                                 val rad = args[0]
                                 sb.append(superscriptOf(args[1])).append('√')
                                 if (isSimpleTextArg(rad)) {
@@ -581,7 +592,7 @@ private fun rewriteFunctionCalls(text: String): String {
                                     sb.append('(').append(rad).append(')')
                                 }
                             }
-                            name == "Sqrt" && args.size == 1 -> {
+                            isSqrt && args.size == 1 -> {
                                 val rad = args[0]
                                 sb.append('√')
                                 if (isSimpleTextArg(rad)) {
@@ -590,7 +601,7 @@ private fun rewriteFunctionCalls(text: String): String {
                                     sb.append('(').append(rad).append(')')
                                 }
                             }
-                            name == "Abs" && args.size == 1 -> {
+                            isAbs && args.size == 1 -> {
                                 sb.append('|').append(args[0]).append('|')
                             }
                             mapped != null -> {
@@ -617,19 +628,23 @@ private fun rewriteFunctionCalls(text: String): String {
     return sb.toString()
 }
 
+private val LEGACY_ANS_TOKEN = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
+
 fun displayMathText(text: String): String =
-    displayImaginaryUnit(MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " })
+    displayImaginaryUnit(
+        MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " }
+            .replace(LEGACY_ANS_TOKEN, "ans"),
+    )
 
 /** 一段文字在水平流里的原子类别。 */
 fun atomOfText(raw: String): MathAtom {
     val t = raw.trim()
     if (t.isEmpty()) return MathAtom.ORD
     if (isWordChar(t[0])) return MathAtom.ORD
-    if (t.startsWith("->") || t.startsWith("/.")) return MathAtom.REL
     if (t.startsWith("<=") || t.startsWith(">=")) return MathAtom.REL
     return when (t) {
         "+", "-", "−", "*", "×", "÷" -> MathAtom.BIN
-        "=", "==", ":=", "<", ">", "≤", "≥" -> MathAtom.REL
+        "=", ":=", "<", ">", "≤", "≥" -> MathAtom.REL
         "," -> MathAtom.PUNCT
         "(", "[", "{" -> MathAtom.OPEN
         ")", "]", "}" -> MathAtom.CLOSE
@@ -818,13 +833,18 @@ class ExprLayout(
     }
 
     private fun function(f: Func, parent: SlotPath, index: Int, s: Float): MathBox {
+        val isSqrt = f.name == "sqrt"
+        val isAbs = f.name == "abs"
+        val isSurd = f.name == "surd"
+        val isDiff = f.name == "diff"
+        val isIntegrate = f.name == "integrate"
         if (f.args.size == 1) {
-            if (f.name == "Sqrt") return radical(f, parent, index, s)
-            if (f.name == "Abs") return bars(f, parent, index, s)
+            if (isSqrt) return radical(f, parent, index, s)
+            if (isAbs) return bars(f, parent, index, s)
         }
-        if (f.name == "Surd" && f.args.isNotEmpty()) return surd(f, parent, index, s)
-        if (f.name == "D" && f.args.size == 2) return derivative(f, parent, index, s)
-        if (f.name == "Integrate" && f.args.size == 2) return integral(f, parent, index, s)
+        if (isSurd && f.args.isNotEmpty()) return surd(f, parent, index, s)
+        if (isDiff && f.args.size == 2) return derivative(f, parent, index, s)
+        if (isIntegrate && f.args.size == 2) return integral(f, parent, index, s)
 
         val args = argFlow(f, parent, index, s)
         return flowOf(
@@ -969,13 +989,13 @@ class ExprLayout(
     )
 
     private fun bigOp(b: BigOp, parent: SlotPath, index: Int, s: Float): MathBox {
+        val kind = bigOpKind(b.kind)
         val body = slot(b.body, parent.push(index, 0), s, pad = 2f)
         val variable = slot(b.variable, parent.push(index, 1), s, pad = 2f)
         val limitSize = max(s * 0.55f, baseSize * 0.40f)
         val lower = slot(b.lower, parent.push(index, 2), limitSize, pad = 0f, compact = true)
-        val upper = slot(b.upper, parent.push(index, 3), limitSize, pad = 0f, compact = true)
 
-        if (b.kind == "Limit") {
+        if (kind == "limit") {
             val under = flowOf(
                 listOf(
                     FlowItem(variable, MathAtom.ORD),
@@ -1002,16 +1022,11 @@ class ExprLayout(
             )
         }
 
-        val glyph = when (b.kind) {
-            "Integrate" -> "∫"
-            "Sum" -> "∑"
-            "Product" -> "∏"
-            else -> "∑"
-        }
-        val op = textOf(glyph, s * 1.55f, false, false, colors.onSurface)
+        val upper = slot(b.upper, parent.push(index, 3), limitSize, pad = 0f, compact = true)
+        val op = textOf(bigOpGlyph(kind), s * 1.55f, false, false, colors.onSurface)
         val stack = axisStackedOf(upper, lower, op, s)
 
-        if (b.kind == "Integrate") {
+        if (kind == "integrate") {
             return flowOf(
                 listOf(
                     FlowItem(stack, MathAtom.BIG_OP),

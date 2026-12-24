@@ -4,10 +4,10 @@ import com.nonvioce.cal.parity.ExprDoc
 import com.nonvioce.cal.parity.ExprDocCodec
 import com.nonvioce.cal.parity.Lit
 import com.nonvioce.cal.parity.SlotPath
-import com.nonvioce.cal.tools.McpPortPolicy
 import com.nonvioce.cal.tools.ToolInputException
-import com.nonvioce.cal.tools.computeBisection
+import com.nonvioce.cal.tools.computeBisectionPolynomial
 import com.nonvioce.cal.tools.computeMixedVarianceRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.plotMargins
 import com.nonvioce.cal.tools.segmentsHaveFinitePoints
 import com.nonvioce.cal.tools.PlotPoint
@@ -23,11 +23,17 @@ import java.io.File
 
 /** 批次 31：ToolsActivity/PlotView/EditView、Dart-Kotlin 边界与 ocr2 剩余 medium 收口。 */
 class Batch31Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -114,32 +120,10 @@ class Batch31Test {
         assertTrue("insertChar 支持 display", edit.contains("fun insertChar(ch: String, display: String? = null)"))
 
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue("π 显示为 π", calc.contains("\"Pi\" -> \"π\""))
-        assertTrue("e 显示为 e", calc.contains("\"E\" -> \"e\""))
-        assertTrue("i 显示为 i", calc.contains("\"I\" -> \"i\""))
-        assertTrue("∞ 显示为 ∞", calc.contains("\"Infinity\" -> \"∞\""))
-        assertTrue("ANS 显示为 ANS", calc.contains("KeyAction.ANS -> input.insertLiteral(\"%\", display = \"ANS\")"))
+        assertTrue("π 显示为 π（Giac 小写常量）", calc.contains("\"pi\" -> \"π\""))
+        assertTrue("∞ 显示为 ∞（Giac 小写常量）", calc.contains("\"infinity\" -> \"∞\""))
+        assertTrue("ANS 键插入 ans", calc.contains("KeyAction.ANS -> input.insertLiteral(\"ans\")"))
         assertTrue("CHAR 走 keyDisplay", calc.contains("val display = keyDisplay(key.payload)"))
-    }
-
-    @Test
-    fun appSettingsSharesMcpPortPolicyAndNoticeMatchesAbout() {
-        assertEquals(McpPortPolicy.DEFAULT_PORT, AppSettings.DEFAULT_MCP_PORT)
-        assertEquals(McpPortPolicy.MIN_PORT, AppSettings.MIN_PORT)
-        assertEquals(McpPortPolicy.MAX_PORT, AppSettings.MAX_PORT)
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MIN_PORT - 1))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MIN_PORT))
-        assertTrue(AppSettings.isValidPort(McpPortPolicy.MAX_PORT))
-        assertFalse(AppSettings.isValidPort(McpPortPolicy.MAX_PORT + 1))
-
-        val notice = repoFile("NOTICE.md").lowercase()
-        assertTrue("NOTICE 列 AppCompat", notice.contains("appcompat"))
-        assertTrue("NOTICE 列 Material Components", notice.contains("material"))
-        assertTrue("NOTICE 列 NanoHTTPD", notice.contains("nanohttpd"))
-        assertTrue("AboutInfo 仍列 AppCompat 与 Material",
-            AboutInfo.DEPENDENCIES.any { it.name.contains("AppCompat") } &&
-                AboutInfo.DEPENDENCIES.any { it.name.contains("Material") },
-        )
     }
 
     @Test
@@ -186,7 +170,7 @@ class Batch31Test {
 
     @Test
     fun bisectionHandlesWideEndpointsAndPageCountMatchesRows() {
-        val r = computeBisection(-1e308, 1e308, 1e-6, 10) { x -> x }
+        val r = computeBisectionPolynomial(listOf(0.0, 1.0), -1e308, 1e308, 1e-6, 10)
         assertEquals(0.0, r.root, 0.0)
         assertEquals(1, r.iterations)
         assertEquals(0.0, r.error, 0.0)
@@ -194,11 +178,12 @@ class Batch31Test {
 
         val pageSrc = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         assertTrue(
-            "迭代计数在 Which/Break 之前递增",
-            pageSrc.contains("AppendTo[out,{i+1,aa,bb,c,fc}]; i++; ") &&
-                pageSrc.contains("Which[Abs[fc]<tol, Break[], fa*fc<0, bb=c; fb=fc, True, aa=c; fa=fc]]; ") &&
-                !pageSrc.contains("fa=fc]; i++]"),
+            "二分迭代在 Giac 程序里先记录迭代行再判 |fc|<tol 退出",
+            pageSrc.contains("rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc])") &&
+                pageSrc.indexOf("rows:=append(rows,[i,evalf(lo,15),evalf(hi,15),evalf(c,15),fc])") <
+                pageSrc.indexOf("if (abs(fc)<tol) { break; }"),
         )
+        assertFalse("旧程序式 Which/AppendTo 表达式已移除", pageSrc.contains("Which[Abs[fc]<tol"))
         val dart = repoFile("lib/tools/bisection_core.dart")
         assertTrue("Dart 侧宽区间安全中点", dart.contains("_safeMidpoint(lo, hi)") &&
             dart.contains("lo / 2 + hi / 2"))

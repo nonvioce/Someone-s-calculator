@@ -164,9 +164,8 @@ class CalculatorActivity : AppCompatActivity() {
         navRail.setEInk(eInk)
         navRail.setCallbacks(
             onToggle = { /* 展开/收起只占顶栏一条，不挤压键盘 */ },
-            onTools = { startActivity(Intent(this, ToolsHomeActivity::class.java)) },
+            onPlugins = { startActivity(Intent(this, RegisteredPluginsActivity::class.java)) },
             onConsole = { startActivity(Intent(this, ConsoleActivity::class.java)) },
-            onMcp = { showMcpDialog() },
             onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
             onAbout = { startActivity(Intent(this, AboutActivity::class.java)) },
             onApproxToggle = { toggleApproximate() },
@@ -191,66 +190,6 @@ class CalculatorActivity : AppCompatActivity() {
                 FunctionPaletteDialog.PickKind.CONSTANT -> input.insertLiteral(name)
             }
             schedulePreview()
-        }
-    }
-
-    private fun showMcpDialog() {
-        val running = McpService.isRunning()
-        val port = if (running && McpService.getPort() > 0) McpService.getPort() else AppSettings.mcpPort(this)
-        val status = if (running) {
-            "运行中 · 端口 $port · 仅本机可访问（127.0.0.1）"
-        } else {
-            "未运行 · 端口 $port · 仅本机可访问（127.0.0.1）"
-        }
-        val err = McpService.getLastError()
-        val message = if (!running && err != null) "$status\n$err" else status
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("MCP 服务器")
-            .setMessage(message)
-            .setPositiveButton(if (running) "停止" else "启动") { _, _ ->
-                try {
-                    if (running) {
-                        startService(
-                            Intent(this, McpService::class.java).setAction(McpService.ACTION_STOP),
-                        )
-                    } else {
-                        // 最小权限（批次 34）：不申请 POST_NOTIFICATIONS，直接拉起前台服务；
-                        // Android 13+ 未授通知权限时 FGS 仍能启动，只是前台通知不显示。
-                        ContextCompat.startForegroundService(
-                            this,
-                            Intent(this, McpService::class.java)
-                                .setAction(McpService.ACTION_START)
-                                .putExtra(McpService.EXTRA_PORT, AppSettings.mcpPort(this)),
-                        )
-                    }
-                } catch (e: Exception) {
-                    Toast.makeText(
-                        this,
-                        "MCP 操作失败：${e.javaClass.simpleName}: ${e.message}",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
-            .setNeutralButton("设置") { _, _ ->
-                startActivity(Intent(this, SettingsActivity::class.java))
-            }
-            .setNegativeButton("关闭", null)
-            .create()
-        dialog.show()
-        if (eInk) {
-            dialog.window?.setBackgroundDrawable(
-                android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.BLACK)
-                    cornerRadius = dp(12).toFloat()
-                },
-            )
-            val titleId = resources.getIdentifier("alertTitle", "id", packageName)
-            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
-            dialog.findViewById<TextView>(android.R.id.message)?.setTextColor(Color.BLACK)
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
-            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(Color.BLACK)
-            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.BLACK)
         }
     }
 
@@ -376,12 +315,10 @@ class CalculatorActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 按键动作
 
-    /** 键面显示的符号与 Symja 标识符不同时，输入区用可见符号显示（表达式仍送标识符）。 */
+    /** 键面显示的符号与 Giac 标识符不同时，输入区用可见符号显示（表达式仍送标识符）。 */
     private fun keyDisplay(payload: String): String? = when (payload) {
-        "Pi" -> "π"
-        "E" -> "e"
-        "I" -> "i"
-        "Infinity" -> "∞"
+        "pi" -> "π"
+        "infinity" -> "∞"
         "*" -> "×"
         else -> null
     }
@@ -410,15 +347,15 @@ class CalculatorActivity : AppCompatActivity() {
                     upper = key.prefill.getOrNull(2).orEmpty(),
                 )
             KeyAction.SQRT -> input.makeFunction(
-                "Sqrt",
-                functionTemplatePrefill("Sqrt", signatureBook).orEmpty(),
+                "sqrt",
+                functionTemplatePrefill("sqrt", signatureBook).orEmpty(),
             )
             KeyAction.GROUP -> input.makeGroup()
             KeyAction.BRACE -> input.makeBrace()
             KeyAction.POWER -> input.makePower()
             KeyAction.FRAC -> input.makeFraction()
             KeyAction.COMMA -> if (!input.nextArgument()) input.insertLiteral(",")
-            KeyAction.SUBST -> input.insertLiteral("/. x -> ")
+            KeyAction.SUBST -> input.insertLiteral(":=")
             KeyAction.LEFT -> input.moveCursor(-1)
             KeyAction.RIGHT -> input.moveCursor(1)
             KeyAction.BACKSPACE -> input.backspace()
@@ -431,7 +368,7 @@ class CalculatorActivity : AppCompatActivity() {
                 evaluate(preview = false)
                 return
             }
-            KeyAction.ANS -> input.insertLiteral("%", display = "ANS")
+            KeyAction.ANS -> input.insertLiteral("ans")
 
             KeyAction.SHIFT -> Unit
         }
@@ -440,7 +377,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     /**
      * CLR 长按 reset（对齐 Dart 控制台 reset / SymjaSession.clearAll）：
-     * 清空当前表达式与结果、全部用户变量和 `%`、会话历史，并把空会话落盘。
+     * 清空当前表达式与结果、全部用户变量和 `ans`、会话历史，并把空会话落盘。
      */
     private fun resetSession() {
         handler.removeCallbacks(previewRunnable)
@@ -460,7 +397,7 @@ class CalculatorActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 求值
 
     private fun evaluate(preview: Boolean) {
-        val expr = input.symjaText.trim()
+        val expr = input.giacText.trim()
         if (expr.isEmpty() || expr == "Null") {
             seq++
             result.alpha = 1f

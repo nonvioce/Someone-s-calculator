@@ -10,6 +10,7 @@ import com.nonvioce.cal.tools.computeStatisticalCharts
 import com.nonvioce.cal.tools.computeVectorNormal
 import com.nonvioce.cal.tools.computePointAboutLine
 import com.nonvioce.cal.tools.logGamma
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -22,11 +23,17 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** 批次 30：ToolsActivity 队列合并/busy、对称输入缓存、KeypadView 缓存、Dart/Kotlin 语义同步与 CI 版本推导。 */
 class Batch30Test {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -114,11 +121,12 @@ class Batch30Test {
     }
 
     @Test
-    fun aboutListsNanoHttpdForNoticeParity() {
-        val dep = AboutInfo.DEPENDENCIES.firstOrNull { it.name == "NanoHTTPD" }
-        assertNotNull("关于页必须列 NanoHTTPD（与 NOTICE.md 对齐）", dep)
-        assertEquals("2.3.1", dep!!.version)
-        assertEquals("BSD-3-Clause", dep.license)
+    fun aboutRemovedDeprecatedDependenciesAndListsGiac() {
+        assertTrue(
+            "关于页不再列 NanoHTTPD / Symja",
+            AboutInfo.DEPENDENCIES.none { it.name == "NanoHTTPD" || it.name.contains("Symja") },
+        )
+        assertTrue("关于页列 Giac", AboutInfo.DEPENDENCIES.any { it.name == "Giac" })
     }
 
     @Test
@@ -231,8 +239,8 @@ class Batch30Test {
             assertTrue("golden 新用例 $name", gen.contains("'$name'"))
         }
         val versionProps = repoFile("native/version.properties")
-        assertTrue(versionProps.contains("buildNumber=28"))
-        assertTrue(versionProps.contains("versionName=1.2.5"))
+        assertTrue(versionProps.contains("buildNumber=34"))
+        assertTrue(versionProps.contains("versionName=2.0.0-beta.6"))
         val gradle = listOf("build.gradle.kts", "app/build.gradle.kts", "native/app/build.gradle.kts")
             .map(::File)
             .firstOrNull { it.isFile && it.readText().contains("versionProperties") }

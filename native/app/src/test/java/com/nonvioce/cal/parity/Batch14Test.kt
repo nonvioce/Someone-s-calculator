@@ -21,6 +21,7 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.planParametricRequest
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -33,11 +34,18 @@ import java.io.File
  * 批次 14：历史式子 LaTeX + 删工具页切换下拉 + 17 工具逐项 Symja 实测锁定。
  */
 class Batch14Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -99,8 +107,9 @@ class Batch14Test {
         val src = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertFalse("不再保留 toolSpinner 字段/构造", src.contains("toolSpinner"))
         assertFalse("不再构造工具列表 Spinner", src.contains("makeSpinner(tools.map"))
-        assertTrue("工具名仍从 Intent 的 EXTRA_TOOL_NAME 取", src.contains("getStringExtra(EXTRA_TOOL_NAME)"))
-        assertTrue("顶栏显示工具名标题", src.contains("title = tools.getOrNull(currentTool)?.name ?: \"工具\""))
+        assertTrue("工具名由插件页构造参数传入", src.contains("requestedToolName"))
+        assertTrue("宿主代理页按注册页名显示标题",
+            source("java/com/nonvioce/cal/PluginToolHostActivity.kt").contains("page?.name"))
         assertTrue("保留统计图表类型选择", src.contains("typeSpinner = makeSpinner(chartTypeNames)"))
         assertTrue("保留直线/光滑曲线选择", src.contains("curveSpinner = makeSpinner(listOf(\"直线\", \"光滑曲线\"))"))
         assertTrue("保留工具内模式切换映射", src.contains("private fun modeLabels(tool: Int)"))
@@ -113,12 +122,12 @@ class Batch14Test {
         val rows = computeCuoWeiRows(listOf("1", "0", "3", "0"), 10)
         assertEquals("3/2", rows[1].text)
         assertEquals("-3/4", rows[3].text)
-        assertEquals("S(n) = (3/2·n - 3/4)·3^n + 3/4", rows[0].text)
+        assertEquals("S(n) = (3/2*n - 3/4)*3^n + 3/4", rows[0].text)
         assertNotNull(rows[0].tex)
         val second = computeCuoWeiRows(listOf("2", "1", "2", "1"), 10)
         assertEquals("8", second[1].text)
         assertEquals("-4", second.first { it.label == "B" }.text)
-        assertEquals("S(n) = (8·n - 4)·2^n + 4", second[0].text)
+        assertEquals("S(n) = (8*n - 4)*2^n + 4", second[0].text)
     }
 
     @Test
@@ -260,10 +269,10 @@ class Batch14Test {
     fun tool13CircleEquationExactFromSymja() {
         val a = computeCircleEquationRows(listOf("0", "0", "2", "0", "0", "2"), 10)
         assertEquals(listOf("圆的一般方程", "D", "E", "F", "圆心", "半径"), a.map { it.label })
-        assertEquals("x^2 + y^2 - 2·x - 2·y = 0", a[0].text)
+        assertEquals("x^2 + y^2 - 2*x - 2*y = 0", a[0].text)
         assertEquals("-2", a[1].text)
         assertEquals("(1, 1)", a[4].text)
-        assertEquals("Sqrt(2) ≈ 1.4142135624", a[5].text)
+        assertEquals("sqrt(2) ≈ 1.4142135624", a[5].text)
         val b = computeCircleEquationRows(listOf("1", "0", "0", "1", "-1", "0"), 10)
         assertEquals("x^2 + y^2 - 1 = 0", b[0].text)
         assertEquals("(0, 0)", b[4].text)
@@ -273,21 +282,21 @@ class Batch14Test {
     @Test
     fun tool14VectorNormalExactFromSymja() {
         val a = computeVectorNormalRows(listOf("0", "0", "0", "1", "0", "0", "0", "1", "0"))
-        assertEquals("{0,0,1}", a[0].text)
+        assertEquals("[0, 0, 1]", a[0].text)
         assertNotNull(a[0].tex)
         val b = computeVectorNormalRows(listOf("0", "0", "0", "2/3", "0", "0", "0", "1", "0"))
-        assertEquals("{0,0,2/3}", b[0].text)
+        assertEquals("[0, 0, 2/3]", b[0].text)
         assertTrue(b[0].tex!!.contains("\\frac{2}{3}"))
     }
 
     @Test
     fun tool15BisectionFromSymja() {
         val a = computeBisectionRows(listOf("x^3 - x - 2", "1", "2", "0.0001", "100"))
-        assertEquals("1.521420", a[0].text)
+        assertEquals("1.521423", a[0].text)
         assertEquals("14", a[1].text)
         assertEquals("0.000061", a[2].text)
         val b = computeBisectionRows(listOf("x^2 - 2", "1", "2", "0.0001", "100"))
-        assertEquals("1.414180", b[0].text)
+        assertEquals("1.414185", b[0].text)
         // 迭代次数与「迭代过程」实际行数一致（批次 31 修正 Break 路径少计 1 次）。
         assertEquals("13", b[1].text)
     }
@@ -302,12 +311,12 @@ class Batch14Test {
 
     @Test
     fun tool17ParametricPlotterEquationAndSampling() {
-        val a = parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1",
-            planParametricRequest("Cos[t]", "Sin[t]", "0", "6.3", "0.1").count)
-        assertEquals("x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", a)
-        val b = parametricEquationText("2*Cos[t]", "Sin[t]", "0", "6.3", "0.1",
-            planParametricRequest("2*Cos[t]", "Sin[t]", "0", "6.3", "0.1").count)
-        assertEquals("x = 2*Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", b)
+        val a = parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1",
+            planParametricRequest("cos(t)", "sin(t)", "0", "6.3", "0.1").count)
+        assertEquals("x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", a)
+        val b = parametricEquationText("2*cos(t)", "sin(t)", "0", "6.3", "0.1",
+            planParametricRequest("2*cos(t)", "sin(t)", "0", "6.3", "0.1").count)
+        assertEquals("x = 2*cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）", b)
         val ys = PlotSampler.sampleExplicit("Sin[t]", "t", 0.0, 1.0, 2)
         assertEquals(2, ys.size)
         assertEquals(0.0, ys[0], 1e-12)
@@ -320,14 +329,17 @@ class Batch14Test {
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
-        assertTrue(pages.contains("binomialNumericTableExpr(nExpr, pRaw, shown, digits)"))
-        assertTrue(pages.contains("hypergeometricNumericTableExpr("))
-        assertTrue(pages.contains("SymjaToolEval.formattedList(statsExpr, digits)"))
-        assertTrue(logic.contains("N[Round[Rationalize[\$expr], 1/10^\$digits]]"))
-        assertTrue(logic.contains("N[Rationalize[\$grandExpr], \$digits]"))
+        assertTrue(pages.contains("binomialExactTableExpr"))
+        assertTrue(pages.contains("hypergeometricExactTableExpr"))
+        assertTrue(pages.contains("exactApproxRows"))
+        assertTrue(logic.contains("fun computeConvolutionRows"))
         assertFalse("工具页不得再用 double 概率冒充展示行",
             tools.contains("formatNumber(r.probabilities"))
-        val rows: List<ToolRow> = computeRegressionRows(listOf("1 2", "2 4"), 10)
-        assertEquals(10, rows.size)
+        assertTrue(computeRegressionRows(listOf("1 2 3", "2 4 6"), 10).size == 10)
+        for (src in listOf(pages, logic)) {
+            assertFalse("不得残留 Mathematica With[ 表达式", src.contains("With["))
+            assertFalse("不得残留 Mathematica Total[ 表达式", src.contains("Total["))
+            assertFalse("不得残留 Mathematica Rationalize 表达式", src.contains("Rationalize["))
+        }
     }
 }

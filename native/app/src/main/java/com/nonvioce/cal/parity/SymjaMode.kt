@@ -1,28 +1,74 @@
 package com.nonvioce.cal.parity
 
 /**
- * `lib/symja_mode.dart` 里与「精确 / 近似」相关的纯逻辑。
+ * 与「精确 / 近似」相关的纯逻辑（类名保留历史命名，底层已切到 Giac）。
  *
- * 关键口径（与 Dart 版逐条对齐，见 test/symja_approx_fallback_test.dart）：
- *  · 带赋值的表达式不参与近似（`a = 1/3`、`f[x_] := x^2` 不能被包一层）；
+ * 关键口径：
+ *  · 带赋值的表达式不参与近似（`a := 1/3`、`f(x) := x^2` 不能被包一层）；
  *  · 只有**纯数值结果**才允许取近似，符号结果原样返回；
- *  · 批次 11b：`Log[9]` / `Sin[1]` / `Sqrt[2]` 这类「无自由变量的数值函数表达式」
- *    也是数值结果，必须允许取近似（否则近似模式下 ln(9) 永远停在 Log[9]）；
+ *  · `log(9)` / `sin(1)` / `sqrt(2)` / `pi/2` 这类「无自由变量的数值函数表达式」
+ *    也是数值结果（Giac 精确结果原样返回，近似阶段用 `evalf`）；
  *  · 包的是**结果**而不是用户表达式；
- *  · 用 `Round[..., 1/10^digits]`，因为 Symja 的 N 忽略第二个参数。
+ *  · 第二段统一用 Giac 的 `evalf(result, digits)`。
  */
 object SymjaMode {
 
-    /** 带赋值的表达式不参与近似。`(?<![=!]):?=(?!=)` 同时排掉 `==` 和 `!=`。 */
-    private val ASSIGNMENT = Regex("(?<![=!]):?=(?!=)")
+    /**
+     * 宿主侧 `ans` 注入（批次 73）：Giac 内置 `ans` 读 history_out，JNI 直接
+     * gen+eval 不会写入 history_out，所以把独立的 `ans`（以及旧历史里的 `%`）
+     * 替换成上一次完整结果的带括号文本，再交给 Giac。
+     *
+     * 数字后允许隐式乘法（`2ans` → `2(42)`，序列化器对纯数字左侧不补 `*`），
+     * 但标识符里的字母片段（`x2ans`、`status`）不替换。
+     */
+    fun substituteAns(expr: String, lastOutput: String?): String {
+        if (lastOutput == null) return expr
+        val out = StringBuilder(expr.length + 16)
+        var i = 0
+        while (i < expr.length) {
+            if (expr.startsWith("ans", i) &&
+                ansBoundaryBefore(expr, i) &&
+                (i + 3 >= expr.length || !isRawTokenChar(expr[i + 3]))
+            ) {
+                out.append('(').append(lastOutput).append(')')
+                i += 3
+            } else if (expr[i] == '%' &&
+                (i == 0 || !isRawTokenChar(expr[i - 1])) &&
+                (i + 1 >= expr.length || !isRawTokenChar(expr[i + 1]))
+            ) {
+                out.append('(').append(lastOutput).append(')')
+                i += 1
+            } else {
+                out.append(expr[i])
+                i++
+            }
+        }
+        return out.toString()
+    }
 
-    /** 结果文本只允许数字、小数点、算术符号 —— 出现任何字母就是符号结果。 */
-    private val NUMERIC_CHARS = Regex("^[0-9+\\-*/^.\\s]+$")
+    private fun isRawTokenChar(c: Char): Boolean =
+        c.isLetterOrDigit() || c == '_' || c == '$'
+
+    private fun ansBoundaryBefore(expr: String, i: Int): Boolean {
+        if (i == 0) return true
+        val prev = expr[i - 1]
+        if (!isRawTokenChar(prev)) return true
+        if (!prev.isDigit()) return false
+        var j = i - 1
+        while (j > 0 && (expr[j - 1].isDigit() || expr[j - 1] == '.')) j--
+        return j == 0 || !isRawTokenChar(expr[j - 1])
+    }
+
+    /** 带赋值的表达式不参与近似：顶层 `a = ...` 或任意 `:=`；方程 `solve(x=1, x)` 不算。 */
+    private val ASSIGNMENT = Regex("^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:?=(?!=)")
+
+    /** 结果文本只允许数字、小数点、算术符号与科学计数 e/E —— 出现其他字母就是符号结果。 */
+    private val NUMERIC_CHARS = Regex("^[0-9eE+\\-*/^.\\s]+$")
     private val HAS_DIGIT = Regex("[0-9]")
 
     /**
      * 去掉一层或多层「包住整个字符串」的圆括号：
-     * Symja 的复数数值 `toString()` 是 `(0.20788)`，`N[I^I]` 也走这个格式。
+     * Giac/复数数值结果可能出现外层括号 `(0.20788)`，`i^i` 的结果也走这个格式。
      * 只在括号确实首尾配对且中间不提前闭合时剥离，`(1)+(2)` 不会被误当一层。
      */
     private fun stripOuterParens(text: String): String {
@@ -52,7 +98,7 @@ object SymjaMode {
     fun shouldApplyApproximation(expr: String, approximate: Boolean): Boolean {
         if (!approximate) return false
         if (expr.trim().isEmpty()) return false
-        if (ASSIGNMENT.containsMatchIn(expr)) return false
+        if (expr.contains(":=") || ASSIGNMENT.containsMatchIn(expr)) return false
         return true
     }
 
@@ -64,25 +110,24 @@ object SymjaMode {
         return HAS_DIGIT.containsMatchIn(t)
     }
 
-    private val FORBIDDEN_IN_APPROX = Regex("[{},;=<>!_|]")
+    private val FORBIDDEN_IN_APPROX = Regex("[{}\\[\\],;=<>!_|]")
     private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
     private val ALLOWED_IDENTIFIERS = setOf(
-        "Pi", "E", "I",
-        "Sin", "Cos", "Tan", "Cot", "Sec", "Csc",
-        "ArcSin", "ArcCos", "ArcTan", "ArcCot", "ArcSec", "ArcCsc",
-        "Sinh", "Cosh", "Tanh", "Coth", "Sech", "Csch",
-        "ArcSinh", "ArcCosh", "ArcTanh", "ArcCoth", "ArcSech", "ArcCsch",
-        "Log", "Log2", "Log10", "Exp", "Sqrt", "Abs",
-        "Re", "Im", "Conjugate", "Sign",
-        "Round", "Floor", "Ceiling", "FractionalPart",
-        "Gamma", "Erf", "Erfc",
+        "pi", "e", "i", "infinity",
+        "sin", "cos", "tan", "cot", "sec", "csc",
+        "asin", "acos", "atan", "acot", "asec", "acsc",
+        "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+        "log", "log10", "log2", "ln", "logb", "exp", "sqrt", "abs",
+        "re", "im", "conj", "sign",
+        "round", "floor", "ceil",
+        "Gamma", "Beta", "erf", "erfc",
     )
 
     /**
      * 结果文本是否适合取近似（批次 11b 根因修复）。
      *
      * 比 [isNumericResultText] 放宽：除纯数字外，还接受「只由白名单数值函数/常量 +
-     * 数字/运算符组成」的闭式数值表达式（`Log[9]`、`Sin[1]`、`Sqrt[2]`、`Pi/2`）。
+     * 数字/运算符组成」的闭式数值表达式（`log(9)`、`sin(1)`、`sqrt(2)`、`pi/2`）。
      * 仍拒绝自由变量（`x`）、列表/矩阵（`{1,2}`）、`Infinity`、方程等。
      * 批次 45：放行复数单位 `I`（`I^I` 的精确结果要进第二段取近似）。
      * 第二段结果还会再用 [isNumericResultText] 验一遍，符号结果绝不被改坏。
@@ -94,7 +139,7 @@ object SymjaMode {
         val identifiers = IDENTIFIER.findAll(t).map { it.value }.toList()
         if (identifiers.any { it !in ALLOWED_IDENTIFIERS }) return false
         return HAS_DIGIT.containsMatchIn(t) ||
-            identifiers.any { it == "Pi" || it == "E" || it == "I" }
+            identifiers.any { it == "pi" || it == "e" || it == "i" }
     }
 
     private val INTEGER_LITERAL = Regex("^-?\\d+$")
@@ -102,18 +147,11 @@ object SymjaMode {
     /**
      * 把一个已经算出来的数值结果包成「保留 [digits] 位小数」的近似求值。
      *
-     * 含复数单位 `I` 的结果用 `N[...]`：Symja 的 `Round[复数, 1/10^d]` 对复数做逐部取整，
-     * 不能按设置位数保留小数；`N[I^I]` 直接得到数值复数（虚部 0 时由
-     * [SymjaApproxFormatter] 按 digits 格式化实部）。普通数值仍用 `Round[...]`。
+     * 含复数单位 `i` 的结果同样交给 Giac `evalf(result, digits)` 取数值复数
+     * （虚部 0 时由 [SymjaApproxFormatter] 按 digits 格式化实部）。
      */
-    fun approximateResultExpr(resultText: String, digits: Int): String {
-        val hasImaginaryUnit = IDENTIFIER.findAll(resultText).any { it.value == "I" }
-        return if (hasImaginaryUnit) {
-            "N[$resultText]"
-        } else {
-            "N[Round[$resultText, 1/10^$digits]]"
-        }
-    }
+    fun approximateResultExpr(resultText: String, digits: Int): String =
+        "evalf($resultText, $digits)"
 
     /**
      * 两段式求值：先精确，只有「该近似且结果是纯数值」时才发起第二段。

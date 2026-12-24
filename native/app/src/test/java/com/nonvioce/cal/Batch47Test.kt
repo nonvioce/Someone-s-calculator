@@ -25,6 +25,9 @@ class Batch47Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -50,29 +53,29 @@ class Batch47Test {
     fun signatureAssetCoversFunctionsAndLaplaceTransform() {
         val raw = asset("function_signatures.json").readText(Charsets.UTF_8)
         val parsed = book()
-        assertTrue("签名资产应覆盖 200+ 函数，实际 ${parsed.size}", parsed.size >= 200)
-        assertTrue("JSON 文本里也应有 200+ 条目", "LaplaceTransform".let { raw.contains("\"$it\"") })
-        val laplace = parsed.get("LaplaceTransform")
-        assertNotNull("LaplaceTransform 必须有签名", laplace)
-        assertEquals(listOf("f", "t", "s"), laplace!!.params)
-        assertTrue(laplace.example.startsWith("LaplaceTransform["))
+        assertTrue("签名资产应覆盖 100+ 函数，实际 ${parsed.size}", parsed.size >= 100)
+        assertTrue("JSON 文本里也应有小写 laplace 条目", raw.contains("\"laplace\""))
+        val laplace = parsed.get("laplace")
+        assertNotNull("laplace 必须有签名", laplace)
+        assertEquals(listOf("expr", "t", "s"), laplace!!.params)
+        assertTrue(laplace.example.startsWith("laplace("))
         // 大小写兜底查表
-        assertEquals(laplace.params, parsed.get("laplacetransform")?.params)
+        assertEquals(laplace.params, parsed.get("Laplace")?.params)
     }
 
     @Test
     fun calculatorTemplateParamCountMatchesSignature() {
         val b = book()
         assertEquals(
-            "LaplaceTransform 模板应有 3 个空槽",
+            "laplace 模板应有 3 个空槽",
             listOf("", "", ""),
-            functionTemplatePrefill("LaplaceTransform", b),
+            functionTemplatePrefill("laplace", b),
         )
-        assertEquals("Sin 模板应有 1 个空槽", listOf(""), functionTemplatePrefill("Sin", b))
+        assertEquals("sin 模板应有 1 个空槽", listOf(""), functionTemplatePrefill("sin", b))
         assertEquals(
-            "Fit 模板应有 3 个空槽",
-            listOf("", "", ""),
-            functionTemplatePrefill("Fit", b),
+            "solve 模板应有 2 个空槽",
+            listOf("", ""),
+            functionTemplatePrefill("solve", b),
         )
         assertNull("未收录签名退回默认 1 槽", functionTemplatePrefill("NoSuchFunction", b))
     }

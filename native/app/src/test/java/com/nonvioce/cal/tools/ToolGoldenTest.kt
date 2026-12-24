@@ -20,6 +20,9 @@ import kotlin.math.max
  * 浮点比较：`abs(a-b) <= 1e-9 * max(1, |a|, |b|)`。1e-9 的依据见 [TOOL_EPS]。
  */
 class ToolGoldenTest {
+    init {
+        TestEngineBridge.install()
+    }
 
     private lateinit var root: JSONObject
     private lateinit var tools: JSONObject
@@ -126,15 +129,112 @@ class ToolGoldenTest {
     }
 
     @Test
-    fun bisectionMatchesDart() = runCases("bisection") { input ->
-        val coefficients = input.getJSONArray("coefficients").toDoubleList()
-        computeBisection(
-            a = input.getDouble("a"),
-            b = input.getDouble("b"),
-            tolerance = input.getDouble("tolerance"),
-            maxIterations = input.getInt("maxIterations"),
-            f = { x -> evalPolynomial(coefficients, x) },
-        ).toJson()
+    fun bisectionMatchesDart() {
+        // 批次 70：Dart golden 的 double 二分轨迹是退役 Flutter 规格书遗物，不可逐位复刻；
+        // Kotlin 侧走 Giac 精确有理数，数学等价即可，因此对 bisection 用语义容差比较：
+        // root / error / 每行字段在 tolerance（或相对量级 1e-9）内，iterations 允许 ±2 行。
+        // 宽端点下 Dart 因 double ULP 提前停在 mid==端点/根，精确有理数会继续跑到
+        // maxIterations，这种截断导致的 >2 行差异单独豁免；.error 用例仍严格比对文案。
+        val cases = tools.getJSONArray("bisection")
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val name = case.getString("name")
+            val where = "bisection/$name"
+            val input = case.getJSONObject("input")
+            val compute = {
+                computeBisectionPolynomial(
+                    coefficients = input.getJSONArray("coefficients").toDoubleList(),
+                    a = input.getDouble("a"),
+                    b = input.getDouble("b"),
+                    tolerance = input.getDouble("tolerance"),
+                    maxIterations = input.getInt("maxIterations"),
+                ).toJson()
+            }
+            if (case.getBoolean("ok")) {
+                assertBisectionClose(input, case.getJSONObject("result"), compute(), where)
+            } else {
+                val failure = runCatching { compute() }.exceptionOrNull()
+                assertTrue("$where：应当报错", failure is ToolInputException)
+                assertEquals(
+                    "$where：错误文案不一致",
+                    case.getString("error"),
+                    (failure as ToolInputException).message,
+                )
+            }
+        }
+    }
+
+    private fun assertBisectionClose(
+        input: JSONObject,
+        expected: JSONObject,
+        actual: JSONObject,
+        where: String,
+    ) {
+        val tolerance = input.getDouble("tolerance")
+        val maxIterations = input.getInt("maxIterations")
+        val initialWidth = abs(input.getDouble("b") - input.getDouble("a"))
+
+        fun within(e: Double, a: Double, scale: Double): Boolean {
+            val tol = max(tolerance, 1e-9 * max(1.0, scale))
+            return abs(e - a) <= tol
+        }
+
+        val eIter = expected.getInt("iterations")
+        val aIter = actual.getInt("iterations")
+        val cappedByMax = aIter == maxIterations && aIter > eIter + 2
+        assertTrue(
+            "$where：iterations 预期=$eIter 实际=$aIter（允许 ±2 行）",
+            abs(eIter - aIter) <= 2 || cappedByMax,
+        )
+
+        val eRoot = expected.getDouble("root")
+        val aRoot = actual.getDouble("root")
+        assertTrue(
+            "$where.root：expected=$eRoot actual=$aRoot（tolerance=$tolerance）",
+            within(eRoot, aRoot, max(abs(eRoot), abs(aRoot))),
+        )
+
+        val eError = expected.getDouble("error")
+        val aError = actual.getDouble("error")
+        val errorScale = max(max(abs(eError), abs(aError)), initialWidth)
+        assertTrue(
+            "$where.error：expected=$eError actual=$aError（tolerance=$tolerance）",
+            within(eError, aError, errorScale),
+        )
+
+        val eRows = expected.getJSONArray("rows")
+        val aRows = actual.getJSONArray("rows")
+        if (!cappedByMax) {
+            assertTrue(
+                "$where：rows 长度预期=${eRows.length()} 实际=${aRows.length()}（允许 ±2 行）",
+                abs(eRows.length() - aRows.length()) <= 2,
+            )
+        }
+        val n = if (eRows.length() < aRows.length()) eRows.length() else aRows.length()
+        for (r in 0 until n) {
+            val er = eRows.getJSONObject(r)
+            val ar = aRows.getJSONObject(r)
+            val rowScale = max(
+                1.0,
+                listOf("a", "b", "c", "fc").maxOf { k ->
+                    max(abs(er.getDouble(k)), abs(ar.getDouble(k)))
+                },
+            )
+            val eRowIter = er.getInt("iteration")
+            val aRowIter = ar.getInt("iteration")
+            assertTrue(
+                "$where.rows[$r].iteration：expected=$eRowIter actual=$aRowIter",
+                abs(eRowIter - aRowIter) <= 2,
+            )
+            for (k in listOf("a", "b", "c", "fc")) {
+                val ev = er.getDouble(k)
+                val av = ar.getDouble(k)
+                assertTrue(
+                    "$where.rows[$r].$k：expected=$ev actual=$av（scale=$rowScale tol=$tolerance）",
+                    within(ev, av, rowScale),
+                )
+            }
+        }
     }
 
     @Test

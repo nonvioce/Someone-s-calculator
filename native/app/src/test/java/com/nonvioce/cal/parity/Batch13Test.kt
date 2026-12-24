@@ -26,6 +26,7 @@ import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.hypergeometricExactTableExpr
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.ui.DisplaySpec
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -39,25 +40,37 @@ import java.nio.file.Files
  * 批次 13：键位 }/, 换位 + 显示区间隙 + 历史 LaTeX + 17 工具精确值来自 Symja。
  */
 class Batch13Test {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
     // ------------------------------------------------------------------ 键位
 
     @Test
-    fun braceAndCommaSwappedInKeypadTable() {
+    fun bracketsAndBottomRowInKeypadTable() {
         val section = CalcKeypad.primarySection
-        assertEquals("{", section.keyAt(2, 1)?.label)
-        assertEquals("{", section.keyAt(2, 1)?.payload)
-        assertEquals("}", section.keyAt(3, 1)?.label)
-        assertEquals("}", section.keyAt(3, 1)?.payload)
-        assertEquals(",", section.keyAt(3, 4)?.label)
-        assertEquals(KeyAction.COMMA, section.keyAt(3, 4)?.action)
+        // 批次 78：短按 [ ]，花括号 { } 进长按；底行 ANS ] , 0 . ↵。
+        assertEquals("[", section.keyAt(2, 1)?.label)
+        assertEquals("[", section.keyAt(2, 1)?.payload)
+        assertEquals("{", section.keyAt(2, 1)?.longPress?.payload)
+        assertEquals("]", section.keyAt(3, 1)?.label)
+        assertEquals("]", section.keyAt(3, 1)?.payload)
+        assertEquals("}", section.keyAt(3, 1)?.longPress?.payload)
+        assertEquals(",", section.keyAt(3, 2)?.label)
+        assertEquals(KeyAction.COMMA, section.keyAt(3, 2)?.action)
+        assertEquals("0", section.keyAt(3, 3)?.label)
+        assertEquals(".", section.keyAt(3, 4)?.label)
         assertEquals(emptyList<String>(), CalcKeypad.validate())
     }
 
@@ -157,22 +170,22 @@ class Batch13Test {
 
     @Test
     fun toolExpressionsMirrorDartSymjaSource() {
-        assertEquals(
-            "Rationalize[With[{n=4,p=1/3}, Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]]",
-            binomialExactTableExpr("4", "1/3", 5),
-        )
-        assertEquals(
-            "With[{nn=10,mm=4,kk=3},Rationalize[Table[Binomial[mm,j]*Binomial[nn-mm,kk-j]/" +
-                "Binomial[nn,kk], {j, 0, 3}]]]",
-            hypergeometricExactTableExpr("10", "4", "3", 0, 4),
-        )
-        val stats = computeRegressionStatsExpr("{1, 2, 3}", "{2, 4, 6}", 10)
-        assertTrue(stats.startsWith("N[Round[With[{x={1, 2, 3}, y={2, 4, 6}}, Module["))
-        assertTrue(stats.endsWith(", 1/10^10]]"))
+        val binomExpr = binomialExactTableExpr("4", "1/3", 5)
+        assertTrue(binomExpr.startsWith("[binomial(4, 0)*((1/3)^0)*(1-(1/3))^(4-(0))"))
+        assertTrue(binomExpr.endsWith("binomial(4, 4)*((1/3)^4)*(1-(1/3))^(4-(4))]"))
+        val hyperExpr = hypergeometricExactTableExpr("10", "4", "3", 0, 4)
+        assertTrue(hyperExpr.startsWith("[binomial(4, 0)*binomial(10-4, 3-(0))/binomial(10, 3)"))
+        assertTrue(hyperExpr.endsWith("binomial(4, 3)*binomial(10-4, 3-(3))/binomial(10, 3)]"))
+        val stats = computeRegressionStatsExpr("[1, 2, 3]", "[2, 4, 6]", 10)
+        assertTrue(stats.startsWith("evalf([mean([1, 2, 3])"))
+        assertTrue(stats.endsWith(", 10)"))
         val pages = source("java/com/nonvioce/cal/tools/ToolPages.kt")
-        assertTrue(pages.contains("Rationalize[With[{n=\$nRaw,p=\$pRaw}, "))
-        assertTrue(pages.contains("With[{nn=\$totalRaw,mm=\$goodRaw,kk=\$drawRaw},\" +\n        \"Rationalize[Table["))
-        assertTrue(pages.contains("N[Round[\$expr, 1/10^\$digits]]"))
+        val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
+        assertTrue(pages.contains("fun binomialExactTableExpr"))
+        assertTrue(pages.contains("binomial(\$n, \$i)"))
+        assertTrue(pages.contains("exactApproxRows"))
+        assertFalse("ToolPages 不再生成 Mathematica 表达式", pages.contains("With["))
+        assertFalse("ToolPageLogic 不再用 Rationalize 表达式", logic.contains("Rationalize["))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
         assertFalse("原生不得再用 double 概率冒充精确行",
             tools.contains("formatNumber(r.probabilities"))
@@ -204,7 +217,12 @@ class Batch13Test {
             assertEquals("P(X = $i)", expected[i], r.rows[4 + i].text)
         }
         assertNotNull("EX 精确行带 TeX", r.rows[0].tex)
-        assertNull("P 明细行无 TeX（Dart withApprox）", r.rows[4].tex)
+        // 批次 79：P 明细行补分数 TeX（精确 16/81 + 近似小数）。
+        assertNotNull("P 明细行应带分数 TeX", r.rows[4].tex)
+        assertTrue("P(X=0) TeX 应含 \\frac{16}{81}：${r.rows[4].tex}",
+            r.rows[4].tex!!.contains("\\frac{16}{81}"))
+        assertTrue("P(X=0) TeX 应含近似值：${r.rows[4].tex}",
+            r.rows[4].tex!!.contains("\\approx 0.1975308642"))
         assertEquals(0, r.start)
         assertEquals(5, r.total)
         assertEquals(5, r.shown)
@@ -226,8 +244,8 @@ class Batch13Test {
     @Test
     fun binomialTruncatesAt200LikeDart() {
         val expr = binomialExactTableExpr("300", "1/3", 200)
-        assertTrue(expr.contains("{i,0,199}"))
-        assertFalse(expr.contains("{i,0,300}"))
+        assertTrue(expr.contains("binomial(300, 199)"))
+        assertFalse(expr.contains("binomial(300, 200)"))
         assertEquals(200, com.nonvioce.cal.tools.DISTRIBUTION_DISPLAY_LIMIT)
     }
 
@@ -333,22 +351,23 @@ class Batch13Test {
         assertEquals("未能绘制的函数", functionPlotFailureRows(listOf("bad：x"))[0].label)
         // 17 参数方程
         assertEquals(
-            "x = Cos[t]，y = Sin[t]；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
-            parametricEquationText("Cos[t]", "Sin[t]", "0", "6.3", "0.1", 64),
+            "x = cos(t)，y = sin(t)；t ∈ [0, 6.3]，步长 0.1（共 64 个采样点）",
+            parametricEquationText("cos(t)", "sin(t)", "0", "6.3", "0.1", 64),
         )
     }
 
     @Test
     fun exactSymjaProbeSanityUsesSameEngine() {
-        // 防回归：原生直接调用与 Dart 相同的 Symja 表达式仍能给出分数。
-        val raw = SymjaToolEval.exact(
-            "Rationalize[With[{n=4,p=1/3}, " +
-                "Table[Binomial[n,i]*p^i*(1-p)^(n-i), {i,0,4}]]]",
-        )
-        assertEquals("{16/81,32/81,8/27,8/81,1/81}", raw.text)
-        val ex = ExactApproxFormatter.exactApproxListOf(
-            binomialExactTableExpr("4", "1/3", 5), 10,
-        )
-        assertEquals(listOf("16/81", "32/81", "8/27", "8/81", "1/81"), ex.map { it.exact })
+        // 防回归：Giac 引擎仍按小写函数名求值；精确列由 Kotlin 有理数产出。
+        val raw = SymjaToolEval.exact("1/6 + 1/3")
+        assertEquals("1/2", raw.text)
+        val rows = ExactApproxFormatter.richRowsFor("P(X = 0)", "16/81", 10)
+        assertEquals("16/81", rows[0].text)
+        assertEquals("0.1975308642", rows[1].text)
+        val table = computeBinomialRows(listOf("4", "1/3"), 10)
+        val exact = table.rows
+            .filter { it.label.startsWith("P(X = ") }
+            .map { it.text.substringBefore(" ≈ ").trim() }
+        assertEquals(listOf("16/81", "32/81", "8/27", "8/81", "1/81"), exact)
     }
 }

@@ -140,7 +140,8 @@ class TexLayout(
         val lower = n.lower?.let { seqBox(it, limitSize) }
         val upper = n.upper?.let { seqBox(it, limitSize) }
 
-        if (n.kind == "Limit") {
+        val kind = bigOpKind(n.kind)
+        if (kind == "limit") {
             val under = lower ?: MathBox(MathMetrics.space(0f))
             val stack = stackedOf(
                 listOf(textBox("lim", s * 0.95f, false, false, colors.onSurface)),
@@ -157,13 +158,7 @@ class TexLayout(
             )
         }
 
-        val glyph = when (n.kind) {
-            "Integrate" -> "∫"
-            "Sum" -> "∑"
-            "Product" -> "∏"
-            else -> "∑"
-        }
-        val op = textBox(glyph, s * 1.55f, false, false, colors.onSurface)
+        val op = textBox(bigOpGlyph(kind), s * 1.55f, false, false, colors.onSurface)
         val stack = axisStackedOf(upper, lower, op, s)
         return flowOf(
             listOf(

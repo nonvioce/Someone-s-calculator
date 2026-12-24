@@ -9,7 +9,8 @@ import java.io.File
  * 批次 9c 源码/资源契约：
  *  · 主界面顶栏无文字、48dp 图标条、5 个图标入口 + 右侧精确/近似与函数面板动作；
  *  · 旧 overflow 菜单（onCreateOptionsMenu / menu/calculator.xml）彻底移除；
- *  · 工具为独立导航页（搜索框 + 网格卡片 + 17 项目录），主界面「工具」进导航页。
+ *  · 批次 63 起顶栏入口改为「插件」；批次 78 起顶栏「插件工具」进已注册工具 / 命令页，
+ *    插件管理只在设置页入口可达。
  */
 class TopBarToolsNavTest {
 
@@ -33,11 +34,13 @@ class TopBarToolsNavTest {
         assertFalse("不再调用 setSupportActionBar", src.contains("setSupportActionBar"))
         assertFalse("不再直接操作旧 toolbar", src.contains("findViewById<MaterialToolbar>"))
         assertTrue("应接入 NavRailView", src.contains("NavRailView"))
-        assertTrue("工具入口应进入独立导航页", src.contains("ToolsHomeActivity::class.java"))
+        assertTrue("插件工具入口应进入已注册工具 / 命令页", src.contains("RegisteredPluginsActivity::class.java"))
+        assertFalse("计算器页不再直达插件管理页", src.contains("PluginManagerActivity::class.java"))
+        assertFalse("旧工具入口已移除", src.contains("ToolsHomeActivity::class.java"))
         assertTrue("控制台入口保持可用", src.contains("ConsoleActivity::class.java"))
         assertTrue("设置入口保持可用", src.contains("SettingsActivity::class.java"))
         assertTrue("关于入口保持可用", src.contains("AboutActivity::class.java"))
-        assertTrue("MCP 入口提供状态/启停面板", src.contains("showMcpDialog"))
+        assertFalse("MCP 入口已移除", src.contains("showMcpDialog"))
         assertTrue("精确/近似切换保留并持久化", src.contains("KEY_APPROXIMATE") && src.contains("toggleApproximate"))
         assertTrue("函数面板入口保留", src.contains("FunctionPaletteDialog"))
     }
@@ -45,7 +48,7 @@ class TopBarToolsNavTest {
     @Test
     fun navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y() {
         val src = mainFile("java/com/nonvioce/cal/ui/NavRailView.kt").readText(Charsets.UTF_8)
-        val order = listOf("工具", "控制台", "MCP 服务器", "设置", "关于")
+        val order = listOf("插件工具", "控制台", "设置", "关于")
         var cursor = -1
         for (label in order) {
             val idx = src.indexOf("\"$label\"", cursor + 1)
@@ -64,25 +67,42 @@ class TopBarToolsNavTest {
     }
 
     @Test
-    fun toolsHomePageIsIndependentSearchGridNav() {
-        val home = mainFile("java/com/nonvioce/cal/ToolsHomeActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("工具导航页用 ToolCatalog 17 项数据源", home.contains("ToolCatalog.search"))
-        assertTrue("顶部搜索框支持拼音首字母提示", home.contains("搜索工具（支持拼音首字母）"))
-        assertTrue("网格卡片用 MaterialCardView", home.contains("MaterialCardView"))
-        assertTrue("卡片需展示图标与名称", home.contains("setImageResource(iconRes") && home.contains("entry.name"))
-        assertTrue("点卡片带工具名进入表单页", home.contains("ToolsActivity.EXTRA_TOOL_NAME"))
-        assertTrue("空搜索显示明确提示", home.contains("没有匹配的工具"))
+    fun legacyToolsActivitiesRemovedFromManifestButCodeKept() {
         val manifest = mainFile("AndroidManifest.xml").readText(Charsets.UTF_8)
-        assertTrue("Manifest 注册 ToolsHomeActivity", manifest.contains(".ToolsHomeActivity"))
-        val activity = mainFile("java/com/nonvioce/cal/ToolsActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("表单页按名称定位工具", activity.contains("EXTRA_TOOL_NAME"))
-        assertTrue("表单页工具名对齐 kTools", activity.contains("\"统计图表\"") && activity.contains("\"三点法向量\""))
+        assertFalse("Manifest 摘除 ToolsHomeActivity", manifest.contains("ToolsHomeActivity"))
+        assertFalse("Manifest 摘除 ToolsActivity", manifest.contains("ToolsActivity"))
+        assertTrue("Manifest 注册 PluginManagerActivity", manifest.contains(".PluginManagerActivity"))
+        assertTrue("Manifest 注册 RegisteredPluginsActivity", manifest.contains(".RegisteredPluginsActivity"))
+        assertTrue("Manifest 注册 PluginToolHostActivity", manifest.contains(".PluginToolHostActivity"))
+        // 批次 65：工具实现迁入 plugin-math-tools，app 不再保留旧工具 Activity。
+        assertTrue(
+            "插件模块承载工具页实现",
+            findMainFile("java/com/nonvioce/cal/ToolsActivity.kt") != null &&
+                findMainFile("java/com/nonvioce/cal/mathplugin/MathToolsPlugin.kt") != null,
+        )
+        assertTrue(
+            "app 主源码不再保留旧工具实现",
+            listOf(
+                "src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "native/app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "../app/src/main/java/com/nonvioce/cal/ToolsActivity.kt",
+                "src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+                "native/app/src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+                "../app/src/main/java/com/nonvioce/cal/ToolsHomeActivity.kt",
+            ).none { File(it).isFile },
+        )
     }
 
     private fun findMainFile(relative: String): File? = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }
 
     private fun mainFile(relative: String): File =

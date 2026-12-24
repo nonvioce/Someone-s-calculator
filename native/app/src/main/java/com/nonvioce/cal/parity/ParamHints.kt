@@ -8,7 +8,7 @@ import org.json.JSONObject
  *
  * 批次 49 起不再显示常驻文字提示，签名只用来算模板的空槽个数：
  *  · 计算器：[functionTemplatePrefill] 给 [ExprDoc.makeFunction] 生成 n 个空槽；
- *  · 控制台：[consoleFunctionTemplate] 生成 `Name[, , ]` 模板，光标停到 `[` 后第一个参数位。
+ *  · 控制台：[consoleFunctionTemplate] 生成 Giac 圆括号模板 `name(, , )`，光标停到 `(` 后第一个参数位。
  */
 data class FunctionSignature(
     val params: List<String>,
@@ -82,11 +82,11 @@ fun functionTemplatePrefill(name: String, book: FunctionSignatureBook): List<Str
     return if (n > 0) List(n) { "" } else null
 }
 
-/** 控制台补全模板：`Name[, , ]`，n 个参数留 n 个空槽（n-1 个逗号）。 */
+/** 控制台补全模板（Giac 语法）：`name(, , )`，n 个参数留 n 个空槽（n-1 个逗号）。 */
 fun consoleFunctionTemplate(name: String, book: FunctionSignatureBook): String {
     val n = functionParamCount(name, book).takeIf { it > 0 } ?: 1
-    return name + "[" + List(n) { "" }.joinToString(", ") + "]"
+    return name + "(" + List(n) { "" }.joinToString(", ") + ")"
 }
 
-/** 控制台模板插入后的光标偏移：落在 `[` 后第一个参数位置。 */
+/** 控制台模板插入后的光标偏移：落在 `(` 后第一个参数位置。 */
 fun consoleFunctionTemplateCursorOffset(name: String): Int = name.length + 1

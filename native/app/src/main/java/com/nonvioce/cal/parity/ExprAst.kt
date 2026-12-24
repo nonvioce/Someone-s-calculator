@@ -1,10 +1,9 @@
 package com.nonvioce.cal.parity
 
 /**
- * 与 `lib/expr_node.dart` 一一对应的表达式树 + Symja 序列化。
+ * 与 `lib/expr_node.dart` 一一对应的表达式树 + Giac 序列化（批次 60）。
  *
- * 这是 parity 基线：Dart 侧生成 golden JSON，Kotlin 侧用同一套规则序列化后逐条断言。
- * 任何"看起来更合理"的本地改写都不允许 —— 一致性优先于个人偏好。
+ * 这是 parity 基线：Dart 侧生成 golden JSON（同步输出 Giac 语法），Kotlin 侧用同一套规则序列化后逐条断言。
  */
 sealed class Node
 
@@ -27,7 +26,7 @@ class BigOp(
     var lower: Seq,
     var upper: Seq,
 ) : Node() {
-    val needsUpper: Boolean get() = kind != "Limit"
+    val needsUpper: Boolean get() = bigOpKind(kind) != "limit"
 }
 
 class Postfix(var operand: Seq, val op: String = "!") : Node()
@@ -35,9 +34,8 @@ class Postfix(var operand: Seq, val op: String = "!") : Node()
 class Seq(val children: MutableList<Node> = mutableListOf())
 
 /**
- * E 键写入的 `2E3` / `1.5E-4` 是编辑器显示字面量，但 Symja 解析器会把 `2E3`
- * 当成 `2*e3`（实测 `ArgumentTypeException: Expression "2*e3" ...`）。
- * 真正送进 Symja 前统一改写为 Mathematica 科学计数法 `2*^3` / `1.5*^-4`。
+ * E 键写入的 `2E3` / `1.5E-4` 是编辑器显示字面量。
+ * 送进 Giac 前统一改写为 `2*10^(3)` / `1.5*10^(-4)`，保持精确整数值并兼容 Giac 解析。
  * 只匹配完整指数（E/e 后带至少一位数字），不碰独立的 `E` 常量。
  */
 object SymjaScientific {
@@ -45,15 +43,19 @@ object SymjaScientific {
         Regex("(?<![A-Za-z0-9_.])((?:\\d+(?:\\.\\d+)?|\\.\\d+))[Ee]([+-]?\\d+)")
 
     fun normalize(expr: String): String =
-        SCIENTIFIC_LITERAL.replace(expr) { m -> "${m.groupValues[1]}*^${m.groupValues[2]}" }
+        SCIENTIFIC_LITERAL.replace(expr) { m ->
+            val exponent = m.groupValues[2]
+            "${m.groupValues[1]}*10^($exponent)"
+        }
 }
 
-object SymjaSerializer {
+/** 批次 60：把表达式 AST 序列化为 Giac 语法（函数调用用 `()`，函数名小写）。 */
+object GiacSerializer {
 
     private val wordChar = Regex("[A-Za-z0-9_]")
     private val pureNumber = Regex("^[0-9.]+$")
 
-    fun symjaOf(seq: Seq): String = serializeSeq(seq)
+    fun giacOf(seq: Seq): String = serializeSeq(seq)
 
     fun serializeSeq(seq: Seq): String {
         if (seq.children.isEmpty()) return "Null"
@@ -67,12 +69,14 @@ object SymjaSerializer {
     }
 
     fun serialize(node: Node): String = when (node) {
-        is Lit -> node.text
-        is Func -> "${node.name}[${node.args.joinToString(", ") { serializeSeq(it) }}]"
+        is Lit -> giacLiteralText(node.text)
+        is Func -> "${giacFunctionName(node.name)}(${node.args.joinToString(", ") { serializeSeq(it) }})"
         is Frac -> "${grouped(serializeSeq(node.num))}/${grouped(serializeSeq(node.den))}"
         is Pow -> "${grouped(serializeSeq(node.base))}^${grouped(serializeSeq(node.exp))}"
         is Group -> "(${serializeSeq(node.inner)})"
-        is Brace -> "{${serializeSeq(node.inner)}}"
+        // Giac `{...}` 是集合；花括号键/矩阵行对应 Giac 列表/矩阵 `[...]`：
+        // 单个 `{1,2}` → `[1,2]`，2×2 模板 `{{1,2},{3,4}}` → `[[1,2],[3,4]]`。
+        is Brace -> "[${serializeSeq(node.inner)}]"
         is BigOp -> serializeBigOp(node)
         is Postfix -> "${grouped(serializeSeq(node.operand))}${node.op}"
     }
@@ -80,20 +84,21 @@ object SymjaSerializer {
     private fun serializeBigOp(b: BigOp): String {
         val body = serializeSeq(b.body)
         val variable = serializeSeq(b.variable)
-        if (b.kind == "Limit") {
+        if (bigOpKind(b.kind) == "limit") {
             val to = serializeSeq(b.lower)
-            return "Limit[$body, $variable -> $to]"
+            return "limit($body, $variable, $to)"
         }
+        val kind = giacFunctionName(b.kind)
         if (b.lower.children.isEmpty() && b.upper.children.isEmpty()) {
-            return "${b.kind}[$body, $variable]"
+            return "$kind($body, $variable)"
         }
         val lo = serializeSeq(b.lower)
         val hi = serializeSeq(b.upper)
-        return "${b.kind}[$body, {$variable, $lo, $hi}]"
+        return "$kind($body, $variable, $lo, $hi)"
     }
 
     /**
-     * 相邻两段之间补乘号：`xy` 在 Symja 里是一个符号，不是 x*y；纯数字左边除外（`2x`）。
+     * 相邻两段之间补乘号：`xy` 在 Giac 里是一个符号，不是 x*y；纯数字左边除外（`2x`）。
      */
     private fun joiner(left: String, right: String): String {
         if (left.isEmpty() || right.isEmpty()) return ""
@@ -141,4 +146,11 @@ object SymjaSerializer {
         }
         return true
     }
+}
+
+/** 兼容旧名字（批次 60 起委托给 GiacSerializer）。 */
+object SymjaSerializer {
+    fun symjaOf(seq: Seq): String = GiacSerializer.giacOf(seq)
+    fun serializeSeq(seq: Seq): String = GiacSerializer.serializeSeq(seq)
+    fun serialize(node: Node): String = GiacSerializer.serialize(node)
 }

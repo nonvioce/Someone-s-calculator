@@ -31,6 +31,7 @@ on:
       - fix/console-recall-palette
       - feat/param-hints-var-cycle
       - feat/param-templates
+      - engine/giac
       # 合并到 main 后跑 native CI + release/report gate（Flutter 版已弃用，ci.yml 改为仅手动触发）。
       - main
     paths:
@@ -91,12 +92,12 @@ jobs:
           assert 'historyExecutor.shutdown()' in calc and 'historyExecutor.shutdownNow()' not in calc
           assert 'historyExecutor.shutdown()' in cons and 'historyExecutor.shutdownNow()' not in cons
           assert 'STATE_ENTRIES' in cons, 'ConsoleActivity 未把 entries 存进 Bundle'
-          tools = (base / 'ToolsActivity.kt').read_text(encoding='utf-8')
+          tools = Path('native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt').read_text(encoding='utf-8')
           assert 'modeLabels(currentTool)' in tools and 'requestSeq++' in tools
           symja = (base / 'SymjaEngine.kt').read_text(encoding='utf-8')
-          assert 'Clear[$name]' in symja, 'SymjaEngine clearAll 未清函数定义'
+          assert 'GiacCore.clearVariable' in symja and 'GiacCore.clearAll()' in symja, 'SymjaEngine 清变量/清全部未走 GiacCore'
           for rel in ('CalculatorActivity.kt', 'AboutActivity.kt', 'SettingsActivity.kt',
-                      'ToolsActivity.kt', 'ui/ConsoleActivity.kt'):
+                      'ui/ConsoleActivity.kt'):
               assert 'WindowAppearance.applySystemBars' in (base / rel).read_text(encoding='utf-8'), rel
           print('8c-invariants-ok')
           PY
@@ -126,6 +127,71 @@ jobs:
             echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
           fi
           exit 0
+
+      - name: 恢复 Giac 构建缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/giac-probe
+          key: giac-e6a23b0-${{ runner.os }}-${{ hashFiles('native/scripts/giac_common.sh', 'native/scripts/build_giac_android.sh', 'native/scripts/build_giac_host.sh', 'native/app/src/main/cpp/giac_jni.cpp') }}
+          restore-keys: |
+            giac-e6a23b0-${{ runner.os }}-
+
+      - name: 准备 NDK（Giac arm64 交叉编译）
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          touch ndk-setup.log
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || true)
+            if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+            test -x "$sdkm"
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION" 2>&1 | tee -a ndk-setup.log
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          {
+            echo "ndk=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ndk_version=$NDK_VERSION"
+            echo "cxx_version=$("$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" --version | head -n 1)"
+          } | tee ndk-info.txt
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 构建 Giac 原生库（Android arm64 + host JVM）
+        id: giac
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set -euo pipefail
+          t0=$(date +%s)
+          bash native/scripts/build_giac_android.sh 2>&1 | tee giac-android-build.log
+          t1=$(date +%s)
+          bash native/scripts/build_giac_host.sh 2>&1 | tee giac-host-build.log
+          t2=$(date +%s)
+          echo "android_seconds=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "host_seconds=$((t2 - t1))" >> "$GITHUB_OUTPUT"
+
+      - name: 记录 Giac .so 体积与构建耗时
+        run: |
+          set -euo pipefail
+          so=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+          host_so=native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+          test -s "$so"
+          bytes=$(wc -c < "$so")
+          host_bytes=$(wc -c < "$host_so" 2>/dev/null || echo 0)
+          {
+            echo "lib-size=$bytes"
+            echo "host-lib-size=$host_bytes"
+            echo "lib=$so"
+            echo "giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6"
+            echo "giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302"
+            echo "android_seconds=${{ steps.giac.outputs.android_seconds }}"
+            echo "host_seconds=${{ steps.giac.outputs.host_seconds }}"
+            test -f ndk-info.txt && cat ndk-info.txt || true
+          } > giac-size.txt
+          cat giac-size.txt
 
       - name: 安装 Dart（golden 生成器）
         id: dart_setup
@@ -185,9 +251,56 @@ jobs:
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
+            :plugin-math-tools:testDebugUnitTest \
+            :plugin-math-tools:packagePluginZip \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 汇总插件单测
+        if: always()
+        run: |
+          python3 -I - <<'PY' > plugin-test-summary.txt
+          import glob
+          import xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          for path in glob.glob('native/plugin-math-tools/build/test-results/testDebugUnitTest/TEST-*.xml'):
+              root = ET.parse(path).getroot()
+              tests += int(root.get('tests', 0))
+              failures += int(root.get('failures', 0))
+              errors += int(root.get('errors', 0))
+              skipped += int(root.get('skipped', 0))
+          print(f'plugin_tests={tests} failures={failures} errors={errors} skipped={skipped}')
+          PY
+          cat plugin-test-summary.txt
+
+      - name: 记录插件包体积
+        if: always()
+        run: |
+          zip_path=native/plugin-math-tools/build/dist/math-tools-1.1.0.zip
+          if [ -f "$zip_path" ]; then
+            echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee plugin-zip.txt
+          else
+            echo "zip=missing" | tee plugin-zip.txt
+          fi
+
+      - name: 上传高中数学工具插件包
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-math-tools-${{ github.sha }}
+          path: native/plugin-math-tools/build/dist/math-tools-1.1.0.zip
+          if-no-files-found: ignore
+
+      - name: 采集 Giac 探针输出
+        if: always()
+        run: |
+          if [ -f native-build.log ]; then
+            grep -E 'GIAC_PROBE' native-build.log > giac-probe.txt || true
+          else
+            : > giac-probe.txt
+          fi
+          cat giac-probe.txt
 
       - name: 环境诊断（无论成败）
         if: always()
@@ -299,16 +412,106 @@ jobs:
             parity/golden.log
             native/app/build/reports/tests/testDebugUnitTest/**
             native/app/build/test-results/testDebugUnitTest/**
+            native/plugin-math-tools/build/reports/tests/testDebugUnitTest/**
+            native/plugin-math-tools/build/test-results/testDebugUnitTest/**
+            plugin-test-summary.txt
+            plugin-zip.txt
+            native/plugin-math-tools/build/dist/math-tools-1.1.0.zip
             apk-size.txt
             badging.txt
             parity/build/golden.json
+            giac-size.txt
+            giac-probe.txt
+            ndk-setup.log
+            ndk-info.txt
+            giac-android-build.log
+            giac-host-build.log
+          if-no-files-found: ignore
+
+  # 批次 77：真 ART 端到端加载官方插件 zip（androidTest + x86_64 模拟器）。
+  # 不跑 Giac 原生库：app 只打包 arm64 .so 且测试不调用 JNI，删/不带 .so 后
+  # x86_64 模拟器可直接安装；instrumented test 用注入的 evaluator lambda。
+  android-instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 准备 Android SDK
+        run: |
+          set +e
+          sdkm=$(command -v sdkmanager || true)
+          if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+          echo "sdkmanager=$sdkm"
+          if [ -x "$sdkm" ]; then
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" "emulator" 2>&1 | tee sdkmanager.log
+            echo "sdkmanager_exit=${PIPESTATUS[0]}"
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
+          fi
+          exit 0
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: 打包插件 zip 并放进 androidTest assets
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -p native --no-build-cache \
+            :plugin-math-tools:packagePluginZip 2>&1 | tee plugin-package.log
+          mkdir -p native/app/src/androidTest/assets
+          cp native/plugin-math-tools/build/dist/math-tools-1.1.0.zip \
+            native/app/src/androidTest/assets/math-tools-1.1.0.zip
+          ls -l native/app/src/androidTest/assets/math-tools-1.1.0.zip
+
+      - name: 启用 KVM 权限
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 模拟器上跑真 ART 插件加载测试（connectedDebugAndroidTest）
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none -memory 2048
+          script: |
+            bash -c 'set -o pipefail; gradle --no-daemon -p native --no-build-cache --rerun-tasks :app:connectedDebugAndroidTest 2>&1 | tee android-test.log'
+
+      - name: 上传 androidTest 日志与报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-androidtest-${{ github.sha }}
+          path: |
+            android-test.log
+            plugin-package.log
+            sdkmanager.log
+            native/app/build/reports/androidTests/**
+            native/app/build/outputs/androidTest-results/**
           if-no-files-found: ignore
 
   # 批次 8b：release 构建（R8 + 发布签名 + 体积硬闸门 < 6,750,000 字节）。
   # 只在 rewrite/android-native 分支的 push / workflow_dispatch 跑，PR 不跑（避免 fork PR 拿不到 Secrets）。
   # 本机没有 Android SDK，所有体积/签名证据只认这个 job。
   release:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta13' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/giac' || github.ref == 'refs/heads/main')
     # 串行化 release，避免两次快推乱序完成时旧的 handoff 覆盖 native-release；
     # cancel-in-progress=false：不取消进行中的构建，等最新的 pending 留下。
     concurrency:
@@ -348,6 +551,71 @@ jobs:
             echo "sdkmanager not found; relying on preinstalled SDK" | tee sdkmanager.log
           fi
           exit 0
+
+      - name: 恢复 Giac 构建缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/giac-probe
+          key: giac-e6a23b0-${{ runner.os }}-${{ hashFiles('native/scripts/giac_common.sh', 'native/scripts/build_giac_android.sh', 'native/scripts/build_giac_host.sh', 'native/app/src/main/cpp/giac_jni.cpp') }}
+          restore-keys: |
+            giac-e6a23b0-${{ runner.os }}-
+
+      - name: 准备 NDK（Giac arm64 交叉编译）
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          touch ndk-setup.log
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || true)
+            if [ -z "$sdkm" ]; then sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            if [ ! -x "$sdkm" ]; then sdkm=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1); fi
+            test -x "$sdkm"
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION" 2>&1 | tee -a ndk-setup.log
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          {
+            echo "ndk=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "ndk_version=$NDK_VERSION"
+            echo "cxx_version=$("$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" --version | head -n 1)"
+          } | tee ndk-info.txt
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 构建 Giac 原生库（Android arm64 + host JVM）
+        id: giac
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set -euo pipefail
+          t0=$(date +%s)
+          bash native/scripts/build_giac_android.sh 2>&1 | tee giac-android-build.log
+          t1=$(date +%s)
+          bash native/scripts/build_giac_host.sh 2>&1 | tee giac-host-build.log
+          t2=$(date +%s)
+          echo "android_seconds=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "host_seconds=$((t2 - t1))" >> "$GITHUB_OUTPUT"
+
+      - name: 记录 Giac .so 体积与构建耗时
+        run: |
+          set -euo pipefail
+          so=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+          host_so=native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+          test -s "$so"
+          bytes=$(wc -c < "$so")
+          host_bytes=$(wc -c < "$host_so" 2>/dev/null || echo 0)
+          {
+            echo "lib-size=$bytes"
+            echo "host-lib-size=$host_bytes"
+            echo "lib=$so"
+            echo "giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6"
+            echo "giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302"
+            echo "android_seconds=${{ steps.giac.outputs.android_seconds }}"
+            echo "host_seconds=${{ steps.giac.outputs.host_seconds }}"
+            test -f ndk-info.txt && cat ndk-info.txt || true
+          } > giac-size.txt
+          cat giac-size.txt
 
       - name: 安装 Dart（golden 生成器）
         id: dart_setup
@@ -422,9 +690,20 @@ jobs:
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
+            :plugin-math-tools:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
+
+      - name: 采集 Giac 探针输出
+        if: always()
+        run: |
+          if [ -f release-build.log ]; then
+            grep -E 'GIAC_PROBE' release-build.log > giac-probe.txt || true
+          else
+            : > giac-probe.txt
+          fi
+          cat giac-probe.txt
 
       - name: 汇总单测
         if: always()
@@ -452,7 +731,14 @@ jobs:
           echo "mapping=$mapping bytes=$bytes"
           echo "mapping_bytes=$bytes" > r8-mapping-info.txt
 
-      - name: 体积闸门（硬指标 < 6,750,000 字节）
+      - name: 校验插件运行时类名未被 R8 重打包（批次 75）
+        run: |
+          set -euo pipefail
+          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          test -n "$apk"
+          python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
+
+      - name: 体积报告（只输出数字，超限不卡红；批次 59）
         run: |
           set +e
           apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
@@ -460,7 +746,7 @@ jobs:
             {
               echo "apk=missing"
               echo "file-size=unknown"
-              echo "gate: FAIL apk=missing limit=6750000"
+              echo "gate: OVER apk=missing limit=6750000 (report-only)"
             } > apk-size.txt
             cat apk-size.txt
             echo "::error title=size-gate release APK 不存在，无法测量体积"
@@ -503,11 +789,11 @@ jobs:
           print("top entries:")
           for compressed, uncompressed, name in sorted(entries, reverse=True)[:12]:
               print(f"  {compressed:>10} {name}")
-          print(f"gate: {'PASS' if passed else 'FAIL'} file-size={total} limit={limit} delta={total - limit:+d}")
+          print(f"gate: {'PASS' if passed else 'OVER'} file-size={total} limit={limit} delta={total - limit:+d} (report-only)")
           if not passed:
               detail = " ".join(f"{k}={groups.get(k, 0)}" for k in ("dex", "res", "assets", "other", "lib"))
-              print(f"::error title=size-gate file-size={total} limit={limit} delta={total - limit:+d} {detail}")
-          sys.exit(0 if passed else 1)
+              print(f"::warning title=size-report file-size={total} limit={limit} delta={total - limit:+d} {detail} (report-only, job not failed)")
+          sys.exit(0)
           PY
           rc=$?
           cat apk-size.txt
@@ -596,6 +882,12 @@ jobs:
             signing-check.txt
             test-summary.txt
             r8-mapping-info.txt
+            giac-size.txt
+            giac-probe.txt
+            ndk-setup.log
+            ndk-info.txt
+            giac-android-build.log
+            giac-host-build.log
             native/app/build/reports/tests/testDebugUnitTest/**
             native/app/build/test-results/testDebugUnitTest/**
             native/app/build/outputs/mapping/release/mapping.txt
@@ -605,7 +897,7 @@ jobs:
   # 与 native-apk（debug）分离：不覆盖 debug 交接包，不碰 tag / Release。
   release-handoff:
     needs: [native, release]
-    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: needs.native.result == 'success' && needs.release.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/giac' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -644,6 +936,10 @@ jobs:
           signer_line=$(grep '^signer_sha256=' report/signing-check.txt | head -n 1 || true)
           dn_line=$(grep '^signer_dn=' report/signing-check.txt | head -n 1 || true)
           test_line=$(cat report/test-summary.txt 2>/dev/null || echo 'tests=unknown')
+          giac_lib=$(grep '^lib-size=' report/giac-size.txt | head -n 1 || true)
+          giac_host_lib=$(grep '^host-lib-size=' report/giac-size.txt | head -n 1 || true)
+          giac_android_sec=$(grep '^android_seconds=' report/giac-size.txt | head -n 1 || true)
+          giac_host_sec=$(grep '^host_seconds=' report/giac-size.txt | head -n 1 || true)
           {
             echo "native-release — 私有可安装包（release，R8 + 发布签名）"
             echo
@@ -656,6 +952,9 @@ jobs:
             echo "${signer_line:-signer_sha256=unknown}"
             echo "${dn_line:-signer_dn=unknown}"
             echo "tests: ${test_line}"
+            echo "giac: ${giac_lib:-lib-size=unknown} ${giac_host_lib:-host-lib-size=unknown} ${giac_android_sec:-android_seconds=unknown} ${giac_host_sec:-host_seconds=unknown}"
+            echo "--- giac-probe ---"
+            cat report/giac-probe.txt 2>/dev/null || echo "no giac-probe.txt"
             echo
             echo "说明："
             echo "  · release 变体（R8 开启、isShrinkResources 开启），applicationId=com.nonvioce.cal。"
@@ -675,6 +974,7 @@ jobs:
           git checkout --orphan native-release
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f app-release.apk badging.txt apk-size.txt README.txt
+          git add -f report/giac-size.txt report/giac-probe.txt 2>/dev/null || true
           git commit -q -m "handoff: release apk for ${{ github.sha }}"
           git push -f origin HEAD:refs/heads/native-release
 
@@ -753,7 +1053,7 @@ jobs:
   # 推到独立分支，拉下来就能看到 Gradle/Dart 到底报了什么（与 ci.yml 的 report job 同一思路）。
   report:
     needs: [native, release]
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/main')
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/rewrite/android-native' || github.ref == 'refs/heads/perf/size-5mb' || github.ref == 'refs/heads/fix/ocr2' || github.ref == 'refs/heads/release/beta14' || github.ref == 'refs/heads/feat/batch25' || github.ref == 'refs/heads/feat/batch26' || github.ref == 'refs/heads/feat/batch27' || github.ref == 'refs/heads/feat/batch29' || github.ref == 'refs/heads/feat/batch30' || github.ref == 'refs/heads/feat/batch31' || github.ref == 'refs/heads/feat/batch32' || github.ref == 'refs/heads/release/1.2.0' || github.ref == 'refs/heads/release/1.2.1' || github.ref == 'refs/heads/release/1.2.2' || github.ref == 'refs/heads/release/1.2.3' || github.ref == 'refs/heads/release/1.2.4' || github.ref == 'refs/heads/release/1.2.5' || github.ref == 'refs/heads/fix/mul-symbol' || github.ref == 'refs/heads/fix/imag-approx' || github.ref == 'refs/heads/fix/nav-rail-pow' || github.ref == 'refs/heads/fix/console-recall-palette' || github.ref == 'refs/heads/feat/param-hints-var-cycle' || github.ref == 'refs/heads/feat/param-templates' || github.ref == 'refs/heads/engine/giac' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -809,6 +1109,15 @@ jobs:
             test -f release-report/test-summary.txt && cat release-report/test-summary.txt || echo "no release test-summary.txt"
             echo "--- release r8 mapping ---"
             test -f release-report/r8-mapping-info.txt && cat release-report/r8-mapping-info.txt || echo "no release r8-mapping-info.txt"
+            echo "--- giac (native) ---"
+            test -f giac-size.txt && cat giac-size.txt || echo "no giac-size.txt"
+            test -f giac-probe.txt && cat giac-probe.txt || echo "no giac-probe.txt"
+            echo "--- giac (release) ---"
+            test -f release-report/giac-size.txt && cat release-report/giac-size.txt || echo "no release giac-size.txt"
+            test -f release-report/giac-probe.txt && cat release-report/giac-probe.txt || echo "no release giac-probe.txt"
+            echo "--- plugin ---"
+            test -f plugin-test-summary.txt && cat plugin-test-summary.txt || echo "no plugin-test-summary.txt"
+            test -f plugin-zip.txt && cat plugin-zip.txt || echo "no plugin-zip.txt"
             echo "--- golden ---"
             if [ -f parity/build/golden.json ]; then
               python3 -I - <<'PY'
@@ -849,6 +1158,9 @@ jobs:
             cp release-report/release-build.log release-build.log 2>/dev/null || true
             cp release-report/sdkmanager.log release-sdkmanager.log 2>/dev/null || true
             cp release-report/parity/golden.log release-golden.log 2>/dev/null || true
+            cp release-report/giac-size.txt release-giac-size.txt 2>/dev/null || true
+            cp release-report/giac-probe.txt release-giac-probe.txt 2>/dev/null || true
+            cp release-report/ndk-info.txt release-ndk-info.txt 2>/dev/null || true
           fi
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
@@ -860,6 +1172,11 @@ jobs:
             apk-size.txt badging.txt release-apk-size.txt release-badging.txt release-signing.txt \
             release-signing-check.txt release-test-summary.txt release-r8-mapping-info.txt \
             release-build.log release-sdkmanager.log release-golden.log \
+            giac-size.txt giac-probe.txt ndk-info.txt ndk-setup.log \
+            giac-android-build.log giac-host-build.log \
+            release-giac-size.txt release-giac-probe.txt release-ndk-info.txt \
+            plugin-test-summary.txt plugin-zip.txt \
+            native/plugin-math-tools/build/dist/math-tools-1.1.0.zip \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done

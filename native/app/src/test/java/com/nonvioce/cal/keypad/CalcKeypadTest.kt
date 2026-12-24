@@ -46,7 +46,7 @@ class CalcKeypadTest {
         assertEquals(5, section.cols)
         assertEquals(
             listOf(
-                listOf("x", "solve", "/.→", "←", "→"),
+                listOf("x", "solve", ":=", "←", "→"),
                 listOf("n", "dx", "Σ", "lim", "i"),
                 listOf("sin", "cos", "tan", "ln", "∞"),
             ),
@@ -63,8 +63,8 @@ class CalcKeypadTest {
             listOf(
                 listOf("C", "π", "7", "8", "9", "⌫", "CLR"),
                 listOf("√", "^", "4", "5", "6", "×", "÷"),
-                listOf("(", "{", "1", "2", "3", "+", "−"),
-                listOf("ANS", "}", "0", ".", ",", "↵"),
+                listOf("(", "[", "1", "2", "3", "+", "−"),
+                listOf("ANS", "]", ",", "0", ".", "↵"),
             ),
             labels(section),
         )
@@ -77,14 +77,30 @@ class CalcKeypadTest {
     }
 
     @Test
-    fun braceAndCommaSwappedPositions() {
+    fun bracketKeysAndBottomRowOrder() {
         val section = CalcKeypad.primarySection
-        assertEquals("R6C2 仍是 {", "{", section.keyAt(2, 1)?.label)
-        assertEquals("{", section.keyAt(2, 1)?.payload)
-        assertEquals("R7C2 改为 }", "}", section.keyAt(3, 1)?.label)
-        assertEquals("}", section.keyAt(3, 1)?.payload)
-        assertEquals("R7C5 改为 ,", ",", section.keyAt(3, 4)?.label)
-        assertEquals(KeyAction.COMMA, section.keyAt(3, 4)?.action)
+        // 批次 78：R6C2/R7C2 短按 [ ]，长按 { }。
+        val open = section.keyAt(2, 1)!!
+        assertEquals("[", open.label)
+        assertEquals("[", open.payload)
+        assertEquals(KeyAction.CHAR, open.action)
+        assertEquals("{", open.longPress?.label)
+        assertEquals("{", open.longPress?.payload)
+        assertEquals(KeyAction.CHAR, open.longPress?.action)
+        val close = section.keyAt(3, 1)!!
+        assertEquals("]", close.label)
+        assertEquals("]", close.payload)
+        assertEquals(KeyAction.CHAR, close.action)
+        assertEquals("}", close.longPress?.label)
+        assertEquals("}", close.longPress?.payload)
+        assertEquals(KeyAction.CHAR, close.longPress?.action)
+        // 底行顺序：ANS ] , 0 . ↵(跨 2 列)
+        assertEquals(",", section.keyAt(3, 2)?.label)
+        assertEquals(KeyAction.COMMA, section.keyAt(3, 2)?.action)
+        assertEquals("0", section.keyAt(3, 3)?.label)
+        assertEquals("0", section.keyAt(3, 3)?.payload)
+        assertEquals(".", section.keyAt(3, 4)?.label)
+        assertEquals(".", section.keyAt(3, 4)?.payload)
     }
 
     @Test
@@ -108,38 +124,49 @@ class CalcKeypadTest {
         val page = CalcKeypad.scientificPage
         val solve = key(page, "solve")
         assertEquals(KeyAction.FUNCTION_PREFIXED, solve.action)
-        assertEquals("Solve", solve.payload)
-        assertEquals("==", solve.longPress?.label)
-        assertEquals("==", solve.longPress?.payload)
+        assertEquals("solve", solve.payload)
+        assertEquals("=", solve.longPress?.label)
+        assertEquals("=", solve.longPress?.payload)
 
-        val subst = key(page, "/.→")
+        val subst = key(page, ":=")
         assertEquals(KeyAction.SUBST, subst.action)
-        assertEquals("=", subst.longPress?.label)
+        assertEquals("purge", subst.longPress?.label)
+        assertEquals(KeyAction.FUNCTION_PREFIXED, subst.longPress?.action)
+        assertEquals("purge", subst.longPress?.payload)
+        assertEquals(listOf(""), subst.longPress?.prefill)
 
         val c = key(page, "C")
         assertEquals(KeyAction.FUNCTION_PREFIXED, c.action)
-        assertEquals("Binomial", c.payload)
+        assertEquals("binomial", c.payload)
         assertEquals("P", c.longPress?.label)
-        assertEquals("FactorialPower", c.longPress?.payload)
+        assertEquals("perm", c.longPress?.payload)
+        assertEquals(listOf("", ""), c.longPress?.prefill)
 
-        assertEquals(KeyAction.CHAR, key(page, "{").action)
-        assertEquals("{", key(page, "{").payload)
-        assertEquals(KeyAction.CHAR, key(page, "}").action)
-        assertEquals("}", key(page, "}").payload)
+        assertEquals(KeyAction.CHAR, key(page, "[").action)
+        assertEquals("[", key(page, "[").payload)
+        assertEquals("{", key(page, "[").longPress?.payload)
+        assertEquals(KeyAction.CHAR, key(page, "]").action)
+        assertEquals("]", key(page, "]").payload)
+        assertEquals("}", key(page, "]").longPress?.payload)
         assertEquals(KeyAction.LEFT, key(page, "←").action)
         assertEquals(KeyAction.RIGHT, key(page, "→").action)
         assertEquals(KeyAction.ANS, key(page, "ANS").action)
-        assertEquals("Infinity", key(page, "∞").payload)
+        assertEquals("infinity", key(page, "∞").payload)
 
         assertEquals("asin", key(page, "sin").longPress?.label)
-        assertEquals("ArcSin", key(page, "sin").longPress?.payload)
+        assertEquals("asin", key(page, "sin").longPress?.payload)
         assertEquals("acos", key(page, "cos").longPress?.label)
+        assertEquals("acos", key(page, "cos").longPress?.payload)
         assertEquals("atan", key(page, "tan").longPress?.label)
+        assertEquals("atan", key(page, "tan").longPress?.payload)
         assertEquals("lg", key(page, "ln").longPress?.label)
-        assertEquals("Log10", key(page, "ln").longPress?.payload)
+        assertEquals("log10", key(page, "ln").longPress?.payload)
         assertEquals("ⁿ√", key(page, "√").longPress?.label)
+        assertEquals("surd", key(page, "√").longPress?.payload)
         assertEquals("e", key(page, "π").longPress?.label)
-        assertEquals("Π", key(page, "Σ").longPress?.label)
+        assertEquals("e", key(page, "π").longPress?.payload)
+        assertEquals("∏", key(page, "Σ").longPress?.label)
+        assertEquals("product", key(page, "Σ").longPress?.payload)
     }
 
     @Test
@@ -147,11 +174,11 @@ class CalcKeypadTest {
         val keys = allKeys()
         assertFalse("矩阵键必须删除", keys.any { it.label == "矩阵" })
         assertFalse("独立 e 键必须删除", keys.any { it.label == "e" && it.action == KeyAction.CHAR })
-        assertTrue("{ 键必须存在", keys.any { it.label == "{" && it.payload == "{" })
-        assertTrue("} 键必须存在", keys.any { it.label == "}" && it.payload == "}" })
+        assertTrue("[ 键必须存在", keys.any { it.label == "[" && it.payload == "[" && it.longPress?.payload == "{" })
+        assertTrue("] 键必须存在", keys.any { it.label == "]" && it.payload == "]" && it.longPress?.payload == "}" })
         val pi = key(CalcKeypad.scientificPage, "π")
         assertEquals("π 长按仍是 e", "e", pi.longPress?.label)
-        assertEquals("E", pi.longPress?.payload)
+        assertEquals("e", pi.longPress?.payload)
         assertEquals(KeyAction.CHAR, pi.longPress?.action)
     }
 
@@ -179,13 +206,13 @@ class CalcKeypadTest {
     @Test
     fun actionPayloadMappingMatchesDesign() {
         val page = CalcKeypad.scientificPage
-        assertEquals("D", key(page, "dx").payload)
-        assertEquals("Integrate", key(page, "dx").longPress?.payload)
-        assertEquals("Sum", key(page, "Σ").payload)
-        assertEquals("Limit", key(page, "lim").payload)
+        assertEquals("diff", key(page, "dx").payload)
+        assertEquals("integrate", key(page, "dx").longPress?.payload)
+        assertEquals("sum", key(page, "Σ").payload)
+        assertEquals("limit", key(page, "lim").payload)
         assertEquals("n", key(page, "n").payload)
-        assertEquals("I", key(page, "i").payload)
-        assertEquals("Pi", key(page, "π").payload)
+        assertEquals("i", key(page, "i").payload)
+        assertEquals("pi", key(page, "π").payload)
         assertEquals("*", key(page, "×").payload)
         assertEquals("-", key(page, "−").payload)
         assertEquals(KeyAction.FRAC, key(page, "÷").action)
@@ -260,38 +287,38 @@ class CalcKeypadTest {
 
         val dx = section.keyAt(1, 1)!!
         assertEquals(KeyAction.FUNCTION_PREFIXED, dx.action)
-        assertEquals("D", dx.payload)
+        assertEquals("diff", dx.payload)
         assertEquals(listOf("", "x"), dx.prefill)
         val integral = dx.longPress
         assertTrue("dx 必须长按出 ∫", integral != null)
         assertEquals("∫", integral!!.label)
         assertEquals(KeyAction.BIG_OP, integral.action)
-        assertEquals("Integrate", integral.payload)
+        assertEquals("integrate", integral.payload)
         assertEquals(listOf("x"), integral.prefill)
 
         val sum = section.keyAt(1, 2)!!
         assertEquals(KeyAction.BIG_OP, sum.action)
-        assertEquals("Sum", sum.payload)
-        assertEquals(listOf("n", "1", "Infinity"), sum.prefill)
-        assertEquals("Π", sum.longPress?.label)
-        assertEquals("Product", sum.longPress?.payload)
+        assertEquals("sum", sum.payload)
+        assertEquals(listOf("n", "1", "infinity"), sum.prefill)
+        assertEquals("∏", sum.longPress?.label)
+        assertEquals("product", sum.longPress?.payload)
 
         val lim = section.keyAt(1, 3)!!
         assertEquals(KeyAction.BIG_OP, lim.action)
-        assertEquals("Limit", lim.payload)
+        assertEquals("limit", lim.payload)
         assertEquals(listOf("x", "0"), lim.prefill)
         assertEquals(KeyRole.FUNCTION, lim.role)
 
         val imag = section.keyAt(1, 4)!!
         assertEquals(KeyAction.CHAR, imag.action)
-        assertEquals("I", imag.payload)
+        assertEquals("i", imag.payload)
 
         // ∫ 不再单独占格；Abs. 已删除（含其 payload）。
         val keys = allKeys()
         assertFalse("∫ 不应再作为独立键存在", keys.any { it.label == "∫" })
         assertFalse("Abs. 键应删除", keys.any { it.label == "Abs." })
         assertFalse("Abs payload 不应再挂在任何键上", keys.any {
-            it.action == KeyAction.FUNCTION && it.payload == "Abs"
+            it.action == KeyAction.FUNCTION && it.payload.lowercase() == "abs"
         })
     }
 

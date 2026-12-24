@@ -1,47 +1,33 @@
 package com.nonvioce.cal.parity
 
-import com.nonvioce.cal.tools.ExactApproxFormatter
-import org.matheclipse.core.interfaces.IComplex
-import org.matheclipse.core.interfaces.IComplexNum
-import org.matheclipse.core.interfaces.INum
-import org.matheclipse.core.interfaces.INumber
-import org.matheclipse.core.interfaces.IExpr
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
- * 近似第二段的数值格式化（批次 11b）。
+ * 批次 60：Giac 近似结果文本的格式化（纯 Kotlin）。
  *
- * Symja 的 `IExpr.toString()` 只给约 6 位有效数字（实测 `N[Round[Log[9], …]]` 显示
- * `2.19722`），直接展示会吞掉设置里的 `approxDigits`。这里把数值取成 double，
- * 再用与工具页相同的 `ExactApproxFormatter.decimal` 按小数位格式化。
- *
- * 放在 parity 纯 Kotlin 层，生产代码与真实 Symja 单测共用同一条格式化路径。
+ * `evalf(expr, digits)` 返回的数值串按 `approxDigits` 位小数整理；整数原样保留；
+ * 复数（含 `i`）无法安全折成单实数时返回 null，保留原文本。
  */
 object SymjaApproxFormatter {
-
     private val INTEGER_LITERAL = Regex("^-?\\d+$")
+    private val COMPLEX_HINT = Regex("(?<![A-Za-z0-9_])i(?![A-Za-z0-9_])|\\*i|\\+i|-i")
 
-    fun format(value: IExpr, digits: Int): String? = try {
-        val raw = value.toString().trim()
-        // 整数文本已经是精确值：再折成 double 会把 2^60 这类大整数的低位抹掉。
-        if (INTEGER_LITERAL.matches(raw)) return raw
-        // 复数：虚部为 0 时按实部走实数格式化（`N[I^I]` 得到实值复数）；
-        // 虚部非 0 交回精确结果（null），避免把复数截断成实部。
-        if (value is IComplex || value is IComplexNum) {
-            val number = value as INumber
-            if (number.imDoubleValue() == 0.0) {
-                val re = number.reDoubleValue()
-                if (re.isFinite()) ExactApproxFormatter.decimal(re, digits) else null
-            } else {
-                null
-            }
-        } else {
-            val d = when (value) {
-                is INum -> value.doubleValue()
-                else -> raw.toDoubleOrNull()
-            }
-            if (d == null || !d.isFinite()) null else ExactApproxFormatter.decimal(d, digits)
+    fun format(raw: String, digits: Int): String? {
+        val t = raw.trim()
+        if (t.isEmpty()) return null
+        if (INTEGER_LITERAL.matches(t)) return t
+        if (t.contains("infinity") || t.contains("Infinity") || t.contains("undef") ||
+            t.contains("NaN") || COMPLEX_HINT.containsMatchIn(t)
+        ) {
+            return null
         }
-    } catch (t: Throwable) {
-        null
+        val cleaned = t.replace(" ", "")
+        val d = cleaned.toDoubleOrNull() ?: return null
+        if (!d.isFinite()) return null
+        val scaled = BigDecimal.valueOf(d)
+            .setScale(digits, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+        return if (scaled.scale() < 0) scaled.setScale(0).toPlainString() else scaled.toPlainString()
     }
 }

@@ -2,14 +2,11 @@ package com.nonvioce.cal.parity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
-import org.matheclipse.core.form.tex.TeXFormFactory
 import java.io.File
 
-/** 批次 39：键面标签与编辑区/历史显示一致（只改显示，内部 Symja 名称/序列化不动）。 */
+/** 批次 39/60：显示层按 Giac 小写函数名与圆括号调用渲染。 */
 class Batch39Test {
 
     private val measurer = object : GlyphMeasurer {
@@ -38,6 +35,9 @@ class Batch39Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -48,150 +48,100 @@ class Batch39Test {
     }
 
     @Test
-    fun functionNamesDisplayKeypadLabelsButSerializeOriginalSymjaNames() {
-        assertEquals("ln", displayFunctionName("Log"))
-        assertEquals("lg", displayFunctionName("Log10"))
-        assertEquals("C", displayFunctionName("Binomial"))
-        assertEquals("P", displayFunctionName("FactorialPower"))
-        assertEquals("asin", displayFunctionName("ArcSin"))
-        assertEquals("acos", displayFunctionName("ArcCos"))
-        assertEquals("atan", displayFunctionName("ArcTan"))
-        assertEquals("solve", displayFunctionName("Solve"))
-        assertEquals("sin", displayFunctionName("Sin"))
+    fun functionNamesDisplayGiacNamesAndSerializeGiacSyntax() {
+        assertEquals("log", displayFunctionName("log"))
+        assertEquals("log10", displayFunctionName("log10"))
+        assertEquals("binomial", displayFunctionName("binomial"))
+        assertEquals("perm", displayFunctionName("perm"))
+        assertEquals("旧存档别名 perm", "perm", displayFunctionName("FactorialPower"))
+        assertEquals("asin", displayFunctionName("asin"))
+        assertEquals("acos", displayFunctionName("acos"))
+        assertEquals("atan", displayFunctionName("atan"))
+        assertEquals("solve", displayFunctionName("solve"))
+        assertEquals("sin", displayFunctionName("sin"))
         assertEquals("原始名字不变", "UnknownFn", displayFunctionName("UnknownFn"))
 
-        assertTrue(layoutTexts("Log", listOf("9")).contains("ln"))
-        assertTrue(layoutTexts("Log10", listOf("100")).contains("lg"))
-        assertTrue(layoutTexts("Binomial", listOf("5", "2")).contains("C"))
-        assertTrue(layoutTexts("FactorialPower", listOf("5", "2")).contains("P"))
-        assertTrue(layoutTexts("ArcSin", listOf("1")).contains("asin"))
-        assertTrue(layoutTexts("ArcCos", listOf("1")).contains("acos"))
-        assertTrue(layoutTexts("ArcTan", listOf("1")).contains("atan"))
-        assertTrue(layoutTexts("Solve", listOf("x+1==0", "x")).contains("solve"))
-        assertTrue(layoutTexts("Sin", listOf("1")).contains("sin"))
-        assertTrue(layoutTexts("Cos", listOf("1")).contains("cos"))
-        assertTrue(layoutTexts("Tan", listOf("1")).contains("tan"))
+        assertTrue(layoutTexts("log", listOf("9")).contains("log"))
+        assertTrue(layoutTexts("asin", listOf("1")).contains("asin"))
+        assertTrue(layoutTexts("sin", listOf("1")).contains("sin"))
 
-        // 内部 name / 序列化保持 Symja 原名
         val doc = ExprDoc()
-        doc.makeFunction("Log", listOf("9"))
-        assertEquals("Log[9]", doc.toSymja())
+        doc.makeFunction("log", listOf("9"))
+        assertEquals("log(9)", doc.toGiac())
         val binom = ExprDoc()
-        binom.makeFunction("Binomial", listOf("5", "2"))
-        assertEquals("Binomial[5, 2]", binom.toSymja())
-        val surd = ExprDoc()
-        surd.makeFunction("Surd", listOf("8", "3"))
-        assertEquals("Surd[8, 3]", surd.toSymja())
+        binom.makeFunction("binomial", listOf("5", "2"))
+        assertEquals("binomial(5, 2)", binom.toGiac())
         val arc = ExprDoc()
-        arc.makeFunction("ArcSin", listOf("1"))
-        assertEquals("ArcSin[1]", arc.toSymja())
-        assertFalse("显示文本不能泄漏 Symja 原名", layoutTexts("Binomial", listOf("5", "2")).contains("Binomial"))
+        arc.makeFunction("asin", listOf("1"))
+        assertEquals("asin(1)", arc.toGiac())
+        val perm = ExprDoc()
+        perm.makeFunction("perm", listOf("5", "2"))
+        assertEquals("perm(5, 2)", perm.toGiac())
+        assertFalse("排列数不能显示成 factorial", layoutTexts("perm", listOf("5", "2")).any { it.contains("factorial") })
+        assertFalse("旧 FactorialPower 显示为 perm", layoutTexts("FactorialPower", listOf("5", "2")).contains("FactorialPower"))
     }
 
     @Test
     fun surdRendersRadicalWithEditableIndexOfRoot() {
         val doc = ExprDoc()
-        doc.makeFunction("Surd", listOf("8", "3"))
+        doc.makeFunction("surd", listOf("8", "3"))
         val box = ExprLayout(doc, measurer, 20f, colors).layout()
         val texts = inkTexts(box)
         assertTrue("根号折线要画出来", hasStroke(box))
         assertTrue("被开方数 8 要显示：$texts", texts.contains("8"))
         assertTrue("根指数 3 要显示：$texts", texts.contains("3"))
-        assertFalse("不能显示 Surd 函数名：$texts", texts.any { it.contains("Surd") })
+        assertFalse("不能显示 surd 函数名：$texts", texts.any { it.contains("surd", ignoreCase = true) })
     }
 
     @Test
-    fun plainTextDisplayMatchesKeypadLabelsInHistoryAndConsole() {
-        assertEquals("ln(9)", displayMathText("Log[9]"))
-        assertEquals("ln(9)", displayMathText("Log(9)"))
-        assertEquals("lg(100)", displayMathText("Log10[100]"))
-        assertEquals("C(5, 2)", displayMathText("Binomial[5, 2]"))
-        assertEquals("P(5, 2)", displayMathText("FactorialPower[5, 2]"))
-        assertEquals("asin(1)", displayMathText("ArcSin[1]"))
-        assertEquals("acos(1)", displayMathText("ArcCos[1]"))
-        assertEquals("atan(1)", displayMathText("ArcTan[1]"))
-        assertEquals("³√8", displayMathText("Surd[8, 3]"))
-        assertEquals("ⁿ√x", displayMathText("Surd[x, n]"))
-        assertEquals("solve(x==1, x)", displayMathText("Solve[x==1, x]"))
-        assertEquals("ln(sin(1))", displayMathText("Log[Sin[1]]"))
-        assertEquals("2 × ln(9)", displayMathText("2*Log[9]"))
+    fun plainTextDisplayMatchesGiacSyntaxInHistoryAndConsole() {
+        assertEquals("log(9)", displayMathText("log(9)"))
+        assertEquals("log10(100)", displayMathText("log10(100)"))
+        assertEquals("binomial(5, 2)", displayMathText("binomial(5, 2)"))
+        assertEquals("perm(5, 2)", displayMathText("perm(5, 2)"))
+        assertEquals("asin(1)", displayMathText("asin(1)"))
+        assertEquals("acos(1)", displayMathText("acos(1)"))
+        assertEquals("atan(1)", displayMathText("atan(1)"))
+        assertEquals("³√8", displayMathText("surd(8, 3)"))
+        assertEquals("ⁿ√x", displayMathText("surd(x, n)"))
+        assertEquals("solve(x=1, x)", displayMathText("solve(x=1, x)"))
+        assertEquals("log(sin(1))", displayMathText("log(sin(1))"))
+        assertEquals("2 × log(9)", displayMathText("2*log(9)"))
+        // 批次 76：显示层只认 Giac 语法，旧大写/方括号形式不再被改写。
+        assertEquals("Log[9]", displayMathText("Log[9]"))
+        assertEquals("Solve[x==1, x]", displayMathText("Solve[x==1, x]"))
 
         val entries = listOf(
-            SessionHistoryEntry("Log[9]", "Log[9]", 1, null),
-            SessionHistoryEntry("Surd[8, 3]", "2", 1, null),
+            SessionHistoryEntry("log(9)", "log(9)", 1, null),
+            SessionHistoryEntry("surd(8, 3)", "2", 1, null),
         )
         val lines = recentHistoryForPreview(entries, 4)
-        assertEquals("ln(9)  = ln(9)", lines[0].text)
-        assertEquals("ln(9)", lines[0].input)
+        assertEquals("log(9)  = log(9)", lines[0].text)
+        assertEquals("log(9)", lines[0].input)
         assertEquals("³√8  = 2", lines[1].text)
         assertEquals("³√8", lines[1].input)
 
-        // 控制台/历史对话框/无障碍描述都走 displayMathText。
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
         assertTrue(calc.contains("displayMathText(e.input)"))
         assertTrue(calc.contains("displayMathText(it)"))
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
-        assertTrue(console.contains("[\$index]: \${displayMathText(input)}"))
-        assertTrue(console.contains("text = displayMathText(body)"))
+        assertTrue(console.contains("displayMathText(input)"))
+        assertTrue(console.contains("displayMathText(body)"))
         val edit = source("java/com/nonvioce/cal/ui/EditView.kt")
-        assertTrue(edit.contains("displayMathText(symjaText)"))
+        assertTrue(edit.contains("displayMathText(giacText)"))
     }
 
     @Test
-    fun imaginaryUnitSquaredDisplaysMinusOne() {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val texFactory = TeXFormFactory()
-
-        fun rawTex(value: org.matheclipse.core.interfaces.IExpr): String {
-            val sb = StringBuilder()
-            texFactory.convert(sb, value)
-            return sb.toString()
-        }
-
-        for (expr in listOf("I*I", "I^2")) {
-            val value = evaluator.evaluate(expr)
-            val rawText = value.toString()
-            val tex = rawTex(value)
-            println("BATCH39 $expr Symja.toString=$rawText TeXFormFactory=$tex")
-
-            assertEquals("Symja 对 $expr 应给出 -1", "-1", rawText.trim())
-            val (text, displayTex) = formatCalculatorResult(rawText, tex)
-            println("BATCH39 $expr format=$text tex=$displayTex")
-            assertEquals("$expr text 应为 -1", "-1", text)
-            assertEquals("$expr tex 应为 -1", "-1", displayTex)
-            val shown = inkTexts(
-                TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
-            ).joinToString("")
-            assertEquals("$expr 显示应为 -1", "-1", shown)
-        }
-
-        // 键面 i 两次：内部 payload 是 I，序列化 I*I；显示仍为小写 i。
+    fun imaginaryUnitDisplayAndNegativeTexFallback() {
+        assertEquals("-1", displayImaginaryUnit("-1"))
+        assertEquals("i^i", displayImaginaryUnit("i^i"))
         val doc = ExprDoc()
         doc.insert(Lit("I", "i"))
         doc.insert(Lit("I", "i"))
-        assertEquals("I*I", doc.toSymja())
+        assertEquals("i*i", doc.toGiac())
         assertEquals(listOf("i", "i"), inkTexts(ExprLayout(doc, measurer, 20f, colors).layout()))
-
-        // 普通负值链路正常。
-        for ((expr, expected) in listOf("0-1" to "-1", "2-5" to "-3")) {
-            val value = evaluator.evaluate(expr)
-            val rawText = value.toString()
-            val tex = rawTex(value)
-            val (text, displayTex) = formatCalculatorResult(rawText, tex)
-            assertEquals("$expr text", expected, text)
-            assertEquals("$expr tex", expected, displayTex)
-            val shown = inkTexts(
-                TexLayout(measurer, 20f, colors).layout(TexParser(displayTex!!).parse()),
-            ).joinToString("")
-            assertEquals("$expr 显示", expected, shown)
-        }
-    }
-
-    @Test
-    fun displayTexRestoresLeadingMinusWhenSymjaTexDropsIt() {
         assertEquals("-1", preserveNegativeSignInTex("-1", "1"))
         assertEquals("-1", preserveNegativeSignInTex("-1", "-1"))
-        assertNull(preserveNegativeSignInTex("-1", null))
         assertEquals("x-1", preserveNegativeSignInTex("x-1", "x-1"))
     }
 }

@@ -61,7 +61,6 @@ class ConsoleCoreTest {
             )
         }
         assertEquals(console.getInt("maxSuggestions"), CONSOLE_MAX_SUGGESTIONS)
-        assertEquals(console.getString("defaultNDigits"), CONSOLE_DEFAULT_N_DIGITS)
         assertNull(consoleCommandFor("Help"))
         assertEquals("help", consoleCommandFor("?")?.name)
         assertEquals("clear", consoleCommandFor("cls")?.name)
@@ -113,7 +112,7 @@ class ConsoleCoreTest {
             consoleSuggestionsFor("pl", 2, catalog).any { it.name == "plot" },
         )
         assertTrue(
-            consoleSuggestionsFor("Expa", 4, catalog).any { it.name == "Expand" },
+            consoleSuggestionsFor("integ", 5, catalog).any { it.name == "integrate" },
         )
         assertTrue(consoleSuggestionsFor("zzz", 3, catalog).isEmpty())
         assertTrue(consoleSuggestionsFor("", 0, catalog).isEmpty())
@@ -149,34 +148,11 @@ class ConsoleCoreTest {
         // 回归：点击 plot 后填入 `plot ` 并收起焦点留在输入框（光标在末尾）。
         val plot = consoleSuggestionsFor("pl", 2, catalog).first { it.name == "plot" }
         assertEquals(ConsolePickResult("plot ", 5), applyConsoleSuggestion("pl", 2, plot))
-        val expand = consoleSuggestionsFor("Expa", 4, catalog).first { it.name == "Expand" }
+        val integrate = consoleSuggestionsFor("integ", 5, catalog).first { it.name == "integrate" }
         assertEquals(
-            ConsolePickResult("Expand[]", 7),
-            applyConsoleSuggestion("Expa", 4, expand),
+            ConsolePickResult("integrate()", 10),
+            applyConsoleSuggestion("integ", 5, integrate),
         )
-    }
-
-    @Test
-    fun nArgsCoverAllDartCases() {
-        val cases = console.getJSONArray("nArgs")
-        assertTrue(
-            "N 参数解析至少覆盖 console_n_args_test.dart 的 12 条用例",
-            cases.length() >= 12,
-        )
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            val args = c.getJSONArray("args").let { a ->
-                List(a.length()) { a.getString(it) }
-            }
-            val r = parseNArgs(args)
-            assertEquals("nArgs[$i] args=$args expr", c.getString("expr"), r.expr)
-            assertEquals("nArgs[$i] args=$args digits", c.getString("digits"), r.digits)
-        }
-        // 逐条钉死 Dart 测试里的两个回归点。
-        assertEquals(NArgs("Sin[1] + 2", "30"), parseNArgs(listOf("Sin[1]", "+", "2")))
-        assertEquals(NArgs("Sin[1] + Cos[1]", "8"), parseNArgs(listOf("Sin[1]", "+", "Cos[1]", "8")))
-        assertEquals(NArgs("5", "30"), parseNArgs(listOf("5")))
-        assertEquals(NArgs("", "30"), parseNArgs(emptyList()))
     }
 
     @Test
@@ -214,8 +190,6 @@ class ConsoleCoreTest {
             )
             assertOptString(where, "varName", p, plan.varName)
             assertOptString(where, "expr", p, plan.expr)
-            assertOptString(where, "digits", p, plan.digits)
-            assertOptString(where, "evalExpr", p, plan.evalExpr)
             assertOptString(where, "text", p, plan.text)
             assertOptString(where, "error", p, plan.error)
         }
@@ -249,12 +223,12 @@ class ConsoleCoreTest {
         }
         // console_autocomplete_test.dart 的 help 回归：四节齐全，plot 可点模板；
         assertEquals(
-            listOf("输入", "命令", "图形与工具", "提示"),
+            listOf("输入（Giac 语法，函数调用用圆括号）", "命令", "图形与工具", "提示"),
             CONSOLE_HELP_SECTIONS.map { it.title },
         )
         assertEquals("plot ", consoleHelpTemplate("plot <表达式>"))
         assertEquals("help ", consoleHelpTemplate("help / ?"))
-        assertEquals("N ", consoleHelpTemplate("N <表达式> [位数]"))
+        assertEquals("del ", consoleHelpTemplate("del <变量名>"))
     }
 
     @Test

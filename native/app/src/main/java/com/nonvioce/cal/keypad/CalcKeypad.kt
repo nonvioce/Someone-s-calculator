@@ -5,8 +5,9 @@ package com.nonvioce.cal.keypad
  *
  * 批次 11b：老板确认的单页科学代码键面。
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
- *  · 次级区 3×5（变量/solve//. /←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
- *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/{/1/2/3/+/−、ANS/}/0/./, /↵ 跨 2 列）；
+ *  · 次级区 3×5（变量/solve/:=/←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
+ *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/[/1/2/3/+/−、ANS/]/,/0/./↵ 跨 2 列）；
+ *    方括号短按 `[`/`]`，长按 `{`/`}`（批次 78）；
  *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
  * 配色不在这里决定：[KeyRole] 只表达四层语义（数字 / 运算符 / 函数 / 强调），
@@ -237,75 +238,84 @@ object CalcKeypad {
     )
 
     val SOLVE = k(
-        "solve", KeyAction.FUNCTION_PREFIXED, payload = "Solve", role = KeyRole.FUNCTION,
+        "solve", KeyAction.FUNCTION_PREFIXED, payload = "solve", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
-        longPress = choice("==", KeyAction.CHAR, "=="),
-    )
-    val SUBST = k(
-        "/.→", KeyAction.SUBST, role = KeyRole.OPERATOR,
         longPress = choice("=", KeyAction.CHAR, "="),
+    )
+    /** `:=` 短按插入 Giac 赋值；长按插入 Giac 清变量模板 `purge(□)`（批次 76）。 */
+    val SUBST = k(
+        ":=", KeyAction.SUBST, role = KeyRole.OPERATOR,
+        longPress = choice("purge", KeyAction.FUNCTION_PREFIXED, "purge", listOf("")),
     )
     val LEFT = k("←", KeyAction.LEFT, role = KeyRole.FUNCTION)
     val RIGHT = k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION)
 
     /** dx 键长按 = ∫（原独立 ∫ 键的标签/行为/prefill 照旧，收到 dx 下面）。 */
     val DIFFERENTIAL = k(
-        "dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.FUNCTION,
+        "dx", KeyAction.FUNCTION_PREFIXED, payload = "diff", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
-        longPress = choice("∫", KeyAction.BIG_OP, "Integrate", listOf("x")),
+        longPress = choice("∫", KeyAction.BIG_OP, "integrate", listOf("x")),
     )
     val SUM = k(
-        "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.FUNCTION,
-        prefill = listOf("n", "1", "Infinity"),
+        "Σ", KeyAction.BIG_OP, payload = "sum", role = KeyRole.FUNCTION,
+        prefill = listOf("n", "1", "infinity"),
         longPress = choice(
-            "Π", KeyAction.BIG_OP, "Product",
-            prefill = listOf("n", "1", "Infinity"),
+            "∏", KeyAction.BIG_OP, "product",
+            prefill = listOf("n", "1", "infinity"),
         ),
     )
     val LIMIT = k(
-        "lim", KeyAction.BIG_OP, payload = "Limit", role = KeyRole.FUNCTION,
+        "lim", KeyAction.BIG_OP, payload = "limit", role = KeyRole.FUNCTION,
         prefill = listOf("x", "0"),
     )
-    val IMAGINARY = k("i", KeyAction.CHAR, payload = "I", role = KeyRole.OPERATOR)
+    val IMAGINARY = k("i", KeyAction.CHAR, payload = "i", role = KeyRole.OPERATOR)
 
     val SIN = k(
-        "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.FUNCTION,
-        longPress = choice("asin", KeyAction.FUNCTION, "ArcSin"),
+        "sin", KeyAction.FUNCTION, payload = "sin", role = KeyRole.FUNCTION,
+        longPress = choice("asin", KeyAction.FUNCTION, "asin"),
     )
     val COS = k(
-        "cos", KeyAction.FUNCTION, payload = "Cos", role = KeyRole.FUNCTION,
-        longPress = choice("acos", KeyAction.FUNCTION, "ArcCos"),
+        "cos", KeyAction.FUNCTION, payload = "cos", role = KeyRole.FUNCTION,
+        longPress = choice("acos", KeyAction.FUNCTION, "acos"),
     )
     val TAN = k(
-        "tan", KeyAction.FUNCTION, payload = "Tan", role = KeyRole.FUNCTION,
-        longPress = choice("atan", KeyAction.FUNCTION, "ArcTan"),
+        "tan", KeyAction.FUNCTION, payload = "tan", role = KeyRole.FUNCTION,
+        longPress = choice("atan", KeyAction.FUNCTION, "atan"),
     )
     val LN = k(
-        "ln", KeyAction.FUNCTION, payload = "Log", role = KeyRole.FUNCTION,
-        longPress = choice("lg", KeyAction.FUNCTION, "Log10"),
+        "ln", KeyAction.FUNCTION, payload = "log", role = KeyRole.FUNCTION,
+        longPress = choice("lg", KeyAction.FUNCTION, "log10"),
     )
-    val INFINITY = k("∞", KeyAction.CHAR, payload = "Infinity", role = KeyRole.OPERATOR)
+    val INFINITY = k("∞", KeyAction.CHAR, payload = "infinity", role = KeyRole.OPERATOR)
 
     val C = k(
-        "C", KeyAction.FUNCTION_PREFIXED, payload = "Binomial", role = KeyRole.FUNCTION,
+        "C", KeyAction.FUNCTION_PREFIXED, payload = "binomial", role = KeyRole.FUNCTION,
         prefill = listOf("", ""),
         longPress = choice(
-            "P", KeyAction.FUNCTION_PREFIXED, "FactorialPower",
+            "P", KeyAction.FUNCTION_PREFIXED, "perm",
             prefill = listOf("", ""),
         ),
     )
     val PI = k(
-        "π", KeyAction.CHAR, payload = "Pi", role = KeyRole.OPERATOR,
-        longPress = choice("e", KeyAction.CHAR, "E"),
+        "π", KeyAction.CHAR, payload = "pi", role = KeyRole.OPERATOR,
+        longPress = choice("e", KeyAction.CHAR, "e"),
     )
     val SQRT = k(
         "√", KeyAction.SQRT, role = KeyRole.OPERATOR,
-        longPress = choice("ⁿ√", KeyAction.FUNCTION_PREFIXED, "Surd", listOf("", "2")),
+        longPress = choice("ⁿ√", KeyAction.FUNCTION_PREFIXED, "surd", listOf("", "2")),
     )
     val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
     val OPEN_PAREN = k("(", KeyAction.GROUP, role = KeyRole.OPERATOR)
-    val OPEN_BRACE = k("{", KeyAction.CHAR, payload = "{", role = KeyRole.OPERATOR)
-    val CLOSE_BRACE = k("}", KeyAction.CHAR, payload = "}", role = KeyRole.OPERATOR)
+    /** 批次 78：短按 `[`，长按 `{`（原花括号键移到长按）。 */
+    val OPEN_BRACE = k(
+        "[", KeyAction.CHAR, payload = "[", role = KeyRole.OPERATOR,
+        longPress = choice("{", KeyAction.CHAR, "{"),
+    )
+    /** 批次 78：短按 `]`，长按 `}`。 */
+    val CLOSE_BRACE = k(
+        "]", KeyAction.CHAR, payload = "]", role = KeyRole.OPERATOR,
+        longPress = choice("}", KeyAction.CHAR, "}"),
+    )
 
     val MULTIPLY = k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR)
     val DIVIDE = k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR)
@@ -354,7 +364,7 @@ object CalcKeypad {
             slot(2, 2, DIGIT_1), slot(2, 3, DIGIT_2), slot(2, 4, DIGIT_3),
             slot(2, 5, PLUS), slot(2, 6, MINUS),
             slot(3, 0, ANS), slot(3, 1, CLOSE_BRACE),
-            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, COMMA),
+            slot(3, 2, COMMA), slot(3, 3, DIGIT_0), slot(3, 4, DECIMAL),
             slot(3, 5, RETURN, colSpan = 2),
         ),
     )

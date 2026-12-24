@@ -1,10 +1,11 @@
 package com.nonvioce.cal.parity
 
 /**
- * `lib/expr_parse.dart` 的 Kotlin 对照实现。
+ * `lib/expr_parse.dart` 的 Kotlin 对照实现 —— **legacy / parity 专用**（批次 76 标注）。
  *
- * 只解析一个明确子集；不认识就报错，绝不猜。行为以 Dart 版为准，
- * 任何差异都会被 `ParityGoldenTest` 用 golden JSON 抓出来。
+ * 运行时输入走 [ExprDoc]（Giac 语法：小写函数名 + 圆括号调用 + `=` 方程 + `:=` 赋值）；
+ * 本解析器只服务 `ParityGoldenTest` 的旧 golden 用例（`Sin[x]`、`Solve[...]`、`==`、`->`），
+ * 新用例请使用 Giac 语法。只解析一个明确子集；不认识就报错，绝不猜；行为以 Dart 版为准。
  */
 class ExprParseException(val reason: String, val position: Int) :
     Exception(if (position >= 0) "第 ${position + 1} 个字符：$reason" else reason)
@@ -163,7 +164,7 @@ private class Parser(private val src: String) {
 
         if (c == '%') {
             i++
-            return mutableListOf(Lit("%", display = "ANS"))
+            return mutableListOf(Lit("ans", display = "ans"))
         }
 
         if (isIdentStart(c)) {

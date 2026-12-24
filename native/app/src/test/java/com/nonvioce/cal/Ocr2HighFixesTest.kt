@@ -3,8 +3,6 @@ package com.nonvioce.cal
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SymjaApproxFormatter
 import com.nonvioce.cal.parity.formatCalculatorResult
-import com.nonvioce.cal.tools.McpBackend
-import com.nonvioce.cal.tools.McpProtocol
 import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisectionRows
@@ -12,23 +10,30 @@ import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeCuoWeiRows
 import com.nonvioce.cal.tools.computeCycleColoringRows
 import com.nonvioce.cal.tools.computeGroupAllocationRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
 import java.io.File
 import java.nio.file.Files
 
-/** 批次 23：ocr2 第二次评审的 high 项回归（纯 JVM + 源码契约）。 */
+/** 批次 23/60：ocr2 第二次评审 high 项回归（纯 JVM + 源码契约，MCP 已移除）。 */
 class Ocr2HighFixesTest {
+    init {
+        TestEngineBridge.install()
+    }
+
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative（cwd=${File(".").absolutePath}）")
 
@@ -48,55 +53,31 @@ class Ocr2HighFixesTest {
     // ---------------------------------------------------------------- A 内核
 
     @Test
-    fun mcpServiceReissuesForegroundOnDuplicateStart() {
-        val src = source("java/com/nonvioce/cal/McpService.kt")
-        assertTrue(
-            "重复 startForegroundService 也必须重新 startForeground",
-            src.contains("重复触发（快速双击 / 端口未变）也必须再发一次前台通知"),
-        )
-        assertTrue(
-            "首次启动与重复触发都调用 startForeground",
-            Regex("startForeground\\(NOTIFICATION_ID, buildNotification\\(port, failed = false\\)\\)")
-                .findAll(src).count() >= 2,
-        )
-        assertFalse("lastError!! 非空断言已移除", src.contains("lastError!!"))
-    }
-
-    @Test
-    fun symjaEngineDisablesFilesystemAndResetsEvaluatorOnTimeout() {
+    fun giacEngineUsesSharedWorkerAndResetsViaNative() {
         val src = source("java/com/nonvioce/cal/SymjaEngine.kt")
-        assertFalse(
-            "不得进程级开启 Symja 文件 IO（Import/Export 可读写应用私有文件）",
-            src.contains("Config.FILESYSTEM_ENABLED = true"),
-        )
-        assertTrue("超时后重建求值器", src.contains("resetEvaluator()"))
+        assertTrue("求值走 GiacCore", src.contains("GiacCore.evaluateExact"))
         assertTrue("清掉 worker 中断标记", src.contains("Thread.interrupted()"))
         assertFalse("不得 cancel(true) 中断共享 worker", src.contains("f.cancel(true)"))
-        assertTrue(
-            "清空变量只清有赋值的用户符号",
-            src.contains("it.value.hasAssignedSymbolValue()"),
-        )
-        assertTrue(
-            "先 clearValue 再 Clear[name]，避免异常跳过兜底",
-            src.indexOf("sym.clearValue()") < src.indexOf("evaluator().evaluate(\"Clear[\$name]\")"),
-        )
+        val core = source("java/com/nonvioce/cal/engine/GiacCore.kt")
+        assertTrue("clearAll 重建 Giac 上下文", core.contains("GiacNative.nativeReset()"))
+        assertTrue("del 走 nativeClearVar", core.contains("GiacNative.nativeClearVar"))
     }
 
     @Test
     fun approxFormatterKeepsLargeIntegersAndRejectsComplex() {
-        val evaluator = ExprEvaluator(false, 100.toShort())
-        val big = evaluator.evaluate("2^60")
-        assertEquals("1152921504606846976", SymjaApproxFormatter.format(big, 10))
-        val complex = evaluator.evaluate("N[Sqrt[-2]]")
-        assertNull("复数只取实部会静默变成 0，必须返回 null", SymjaApproxFormatter.format(complex, 10))
+        assertEquals("1152921504606846976", SymjaApproxFormatter.format("1152921504606846976", 10))
+        assertNull("复数不折成单实数", SymjaApproxFormatter.format("1+2*i", 10))
+        assertEquals("0.3333333333", SymjaApproxFormatter.format("0.3333333333333", 10))
         val engine = source("java/com/nonvioce/cal/SymjaEngine.kt")
         assertTrue("整数精确结果跳过近似第二段", engine.contains("integerLiteral"))
     }
 
     @Test
-    fun solutionFormatterMultilineAndTexViewSupportsLines() {
+    fun solutionFormatterMultilineAndGiacList() {
         val (text, _) = formatCalculatorResult("{{x->-1},{x->1}}", null)
         assertEquals("x_1 = -1\nx_2 = 1", text)
+        assertEquals("-1, 1", formatCalculatorResult("list[-1,1]", null).first)
+        assertEquals("无解", formatCalculatorResult("list[]", null).first)
         val view = source("java/com/nonvioce/cal/ui/TexView.kt")
         assertTrue("TexView 按行拆开纯文本", view.contains("plain.split('\\n')"))
         assertTrue("TexView 逐行绘制", view.contains("for ((i, line) in plainLines.withIndex())"))
@@ -125,6 +106,18 @@ class Ocr2HighFixesTest {
         assertTrue("save 默认保留磁盘已有 defs", store.contains("optJSONArray(\"defs\")"))
     }
 
+    @Test
+    fun mcpRemovedFromManifestAndApp() {
+        val manifest = source("AndroidManifest.xml")
+        assertFalse("MCP 服务已移除", manifest.contains("McpService"))
+        assertFalse("FOREGROUND_SERVICE 权限已移除", manifest.contains("FOREGROUND_SERVICE"))
+        assertTrue("只保留 INTERNET", manifest.contains("android.permission.INTERNET"))
+        val nav = source("java/com/nonvioce/cal/ui/NavRailView.kt")
+        assertFalse("NavRail 不再有 MCP 图标", nav.contains("ic_nav_mcp"))
+        val consoleCore = source("java/com/nonvioce/cal/tools/ConsoleCore.kt")
+        assertFalse("控制台不再有 mcp 命令", consoleCore.contains("name = \"mcp\""))
+    }
+
     // ---------------------------------------------------------------- B UI / 工具
 
     @Test
@@ -142,58 +135,16 @@ class Ocr2HighFixesTest {
     }
 
     @Test
-    fun mcpRejectsNonLoopbackHostAndOrigin() {
-        assertTrue(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost("127.0.0.1:8734"))
-        assertTrue(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost("localhost:8734"))
-        assertTrue(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost("[::1]:8734"))
-        assertFalse(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost("evil.example.com"))
-        assertFalse(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost("127.0.0.1.evil.com:8734"))
-        assertFalse(com.nonvioce.cal.tools.McpBindPolicy.isAllowedHost(null))
-        val server = source("java/com/nonvioce/cal/McpServer.kt")
-        assertTrue(server.contains("McpBindPolicy.isAllowedHost"))
-        assertTrue(server.contains("forbiddenResponse"))
-        assertTrue(server.contains("application/json"))
-        val protocol = source("java/com/nonvioce/cal/tools/McpProtocol.kt")
-        assertTrue(protocol.contains("fun isAllowedHost"))
-    }
-
-    @Test
-    fun mcpHttpProtocolRequiresInitializeBeforeToolsCall() {
-        val backend = object : McpBackend {
-            override fun evaluate(expression: String): String = "4"
-        }
-        val protocol = McpProtocol(backend, requireInitialized = true)
-        val call = org.json.JSONObject()
-            .put("jsonrpc", "2.0")
-            .put("id", 1)
-            .put("method", "tools/call")
-            .put(
-                "params",
-                org.json.JSONObject()
-                    .put("name", "evaluate")
-                    .put("arguments", org.json.JSONObject().put("expression", "2+2")),
-            )
-        .toString()
-        val before = org.json.JSONObject(protocol.handle(call).body!!)
-        assertTrue("未握手 tools/call 必须拒绝：$before", before.has("error"))
-        protocol.handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")
-        val after = org.json.JSONObject(protocol.handle(call).body!!)
-        assertFalse("握手后 tools/call 正常执行：$after", after.has("error"))
-        val server = source("java/com/nonvioce/cal/McpServer.kt")
-        assertTrue(server.contains("requireInitialized = true"))
-    }
-
-    @Test
     fun plotSamplerHasTimeoutAndRejectsNonFinitePoints() {
         val err = runCatching {
             PlotSampler.sampleAt("x^2", "x", listOf(0.0, Double.NaN))
         }.exceptionOrNull()
         assertTrue("非有限采样点必须拒绝：$err", err is ToolInputException)
         val src = source("java/com/nonvioce/cal/tools/PlotSampler.kt")
-        assertTrue("Table 路径走 evaluateWithTimeout", src.contains("evaluateWithTimeout"))
+        assertTrue("求值走 evaluateWithTimeout", src.contains("evaluateWithTimeout"))
         assertFalse("不得 catch Throwable 吞掉 OOM/栈溢出", src.contains("catch (t: Throwable)"))
         assertTrue("超时作为错误抛出", src.contains("采样超时"))
-        assertTrue("两条路径都失败时抛出可读错误", src.contains("采样失败："))
+        assertTrue("失败时抛出可读错误", src.contains("采样失败："))
     }
 
     @Test
@@ -234,7 +185,10 @@ class Ocr2HighFixesTest {
         val cuoWei = expectInputError { computeCuoWeiRows(listOf("1", "0", "2", "1024"), 6) }
         assertTrue("错位相减指数偏移上限：$cuoWei", cuoWei.contains("|m+1|"))
         val logic = source("java/com/nonvioce/cal/tools/ToolPageLogic.kt")
-        assertTrue("二分法 c 初始化并先计数再判退出", logic.contains("c=(aa+bb)/2"))
+        assertTrue("二分法中点与迭代在 Giac 程序中执行", logic.contains("c:=(lo+hi)/2") &&
+            logic.contains("while (abs(hi-lo)>tol && i<maxi)"))
+        assertTrue("二分法用 Giac 程序而不是 Kotlin 循环",
+            logic.contains("pua_bis_run_66") && !logic.contains("var lo = aVal"))
         assertTrue("对称变换行数不足不越界", logic.contains("if (exact.size < 3)"))
         assertTrue("未知模式快速失败", logic.contains("未知对称变换模式"))
     }
@@ -251,18 +205,6 @@ class Ocr2HighFixesTest {
     }
 
     // ---------------------------------------------------------------- C 工程
-
-    @Test
-    fun auditRootCoversAppUsedSymjaMembers() {
-        val src = repoFile("symja-audit/src/main/java/AuditRoot.java")
-        assertTrue(src.contains("hasAssignedSymbolValue"))
-        assertTrue(src.contains("assignedValue()"))
-        assertTrue(src.contains("evalf()"))
-        assertTrue(src.contains("getContext()"))
-        assertTrue(src.contains("for (IExpr child : ast)"))
-        assertFalse("去掉无超时兜底求值", src.contains("evaluator.evaluate(command)"))
-        assertFalse("审计根也不开启文件 IO", src.contains("Config.FILESYSTEM_ENABLED = true"))
-    }
 
     @Test
     fun releasePrereleaseFlagDerivedFromTag() {

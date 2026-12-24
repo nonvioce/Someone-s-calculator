@@ -18,10 +18,9 @@ enum class AppTheme(val storageValue: String, val label: String) {
 /**
  * 全局设置（批次 6），对照 Dart `lib/settings.dart` 的 AppSettings。
  *
- * Dart 实际只有三项设置：
- *  1. `mcpPort`      默认 8734，范围 1024..65535；
- *  2. `approxDigits` 默认 10，范围 0..15（计算器与工具页的「近似」都用这个位数）；
- *  3. `eInk`         默认 false（颜色换灰阶、关动画）。
+ * 原生设置项（批次 52 起移除 MCP 端口）：
+ *  1. `approxDigits` 默认 10，范围 0..15（计算器与工具页的「近似」都用这个位数）；
+ *  2. `eInk`         默认 false（颜色换灰阶、关动画）。
  * （Dart 没有「角度/弧度」设置项，也没有把「精确/近似」放进设置面板：
  * 「精确/近似」是主界面菜单的瞬时模式开关，原生保持该菜单项与相同 prefs 键。）
  *
@@ -32,15 +31,11 @@ enum class AppTheme(val storageValue: String, val label: String) {
 object AppSettings {
 
     const val PREFS = "settings"
-    const val KEY_MCP_PORT = "mcpPort"
     const val KEY_APPROX_DIGITS = "approxDigits"
     const val KEY_EINK = "eInk"
     const val KEY_THEME = "theme"
     const val KEY_APPROXIMATE = "approximate"
 
-    const val DEFAULT_MCP_PORT = com.nonvioce.cal.tools.McpPortPolicy.DEFAULT_PORT
-    const val MIN_PORT = com.nonvioce.cal.tools.McpPortPolicy.MIN_PORT
-    const val MAX_PORT = com.nonvioce.cal.tools.McpPortPolicy.MAX_PORT
 
     const val DEFAULT_APPROX_DIGITS = 10
     const val MIN_DIGITS = 0
@@ -49,20 +44,7 @@ object AppSettings {
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isValidPort(port: Int): Boolean =
-        com.nonvioce.cal.tools.McpPortPolicy.validate(port) == null
-
     fun isValidDigits(digits: Int): Boolean = digits in MIN_DIGITS..MAX_DIGITS
-
-    fun mcpPort(context: Context): Int {
-        val p = prefs(context).getInt(KEY_MCP_PORT, DEFAULT_MCP_PORT)
-        return if (isValidPort(p)) p else DEFAULT_MCP_PORT
-    }
-
-    fun setMcpPort(context: Context, port: Int) {
-        if (!isValidPort(port)) return
-        prefs(context).edit().putInt(KEY_MCP_PORT, port).apply()
-    }
 
     fun approxDigits(context: Context): Int {
         val d = prefs(context).getInt(KEY_APPROX_DIGITS, DEFAULT_APPROX_DIGITS)

@@ -553,7 +553,7 @@ class ConsoleActivity : AppCompatActivity() {
     private fun pickSuggestion(s: ConsoleSuggestion) {
         val text = rawInputText()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
-        // 批次 49：函数补全插空槽模板（Name[, , ]），命令仍用原模板。
+        // 批次 49/76：函数补全插 Giac 圆括号空槽模板（name(, , )），命令仍用原模板。
         val picked = if (consoleCommandFor(s.name) == null && signatureBook.get(s.name) != null) {
             s.copy(
                 template = consoleFunctionTemplate(s.name, signatureBook),
@@ -628,6 +628,34 @@ class ConsoleActivity : AppCompatActivity() {
                 renderOutput()
                 return
             }
+        }
+
+        // 批次 63：插件注册的控制台命令（内置命令优先，不被插件覆盖）。
+        val spaceIndex = raw.indexOf(' ')
+        val commandToken = if (spaceIndex < 0) raw else raw.substring(0, spaceIndex)
+        val pluginCommand = if (consoleCommandFor(commandToken) == null) {
+            com.nonvioce.cal.plugin.PluginManager.get(this).findConsoleCommand(commandToken)
+        } else {
+            null
+        }
+        if (pluginCommand != null) {
+            val args = if (spaceIndex < 0) "" else raw.substring(spaceIndex + 1).trim()
+            plotExecutor.execute {
+                val output = try {
+                    pluginCommand.handler(args)
+                } catch (t: Throwable) {
+                    val detail = t.message?.takeIf { it.isNotBlank() }?.let { "：$it" }.orEmpty()
+                    "插件命令执行失败：${t.javaClass.simpleName}$detail"
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    appendEntry(UiEntry(raw, text = output))
+                    historyStore?.record(raw, output, 0)
+                    persistHistory()
+                    renderOutput()
+                }
+            }
+            return
         }
 
         val plan = planConsoleCommand(raw, typed = typed)
@@ -743,41 +771,31 @@ class ConsoleActivity : AppCompatActivity() {
                 }
             }
 
-            ConsoleOp.OPEN_MCP -> {
-                startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
-            }
-
             ConsoleOp.OPEN_SETTINGS -> {
                 startActivity(android.content.Intent(this, com.nonvioce.cal.SettingsActivity::class.java))
             }
 
-            ConsoleOp.PLOT -> plot(raw, plan)
-            ConsoleOp.N -> {
-                val expr = plan.evalExpr.orEmpty()
-                SymjaEngine.evaluateAsync(expr, approximate = false, preview = false) { result ->
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        if (result.ok) {
-                            val text = result.text.orEmpty()
-                            appendEntry(UiEntry(raw, text = text))
-                            historyStore?.record(raw, text, result.elapsedMs)
-                            persistHistory()
-                        } else {
-                            appendEntry(UiEntry(raw, error = result.error ?: "未知错误"))
-                            historyStore?.record(raw, null, result.elapsedMs)
-                        }
-                        renderOutput()
-                    }
-                }
+            ConsoleOp.APPROX -> {
+                val on = plan.expr == "on"
+                AppSettings.prefs(this).edit().putBoolean(AppSettings.KEY_APPROXIMATE, on).apply()
+                val msg = plan.text ?: if (on) "近似模式：开" else "近似模式：关"
+                appendEntry(UiEntry(raw, text = msg))
+                historyStore?.record(raw, msg, 0)
+                persistHistory()
+                renderOutput()
             }
+
+            ConsoleOp.PLOT -> plot(raw, plan)
         }
     }
 
     private fun plot(raw: String, plan: ConsoleCommandPlan) {
         val expr = plan.expr.orEmpty()
+        // 批次 76：plot ans 与主计算/控制台求值一样做宿主 ans 注入（绘图走 SymjaEvalPool）。
+        val sampleExpr = SymjaEngine.substituteAns(expr)
         plotExecutor.execute {
             val outcome = runCatching {
-                val ys = PlotSampler.sampleExplicit(expr, "x", -6.3, 6.3, 240)
+                val ys = PlotSampler.sampleExplicit(sampleExpr, "x", -6.3, 6.3, 240)
                 val built = buildExplicitSeries(ys, -6.3, 6.3)
                 if (built.points.none { it.isFinite }) {
                     throw IllegalStateException("表达式无法解析或没有可绘制的有限点")

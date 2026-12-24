@@ -1401,3 +1401,412 @@
 - A 提交 `fd56b1d`；B 提交 `dbfe3d2`；`Native (Android) CI` run **50699968063** 全绿
   （native / release / report / release-handoff 成功；tests=389 failures=0 errors=0 skipped=0；
   release APK 6,362,009 字节 < 6,750,000）。
+
+
+## 2026-12-23 · 批次 60：弃 MCP + 拆 Symja + Giac 引擎/控制台/函数面板（engine/giac）
+
+### 已完成
+- MCP 弃用：删除 McpServer/McpService/McpProtocol/McpHttpFraming/McpConcurrencyGate/PlotImage 与 MCP 图标/通知权限/端口设置；NavRail 收束为工具/控制台/设置/关于 4 项。
+- 拆 Symja：native/app/src 中 org.matheclipse 引用为 0；build.gradle.kts 去除 matheclipse/guava/log4j2-android/nanohttpd/desugar/multiDex；symja-audit 目录与 workflow 删除；proguard 只保留 GiacNative JNI keep。
+- Giac 引擎层：GiacNative（JNI arm64 + host 单测）、GiacCore（会话绑定/归一/导入导出）、GiacSyntax（函数名/常量映射）；SymjaEngine/SymjaEvalPool 保留门面名，内部走 Giac 单 worker 上下文。
+- 语法/控制台/函数面板：ExprAst/ExprDoc 序列化为 Giac 小写 name(args)；MathLayout 显示映射与 == → =；控制台命令表重写（del/approx/vars，去掉 N/mcp）；functions.json 123 函数 / 4 常量 / 13 组，function_signatures.json 同步；Dart parity 目录与 console golden 生成器同步。
+- 测试：非工具引擎/控制台/显示/近似/函数目录测试按 Giac 口径更新；Dart golden（parse/exprDoc/solutions/tools/console/functions）与 Kotlin 对齐。
+
+### 17 工具迁移 TODO（本批不改行为，仅保证编译；表达式待下一批转 Giac）
+- 1 错位相减：computeCuoWeiRows 的 With/Equal 表达式及 approxOf 的 N[Round[Rationalize[...]]]。
+- 2 二项分布 / 3 超几何分布：ToolPages 的 With/And/GreaterEqual/Table/Binomial + Rationalize/N[Round[...]]。
+- 4 卷积分布列：With/Flatten/Table/Total/Rationalize 与列表 [[i,j]]。
+- 5 卡方检验 / 6 回归 / 7 混合方差 / 8 直方图统计：With/Module/Table/Total/Mean。
+- 10 分组分配：Factorial/StirlingS2 名称与输出格式；11 n 边形染色：多项式形式纯表达式（已验证可出值）。
+- 12 对称变换 / 13 圆的方程：With/Module/Solve/. First[...]/== 与 Sqrt。
+- 14 三点法向量：Cross[{...},{...}] 的 {} 列表语法。
+- 15 二分法：Module/While/AppendTo/Which/Break/ReplaceAll 整套程序式表达式。
+- 16/17 函数图像、参数方程：PlotSampler 已走 Giac evalf + 逐点采样；参数方程文本仍为旧显示语法。
+- ToolChartData：histogramDensityExpr/histogramEdgesExpr/regressionScatterExpr/regressionLineExpr/chiSquareProportionsExpr 仍为 Mathematica 表达式。
+- ToolPageLogic 的 SymjaToolEval 工具表达式与 ToolParityBatch9d/9e、Batch12/13/14/16/25 等深度工具断言已用 @Ignore（批次 60：17 工具表达式待迁 Giac）暂缓，待迁移后恢复。
+
+### 测试 / CI 证据
+- 见下方最终回填（run / tests / release APK 字节）。
+
+
+## 2026-12-23 · 批次 63：插件系统第一版 + 移除旧工具入口 + 插件管理页（engine/giac）
+
+### 已完成
+- 旧入口移除：NavRail 展开项改为 **插件 / 控制台 / 设置 / 关于**（工具图标替换为 `ic_nav_plugin`）；`CalculatorActivity` 的插件入口进 `PluginManagerActivity`；设置页新增「插件管理」入口。`ToolsHomeActivity` / `ToolsActivity` 从 `AndroidManifest.xml` 摘除（不可达），工具实现代码（`tools/` 17 工具）本轮保留不改行为，后续做「高中数学工具」插件时再迁。
+- 插件系统核心（`native/app/src/main/java/com/nonvioce/cal/plugin/`）：
+  - `PluginApi.kt`：`PLUGIN_API_VERSION = 1`、`PluginEntry.onCreate(host: PluginHost)`、`PluginHost`（`context` / `registerToolPage(id,name,description,factory)` / `registerConsoleCommand(name,help,handler)` / `evaluate(expr): String`）、`PluginToolPage` / `PluginConsoleCommand`。
+  - `PluginManifest.kt`：`manifest.json` 解析（id/name/version/apiVersion/minAppVersion/entry 必填，description/permissions 可选；非法 id/entry/缺字段/坏 JSON 抛 `PluginException`）。
+  - `PluginRegistry.kt`：`DEFAULT_REGISTRY_URL = https://raw.githubusercontent.com/nonvioce/Someone-s-calculator-plugins/main/index.json`（官方仓库尚未建，先按约定地址，可覆盖）；解析 `{"plugins":[{"id","name","version","description","minAppVersion","sha256","url"}]}`（可选 `sizeBytes`）；HttpURLConnection 超时 8s/10s、1MB 上限、可读错误。
+  - `PluginInstaller.kt`：zip 安装校验 `manifest.json` + `classes.dex` 存在、apiVersion 兼容、路径穿越/绝对路径/反斜杠/盘符拒绝、sha256 校验（registry 提供时）、解压到 `filesDir/plugins/<id>/`（暂存后替换）；`uninstall` 删目录；`download` 下载 zip；纯 JVM 无 Android 依赖。
+  - `PluginLoader.kt`：`DexClassLoader(classes.dex, codeCacheDir/plugin_dex/<id>, null, parent)` 加载 entry 类并 `onCreate(host)`；`catch (Throwable)` 兜底并返回 `PluginLoadResult.Failed`；`PluginHostImpl` 收集本插件注册的工具页/命令。
+  - `PluginManager.kt`：单例（SharedPreferences `plugins` 持久化 enabled/error）；已安装列表含 enabled/disabled/error/loaded；`install` / `installFromUrl` / `setEnabled` / `uninstall` / `loadEnabledPlugins`；`CalApplication` 启动后台线程 `loadOnStartup` 加载启用插件。
+- 宿主代理与入口：`PluginToolHostActivity`（按 `pluginId + toolId` 找 `PluginToolPage` 并显示 factory View，带标题栏/返回，插件 View 抛错兜住显示错误）；`PluginManagerActivity`（已安装列表：名称/版本/启用开关/卸载确认/加载错误；已注册工具页可点开宿主代理页并列出控制台命令；官方插件库：后台拉取索引，展示版本/大小/描述并确认安装；文案说明默认不带插件与第三方风险、官方 sha256 校验；走 MD3/E-Ink/樱花主题）；`ConsoleActivity` 接入插件控制台命令（内置命令优先）。
+- 测试：新增 `PluginSystemTest`（14 条：manifest 合法/缺字段/坏 JSON、registry 合法/异常、zip 安装/sha256 失配/缺 manifest/dex/路径穿越/非法 apiVersion、Manager 启停持久化/错误清理/覆盖更新/坏包非法 id、Loader 源码契约）与 `Batch63Test`（5 条：NavRail/Manifest/插件管理页/核心与宿主源码契约/旧代码保留不可达）；更新 `Batch41NavRailTest` / `TopBarToolsNavTest`。总 **tests=388 failures=0 errors=0 skipped=64**（skipped 主要是批次 60 暂缓的 17 工具表达式测试）。
+
+### 遗留 TODO
+- 真 `DexClassLoader` 加载缺测试 dex fixture：JVM 单测仅锁源码契约，未在 CI 用 Android SDK `d8` 编测试 dex 做端到端加载；需真机/模拟器验证插件加载。
+- 官方插件库仓库 `nonvioce/Someone-s-calculator-plugins` 与 `index.json` 尚未创建；MCP 与「高中数学工具」两个官方插件本体未做。
+- 插件控制台命令未接入控制台补全/help 列表；本地第三方 zip 安装暂未做 UI（安装器/管理器 API 已支持）。
+- 旧工具表达式测试仍 `@Ignore`，等迁移到「高中数学工具」插件后恢复。
+
+### 测试 / CI 证据
+- 提交：`ebb972a`（实现）、`35bfdf6`（修正 Manifest 注释与 Loader 契约断言）。
+- Native (Android) CI run **51345553195**（`35bfdf6`）全绿（native / release / report / release-handoff 成功；tests=388 failures=0 errors=0 skipped=64）。
+- release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）。
+
+
+## 2026-12-23 · 批次 64：「高中数学工具」17 工具迁 Giac 口径 + 恢复 @Ignore 测试（engine/giac）
+
+### 已完成
+- 新增 `tools/ToolMath.kt`：`Rat`（BigInteger 精确有理数）+ `GExpr`（sqrt 根式）与精确/近似行构造；工具页面统计/分布/几何/二分法改 Kotlin 精确计算，不再依赖 Mathematica 表达式求值。
+- 表达式与用户可见公式统一 Giac 语法（小写名 + `()` + `*` + `^`）：
+  - `ToolPages`：`binomialExactTableExpr` / `hypergeometricExactTableExpr` 改 `seq(binomial(...), i=a..b)`，回归/卡方表达式改 `evalf([...])`；
+  - `ToolChartData`：直方图密度/边界改 `seq(...)`，散点/回归直线/卡方比例改 Giac 向量与 `evalf`，图表数值同时由 Kotlin 计算；
+  - `ToolPageLogic`：错位相减显示 `S(n) = (A*n + B)*q^n - B`；参数方程预设与提示改 `cos(t)/sin(t)/sqrt(2)/pi`；对称/圆的方程乘法改 `*`；三点法向量输出 Giac 向量 `[0, 0, 2/3]`；圆半径输出 `sqrt(2)`；
+  - `ToolsActivity` 旧表达式（`With/Total/Rationalize/Table` 等）与 `tools/` 源码中 Mathematica 风格表达式清零。
+- 测试：移除全部 **64** 处 `@Ignore`（Batch12 13、Batch13 8、Batch14 13、Batch16 3、Batch25 1、Batch31 1、Ocr2Medium 2、Ocr2High 1、ToolParityBatch9d 8、ToolParityBatch9e 14），共 `@Ignore` **64 → 0**；断言按 Giac/Kotlin 新口径修正（向量 `[...]`、`sqrt(...)` 小写、`*` 公式、新二分法输出 1.521423/1.414185 等）。
+- `ExactApproxFormatter`：有理数精确串直接 BigDecimal 取近似，避免 `evalf` 有效位与位数口径歧义。
+
+### 遗留 TODO
+- 17 工具入口页本轮仍从 Manifest 摘除不可达（保留工具逻辑）；下一轮做「高中数学工具」插件时接入并打包。
+- 工具页面层已不依赖 Giac 表达式；Giac 引擎继续服务控制台 / 函数面板 / PlotSampler 采样。
+
+### 测试 / CI 证据
+- 提交：`457a7bc`（工具迁移 + 测试恢复）、`95e9656` / `5b945a0`（编译修正）、`6722f3f`（测试源码断言修正）。
+- Native (Android) CI run **51357176607**（`6722f3f`）全绿（native / release / report / release-handoff 成功；**tests=388 failures=0 errors=0 skipped=0**）。
+- release APK：**13,516,446 字节**（13.52 MB decimal；闸门 6,750,000 report-only，`gate: OVER delta=+6,766,446`，主因 `libgiac_jni.so` 12,311,032 字节）；debug APK 18,103,633 字节。
+
+
+## 2026-12-23 · 批次 65：拆 :plugin-api + :plugin-math-tools（17 工具插件化 + zip 打包，engine/giac）
+
+### 已完成
+- `:plugin-api`（`native/plugin-api/`，Android library）：迁出 `PluginApi.kt`（`PluginEntry` / `PluginHost` / `PLUGIN_API_VERSION=1` / `PluginToolPage` / `PluginConsoleCommand`），app `implementation(project(":plugin-api"))`；app 不再保留第二份。
+- `:plugin-math-tools`（`native/plugin-math-tools/`，Android library，`compileOnly(project(":plugin-api"))` + compileOnly appcompat/material）：
+  - 从 app 搬入 17 工具实现与依赖：`ToolsActivity.kt`→`MathToolsPageView`（View 承载，去掉 Activity/Toolbar/主题私有依赖，结果区改 TextView 回退）、`tools/{ToolCores,ToolPages,ToolPageLogic,ToolMath,ToolChartData,ToolRow,ToolCatalog,ExactApproxFormatter,CoalescingTaskRunner}.kt`、`ChartView/PlotView/PlotCore/PlotSampler/CurveSmoothing/SymjaApproxFormatter` 镜像到插件包 `com.nonvioce.cal.mathplugin`；app 内旧文件已删。
+  - 插件入口 `com.nonvioce.cal.mathplugin.MathToolsPlugin`：`onCreate(host)` 注入 `PluginEval.host=host` 并注册 **17 个工具页**（id `tool-01-cuowei`…`tool-17-parametric-plot`），factory 返回 `MathToolsPageView(ctx, 工具名)`；求值统一 `host.evaluate(expr)`。
+  - `src/main/assets/manifest.json`：`id=math-tools` / `name=高中数学工具` / `version=1.0.0` / `apiVersion=1` / `minAppVersion=1.2.5` / entry `com.nonvioce.cal.mathplugin.MathToolsPlugin`。
+  - 打包任务 `:plugin-math-tools:packagePluginZip`：从 AAR 取 classes.jar，用 Android SDK `d8 --release --min-api 24 --lib android.jar` 生成 classes.dex，连同 manifest.json 打 `build/dist/math-tools-1.0.0.zip`。
+- 宿主侧：`PluginRegistry.DEFAULT_REGISTRY_URL` 改为主仓库 `https://raw.githubusercontent.com/nonvioce/Someone-s-calculator/main/plugins/index.json`（索引/Release 后续放主仓库）；`PluginSystemTest` 同步 URL；插件管理页/代理页沿用原有注册列表展示。
+- 测试：app 单测保留 388 条（新增 `TestEngineBridge` 将插件求值桥回宿主 Giac；受影响源码路径断言补插件模块候选路径并改「TexView/Toolbar」为插件承载口径）；插件模块新增 `MathToolsPluginTest`（3 条：17 工具注册、host.evaluate 委托、manifest 契约）。
+- CI（native-ci.yml）：native job 增加 `:plugin-math-tools:testDebugUnitTest` / `:plugin-math-tools:packagePluginZip`，新增插件单测汇总、zip 字节记录与 `native-plugin-math-tools-<sha>` artifact 上传；release job 同步跑插件单测；invariant 检查改读插件模块页面源码。
+
+### 测试 / CI 证据
+- 代码提交 `64a4161`（拆分/实现/CI），`21d4023`（补 ToolInputException 可见性：宿主保留 PlotCore/PlotSampler 共用定义 + 插件 PlotCore 显式导入）；`PluginEval` 桥在单测由 `TestEngineBridge` 接回宿主 Giac 引擎。
+- Native (Android) CI run **51364916031**（`21d4023`，run 228）全绿：native / release / report / release-handoff 成功。
+  - app 单测：**tests=388 failures=0 errors=0 skipped=0**
+  - 插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**
+  - 插件包：`native/plugin-math-tools/build/dist/math-tools-1.0.0.zip` = **124,406 字节**（manifest.json + classes.dex；d8 --release --min-api 24），artifact `native-plugin-math-tools-21d40238…` 上传成功。
+  - release APK：**13,516,446 字节**（13.52 MB decimal；size gate report-only OVER delta=+6,766,446，主因 `libgiac_jni.so` 12,311,032 字节，与批次 64 持平）；debug APK 17,972,619 字节。
+  - 失败修复：首轮 run 51363847949 失败（app 保留的 PlotCore/PlotSampler 与插件 mathplugin/PlotCore 缺 ToolInputException 符号），`21d4023` 修复后转绿。
+
+### 遗留 TODO
+- 官方索引文件 `plugins/index.json` 尚未提交主仓库；Release zip / GitHub Release 未创建（按老板要求先不打 tag 不发 Release）。
+- 插件包尚未在真机/模拟器做 DexClassLoader 端到端真加载（JVM 单测锁定入口注册 17 页、host.evaluate 委托、manifest 契约；宿主代理/管理页已可承载）。
+- 结果区 TeX：插件内暂以等宽 TextView 展示 `row.text`（不依赖宿主私有 MathLayout/TexView），后续可在 plugin 自带轻量渲染或暴露 API 后恢复。
+- 插件管理页的已安装插件卡片/官方库 UI 未做端到端截图验证；`PluginRegistry`/`PluginManifest` 字段已与 manifest.json 对齐。
+
+
+## 2026-12-24 · 批次 70：二分法收口 —— Giac 精确有理数 + golden 语义容差（engine/giac）
+
+### 已完成
+- `computeBisectionPolynomial`（`native/plugin-math-tools/.../tools/ToolCores.kt`）：
+  - 多项式系数、区间端点、tolerance 全部用 `glit` 精确整数/有理数送入 Giac，去掉 `evalf` 近似；
+  - 程序内 `mid=(lo+hi)/2`、`abs(hi-lo)>tol`、端点异号与 `fc` 判零全部精确有理数比较，宽区间（±1e308）不再溢出成 infinity/undef；
+  - 输出仍由 Giac 排版：root/error/rows 的 a,b,c,fc 统一在程序里 `evalf(...,15)` 后返回，Kotlin 侧用 `parseGiacNumber` 解析（不再自行 `toDouble()` 计算或丢弃 `undef`）。
+- `ToolGoldenTest.bisectionMatchesDart`（`native/app/src/test/.../tools/ToolGoldenTest.kt`）：
+  - 只对 bisection 改为语义容差比较：root/error/每行字段按输入 tolerance 或相对量级 `1e-9` 比较，iterations 允许与 Dart golden 相差 ±2；
+  - 宽端点用例（`large-same-sign-endpoints`）Dart double 因 ULP 提前停在根/端点（51 行），精确有理数继续跑到 `maxIterations=1000`，该截断行数差异显式豁免，只比对共同前缀行；
+  - `.error` 非法用例仍严格比对错误文案，其余工具 golden 保持原严格比对。
+  - 注释已写明理由：Dart double 轨迹是退役 Flutter 规格书遗物，不可逐位复刻，Giac 精确算数学等价即可。
+
+### 测试 / CI 证据
+- 提交：`6fc8286`（fix(batch70)），已 push `engine/giac`。
+- Native (Android) CI run **51390874031**（`6fc8286`）全绿：native / release / report / release-handoff 成功。
+  - app 单测：**tests=388 failures=0 errors=0 skipped=0**（含 `Batch31Test > bisectionHandlesWideEndpointsAndPageCountMatchesRows`、`ToolGoldenTest > bisectionMatchesDart`）
+  - 插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**
+  - release APK：**13,516,446 字节**（13.52 MB decimal；size gate report-only OVER delta=+6,766,446，主因 `libgiac_jni.so` 12,311,032 字节）
+  - 插件包 `math-tools-1.0.0.zip`：**131,779 字节**
+
+
+## 2026-12-24 · 批次 71：预发布 APK 2.0.0-beta.1 + 高中数学工具插件 Release + plugins/index.json
+
+### 已完成
+- 版本：`native/version.properties` → `buildNumber=29` / `versionName=2.0.0-beta.1`（versionCode 2029）；`Batch30Test` 断言、`native/README.md`、`PluginRegistry` 注释同步。
+- `build-apk.yml`（tag 发布）：
+  - 补上 Giac 构建：缓存 `~/.cache/giac-probe`、NDK 27.0.12077973、`build_giac_android.sh` + `build_giac_host.sh`（输出 `jniLibs/arm64-v8a/libgiac_jni.so` 与 host 单测库）、记录 `.so` 体积；
+  - tag 推导：`vX.Y.Z-beta.N` 若与 `version.properties` versionName 一致就采用其 buildNumber（2.0.0-beta.1 → 29 → 2029），否则回退历史 beta+N 映射；
+  - Gradle 增跑 `:plugin-math-tools:testDebugUnitTest`；报告 artifact 带 giac 日志；
+  - 体积闸门对齐 `native-ci.yml` 批次 59 改为 report-only（Giac `.so` 约 12.3MB，APK 必超 6,750,000 字节）。
+- 新增 `.github/workflows/plugin-release.yml`：`plugin-math-tools-v*` tag → 构建 `:plugin-math-tools:packagePluginZip`（121KB 级）→ `gh release create` 附 `math-tools-<ver>.zip` → 计算 sha256/字节 → 生成 `plugins/index.json`（字段对齐 `PluginRegistry.kt`：`id/name/version/description/minAppVersion/sha256/url/sizeBytes`）并提交到 `main`；带失败诊断与 `engine/giac` 回退路径。
+- 预发布 APK：tag `v2.0.0-beta.1` → `cf22964`，GitHub prerelease `app-arm64-v8a-release.apk` **13,516,450 字节**（发布签名，badging 校验 versionCode 2029 / versionName 2.0.0-beta.1，非 debug）。
+- 插件 Release：tag `plugin-math-tools-v1.0.0` → `a27b623`，资产 `math-tools-1.0.0.zip` **131,779 字节**，sha256 `2035dd519428eb3954d9290fa3947055c82c9e926e400ddde8e799ae6baaf701`（重新下载校验一致）；`plugins/index.json` 已由 workflow 提交到 `main`（commit `1bac8d4`）。
+
+### 测试 / CI 证据
+- 提交：`4808d54`（版本/workflow）、`a27b623`（index 步骤诊断+回退）、`cf22964`（体积闸门 report-only + Registry 注释）。
+- Native CI run **51451244932**（`4808d54`）全绿：native / release / report / release-handoff 成功。
+- plugin-release run **51452175986**（`a27b623`）全绿；首次 run 51451311225 卡在 index 步骤，加诊断后重推 tag 成功。
+- build-apk run **51453589820**（`v2.0.0-beta.1` @ `cf22964`）全绿：Giac 构建、单测、R8、badging、签名比对、Release 发布全部成功；首次 run 51452524780 因旧硬体积闸门失败。
+
+### 遗留 TODO
+- 预发布 `2.0.0-beta.1` 的 versionName 高于 `1.2.5`，App 内「检查更新」（取非 draft Release 最大 SemVer）会对旧版提示该预发布；正式版发布后自然收敛。
+- 插件 Release workflow 只更新 `main` 的 `plugins/index.json`，未动 `main` 其他文件；`engine/giac` 与 `main` 仍分叉。
+- 尚未在真机安装预发布 APK / DexClassLoader 加载插件端到端验证。
+
+## 2026-12-24 · 批次 72：修复 Android 14+ 插件 dex 可写导致加载失败 + 预发布 2.0.0-beta.2
+
+### 问题
+- 真机（Android 15/16）装 `v2.0.0-beta.1` 启用「高中数学工具」报：
+  `SecurityException: Writable dex file '/data/user/0/com.nonvioce.cal/files/plugins/math-tools/classes.dex' is not allowed.`
+- 根因：Android 14+（targetSdk≥34）禁止 `DexClassLoader` 加载对应用可写的 dex；`PluginInstaller` 解压出的文件默认带写权限。
+
+### 修复
+- `PluginInstaller.kt`：新增 `makeFilesReadOnly(root)`（递归把普通文件设为只读，目录保留可写以便卸载/覆盖替换）与 `ensureDexReadOnly(dex)`（强制 `setWritable(false,false)`/`setReadOnly()`，以 `!canWrite()` 为准）；`install()` 解压完成后、原子替换前执行只读化并校验 `classes.dex` 不可写，否则抛 `PluginInstallException`；更新/重装走同一路径重新解压后再设只读。
+- `PluginLoader.kt`：加载前调用 `ensureDexReadOnly(dexFile)`（兼容已安装的老插件目录）；构造 `DexClassLoader` 时捕获 `SecurityException`，强制只读后重试一次。
+- 测试：`PluginSystemTest` 断言安装后 `classes.dex`/`assets/readme.txt` 只读且插件目录仍可写、新增 `ensureDexReadOnlyMakesLegacyWritableDexReadOnly`、源码契约断言加载前只读检查与 `SecurityException` 兜底；`Batch30Test` 版本断言同步 30 / 2.0.0-beta.2。
+- 版本：`native/version.properties` → `buildNumber=30` / `versionName=2.0.0-beta.2`（versionCode 2030）；`native/README.md` 同步。
+
+### 证据
+- 提交：`13207ea`（fix + 版本），tag `v2.0.0-beta.2`；`engine/giac` 保留，未合 `main`，插件 zip/index 未动。
+- Native CI run **51467316944**（`13207ea`）全绿：native / release / report / release-handoff 成功（handoff 按配置 skipped）。
+- build-apk run **51467341530**（`v2.0.0-beta.2` @ `13207ea`）全绿：build job success（Giac 构建、单测、R8、badging 断言 versionCode 2030 / versionName 2.0.0-beta.2、签名校验、Release 发布）。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.2 （prerelease，非 draft），资产 `app-arm64-v8a-release.apk` **13,516,450 字节**；重新下载校验字节一致，sha256 `9d4ccd9aadd8fd4bb05899433fd07e8ad2eef5517546c2f9d3e022d1e3cdd6d9`。
+- 遵循仓库约束未在本地编译；单测/构建以 GitHub Actions 结果为证，真机端到端加载待用户安装 beta.2 验证。
+
+## 2026-12-24 · 批次 73：真机反馈 4 条（函数面板滚动 / solve `=` / `:=` / `ans`）+ Giac 语法审计
+
+### 已修复
+- **函数面板滑不到底**：`FunctionPaletteDialog.kt` 改为自建受屏幕约束 `Dialog`（高 84% 屏、宽 92% 屏上限 600dp，透明窗底 + 圆角容器），列表 `ScrollView` 改 `LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)` 吃掉剩余高度，`listHost` 底部 16dp 内边距，监听 IME inset 并设 `SOFT_INPUT_ADJUST_RESIZE`；不再把固定 360dp 的 ScrollView 嵌在 `MaterialAlertDialog` 外层滚动容器里（旧实现内层吃手势、外层滚不到最后一项）。
+- **solve 键**：`CalcKeypad.SOLVE.longPress` 由 `==` 改为 `=`；solve prefill 无 `==` 残留；`Batch12Test`/`CalcKeypadTest` 断言同步。host Giac 探针实测 `solve(x^2-1=0, x) = list[-1,1]`。
+- **SUBST/赋值键**：`CalcKeypad.SUBST` 标签 `/.→` → `:=`，`longPress` `=` → `:=`（label/payload 均为 `:=`）；`CalculatorActivity` 的 `KeyAction.SUBST` 改为 `input.insertLiteral(":=")`，不再插旧替换规则骨架。host Giac 探针实测 `probe_x := 5` → `5`、`probe_x+1` → `6`。
+- **ans**：`CalculatorActivity` 的 `KeyAction.ANS` 插入 `ans`；历史预览/旧 `%` 显示统一为 `ans`（`MathLayout.displayMathText`）；`SymjaParser` 的 `%` 解析为 `ans`；控制台帮助 `%` → `ans`（`ConsoleCore.kt` 与 `lib/console_core.dart` 同步以保 golden）。Giac 内置 `ans` 读 `history_out`，而 JNI 直接 gen+eval 不写 `history_out`，故由 `SymjaMode.substituteAns` 在宿主把独立 `ans`/旧 `%` 注入为 `(上次结果)`，兼容 `2ans` 隐式乘法且不误伤 `x2ans`/`ansVar`。
+- 测试：新增 `Batch73Test`（5 个用例：面板布局契约、键位语法、solve 序列化、ans 全链路、ans 注入边界）；`GiacProbeTest` 增加 `solveEquationProbe`/`assignmentProbe`；更新 `CalcKeypadTest`/`Batch12Test`/`Batch31Test`。
+
+### 测试 / CI 证据
+- 提交：`565e7e1`（4 条修复 + 测试）、`a99210d`（host Giac 探针）、`359e40e`（ans `2ans` 隐式乘法边界）。
+- Native CI run **51472654590**（`359e40e`）全绿：native / release 成功，report 已产出 `native-success-51472654590`（release-handoff 按配置 skipped）。
+  - app 单测（release）：**tests=396 failures=0 errors=0 skipped=0**；native job 日志 **399 PASSED**（含插件 / 探针）；plugin_tests=3 failures=0。
+  - GIAC_PROBE：`solve(x^2-1=0, x) = list[-1,1]`、`probe_x := 5 = 5`、`probe_x+1 = 6`。
+- 前置 run `51471780448`（`565e7e1`）、`51472192501`（`a99210d`）均全绿；`a99210d` 已验证 396 tests / 0 failures。
+- 本轮未改版本号、未打 tag、未发 Release、未合 `main`。
+
+### 待老板确认：仍不符合 Giac 语法习惯（本轮只列不改）
+1. `keypad/CalcKeypad.kt:293` C 键长按 `P` payload=`FactorialPower`：Giac 无此函数名且 `GiacSyntax` 未映射 → 实际发送 `FactorialPower(a,b)`；`MathLayout.kt:492` 还把它显示成 `factorial`（语义错）。建议映射 Giac `perm(n,p)`（排列数）或下架该长按。
+2. `parity/ExprAst.kt:77` `Brace` 序列化为 `{...}`、`ExprDoc.kt:254` 矩阵模板 `{{1,2},{3,4}}`：Giac 中 `{}` 是集合，列表/矩阵应为 `[[1,2],[3,4]]` / `list[...]`。
+3. `parity/SymjaParser.kt:49-59,172,185-220` 仍解析 `Sin[x]`/`Solve[...]` 方括号调用、`==`、`->`、`{n,1,Infinity}`；运行时输入走 ExprDoc（仅 parity golden 使用），建议标注 legacy 并把新用例改 Giac 语法。
+4. `parity/SolutionRules.kt:20,249-290,416-430` 仍以 `x->v`、`{{}}`、`Sqrt[]`/`Pi`/`I`/`E`/`Infinity` 为主；Giac `solve` 的 `list[x=1]` 只经 `formatGiacSolutionList` 纯文本、未进结构化/TeX。建议以 `list[...]`/`x=1` 为主路径，`->` 仅兜底。
+5. `parity/MathLayout.kt:487-515,571-614,641-653` 显示层仍认 `==→=`、`Name[...]`、大写 `Sqrt/Abs/Surd/Log/N`，`atomOfText` 认 `->`/`/.`；`parity/SymjaMode.kt` 注释、`ToolsActivity.kt:240-241,277` 注释、`ParamHints.kt:11` 注释仍写 `Log[9]`/`N[Round[]]`/`Name[, , ]` 等旧口径。
+6. `keypad/CalcKeypad.kt` 内部 payload 仍是 Mathematica 大写名（`Sin/Cos/Tan/Log/ArcSin/Binomial/Solve/D/Integrate/Sum/Product/Limit/Sqrt/Surd` + `Pi/E/I/Infinity`）依赖 `GiacSyntax` 映射；建议直接用 Giac 小写名/常量，减少 #1 类失配（`ANS` 键标签仍大写，插入已是 `ans`）。
+7. `tools/ConsoleCore.kt:262`（及 `lib/console_core.dart:191`）帮助仍写「`a := 42 或 a = 42`」；Giac 中 `=` 是方程，建议只留 `a := 42`。
+8. `engine/GiacCore.kt:18-24,140-154` 保留旧语法兼容层（`Clear[x]`/`Sin[x]`/`==→=`/顶层 `a = 1→a := 1`/`N[...]`）；建议文档注明仅旧存档兼容。
+9. `tools/PlotSampler.kt:63-70` `isListResult` 把 `{...}` 当列表（Giac 是集合）；另 `plot ans` 走 `SymjaEvalPool` 未做 ans 注入（主计算/控制台求值走 `SymjaEngine` 已支持）。
+10. `README.md` 仍写 Flutter + Symja 求值/`SymjaBridge`/Symja 语法/LGPL Symja 依赖；`native/README.md:29` 仍写 `SymjaEngine.kt —— Symja 直连`；建议更新为 Android native + Giac 1.2.4 / JNI。
+11. 已扫 `functions.json` / `function_signatures.json`（各 123 项）：名称均为 Giac 可用名（`BesselI/J/K/Y/Gamma/Beta/Zeta` 是 Giac 内置大写名，`expand`/`log` 可用），无 `N[]`/`List[]`/`Sin[]` 残留。
+
+## 2026-12-24 · 批次 74：修真机插件加载 CNFE（Android 16）+ 插件开发文档 + 预发布 2.0.0-beta.3
+
+### 问题
+- 真机（Android 16）装 `v2.0.0-beta.2`，启用「高中数学工具」报
+  `加载失败：插件加载失败：ClassNotFoundException: com.nonvioce.cal.mathplugin.MathToolsPlugin`。
+- beta.1 的 `SecurityException: Writable dex file` 已消失（只读修复生效，DexClassLoader 构造未抛），
+  但 `Class.forName` 找不到类；核对 zip（131,779 字节）`classes.dex`（131 个类定义）确含
+  `Lcom/nonvioce/cal/mathplugin/MathToolsPlugin;`，`manifest.entry` 正确。
+- 推测根因：Android 16 ART 对「从文件路径加载的 dex」仍有额外限制/打开失败，DexPathList 打不开 dex 时
+  `Class.forName` 表现成 CNFE。另发现宿主 release R8 开 `-repackageclasses 'x'` 且未 keep 插件 API，
+  存在接口被改名后插件解析失败的风险。
+
+### 修复
+- `PluginLoader.kt`：API 26+ 改用 **`InMemoryDexClassLoader`**——把 `classes.dex` 读入
+  `ByteBuffer.allocateDirect(len)`、`put` 后 `flip()` 加载，不走文件路径权限检查；API 24/25 回退
+  `DexClassLoader` 旧逻辑（保留 `ensureDexReadOnly` 只读兜底与 `SecurityException` 重试）。
+- 错误文案：新增 `describeThrowable`，catch Throwable 时把异常类名/message 与 cause 链（最多 6 层，
+  ` ← caused by ` 连接）拼进 `PluginLoadResult.Failed`，例：
+  `插件加载失败：ClassNotFoundException：... ← caused by SecurityException：...`；
+  同时 `Log.e("PluginLoader", ..., t)` 打堆栈、成功 `Log.i`。`PluginManagerActivity` 原样显示。
+- `app/proguard-rules.pro`：新增 keep 规则保留 `PluginEntry` / `PluginHost` / `PluginToolPage` /
+  `PluginConsoleCommand` 原名，避免 R8 重打包/改名破坏宿主与插件 dex 的二进制契约。
+- 测试：`PluginSystemTest` 源码契约改为断言 `InMemoryDexClassLoader(`、`ByteBuffer.allocateDirect`、
+  API 26 分支、低版本 `DexClassLoader` 回退、cause 链文案、只读兜底、proguard keep；
+  新增 `describeThrowableIncludesCauseChain`（JVM 直接验证 cause 链拼接）。
+- 文档：新增 **`native/docs/PLUGIN-API.md`**（概览 / API 参考 / 插件制作与 `packagePluginZip` /
+  发布与安装限制 / 真机踩坑 / 调试与手动安装 / 常见错误对照表），`native/README.md` 加索引。
+- 版本：`native/version.properties` → `buildNumber=31` / `versionName=2.0.0-beta.3`（versionCode 2031）；
+  `Batch30Test` 版本断言、`native/README.md` 同步。批次 73 的 4 条真机修复（函数面板滚动 / solve `=` /
+  `:=` 赋值 / ans 注入）已包含在 `3f9b8d1` 及其前序提交中。
+
+### 测试 / CI 证据
+- 提交：`4ccad26`（loader 修复 + 测试 + proguard）、`1941779`（PLUGIN-API.md）、`a0ef929`（版本 31 / beta.3）。
+- Native CI run **51474266589**（`a0ef929`）全绿：native / release 成功，report 产出 `native-success-51474266589`。
+  - app 单测（release）：**tests=397 failures=0 errors=0 skipped=0**；native job 日志 400 PASSED
+    （含 `PluginSystemTest.describeThrowableIncludesCauseChain`、`extensionIdValidationAndLoaderSourceContract`）；
+    plugin_tests=3 failures=0；插件 zip 131,779 字节未变。
+  - release badging：versionCode 2031 / versionName `2.0.0-beta.3`；R8 mapping 7,665,390 字节。
+  - 批次 73 Giac 探针仍为 `solve(x^2-1=0, x) = list[-1,1]`、`probe_x := 5 = 5`、`probe_x+1 = 6`。
+  - R8 mapping 核对：`PluginConsoleCommand/PluginEntry/PluginHost/PluginToolPage` 均保持原名
+    （`com.nonvioce.cal.plugin.* -> com.nonvioce.cal.plugin.*`），keep 规则生效。
+- 提交：`d99950b`（PLUGIN-API.md 补充 + README 索引 + PROGRESS 回填），tag `v2.0.0-beta.3`；
+  `engine/giac` 保留，未合 `main`，插件 zip/index 未动。
+- 最终 Native CI run **51475067109**（`d99950b`）全绿：native / release success，release tests=397 / 0 failures，
+  plugin_tests=3 / 0 failures；badging versionCode 2031 / versionName `2.0.0-beta.3`。
+- build-apk run **51475105340**（`v2.0.0-beta.3` @ `d99950b`）completed success。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.3
+  （prerelease=True，draft=False），资产 `app-arm64-v8a-release.apk` **13,516,454 字节**；
+  下载校验 sha256 `fb44efc84a659460d9c12e1928d202a82d67d47bea43c0cbf60c56ed146c3d4c`。
+- 真机端到端加载待用户安装 beta.3 验证（Android 16 `InMemoryDexClassLoader` 路径需真机确认）。
+
+## 2026-12-24 · 批次 75：修插件 `NoClassDefFoundError: kotlin.collections.CollectionsKt`（R8 重打包）+ 预发布 2.0.0-beta.4
+
+### 问题与核对
+- 真机 beta.3 启用官方插件报：
+  `NoClassDefFoundError: Failed resolution of: Lkotlin/collections/CollectionsKt; ← caused by ClassNotFoundException: kotlin.collections.CollectionsKt`。
+- 解析 `plugin-math-tools-v1.0.0/math-tools-1.0.0.zip` 的 `classes.dex`（131 个定义类、129 个外部引用）：
+  必须由宿主提供的非 android/java 类 **45 个** = Kotlin stdlib **34**（`CollectionsKt`/`Intrinsics`/`StringsKt`/`Regex`/
+  `MatchResult`/`Result`/`jvm.functions` 等）+ Material **7**（`MaterialButton`/`MaterialSwitch`/`RangeSlider`/
+  `MaterialColors`/`R$attr`/`BaseOnChangeListener`/`RangeSlider$OnChangeListener`）+ `:plugin-api` **2**
+  （`PluginEntry`/`PluginHost`，另 keep 了 `PluginToolPage`/`PluginConsoleCommand`）；`org.json` 2 个由 Android framework 提供。
+- 核对 beta.3 release APK dex：`kotlin/**` 类型 **0**、上述 Material 类全部缺失、`x/*` 924 个；
+  根因 = `-repackageclasses 'x'` 把未 keep 的 kotlin stdlib / Material 类重打包改名（`PluginEntry`/`PluginHost` 因批次 74 keep 仍在）。
+
+### 修复
+- `native/app/proguard-rules.pro`（保留批次 74 插件 API keep）：新增 `-keep class kotlin.** { *; }`、
+  `-keep class com.google.android.material.** { *; }`、`-keep class androidx.appcompat.** { *; }`（完整保留类名与成员，
+  防方法名被改写；允许插件按原名调用 Material/AppCompat 公共 API）。
+- 新增 `native/scripts/check_plugin_runtime.py`：解析 release APK 的 `classes*.dex` type 表，校验 45 个运行时类名，
+  缺任一类打印 `MISSING` 并给出 proguard 提示、exit 1；`native-ci.yml` release job 与 `build-apk.yml` 在 R8 mapping 后各加一步
+  `校验插件运行时类名未被 R8 重打包（批次 75）`。
+  实测：beta.3 APK `required=45 missing=41`（exit 1）；beta.4 APK `dex=1 types=4366 required=45 missing=0`（通过）。
+- `native/docs/PLUGIN-API.md`：§3.1 补「插件可用运行时 = Android framework（含 org.json）+ Kotlin stdlib（宿主保留原名）+
+  `:plugin-api` 接口 + 保留的 Material/AppCompat 公共 API」；新增 §5.9 真机踩坑（beta.3→beta.4）与注意事项：
+  不要自带 kotlin-stdlib、不要依赖宿主被 R8 混淆/重打包的内部类；§6.5 错误对照表加对应行。
+- 版本：`native/version.properties` → `buildNumber=32` / `versionName=2.0.0-beta.4`（versionCode 2032）；
+  `Batch30Test`、`native/README.md` 同步；`PluginSystemTest` 增加 keep 规则与校验脚本契约断言。
+- 插件 zip 未重发（`math-tools-1.0.0.zip` 仍 131,779 字节，sha256 `2035dd51...aaf701`）。
+
+### 测试 / CI 证据
+- 最终提交 `cfdbe5f`（tag `v2.0.0-beta.4`；`engine/giac` 保留，未合 `main`；过程中因测试相对路径修正 force 过 tag，
+  旧 run 均失败于测试自身）。
+- Native CI run **51510668638**（`cfdbe5f`）success：release 单测 **tests=397 failures=0 errors=0 skipped=0**，
+  plugin_tests=3 / 0 failures；badging versionCode 2032 / versionName `2.0.0-beta.4`；R8 mapping 16,244,070 字节；
+  release job 含批次 75 类名校验通过。
+- build-apk run **51510676206**（`v2.0.0-beta.4` @ `cfdbe5f`）success：BUILD SUCCESSFUL，APK 15,209,370 字节，
+  prerelease 已发布。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.4
+  资产 `app-arm64-v8a-release.apk` **15,209,370 字节**，sha256 `71d8ba7ac6729a07a249116f2643057842a2f46dc1e8f372b0a6da3b2cc5b59d`
+  （重新下载校验一致，GitHub 显示 digest 一致；`check_plugin_runtime.py` 校验 missing=0）。
+- 体积变化：13,516,454 → 15,209,370（+1.69MB，完整 keep kotlin/material/appcompat；体积闸门仍 report-only）。
+
+### 遗留 TODO
+- 真机安装 beta.4 启用官方插件做端到端确认（Kotlin/Material 解析 + 工具页可用）。
+- 如后续对体积敏感，可把 Material/AppCompat 从 `{ *; }` 收窄为插件实际引用的类清单（需同步 `check_plugin_runtime.py`）。
+
+## 2026-12-24 · 批次 76：函数逐一实测排查（123 函数 + 键面 + 控制台）+ FactorialPower→perm + `:=` 长按 purge + 批次 73 审计清单收尾
+
+### 已完成
+- **`:=` 长按 `purge`**：`keypad/CalcKeypad.kt` `SUBST.longPress = choice("purge", FUNCTION_PREFIXED, "purge", listOf(""))`（与 solve/dx 同一模板，插 `purge(□)` 空槽）；`CalcKeypadTest`/`Batch73Test`/`Batch12Test`/`Batch76Test` 同步。
+  - host Giac 实测：`a := 5`→`5`、`purge(a)`→`5`、随后 `a`→`a`（已清除）；`b := 7`→`7`、`purge(b)`→`7`、`b`→`b`；`purge(a, c)` 对缺失变量返回 `"No such variable a",3` 不抛错且清除已定义变量；`purge(x)`→`"No such variable x"`。
+- **函数面板 123 函数 + 4 常量逐一实测**：新增 `FunctionAuditTest`（host Giac 1.2.4 JNI；按 `function_signatures.json` 真实样例走 `GiacCore.evaluateExact`，判定不报 ERROR、不原样返回未求值函数名；合法符号精确值要求 `evalf(...,10)` 得数值）+ `native/docs/FUNCTION-AUDIT.md` 全量表格。
+  - 结果：**functions=123 passed=120 symbolic=3 failures=0**（`exp(1)`/`erf(1)`/`LambertW(1)` 为合法符号精确值，evalf 分别为 `2.718281828`/`0.8427007929`/`0.5671432904`）；常量 4/4（`pi→pi`、`e→exp(1)`、`i→i`、`infinity→infinity`）；键面函数 22 项、控制台 9 命令 + help 结构全过。
+  - 修复：`FactorialPower` → `perm(n,k)`（C 长按 payload `perm`；`GiacSyntax` 旧名映射 `FactorialPower→perm`；`MathLayout` 显示 `perm` 不再显示成 `factorial`）；`rsolve` 样例补初值条件 `rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)`→`[n]`；`prepend` 改参数顺序 `prepend([1,2],0)`→`[0,1,2]`；`iquorem` 多项式带余除法更名 `quorem`（`quorem(x^2+1,x-1)`→`[x+1,2]`；`iquorem` 仅支持整数 `iquorem(17,5)=[3,2]`）；`inter`→`remove`（Giac `inter` 是几何求交，`remove(2,[1,2,3])=[1,3]`）；`BesselI`/`BesselK`（Giac 1.2.4 返回未求值且 evalf 无法数值化）→ `Psi`（`Psi(1)=-euler_gamma`）/`LambertW`（`LambertW(1)` evalf `0.5671432904`）；`functions.json`/`function_signatures.json`/`lib/symja_functions.dart`/`parity/lib/function_catalog.dart` 同步。
+- **批次 73 审计清单 1–10 收尾**：
+  1. `FactorialPower` → `perm`（见上；键面/语法/显示/测试同步）。
+  2. `{}` vs `[[...]]`：`ExprAst.kt` `Brace` 序列化 `[...]`（单个 `{1,2}`→`[1,2]`，矩阵模板 `[[1,2],[3,4]]`）；`lib/expr_node.dart` 同步；`ExprDoc.kt` 注释更新；`ExprDocScientificTest` 断言更新；golden 由 Dart 重新生成一致。
+  3. `SymjaParser.kt`/`lib/expr_parse.dart` 标注 **legacy / parity 专用**；`SymjaMode`/`ParamHints`/`ToolsActivity` 注释改为 Giac；新用例（`Batch73Test`/`Batch12Test`/`Batch76Test`/`FunctionAuditTest`）全部 Giac 语法。
+  4. `SolutionRules.kt` + `lib/solution_rules.dart` 新增 Giac 主路径 `list[x=1]`/`list[x=1,y=2]`/`list[list[...]]`/`x=1`（箭头 `->` 仅兜底）；`parseSolutionRules` 结构化返回 `SolutionGroup`，`formatCalculatorResult` 走结构化行，`solutionLineTex` 可生成 TeX；golden `solutionCases` 新增 9 个 Giac 形状。
+  5. `MathLayout.kt` 显示层清理：移除大写函数名映射表、`Log[9]`/`Sqrt[]` 方括号重写、`==→=` 替换；`atomOfText` 不再认 `->`/`/.`；`SymjaMode.kt`/`ParamHints.kt`/`ConsoleActivity.kt`/`ToolsActivity.kt` 注释同步；`Batch39Test` 改 Giac 断言。
+  6. `CalcKeypad.kt` payload 全部改 Giac 小写名/常量（`solve/diff/integrate/sum/product/limit/sin/cos/tan/log/log10/asin/acos/atan/infinity/i/binomial/perm/pi/e/surd`）；`CalculatorActivity` `keyDisplay` 改 `pi`/`infinity`、√ 用 `sqrt`；`ExprAst`/`lib/expr_node.dart` 的 `BigOp.needsUpper`/`Limit` 兼容小写 `limit`；`CalcKeypadTest`/`Batch26Test`/`Batch31Test` 同步。
+  7. 控制台帮助只留 `a := 42`（`ConsoleCore.kt` + `lib/console_core.dart` 同步，golden 重生成）。
+  8. `GiacCore.kt` 明确注释：`normalizeExpression` 旧 Mathematica 风格归一**仅旧存档/Flutter 历史兼容**，新输入直接 Giac。
+  9. `PlotSampler.isListResult`（app + plugin 镜像）去掉 `{...}`（Giac 集合）；控制台 `plot` 先经 `SymjaEngine.substituteAns(expr)` 做 `ans` 注入（`SymjaEngine.lastOutput @Volatile` + `substituteAns`）；`PlotSamplerTest`/`Batch76Test` 覆盖。
+  10. `README.md` / `native/README.md` 改写为 Android native（Kotlin）+ Giac 1.2.4（`e6a23b0`）JNI；Symja/Flutter 标注为已弃用历史与 golden 源；索引 `FUNCTION-AUDIT.md`。
+
+### 测试 / CI 证据
+- 提交：`9bbd9d8`（诊断探针）、`fe442ce`/`4918810`/`949af1e`（探针与中间修复）、`ddce8af`（坏函数修复 + 最终 FunctionAuditTest）、`69dba70`（函数实测报告 + keypad/控制台补充断言 + PROGRESS）、`b1150ee`（控制台测试可空引用整理）。
+- Native CI run **51516501496**（`69dba70`）success：app 单测（release）**tests=411 failures=0 errors=0 skipped=0**；plugin_tests=3 failures=0；
+  `FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`；`Batch76Test` 10 项、`FunctionAuditTest` 4 项全过（含 keypad 22 项 host 断言、控制台 9 命令 + help 结构断言）。未改版本号/未打 tag。
+- 前置 run **51515765610**（`ddce8af`）success：tests=409 failures=0；`b1150ee` 仅把 `p!!` 提为局部非空变量，测试逻辑不变。
+
+## 2026-12-24 · 批次 77：插件测试补齐 + 真 ART 模拟器端到端加载 + 预发布 2.0.0-beta.5
+
+### 已完成
+- **真 ART 端到端（androidTest）**：新增 `native/app/src/androidTest/java/com/nonvioce/cal/plugin/PluginLoaderInstrumentedTest.kt`（AndroidX runner）2 条用例：
+  1. `PluginManager.install(zip)`（真 `PluginInstaller` 解压 + dex 只读化）→ `PluginManager.loadEnabledPlugins`（API 26+ 真 `InMemoryDexClassLoader`）→ 加载官方 `math-tools-1.0.0.zip`，断言 `MathToolsPlugin` 实例化成功、17 个工具页注册（id/名称唯一且首尾为 `tool-01-cuowei`/`tool-17-parametric-plot`）、无控制台命令、错误为空、`classes.dex` 只读、`findToolPage` 命中、卸载后清空；
+  2. 直接 `PluginLoader.load` 返回 `Ok` 且 `host.evaluate` 委托注入 lambda；`apiVersion` 过高与缺 `classes.dex` 的错误文案。
+- **新增 CI job `android-instrumented`**（`native-ci.yml`）：`reactivecircus/android-emulator-runner@v2`（ubuntu-latest + KVM，API 34 `google_apis` x86_64 `pixel_5`）启动模拟器跑 `:app:connectedDebugAndroidTest`；前置 `:plugin-math-tools:packagePluginZip` 并拷 zip 到 `native/app/src/androidTest/assets/math-tools-1.0.0.zip`；上传 `native-androidtest-<sha>` artifact（日志/报告）。
+  - 干净检出没有 arm64 `jniLibs/`，APK 无原生库可装 x86_64 模拟器；求值器为测试注入 lambda，不触发 Giac JNI（真 Giac 求值仍由 JVM 单测 host .so / arm64 真机覆盖）。
+- **插件层 JVM 单测补齐**：
+  - 新增 `native/app/src/test/java/com/nonvioce/cal/plugin/Batch77PluginTest.kt` **15 条**：manifest 类型/边界/64 字符 id/permissions 非法项/apiVersion 数值字符串/坏类型；官方公开 `plugins/index.json` 夹具（`src/test/resources/plugins/index.json`，sha256 `2035dd51…aaf701`、131779 字节）解析；空索引/大小写 sha256/`sizeBytes` 字符串/非法 scheme；sha256 `"abc"` 向量与大小写匹配；`normalizeEntryName` 全量非法路径；原始 zip 构造重复条目拒绝；条目数 >2048、manifest >256KiB、解压总量 >64MiB 上限；`ensureDexReadOnly` 缺失文件、卸载幂等/非法 id、缺失 zip、下载非法 URL；manager 扫描容错（隐藏目录/坏 manifest/缺 manifest/id 不匹配）与禁用/启用清错误/失败下载不留临时文件；`PluginLoader` 源码契约（无实现入口/API 过高文案、内存 dex、只读兜底、cause 链）；`describeThrowable` 空 message/6 层上限；`proguard-rules.pro` keep 规则（PluginEntry/Host/ToolPage/ConsoleCommand/kotlin/Material/AppCompat）与 `check_plugin_runtime.py` 类名回归。
+  - 新增 `native/app/src/test/java/com/nonvioce/cal/plugin/MathToolsPluginE2ETest.kt` **2 条**：`MathToolsPlugin` 17 页注册与 `ToolCatalog` 名称/描述/id 稳定；17 个工具 core 经 `TestEngineBridge` + `PluginEval → PluginHost.evaluate → SymjaEvalPool` 真实 Giac 求值冒烟（含 `PlotSampler.sampleExplicit` 函数/参数方程采样）。
+  - 合计 app 单测 411 → **428**（+15 +2），插件模块 3 条不变。
+  - 调试过程：首轮 CI 仅 1 条新测试自身写目录失败（`File(".hidden").writeText`）已改为仅建目录；`android-emulator-runner` 多行续行被拆成 `Task '\'`，改为 `bash -c 'set -o pipefail; gradle … | tee …'` 单行后通过。**未发现新的生产代码 bug**（三次真机问题对应的 loader/proguard/只读逻辑均被测试锁住）。
+- **文档**：`native/docs/PLUGIN-API.md` 新增 §7「测试与调试：插件测试矩阵」（JVM 单测清单、androidTest 流程、模拟器为什么不带 Giac .so、本机/CI 跑法）；顶部批次更新为 77。
+- **版本**：`native/version.properties` → `buildNumber=33` / `versionName=2.0.0-beta.5`（versionCode 2033）；`Batch30Test`、`native/README.md` 同步。
+- 插件 zip 未重发：正式发布资产仍为 `math-tools-1.0.0.zip` 131,779 字节 / sha256 `2035dd51…aaf701`（未改插件代码）；CI 测试用重打包 zip 131,757 字节（`d8` 环境差异，仅进 androidTest）。
+
+### 测试 / CI 证据
+- 提交：`8b26cdd`（首版测试/CI/版本/文档）、`1599d08`（修测试建目录 + 模拟器脚本单行，tag 指向此提交）。
+- Native CI run **51520431434**（`1599d08`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`handoff`/`release-handoff` skipped）。
+  - app 单测 **tests=428 failures=0 errors=0 skipped=0**；`Batch77PluginTest` 15/15、`MathToolsPluginE2ETest` 2/2 PASSED；`plugin_tests=3 failures=0`；`FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`。
+  - `android-instrumented`：`Starting 2 tests on test(AVD) - 14` → `Finished 2 tests on test(AVD) - 14`，`BUILD SUCCESSFUL in 3m 9s`（真 ART/InMemoryDexClassLoader 加载官方插件成功）。
+  - release：`plugin_runtime_check: dex=1 types=4366 required=45 missing=0`；R8 mapping 16,267,737 字节；versionCode 2033 / versionName `2.0.0-beta.5` / non-debuggable；APK 15,209,410 字节；debug APK 17,972,627 字节。
+- build-apk run **51521542134**（`v2.0.0-beta.5` @ `1599d08`）success。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.5
+  （prerelease=True，draft=False，published 2026-12-24T05:58:35Z）；资产 `app-arm64-v8a-release.apk` **15,209,410 字节**，
+  sha256 `337c3de874b7c6eb7ae6e36d6fbd3fd2a6618fccd80603e9260b2757d0dfcb86`（重新下载校验一致，GitHub digest 一致）。
+
+### 遗留
+- x86_64 模拟器端到端只验证注册面与宿主注入求值，不触发 arm64 `libgiac_jni.so`；`host.evaluate` 真 Giac 结果需在 arm64 真机或 JVM host 单测验证（JVM 侧 17 工具已覆盖）。
+- 后续可加一个「假插件」（非 `PluginEntry` / 构造抛异常）的 dex 夹具，在真机上验证失败文案与隔离（当前失败路径由源码契约 + 模拟器 API/缺 dex 用例覆盖）。
+
+## 2026-12-24 · 批次 78：方括号键（长按花括号）+ 底行 `, 0 .` + ∏ 键显示修复 + 已注册工具/命令独立页
+
+### 已完成
+- **键盘括号**：`keypad/CalcKeypad.kt` `OPEN_BRACE`/`CLOSE_BRACE` 改短按 `[`/`]`（`KeyAction.CHAR`），长按 `{`/`}`（`choice("{"/"}", KeyAction.CHAR, ...)`，与其它键同一长按路径）。
+- **底行顺序**：`primarySection` row 3 改为 `ANS, ], ,, 0, ., ↵(跨2列)`（col2=`,` `KeyAction.COMMA`、col3=`0`、col4=`.`）；`CalcKeypadTest`/`Batch13Test` 同步。
+- **∏ 求积键按不出来的根因**：批次 76 把键面 payload 改为 Giac 小写名（`product`/`sum`/`integrate`/`limit`），但输入区排版 `MathLayout.bigOp` 与结果区 `TexLayout.bigOpBox` 仍按旧大写名比较（`"Product"` 等），小写 `product` 落入 `else -> "∑"`，长按 Σ 插入的 ∏ 被画成 ∑（看起来"按不出来"）；`integrate` 同样被画成 ∑ 且丢掉 `d<变量>`，`limit` 走不到 lim 排版分支。同时 Σ 长按 label 仍是希腊 `Π`（U+03A0）而非数学 ∏（U+220F）。
+  - 修复：`MathLayout.kt` 新增 `bigOpGlyph(kind)` / `bigOpKind(kind)` 统一按小写归一（兼容旧大写名），`ExprLayout.bigOp` 与 `TexLayout.bigOpBox` 改用它；`ExprAst.BigOp.needsUpper` / `GiacSerializer.serializeBigOp` 同样用 `bigOpKind`（`limit` 大小写都按 3 槽）；`CalcKeypad.SUM.longPress` label 改 `"∏"`。
+  - 序列化/求值：`product` 路径输出 `product(k, k, 1, 5)`；host Giac 求值已由 `FunctionAuditTest.keypadFunctionPayloadsEvaluateOnHostGiac` 锁定 `product(n, n, 1, 5) -> 120`（`sum(n, n, 1, 10) -> 55`、`limit(sin(x)/x, x, 0) -> 1` 照旧）。
+  - 新增 `Batch78Test.productKeyRendersAsNaryProductAndSerializesToGiac`：断言 ∏ 字形映射、小写/大写兼容、`ExprLayout` 实际画出 `∏` 而非 `∑`、Σ/∫ 渲染不回退、`toGiac()` 输出。
+- **插件页面拆分**：
+  - 新增 `RegisteredPluginsActivity`（标题「已注册工具 / 命令」）：列启用插件注册的工具页（点「打开」进 `PluginToolHostActivity`，带 pluginId/toolId/title）与控制台命令（`name — help（插件 id）`）；空态提示「设置 → 插件管理」安装并启用插件；`onResume` 重新查询 `PluginManager.toolPages()/consoleCommands()` 重建刷新；沿用 MD3 / E-Ink / 樱花主题与 `WindowAppearance.applySystemBars`。
+  - `CalculatorActivity` 顶栏 `onPlugins` 改跳 `RegisteredPluginsActivity`；`NavRailView` 插件图标标签改为「插件工具」，仍 4 项（插件工具/控制台/设置/关于），`NavRailMetrics` 352dp≤360dp 不变。
+  - `PluginManagerActivity` 移除已注册工具/命令区块（去重，只保留已安装插件/启停/卸载/错误与官方插件库），仅由 `SettingsActivity`「插件管理」可达；`AndroidManifest.xml` 注册 `.RegisteredPluginsActivity`（不导出）。
+  - `TopBarToolsNavTest`/`Batch63Test`/`Batch41NavRailTest` 同步；新增 `Batch78Test.registeredPluginsPageSplitContracts` 锁定源码/Manifest 契约。
+
+### 测试 / CI 证据
+- 提交：`14166f2`（批次 78 代码 + 测试 + Manifest）。
+- Native CI run **51569968719**（`14166f2`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`native` 步骤 14「编译 + 单元测试」/15「汇总插件单测」/18「采集 Giac 探针」成功；`release` 步骤 14「编译 + JVM 单测 + release（R8）」/16「汇总单测」/18 插件运行时类名校验成功）。
+- 公开 API 无法获取单测日志原文（logs/artifacts 需鉴权），本批新增 `Batch78Test` 4 条（推算 app 单测 428 → 432）；未改版本号/未打 tag/未合 main/未发 Release。
+
+
+## 2026-12-24 · 批次 79：「高中数学工具」插件 1.1.0 —— 17 工具逐一核对修复 + 插件 API 2 公式渲染（engine/giac）
+
+### 已完成
+- **插件 API 2**（`native/plugin-api/src/main/java/com/nonvioce/cal/plugin/PluginApi.kt`）：`PLUGIN_API_VERSION` `1 → 2`；`PluginHost` 新增：
+  - `createFormulaView(context, tex, plainText, fontSizeSp): View`（宿主 `ui/MathFormulaView.kt`：`TexView` 排版 + 外层 `HorizontalScrollView`，不缩字号、超宽横滚、解析失败退回 `plainText`、MD3 / E-Ink 配色）；
+  - `approxDigits(): Int`（读宿主 `AppSettings.approxDigits`，默认 10、0..15）、`isEInk(): Boolean`（读宿主主题）。
+  - 宿主 `PluginHostImpl` 实现三方法；安装/加载校验仍是 `manifest.apiVersion > PLUGIN_API_VERSION` → 旧 `apiVersion: 1` 插件（1.0.0）继续可装/可加载，2 需新宿主，3 被拒。
+- **插件结果区渲染**：`MathToolsPageView.renderResult` 的 `row.tex` 非空行改调 `PluginEval.host?.createFormulaView(...)`（旧宿主/单测回退等宽 `TextView`）；错位相减结果公式行等所有带 TeX 的行真正渲染（`rac`、`S_{n}`、`^{n}` 等），TeXR 解析失败由宿主 `TexView` 退回 `row.text`。
+- **17 工具逐一核对**（新增 `native/docs/PLUGIN-TOOLS-AUDIT.md` 逐工具核对表）与修复：
+  - 超几何/二项分布：`P(X = k)` 行保留 `精确分数 ≈ 小数` 文本并补 `rac{a}{b} pprox d` TeX（`ExactApproxFormatter.withApproxTex`；`N>2000` / `n>2000` 仍按 Dart 只给数值列）；EX/DX 精确+近似+TeX 不变。
+  - 卷积分布列：`X + Y = …`、`概率总和` 行补分数 TeX（`withApproxTex`；`概率总和 = 1` 无 TeX）。
+  - 对称变换：**修复模式 1 `C'` 符号错误**（直线 `Ax+By+C=0` 关于点 `(x,y)` 应为 `C' = -2Ax - 2By - C`，旧实现 `C - 2Ax - 2By` 在 `C≠0` 时静默算错；`C=0` 样例掩盖）；模式 0/1/2 近似 `evalf` 统一多取 10 位再排版。
+  - 三点法向量 TeX：`GiacMath.texOf` 独立 `pi → \pi`。
+  - 工具页不再硬编码 `approxDigits = 15` / `eInk = false`（批次 65 迁移遗留），改读宿主 `approxDigits()` / `isEInk()`（回退 10 / false）。
+- **插件 1.1.0**：`manifest.json` `version 1.1.0` / `apiVersion 2` / `minAppVersion 2.0.0-beta.6`；`plugin-math-tools/build.gradle.kts` `pluginVersion = 1.1.0`；`native-ci.yml` 全套 zip 路径改 `math-tools-1.1.0.zip`；`plugin-release.yml` 默认 tag `plugin-math-tools-v1.1.0`、说明 apiVersion=2；`check_plugin_runtime.py` 注释同步（外部类清单不变）。
+- **文档**：`native/docs/PLUGIN-API.md` 升至 API 2（`createFormulaView` / `approxDigits` / `isEInk`、manifest 示例 1.1.0、兼容规则、错误表）；新增 `native/docs/PLUGIN-TOOLS-AUDIT.md`（17 工具核对表 + 共性修复 + 测试证据）。
+- **测试**：新增 `Batch79PluginTest`（14 条：API 2 兼容/旧 apiVersion 1、manifest 1.1.0、宿主/插件渲染接线、分布/卷积/错位相减 TeX、对称变换 `C'` 符号、approxDigits/isEInk、workflow 契约）；`ToolParityBatch9dTest`/`Batch13Test` 同步概率行 TeX 断言；`MathToolsPluginE2ETest`/`MathToolsPluginTest` 补新接口；`PluginLoaderInstrumentedTest` 改 1.1.0 并加 apiVersion=1 旧 manifest 兼容断言。
+
+### 测试 / CI 证据
+- 提交：`6d45dba`（API 2 + 渲染 + 校对修复 + 测试）、`84871db`（Batch13Test 断言同步）、`b0ca923`（approxDigits/isEInk）、`f3d6f6d`（apiVersion 3 拒绝层断言）、`18460e9`（withApproxTex 用例修正，tag `plugin-math-tools-v1.1.0`）。
+- 前置失败与修复：run 51575381210（6d45dba）失败 3 条（Batch13Test P 行 TeX 旧断言、Batch79PluginTest 误以为解析层拒绝 apiVersion 3、withApproxTex 用例误调 `withApprox`）；run 51575802012/51576180808/51576556950 为后续中间提交，日志确认只剩未修用例（编译通过）。`18460e9` 修正后转绿。
+- Native CI run **51576983517**（`18460e9`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`result=success`；android-instrumented job `159409315753` 13 步全 success）。
+  - app 单测（release）：**tests=442 failures=0 errors=0 skipped=0**（批次 77 实测 428 + 批次 78 新增 4 = 432 + 本批新增 `Batch79PluginTest` 10 条 = 442）；插件模块单测：**plugin_tests=3 failures=0 errors=0 skipped=0**；
+  - CI 构建 zip：`math-tools-1.1.0.zip` **132,264 字节**（sha256 `2ffb9a11e68da7947c9ef868f577595b4232b3815400987dc7544ab8d7932889`，含时间戳与 Release 产物哈希不同）。
+- **Release**：tag **`plugin-math-tools-v1.1.0`** → `18460e9`；`plugin-release.yml` 建 Release 资产 `math-tools-1.1.0.zip` **132,264 字节**、sha256 `8da6672b0761874f5dd305e26b3db61bf003c04c0e060b8b5f3a3361e02a95cd`（本地重新下载校验字节/sha256 一致；zip 仅 `manifest.json` + `classes.dex`，manifest 为 1.1.0/apiVersion 2/minAppVersion 2.0.0-beta.6）。
+- `main` 的 `plugins/index.json` 已由 workflow 更新（commit `538e473` `chore(plugins): 更新 math-tools 插件索引到 1.1.0`）：version `1.1.0`、minAppVersion `2.0.0-beta.6`、sha256 `8da6672b…a95cd`、sizeBytes `132264`、url `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip`，核对一致。
+
+### 遗留
+- 插件 1.1.0 的公式渲染依赖宿主 API 2：旧宿主（2.0.0-beta.5，API 1）会在安装/加载阶段按 API 文案拒绝；`minAppVersion` 仅展示不做硬门控（文档口径），实际门控仍是 `manifest.apiVersion > PLUGIN_API_VERSION`。需批次 80 合 main 并随下一个宿主版本发布 API 2。
+- 超几何/二项 `N>2000` / `n>2000` 仍按 Dart 规格只给数值列（无精确分数）；二分法/线性回归/统计图表/绘图类按 Dart 规格无精确值行。
+- 错位相减结果行 label 原生沿用 ASCII `结果 S(n) = (A*n + B)*q^n - B`（Dart 为上下标形式），正文与公式一致；既有 parity 测试锁定。
+- tag `18460e9` 提交树内误带入 1 个临时文件 `.tmp-actions.html`（本地抓取 CI 状态用），已在后续 docs 提交删除；不影响插件 zip/Release/index。
+- 未合 `main` 代码（只 workflow 更新了 `plugins/index.json`）；未打 app tag/未发新宿主版本。

@@ -16,15 +16,11 @@ import java.io.File
 class SettingsActivityLayoutTest {
 
     @Test
-    fun portFieldChildUsesLinearLayoutLayoutParams() {
+    fun mcpPortFieldRemovedFromSettings() {
         val file = candidates("SettingsActivity.kt").firstOrNull()
             ?: error("找不到 SettingsActivity.kt：${File(".").absolutePath}")
         val src = file.readText()
-        val start = src.indexOf("portLayout.addView(")
-        assertTrue("找不到 portLayout.addView 调用", start >= 0)
-        val block = src.substring(start, minOf(src.length, start + 700))
-        assertTrue("TextInputLayout 子视图必须用 LinearLayout.LayoutParams：$block", block.contains("LinearLayout.LayoutParams("))
-        assertFalse("不能给 TextInputLayout 传裸 ViewGroup.LayoutParams", block.contains("ViewGroup.LayoutParams("))
+        assertFalse("MCP 端口输入框已移除", src.contains("portLayout"))
     }
 
     private fun candidates(name: String) = listOf(

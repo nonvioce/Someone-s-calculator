@@ -80,9 +80,9 @@ class EditView @JvmOverloads constructor(
 
     val isEmpty: Boolean get() = doc.root.children.isEmpty()
 
-    val symjaText: String
+    val giacText: String
         get() {
-            val text = doc.toSymja()
+            val text = doc.toGiac()
             return if (text == "Null") "" else text
         }
 
@@ -194,7 +194,7 @@ class EditView @JvmOverloads constructor(
     }
 
     private fun updateContentDescription() {
-        val text = com.nonvioce.cal.parity.displayMathText(symjaText)
+        val text = com.nonvioce.cal.parity.displayMathText(giacText)
         contentDescription = if (text.isEmpty()) {
             context.getString(com.nonvioce.cal.R.string.hint_input)
         } else {

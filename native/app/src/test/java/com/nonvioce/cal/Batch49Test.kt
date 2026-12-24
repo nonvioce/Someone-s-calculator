@@ -29,6 +29,9 @@ class Batch49Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -38,9 +41,9 @@ class Batch49Test {
     @Test
     fun makeFunctionWithThreeEmptySlotsLeavesCursorOnFirstSlot() {
         val doc = ExprDoc()
-        doc.makeFunction("LaplaceTransform", List(3) { "" })
+        doc.makeFunction("laplace", List(3) { "" })
         val func = doc.root.children.single() as Func
-        assertEquals("LaplaceTransform", func.name)
+        assertEquals("laplace", func.name)
         assertEquals(3, func.args.size)
         assertTrue("三个参数槽都为空", func.args.all { it.children.isEmpty() })
         assertEquals(listOf(SlotStep(0, 0)), doc.cursor.steps)
@@ -50,9 +53,9 @@ class Batch49Test {
     @Test
     fun signatureAssetGivesTemplateArity() {
         val b = book()
-        assertEquals(3, functionTemplatePrefill("LaplaceTransform", b)!!.size)
-        assertEquals(1, functionTemplatePrefill("Sin", b)!!.size)
-        assertEquals(3, functionTemplatePrefill("Fit", b)!!.size)
+        assertEquals(3, functionTemplatePrefill("laplace", b)!!.size)
+        assertEquals(1, functionTemplatePrefill("sin", b)!!.size)
+        assertEquals(2, functionTemplatePrefill("solve", b)!!.size)
         assertNull(functionTemplatePrefill("NoSuchFunction", b))
     }
 
@@ -85,27 +88,27 @@ class Batch49Test {
     @Test
     fun consoleTemplateLeavesEmptySlotsAndCursorAfterBracket() {
         val b = book()
-        assertEquals("LaplaceTransform[, , ]", consoleFunctionTemplate("LaplaceTransform", b))
-        assertEquals("Fit[, , ]", consoleFunctionTemplate("Fit", b))
-        assertEquals("Sin[]", consoleFunctionTemplate("Sin", b))
+        assertEquals("laplace(, , )", consoleFunctionTemplate("laplace", b))
+        assertEquals("solve(, )", consoleFunctionTemplate("solve", b))
+        assertEquals("sin()", consoleFunctionTemplate("sin", b))
         assertEquals(
-            "光标落在 `[` 后第一个参数位置",
-            "LaplaceTransform[, , ]".indexOf('[') + 1,
-            consoleFunctionTemplateCursorOffset("LaplaceTransform"),
+            "光标落在 `(` 后第一个参数位置",
+            "laplace(, , )".indexOf('(') + 1,
+            consoleFunctionTemplateCursorOffset("laplace"),
         )
-        assertEquals(17, consoleFunctionTemplateCursorOffset("LaplaceTransform"))
+        assertEquals(8, consoleFunctionTemplateCursorOffset("laplace"))
         val suggestion = ConsoleSuggestion(
-            name = "LaplaceTransform",
+            name = "laplace",
             desc = "",
-            template = consoleFunctionTemplate("LaplaceTransform", b),
-            cursorOffset = consoleFunctionTemplateCursorOffset("LaplaceTransform"),
+            template = consoleFunctionTemplate("laplace", b),
+            cursorOffset = consoleFunctionTemplateCursorOffset("laplace"),
             ignoreCase = true,
         )
-        val picked = applyConsoleSuggestion("Laplace", 7, suggestion)
-        assertEquals("LaplaceTransform[, , ]", picked.text)
-        assertEquals(17, picked.cursor)
-        assertEquals(picked.text.indexOf('[') + 1, picked.cursor)
-        assertEquals('[', picked.text[picked.cursor - 1])
+        val picked = applyConsoleSuggestion("lapl", 4, suggestion)
+        assertEquals("laplace(, , )", picked.text)
+        assertEquals(8, picked.cursor)
+        assertEquals(picked.text.indexOf('(') + 1, picked.cursor)
+        assertEquals('(', picked.text[picked.cursor - 1])
 
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue(console.contains("consoleFunctionTemplate(s.name, signatureBook)"))

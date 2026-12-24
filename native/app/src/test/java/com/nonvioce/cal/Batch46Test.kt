@@ -5,7 +5,6 @@ import com.nonvioce.cal.parity.restoreConsoleTypedHistory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.matheclipse.core.eval.ExprEvaluator
 import java.io.File
 
 /** 批次 46：任务 A 控制台历史回翻 + 任务 B 函数面板条目 JVM 双路径诊断。 */
@@ -15,6 +14,9 @@ class Batch46Test {
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -67,24 +69,18 @@ class Batch46Test {
     }
 
     @Test
-    fun diagnoseFunctionPanelExamplesOnPlainJvm() {
+    fun giacEngineEvaluatesFunctionPanelExamples() {
         val examples = listOf(
-            "LaplaceTransform[Exp[a*t], t, s]",
-            "InverseLaplaceTransform[1/s, s, t]",
-            "ZTransform[1/(1-x), x, n]",
-            "FourierTransform[Exp[-t^2], t, w]",
-            "DSolve[y'[x] == y[x], y[x], x]",
-            "Minimize[x^2 - 2*x, x]",
-            "Fit[{{1,2},{2,3}}, {1,x}, x]",
+            "laplace(e^(a*t), t, s)",
+            "ilaplace(1/s, s, t)",
+            "solve(x^2-1, x)",
+            "diff(x^3, x)",
         )
-        val evaluator = ExprEvaluator(false, 100.toShort())
         for (example in examples) {
-            val direct = runCatching { evaluator.evaluate(example)?.toString() }
-                .fold({ it ?: "null" }, { "THROW ${it.javaClass.simpleName}: ${it.message}" })
             val sync = runCatching { SymjaEngine.evaluateSync(example) }
                 .fold({ it }, { "THROW ${it.javaClass.simpleName}: ${it.message}" })
-            println("BATCH46 EXPR | $example | ExprEvaluator=$direct")
-            println("BATCH46 SYNC | $example | evaluateSync=$sync")
+            println("BATCH46 GIAC | $example | evaluateSync=$sync")
+            assertTrue("不应是 Error：$sync", !sync.startsWith("Error") && !sync.startsWith("THROW"))
         }
     }
 }

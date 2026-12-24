@@ -10,7 +10,9 @@ import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeChiSquareRows
 import com.nonvioce.cal.tools.computeHypergeometricRows
 import com.nonvioce.cal.tools.computeRegressionRows
+import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,11 +20,17 @@ import java.io.File
 
 /** 批次 23：ocr2 medium（bug/security/performance）回归。 */
 class Ocr2MediumFixesTest {
+    init {
+        TestEngineBridge.install()
+    }
 
     private fun source(relative: String): String = listOf(
         "src/main/$relative",
         "app/src/main/$relative",
         "native/app/src/main/$relative",
+        "../plugin-math-tools/src/main/$relative",
+        "plugin-math-tools/src/main/$relative",
+        "native/plugin-math-tools/src/main/$relative",
     ).map(::File).firstOrNull { it.isFile }?.readText(Charsets.UTF_8)
         ?: error("找不到源文件 $relative")
 
@@ -34,7 +42,7 @@ class Ocr2MediumFixesTest {
 
     @Test
     fun symjaModeWhitelistCoversHyperbolicAndInverseFunctions() {
-        for (expr in listOf("Coth[1]", "Sech[1]", "Csch[1]", "ArcSinh[1]", "ArcCosh[2]", "Log2[8]")) {
+        for (expr in listOf("sinh(1)", "cosh(1)", "tanh(1)", "asinh(1)", "acosh(2)", "log2(8)")) {
             assertTrue("应允许近似：$expr", SymjaMode.isApproximableResultText(expr))
         }
     }
@@ -93,15 +101,13 @@ class Ocr2MediumFixesTest {
     fun mediumUiAndCoreContracts() {
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue(settings.contains("setNavigationIconTint(primaryText())"))
-        assertTrue(settings.contains("showMcpError(\"重启 MCP 服务失败"))
-        assertTrue(settings.contains("setBoxBackgroundColor(Color.WHITE)"))
         val tools = source("java/com/nonvioce/cal/ToolsActivity.kt")
-        assertTrue(tools.contains("setNavigationIconTint(colorOnSurface())"))
+        assertTrue(tools.contains("colorOnSurface()") && tools.contains("colorSurface()"))
         assertTrue(tools.contains("curveSpinner.setSelection(1)"))
         assertTrue(tools.contains("KEY_CURVED"))
         assertTrue(tools.contains("showToolFailure"))
         val calc = source("java/com/nonvioce/cal/CalculatorActivity.kt")
-        assertTrue(calc.contains("android.R.id.message"))
+        assertFalse("MCP 弹窗已移除", calc.contains("showMcpDialog"))
         val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
         assertTrue(console.contains("activeDialog?.dismiss()"))
         val catalog = source("java/com/nonvioce/cal/tools/FunctionCatalog.kt")
