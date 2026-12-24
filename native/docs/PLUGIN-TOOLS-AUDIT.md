@@ -22,6 +22,10 @@
 4. **对称变换近似值精度**：模式 0/1/2 的 `evalf(..., digits)` 未多取 10 位再排版，与其它工具口径不一致。
    → 统一为 `evalf(..., digits + 10)` 后再按位数格式化。
 5. **三点法向量 TeX**：`GiacMath.texOf` 增加独立 `pi → \pi`（坐标支持 `pi`，渲染为 π 而不是字母 p、i）。
+6. **工具页忽略宿主设置**（批次 65 迁移遗留）：`approxDigits` 被硬编码为 `15`（宿主默认 10、设置页可调 0..15），
+   `eInk` 被硬编码为 `false`（E-Ink 主题下工具页不切换灰阶配色）。
+   → API 2 增加 `PluginHost.approxDigits()` / `PluginHost.isEInk()`；插件 `MathToolsPageView` 构造时读取宿主设置
+   （旧宿主/单测回退 10 / false）。
 
 ## 17 工具逐项核对
 

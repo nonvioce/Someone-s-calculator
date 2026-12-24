@@ -58,6 +58,8 @@ class Batch79PluginTest {
         val api = repoFile("native/plugin-api/src/main/java/com/nonvioce/cal/plugin/PluginApi.kt")
         assertTrue(api.contains("const val PLUGIN_API_VERSION = 2"))
         assertTrue("PluginHost 需暴露公式渲染入口", api.contains("fun createFormulaView("))
+        assertTrue("API 2 同时暴露宿主近似位数", api.contains("fun approxDigits("))
+        assertTrue("API 2 同时暴露宿主 E-Ink 状态", api.contains("fun isEInk("))
 
         // 宿主接受 apiVersion 1（旧插件 1.0.0）与 2（新插件 1.1.0），拒绝 3。
         assertEquals(1, PluginManifest.parse(manifestJson("1", "1.0.0")).apiVersion)
@@ -85,6 +87,12 @@ class Batch79PluginTest {
             "插件聪明版本号与 packagePluginZip 产物名同步",
             repoFile("native/plugin-math-tools/build.gradle.kts").contains("val pluginVersion = \"1.1.0\""),
         )
+
+        // 批次 79 校对：工具页近似位数/E-Ink 跟随宿主设置（不再硬编码 15 / false）。
+        val page = repoFile("native/plugin-math-tools/src/main/java/com/nonvioce/cal/ToolsActivity.kt")
+        assertTrue(page.contains("PluginEval.host?.approxDigits()"))
+        assertTrue(page.contains("PluginEval.host?.isEInk()"))
+        assertFalse("不再硬编码 15 位近似", page.contains("private var approxDigits = 15"))
     }
 
     // ---------------------------------------------------------------- 宿主渲染入口
@@ -94,6 +102,8 @@ class Batch79PluginTest {
         val loader = repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginLoader.kt")
         assertTrue(loader.contains("override fun createFormulaView("))
         assertTrue(loader.contains("MathFormulaView.create(context, tex, plainText, fontSizeSp)"))
+        assertTrue("宿主实现 approxDigits 读 AppSettings", loader.contains("AppSettings.approxDigits(context)"))
+        assertTrue("宿主实现 isEInk 读 AppSettings.theme", loader.contains("AppSettings.theme(context)"))
 
         val formula = repoFile("native/app/src/main/java/com/nonvioce/cal/ui/MathFormulaView.kt")
         assertTrue("用宿主 TexView 排版", formula.contains("TexView(context)"))

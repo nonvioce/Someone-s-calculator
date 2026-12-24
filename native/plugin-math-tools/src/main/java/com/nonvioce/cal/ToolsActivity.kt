@@ -61,7 +61,8 @@ class MathToolsPageView(
 ) : LinearLayout(hostContext) {
 
     private var eInk = false
-    private var approxDigits = 15
+    /** 批次 79：近似位数跟宿主设置（默认 10）；旧宿主/单测回退 10。 */
+    private var approxDigits = 10
     private lateinit var root: LinearLayout
     private lateinit var typeSpinner: Spinner
     private lateinit var curveSpinner: Spinner
@@ -538,7 +539,9 @@ class MathToolsPageView(
     }
 
     private fun initPage(savedInstanceState: Bundle? = null) {
-        eInk = false
+        // 批次 79（API 2）：跟随宿主设置（近似位数默认 10、E-Ink 主题）；旧宿主保底。
+        approxDigits = (PluginEval.host?.approxDigits() ?: 10).coerceIn(0, 15)
+        eInk = PluginEval.host?.isEInk() ?: false
         root = this
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(colorSurface())

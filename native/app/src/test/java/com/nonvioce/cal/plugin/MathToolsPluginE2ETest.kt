@@ -75,6 +75,10 @@ class MathToolsPluginE2ETest {
             plainText: String,
             fontSizeSp: Float,
         ): View = throw UnsupportedOperationException("JVM 单测不创建公式 View")
+
+        override fun approxDigits(): Int = 10
+
+        override fun isEInk(): Boolean = false
     }
 
     @After

@@ -35,6 +35,15 @@ interface PluginHost {
      * 插件的 `LinearLayout`。只支持 `apiVersion >= 2` 的宿主调用。
      */
     fun createFormulaView(context: Context, tex: String, plainText: String, fontSizeSp: Float): View
+
+    /**
+     * 批次 79（API 2）：宿主设置里的近似小数位数（0..15；默认 10，对应设置页滑动条）。
+     * 工具页用它做 `N[...]`/近似行排版，避免插件硬编码位数与宿主设置不一致。
+     */
+    fun approxDigits(): Int
+
+    /** 批次 79（API 2）：宿主当前是否 E-Ink 主题（灰阶高对比配色）。 */
+    fun isEInk(): Boolean
 }
 
 /** 宿主侧已注册的工具页描述。 */

@@ -43,6 +43,10 @@ class MathToolsPluginTest {
             plainText: String,
             fontSizeSp: Float,
         ): View = throw UnsupportedOperationException("单测不创建公式 View")
+
+        override fun approxDigits(): Int = 10
+
+        override fun isEInk(): Boolean = false
     }
 
     private data class RegisteredPage(

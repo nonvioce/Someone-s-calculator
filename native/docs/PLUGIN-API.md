@@ -80,6 +80,12 @@ interface PluginHost {
         plainText: String,
         fontSizeSp: Float,
     ): View
+
+    /** 宿主设置里的近似小数位数（0..15，默认 10）。 */
+    fun approxDigits(): Int
+
+    /** 宿主当前是否 E-Ink 主题。 */
+    fun isEInk(): Boolean
 }
 ```
 
@@ -108,6 +114,10 @@ interface PluginHost {
   - 返回的 `View` 可直接 `addView` 到插件的 `LinearLayout`；返回类型只是 `android.view.View`，
     插件不需要引用宿主 `TexView`/`MathLayout`；
   - 旧 `apiVersion: 1` 插件不受影响；只有 `apiVersion >= 2` 的插件才应调用此方法。
+- **`approxDigits()` / `isEInk()`（API 2，批次 79）**：
+  - 分别返回宿主设置里的近似小数位数（默认 10、范围 0..15，与设置页滑动条同源）与是否 E-Ink 主题；
+  - `plugin-math-tools` 工具页用它们初始化 `approxDigits` 与 `eInk`，避免插件硬编码位数/主题
+    （批次 65 迁入插件时曾硬编码 `approxDigits = 15`、`eInk = false`，本轮校对修正）。
 - 注意：`PluginHostImpl` 是宿主实现类，插件不要直接引用它；只依赖 `plugin-api` 里的接口。
 
 ### 2.4 `PLUGIN_API_VERSION`

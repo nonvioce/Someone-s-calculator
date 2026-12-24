@@ -62,6 +62,13 @@ class PluginHostImpl(
         fontSizeSp: Float,
     ): View = MathFormulaView.create(context, tex, plainText, fontSizeSp)
 
+    /** 批次 79（API 2）：读宿主设置里的近似位数（默认 10，范围 0..15）。 */
+    override fun approxDigits(): Int = com.nonvioce.cal.AppSettings.approxDigits(context)
+
+    /** 批次 79（API 2）：宿主主题是否为 E-Ink。 */
+    override fun isEInk(): Boolean =
+        com.nonvioce.cal.AppSettings.theme(context) == com.nonvioce.cal.AppTheme.EINK
+
     fun toolPages(): List<PluginToolPage> = pages.toList()
 
     fun consoleCommands(): List<PluginConsoleCommand> = commands.toList()
