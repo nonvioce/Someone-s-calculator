@@ -1,0 +1,1384 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:25:1: 'fun Project.android(configure: Action<BaseAppModuleExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.ApplicationExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/build.gradle.kts:50:9: 'val resourceConfigurations: MutableSet<String>' is deprecated. Support for resource configurations will be removed. For language resource configurations in applications, use androidResources.localeFilters.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :plugin-api
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-api/build.gradle.kts:8:1: 'fun Project.android(configure: Action<LibraryExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.LibraryExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':plugin-api' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :plugin-math-tools
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-math-tools/build.gradle.kts:14:1: 'fun Project.android(configure: Action<LibraryExtension>): Unit' is deprecated. Replaced by com.android.build.api.dsl.LibraryExtension.
+This class is not used for the public extensions in AGP when android.newDsl=true, which is the default in AGP 9.0, and will be removed in AGP 10.0.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':plugin-math-tools' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :plugin-api:preBuild UP-TO-DATE
+> Task :plugin-math-tools:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :plugin-math-tools:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :plugin-math-tools:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :plugin-api:preDebugBuild UP-TO-DATE
+> Task :plugin-math-tools:generateDebugResources
+> Task :plugin-api:processDebugNavigationResources
+> Task :plugin-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig
+> Task :plugin-api:generateDebugResources
+> Task :app:generateDebugResources
+> Task :plugin-math-tools:packageDebugResources
+> Task :plugin-math-tools:processDebugNavigationResources
+> Task :plugin-api:packageDebugResources
+> Task :app:packageDebugResources
+> Task :plugin-api:javaPreCompileDebug
+> Task :plugin-api:writeDebugAarMetadata
+> Task :plugin-api:extractDeepLinksDebug
+> Task :app:processDebugNavigationResources
+> Task :plugin-math-tools:parseDebugLocalResources
+> Task :plugin-api:parseDebugLocalResources
+> Task :app:javaPreCompileDebug
+> Task :plugin-api:processDebugManifest
+> Task :app:parseDebugLocalResources
+> Task :plugin-api:mapDebugSourceSetPaths
+> Task :plugin-api:generateDebugRFile
+> Task :plugin-math-tools:generateDebugRFile
+> Task :plugin-math-tools:javaPreCompileDebug
+> Task :plugin-math-tools:preDebugUnitTestBuild UP-TO-DATE
+> Task :plugin-api:compileDebugLibraryResources
+> Task :app:checkDebugAarMetadata
+> Task :plugin-math-tools:generateDebugUnitTestStubRFile
+> Task :plugin-math-tools:javaPreCompileDebugUnitTest
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugRFile
+> Task :plugin-math-tools:checkDebugAarMetadata
+> Task :app:compileDebugNavigationResources
+> Task :plugin-math-tools:mergeDebugJniLibFolders
+> Task :plugin-math-tools:mergeDebugNativeLibs NO-SOURCE
+> Task :plugin-math-tools:stripDebugDebugSymbols NO-SOURCE
+> Task :plugin-math-tools:copyDebugJniLibsProjectAndLocalJars
+> Task :plugin-math-tools:extractDeepLinksForAarDebug
+> Task :plugin-math-tools:generateDebugAssets UP-TO-DATE
+> Task :plugin-math-tools:mergeDebugAssets
+> Task :plugin-math-tools:prepareDebugArtProfile
+> Task :plugin-math-tools:prepareLintJarForPublish
+> Task :plugin-math-tools:processDebugManifest
+> Task :plugin-math-tools:writeDebugAarMetadata
+> Task :plugin-api:generateDebugAssets UP-TO-DATE
+> Task :plugin-api:mergeDebugAssets
+> Task :plugin-api:mergeDebugJniLibFolders
+> Task :plugin-api:mergeDebugNativeLibs NO-SOURCE
+> Task :plugin-api:copyDebugJniLibsProjectOnly
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:mergeDebugResources
+> Task :app:generateDebugGlobalSynthetics
+> Task :app:desugarDebugFileDependencies
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugJniLibFolders
+> Task :app:processDebugResources
+> Task :plugin-api:compileDebugKotlin
+> Task :plugin-api:compileDebugJavaWithJavac NO-SOURCE
+> Task :plugin-api:processDebugJavaRes
+> Task :plugin-api:bundleLibRuntimeToJarDebug
+> Task :plugin-api:bundleLibCompileToJarDebug
+> Task :plugin-api:bundleLibRuntimeToDirDebug
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libgiac_jni.so. Run with --info option to learn more.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeExtDexDebug
+
+> Task :plugin-math-tools:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-math-tools/src/main/java/com/nonvioce/cal/mathplugin/PlotSampler.kt:39:56 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-math-tools/src/main/java/com/nonvioce/cal/mathplugin/PlotSampler.kt:39:80 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-math-tools/src/main/java/com/nonvioce/cal/tools/CoalescingTaskRunner.kt:13:24 This class is not recommended for use in Kotlin. Use 'kotlin.Any' instead.
+
+> Task :plugin-math-tools:compileDebugJavaWithJavac NO-SOURCE
+> Task :plugin-math-tools:bundleLibRuntimeToJarDebug
+> Task :plugin-math-tools:bundleLibCompileToJarDebug
+> Task :plugin-math-tools:processDebugJavaRes
+> Task :plugin-math-tools:compileDebugUnitTestKotlin
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:102:81 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:103:78 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/CalculatorActivity.kt:243:79 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/FunctionPaletteDialog.kt:277:57 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:89:30 Unnecessary safe call on a non-null receiver of type 'KeyChoice'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:117:50 'static fun obtain(p0: View!): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/keypad/KeypadView.kt:126:46 'static fun obtain(): AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/parity/MathLayout.kt:783:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/plugin/PluginManifest.kt:45:29 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/plugin/PluginManifest.kt:71:30 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/plugin/PluginRegistry.kt:83:33 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/plugin/PluginRegistry.kt:115:21 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:37:56 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/tools/PlotSampler.kt:37:80 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Exception'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/EditView.kt:44:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/java/com/nonvioce/cal/ui/TexView.kt:31:60 'field scaledDensity: Float' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :plugin-math-tools:extractDebugAnnotations
+> Task :plugin-math-tools:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :plugin-math-tools:processDebugUnitTestJavaRes
+
+> Task :plugin-math-tools:testDebugUnitTest
+
+MathToolsPluginTest > registersSeventeenToolPagesWithUniqueIds PASSED
+
+MathToolsPluginTest > manifestMatchesPluginEntryAndApiVersion PASSED
+
+MathToolsPluginTest > pluginEvalDelegatesToHostEvaluate PASSED
+
+> Task :plugin-math-tools:mergeDebugGeneratedProguardFiles
+> Task :plugin-math-tools:mergeDebugConsumerProguardFiles
+> Task :plugin-math-tools:mergeDebugJavaResource
+> Task :plugin-math-tools:syncDebugLibJars
+> Task :plugin-math-tools:bundleDebugAar
+> Task :plugin-math-tools:assembleDebug
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:38:57 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:48:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch29Test.kt:50:55 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:136:60 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:140:75 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:143:69 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:151:70 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/Batch32Test.kt:169:73 Redundant call of conversion method.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/FunctionAuditTest.kt:29:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/FunctionAuditTest.kt:30:24 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/GiacProbeTest.kt:21:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+w: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/java/com/nonvioce/cal/GiacProbeTest.kt:22:24 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'String?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_bis_f_66
+// Success
+// compiling pua_bis_f_66
+// Parsing pua_bis_run_66
+// Success
+// compiling pua_bis_run_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_bis_f_66
+// Success
+// compiling pua_bis_f_66
+// Parsing pua_bis_run_66
+// Success
+// compiling pua_bis_run_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_bis_f_66
+// Success
+// compiling pua_bis_f_66
+// Parsing pua_bis_run_66
+// Success
+// compiling pua_bis_run_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_bis_f_66
+// Success
+// compiling pua_bis_f_66
+// Parsing pua_bis_run_66
+// Success
+// compiling pua_bis_run_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+
+> Task :app:testDebugUnitTest
+
+AboutInfoTest > settingsDefaultsMatchDart PASSED
+
+AboutInfoTest > versionLineUsesPassedVersionAndIsNotHardcoded PASSED
+
+AboutInfoTest > aboutListsRequiredLicenses PASSED
+
+AboutInfoTest > aboutVersionMatchesVersionName PASSED
+
+Batch27Test > allAboutUrlsAreHttps PASSED
+
+Batch27Test > consoleStateCapsAndTouchTargets PASSED
+
+Batch27Test > toolsStateSavesListInputsAndPlotRanges PASSED
+
+Batch27Test > aboutLinksUseClickableSpansAndOpenBrowser PASSED
+
+Batch27Test > consoleUnicodeWhitespaceMatchesDart PASSED
+
+Batch27Test > toolCoreBoundaryValidationMatchesDart PASSED
+
+Batch27Test > plotViewReusesPathAndMathRenderReusesPaint PASSED
+
+Batch29Test > consoleStartupLoadsCatalogAndHistoryOffMainThread PASSED
+
+Batch29Test > consoleRecordsFailuresInMemoryButStoreSkipsPersistingThem PASSED
+
+Batch29Test > symjaEvalPoolSerializesSharedEvaluatorAndWorks PASSED
+
+Batch29Test > keypadLayoutKeepsMinimumTouchHeightAndScrollsWhenTight PASSED
+
+Batch30Test > keypadCachesThemeColorsAndTypefaces PASSED
+
+Batch30Test > coalescingRunnerKeepsOnlyLatestQueuedTask PASSED
+
+Batch30Test > discreteProbabilitiesStayInUnitRangeAndLogGammaGuardsDomain PASSED
+
+Batch30Test > aboutRemovedDeprecatedDependenciesAndListsGiac PASSED
+
+Batch30Test > toolsActivityUsesCoalescedBusyStateAndSymmetryCache PASSED
+
+Batch30Test > goldenAndCiVersionDerivationWired PASSED
+
+Batch30Test > circleConvolutionSymmetryAndVectorBoundaryMatchDart PASSED
+
+Batch30Test > regressionGuardsAllEqualAndClampsCorrelation PASSED
+
+Batch30Test > statisticalChartsRejectsNegativePieAndKeepsZeroTotal PASSED
+
+Batch31Test > dartConsoleDeadHelpersRemovedAndValidationTestsStrengthened PASSED
+
+Batch31Test > functionPaletteGuardsAssetLoadFailure PASSED
+
+Batch31Test > plotViewScalesMarginsAndExplainsNoFinitePoints PASSED
+
+Batch31Test > bisectionHandlesWideEndpointsAndPageCountMatchesRows PASSED
+
+Batch31Test > toolsActivitySpinnerThemesTextAndSnapshotsPlotRanges PASSED
+
+Batch31Test > editViewAccessibilityAndKeypadDisplayLabels PASSED
+
+Batch31Test > toolsActivityBindsModeLabelsByToolNameNotHardcodedIndex PASSED
+
+Batch31Test > exprDocCodecValidatesSelectionAndCursorPaths PASSED
+
+Batch31Test > mixedVariancePageRejectsZeroAndNegativeSamples PASSED
+
+Batch32Test > texParserTreatsBracketedGroupsAsScriptBase PASSED
+
+Batch32Test > ciAndAuditGatesAreRobustAndCoverMain PASSED
+
+Batch32Test > symjaModeTwoStageSkipsIntegerResults PASSED
+
+Batch32Test > sessionHistoryStoreExportsRestoresAndPreservesDefs PASSED
+
+Batch32Test > symjaEngineAndToolsShareEvaluatorAndDefs PASSED
+
+Batch32Test > dartPageAndGoldenBoundariesFixed PASSED
+
+Batch32Test > toolEpsIsAbsoluteAndConsistentAcrossDartKotlin PASSED
+
+Batch32Test > uiContractsRippleIncrementalConsoleActionButtonsAndNoStaleAssets PASSED
+
+Batch32Test > formatNumberMatchesDartTwelveSignificantDigitOutput PASSED
+
+Batch32Test > clearAllAsyncReportsSuccessAndClearsAssignedSymbols PASSED
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerDisplayKeepsFullExponent PASSED
+
+Batch41ImaginaryPowerTest > giacEngineResultForImaginaryPowerKeepsExponent STANDARD_OUT
+    BATCH41 Giac evaluateSync i^i=exp(i*i*pi/2)
+    BATCH41 Giac i^i ok=true text=exp(i*i*pi/2) tex=e^{-\frac{\pi }{2}} error=null
+
+Batch41ImaginaryPowerTest > giacEngineResultForImaginaryPowerKeepsExponent PASSED
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerApproximationPathIsAllowed STANDARD_OUT
+    BATCH45 Giac approx i^i ok=true text=0.207879576351 error=null
+
+Batch41ImaginaryPowerTest > imaginaryUnitPowerApproximationPathIsAllowed PASSED
+
+Batch41NavRailTest > navRailFiveItemsFitTypical360dpScreen PASSED
+
+Batch46Test > recallAfterRestoreStepsThroughHistory PASSED
+
+Batch46Test > giacEngineEvaluatesFunctionPanelExamples STANDARD_OUT
+    BATCH46 GIAC | laplace(e^(a*t), t, s) | evaluateSync=-1/(a-s)
+    BATCH46 GIAC | ilaplace(1/s, s, t) | evaluateSync=1
+    BATCH46 GIAC | solve(x^2-1, x) | evaluateSync=list[-1,1]
+    BATCH46 GIAC | diff(x^3, x) | evaluateSync=3*x^2
+
+Batch46Test > giacEngineEvaluatesFunctionPanelExamples PASSED
+
+Batch46Test > activityBackfillsTypedOnFreshLaunch PASSED
+
+Batch46Test > restoreTypedFromHistoryKeepsOldToNewAndLimit PASSED
+
+Batch47Test > calculatorTemplateParamCountMatchesSignature PASSED
+
+Batch47Test > activitiesWireTemplateAssetInsteadOfHints PASSED
+
+Batch47Test > varNKeyCyclesThroughNST PASSED
+
+Batch47Test > signatureAssetCoversFunctionsAndLaplaceTransform PASSED
+
+Batch49Test > consoleTemplateLeavesEmptySlotsAndCursorAfterBracket PASSED
+
+Batch49Test > makeFunctionWithThreeEmptySlotsLeavesCursorOnFirstSlot PASSED
+
+Batch49Test > calculatorPickUsesSignatureArity PASSED
+
+Batch49Test > signatureAssetGivesTemplateArity PASSED
+
+Batch63Test > navRailAndCalculatorUsePluginEntryInsteadOfTools PASSED
+
+Batch63Test > pluginManagerPageAndIconContracts PASSED
+
+Batch63Test > pluginCoreAndHostActivitySourceContracts PASSED
+
+Batch63Test > manifestRemovesOldToolActivitiesAndRegistersPluginHost PASSED
+
+Batch63Test > toolsPageMovedIntoMathPluginAndNoReachableAppEntry PASSED
+
+Batch73Test > keypadUsesGiacEquationAndAssignmentSyntax PASSED
+
+Batch73Test > substituteAnsInjectsLastOutputSafely PASSED
+
+Batch73Test > functionPaletteListUsesWeightedScrollAndBottomRoom PASSED
+
+Batch73Test > solveEquationSerializesWithSingleEquals PASSED
+
+Batch73Test > ansReplacesLegacyPercentEverywhere PASSED
+
+Batch76Test > consoleCommandsAndHelpAllPlanCleanly PASSED
+
+Batch76Test > solutionRulesPreferGiacListAndAssignmentShapes PASSED
+
+Batch76Test > substLongPressIsGiacPurgeTemplate PASSED
+
+Batch76Test > bracesSerializeAsGiacListAndMatrix PASSED
+
+Batch76Test > consoleHelpHasSingleAssignmentForm PASSED
+
+Batch76Test > keypadUsesGiacLowercaseNamesAndConstants PASSED
+
+Batch76Test > readmeAndNativeReadmeDescribeAndroidNativeGiac PASSED
+
+Batch76Test > factorialPowerMappedToPermNotFactorial PASSED
+
+Batch76Test > plotSamplerRejectsGiacSetAndConsolePlotSubstitutesAns PASSED
+
+Batch76Test > displayLayerOnlyRewritesGiacSyntax PASSED
+
+FunctionAuditTest STANDARD_OUT
+    FUNC_AUDIT loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+
+FunctionAuditTest > auditConstants STANDARD_OUT
+    FUNC_AUDIT|const:pi|pi|pi|PASS
+    FUNC_AUDIT|const:e|e|exp(1)|PASS
+    FUNC_AUDIT|const:i|i|i|PASS
+    FUNC_AUDIT|const:infinity|infinity|infinity|PASS
+
+FunctionAuditTest > auditConstants PASSED
+
+FunctionAuditTest > auditAllFunctions STANDARD_OUT
+    FUNC_AUDIT|abs|abs(-3)|3|PASS
+    FUNC_AUDIT|sign|sign(-4)|-1|PASS
+    FUNC_AUDIT|max|max(25,35)|35|PASS
+    FUNC_AUDIT|min|min(25,35)|25|PASS
+    FUNC_AUDIT|sqrt|sqrt(50)|5*√2|PASS
+    FUNC_AUDIT|surd|surd(8,3)|8^(1/3)|PASS
+    FUNC_AUDIT|exp|exp(1)|exp(1)  ⇒ evalf: 2.718281828|PASS_SYMBOLIC
+    FUNC_AUDIT|log|log(9)|ln(9)|PASS
+    FUNC_AUDIT|log10|log10(100)|2|PASS
+    FUNC_AUDIT|logb|logb(8,2)|3|PASS
+    FUNC_AUDIT|floor|floor(-2.5)|-3|PASS
+    FUNC_AUDIT|ceil|ceil(4.3)|5|PASS
+    FUNC_AUDIT|round|round(2.5)|3|PASS
+    FUNC_AUDIT|factorial|factorial(5)|120|PASS
+    FUNC_AUDIT|binomial|binomial(5,2)|10|PASS
+    FUNC_AUDIT|comb|comb(5,2)|10|PASS
+    FUNC_AUDIT|evalf|evalf(pi,20)|3.1415926535897932385|PASS
+    FUNC_AUDIT|approx|approx(pi)|3.14159265359|PASS
+    FUNC_AUDIT|sin|sin(pi/2)|1|PASS
+    FUNC_AUDIT|cos|cos(0)|1|PASS
+    FUNC_AUDIT|tan|tan(pi/4)|1|PASS
+    FUNC_AUDIT|cot|cot(pi/4)|1|PASS
+    FUNC_AUDIT|sec|sec(0)|1|PASS
+    FUNC_AUDIT|csc|csc(pi/2)|1|PASS
+    FUNC_AUDIT|asin|asin(1)|pi/2|PASS
+    FUNC_AUDIT|acos|acos(0)|1/2*pi|PASS
+    FUNC_AUDIT|atan|atan(1)|pi/4|PASS
+    FUNC_AUDIT|acot|acot(1)|pi/4|PASS
+    FUNC_AUDIT|asec|asec(1)|0|PASS
+    FUNC_AUDIT|acsc|acsc(2)|pi/6|PASS
+    FUNC_AUDIT|trigexpand|trigexpand(sin(x+y))|sin(x)*cos(y)+cos(x)*sin(y)|PASS
+    FUNC_AUDIT|trig2exp|trig2exp(sin(x))|(exp(i*x)-1/exp(i*x))/(2*i)|PASS
+    FUNC_AUDIT|exp2trig|exp2trig(exp(i*x))|cos(x)+i*sin(x)|PASS
+    FUNC_AUDIT|sinh|sinh(0)|0|PASS
+    FUNC_AUDIT|cosh|cosh(0)|1|PASS
+    FUNC_AUDIT|tanh|tanh(0)|0|PASS
+    FUNC_AUDIT|asinh|asinh(0)|0|PASS
+    FUNC_AUDIT|acosh|acosh(2)|ln(2+√3)|PASS
+    FUNC_AUDIT|atanh|atanh(0)|0|PASS
+    FUNC_AUDIT|diff|diff(x^3,x)|3*x^2|PASS
+    FUNC_AUDIT|integrate|integrate(x^2,x)|x^3/3|PASS
+    FUNC_AUDIT|limit|limit(sin(x)/x,x,0)|1|PASS
+    FUNC_AUDIT|sum|sum(n,n,1,10)|55|PASS
+    FUNC_AUDIT|product|product(n,n,1,5)|120|PASS
+    FUNC_AUDIT|series|series(sin(x),x,0,5)|x-1/6*x^3+1/120*x^5+x^6*order_size(x)|PASS
+    FUNC_AUDIT|dsolve|dsolve(y'=y,x,y)|c_0*exp(x)|PASS
+    FUNC_AUDIT|rsolve|rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)|[n]|PASS
+    FUNC_AUDIT|laplace|laplace(e^(a*t),t,s)|-1/(a-s)|PASS
+    FUNC_AUDIT|ilaplace|ilaplace(1/(s^2+1),s,t)|sin(t)|PASS
+    FUNC_AUDIT|expand|expand((x+1)^2)|x^2+2*x+1|PASS
+    FUNC_AUDIT|factor|factor(x^4-1)|(x-1)*(x+1)*(x^2+1)|PASS
+    FUNC_AUDIT|simplify|simplify(4*atan(1/5)-atan(1/239))|1/4*pi|PASS
+    FUNC_AUDIT|normal|normal(2*x*2)|4*x|PASS
+    FUNC_AUDIT|ratnormal|ratnormal((x^2-1)/(x-1))|x+1|PASS
+    FUNC_AUDIT|partfrac|partfrac(x/(4-x^2))|-1/2/(x-2)-1/2/(x+2)|PASS
+    FUNC_AUDIT|collect|collect(x^2-4)|(x-2)*(x+2)|PASS
+    FUNC_AUDIT|numer|numer(1/(x+1))|1|PASS
+    FUNC_AUDIT|denom|denom(1/(x+1))|x+1|PASS
+    FUNC_AUDIT|coeff|coeff(x^2+3*x+2,x)|[1,3,2]|PASS
+    FUNC_AUDIT|coeffs|coeffs(x^2+3*x+2,x)|[1,3,2]|PASS
+    FUNC_AUDIT|resultant|resultant(x^2-1,x+2,x)|3|PASS
+    FUNC_AUDIT|subst|subst(x^2+1,x=3)|10|PASS
+    FUNC_AUDIT|solve|solve(x^2-1,x)|list[-1,1]|PASS
+    FUNC_AUDIT|fsolve|fsolve(cos(x)=x,x,0.7)|0.739085133215|PASS
+    FUNC_AUDIT|zeros|zeros(x^2-4,x)|[2,-2]|PASS
+    FUNC_AUDIT|linsolve|linsolve([x+y=1,x-y=0],[x,y])|[1/2,1/2]|PASS
+    FUNC_AUDIT|proot|proot(x^2-1)|[-1.0,1.0]|PASS
+    FUNC_AUDIT|realroot|realroot(x^2-2)|[[-2*√2/2,1],[2*√2/2,1]]|PASS
+    FUNC_AUDIT|det|det([[1,2],[3,4]])|-2|PASS
+    FUNC_AUDIT|inverse|inverse([[1,2],[3,4]])|[[-2,1],[3/2,-1/2]]|PASS
+    FUNC_AUDIT|transpose|transpose([[1,2],[3,4]])|matrix[[1,3],[2,4]]|PASS
+    FUNC_AUDIT|eigenvals|eigenvals([[1,2],[3,4]])|(√33+5)/2,(-√33+5)/2|PASS
+    FUNC_AUDIT|eigenvectors|eigenvectors([[1,2],[3,4]])|[[√33-3,-√33-3],[6,6]]|PASS
+    FUNC_AUDIT|matpow|matpow([[1,1],[0,1]],3)|[[1,3],[0,1]]|PASS
+    FUNC_AUDIT|rank|rank([[1,2],[2,4]])|1|PASS
+    FUNC_AUDIT|trace|trace([[1,2],[3,4]])|5|PASS
+    FUNC_AUDIT|norm|norm([1,2,3])|√14|PASS
+    FUNC_AUDIT|identity|identity(3)|matrix[[1,0,0],[0,1,0],[0,0,1]]|PASS
+    FUNC_AUDIT|rref|rref([[1,2],[3,4]])|[[1,0],[0,1]]|PASS
+    FUNC_AUDIT|dot|dot([1,2],[3,4])|11|PASS
+    FUNC_AUDIT|cross|cross([1,2,3],[4,5,6])|[-3,6,-3]|PASS
+    FUNC_AUDIT|charpoly|charpoly([[1,2],[3,4]],x)|x^2-5*x-2|PASS
+    FUNC_AUDIT|gcd|gcd(45,75)|15|PASS
+    FUNC_AUDIT|lcm|lcm(6,4)|12|PASS
+    FUNC_AUDIT|irem|irem(17,5)|2|PASS
+    FUNC_AUDIT|iquo|iquo(17,5)|3|PASS
+    FUNC_AUDIT|idivis|idivis(36)|[1,2,3,4,6,9,12,18,36]|PASS
+    FUNC_AUDIT|ifactor|ifactor(50)|2*5^2|PASS
+    FUNC_AUDIT|isprime|isprime(1999)|true|PASS
+    FUNC_AUDIT|nextprime|nextprime(100)|101|PASS
+    FUNC_AUDIT|prevprime|prevprime(100)|97|PASS
+    FUNC_AUDIT|ithprime|ithprime(10)|29|PASS
+    FUNC_AUDIT|perm|perm(5,2)|20|PASS
+    FUNC_AUDIT|Gamma|Gamma(5)|24|PASS
+    FUNC_AUDIT|Beta|Beta(3,2)|1/12|PASS
+    FUNC_AUDIT|Zeta|Zeta(2)|pi^2/6|PASS
+    FUNC_AUDIT|erf|erf(1)|erf(1)  ⇒ evalf: 0.8427007929|PASS_SYMBOLIC
+    FUNC_AUDIT|erfc|erfc(1)|1-erf(1)|PASS
+    FUNC_AUDIT|BesselJ|BesselJ(0,1)|0.765197686558|PASS
+    FUNC_AUDIT|BesselY|BesselY(0,1)|0.0882569642157|PASS
+    FUNC_AUDIT|Psi|Psi(1)|-euler_gamma|PASS
+    FUNC_AUDIT|LambertW|LambertW(1)|LambertW(1)  ⇒ evalf: 0.5671432904|PASS_SYMBOLIC
+    FUNC_AUDIT|bernoulli|bernoulli(4)|-1/30|PASS
+    FUNC_AUDIT|mean|mean([1,2,3])|2|PASS
+    FUNC_AUDIT|median|median([1,2,3])|2.0|PASS
+    FUNC_AUDIT|variance|variance([1,2,3])|2/3|PASS
+    FUNC_AUDIT|covariance|covariance([1,2,3],[2,4,6])|4/3|PASS
+    FUNC_AUDIT|correlation|correlation([1,2,3],[2,4,6])|1|PASS
+    FUNC_AUDIT|quantile|quantile([1,2,3,4],1/2)|2.0|PASS
+    FUNC_AUDIT|size|size([1,2,3])|3|PASS
+    FUNC_AUDIT|sort|sort([3,1,2])|[1,2,3]|PASS
+    FUNC_AUDIT|revlist|revlist([1,2,3])|[3,2,1]|PASS
+    FUNC_AUDIT|concat|concat([1,2],[3])|[1,2,3]|PASS
+    FUNC_AUDIT|append|append([1,2],3)|[1,2,3]|PASS
+    FUNC_AUDIT|prepend|prepend([1,2],0)|[0,1,2]|PASS
+    FUNC_AUDIT|remove|remove(2,[1,2,3])|[1,3]|PASS
+    FUNC_AUDIT|seq|seq(x^2,x,1,5)|[1,4,9,16,25]|PASS
+    FUNC_AUDIT|re|re(1+2*i)|1|PASS
+    FUNC_AUDIT|im|im(1+2*i)|2|PASS
+    FUNC_AUDIT|conj|conj(1+2*i)|1-2*i|PASS
+    FUNC_AUDIT|arg|arg(1+i)|pi/4|PASS
+    FUNC_AUDIT|pcar|pcar([[1,2],[3,4]])|poly1[1,-5,-2]|PASS
+    FUNC_AUDIT|quorem|quorem(x^2+1,x-1)|[x+1,2]|PASS
+    FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0
+
+FunctionAuditTest > auditAllFunctions PASSED
+
+FunctionAuditTest > keypadFunctionPayloadsEvaluateOnHostGiac STANDARD_OUT
+    FUNC_AUDIT|keypad|sin(pi/2)|1|PASS
+    FUNC_AUDIT|keypad|cos(0)|1|PASS
+    FUNC_AUDIT|keypad|tan(pi/4)|1|PASS
+    FUNC_AUDIT|keypad|log(9)|ln(9)|PASS
+    FUNC_AUDIT|keypad|log10(100)|2|PASS
+    FUNC_AUDIT|keypad|asin(1)|pi/2|PASS
+    FUNC_AUDIT|keypad|acos(0)|1/2*pi|PASS
+    FUNC_AUDIT|keypad|atan(1)|pi/4|PASS
+    FUNC_AUDIT|keypad|solve(x^2-1=0, x)|list[-1,1]|PASS
+    FUNC_AUDIT|keypad|diff(x^3, x)|3*x^2|PASS
+    FUNC_AUDIT|keypad|integrate(x^2, x)|x^3/3|PASS
+    FUNC_AUDIT|keypad|sum(n, n, 1, 10)|55|PASS
+    FUNC_AUDIT|keypad|product(n, n, 1, 5)|120|PASS
+    FUNC_AUDIT|keypad|limit(sin(x)/x, x, 0)|1|PASS
+    FUNC_AUDIT|keypad|sqrt(50)|5*√2|PASS
+    FUNC_AUDIT|keypad|surd(8, 3)|8^(1/3)|PASS
+    FUNC_AUDIT|keypad|binomial(5, 2)|10|PASS
+    FUNC_AUDIT|keypad|perm(5, 2)|20|PASS
+    FUNC_AUDIT|keypad|i^2|-1|PASS
+    FUNC_AUDIT|keypad|pi|pi|PASS
+    FUNC_AUDIT|keypad|e|exp(1)|PASS
+    FUNC_AUDIT|keypad|infinity|infinity|PASS
+
+FunctionAuditTest > keypadFunctionPayloadsEvaluateOnHostGiac PASSED
+
+FunctionAuditTest > purgeAndPermHostProbe STANDARD_OUT
+    FUNC_AUDIT|probe|purge(a, c)|"No such variable a",3
+
+FunctionAuditTest > purgeAndPermHostProbe PASSED
+
+GiacProbeTest STANDARD_OUT
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+
+GiacProbeTest > limitProbe STANDARD_OUT
+    GIAC_PROBE limit(sin(x)/x, x, 0) = 1
+
+GiacProbeTest > limitProbe PASSED
+
+GiacProbeTest > laplaceProbe STANDARD_OUT
+    GIAC_PROBE laplace(e^(a*t), t, s) = -1/(a-s)
+
+GiacProbeTest > laplaceProbe PASSED
+
+GiacProbeTest > integrateProbe STANDARD_OUT
+    GIAC_PROBE integrate(x^2, x) = x^3/3
+
+GiacProbeTest > integrateProbe PASSED
+
+GiacProbeTest > solveEquationProbe STANDARD_OUT
+    GIAC_PROBE solve(x^2-1=0, x) = list[-1,1]
+
+GiacProbeTest > solveEquationProbe PASSED
+
+GiacProbeTest > solveProbe STANDARD_OUT
+    GIAC_PROBE solve(x^2-1, x) = list[-1,1]
+
+GiacProbeTest > solveProbe PASSED
+
+GiacProbeTest > latexProbe STANDARD_OUT
+    GIAC_PROBE latex(x^2-1) = x^{2}-1
+
+GiacProbeTest > latexProbe PASSED
+
+GiacProbeTest > diffProbe STANDARD_OUT
+    GIAC_PROBE diff(x^3, x) = 3*x^2
+
+GiacProbeTest > diffProbe PASSED
+
+GiacProbeTest > assignmentProbe STANDARD_OUT
+    GIAC_PROBE probe_x := 5 = 5
+    GIAC_PROBE probe_x+1 = 6
+
+GiacProbeTest > assignmentProbe PASSED
+
+Ocr2HighFixesTest > keypadExposesVirtualNodesAndHandlesMultiTouch PASSED
+
+Ocr2HighFixesTest > inputLayoutFillViewportMatchesResultRow PASSED
+
+Ocr2HighFixesTest > binomialSkipsExactColumnForHugeN PASSED
+
+Ocr2HighFixesTest > solutionFormatterMultilineAndGiacList PASSED
+
+Ocr2HighFixesTest > approxFormatterKeepsLargeIntegersAndRejectsComplex PASSED
+
+Ocr2HighFixesTest > mcpRemovedFromManifestAndApp PASSED
+
+Ocr2HighFixesTest > plotSamplerHasTimeoutAndRejectsNonFinitePoints PASSED
+
+Ocr2HighFixesTest > giacEngineUsesSharedWorkerAndResetsViaNative PASSED
+
+Ocr2HighFixesTest > releasePrereleaseFlagDerivedFromTag PASSED
+
+Ocr2HighFixesTest > bisectionAndCombinatoricPagesEnforceBounds PASSED
+
+Ocr2HighFixesTest > calculatorAndConsoleShareHistoryStore PASSED
+
+Ocr2MediumFixesTest > symjaModeWhitelistCoversHyperbolicAndInverseFunctions PASSED
+
+Ocr2MediumFixesTest > exprDocBoundsAndCodecClampAndTexStrayClose PASSED
+
+Ocr2MediumFixesTest > emptyKeypadStateDoesNotCrash PASSED
+
+Ocr2MediumFixesTest > hypergeometricSkipsExactColumnForHugeTotal PASSED
+
+Ocr2MediumFixesTest > mediumUiAndCoreContracts PASSED
+
+Ocr2MediumFixesTest > regressionAndChiSquareValidateBadInput PASSED
+
+SettingsActivityLayoutTest > mcpPortFieldRemovedFromSettings PASSED
+
+TopBarToolsNavTest > legacyToolsActivitiesRemovedFromManifestButCodeKept PASSED
+
+TopBarToolsNavTest > navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y PASSED
+
+TopBarToolsNavTest > mainTopBarHasNoTitleTextAndUses44dpIconRail PASSED
+
+TopBarToolsNavTest > calculatorActivityRemovesOptionsMenuAndWiresIconRail PASSED
+
+CalcKeypadTest > primarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > variableKeyCyclesXToYToZ PASSED
+
+CalcKeypadTest > removedKeysAreGone PASSED
+
+CalcKeypadTest > keypadMetricsMatchSpec PASSED
+
+CalcKeypadTest > singleScientificPageWithoutPaginationOrShift PASSED
+
+CalcKeypadTest > batch26SecondaryRowPositionsAndLongPresses PASSED
+
+CalcKeypadTest > variableNKeyCyclesNToSToT PASSED
+
+CalcKeypadTest > braceAndCommaSwappedPositions PASSED
+
+CalcKeypadTest > matrixAndStandaloneEKeysRemovedBracesAdded PASSED
+
+CalcKeypadTest > actionPayloadMappingMatchesDesign PASSED
+
+CalcKeypadTest > validateHasNoProblems PASSED
+
+CalcKeypadTest > divisionIsSingleFractionEntry PASSED
+
+CalcKeypadTest > newKeysAndLongPressTableMatchBossDesign PASSED
+
+CalcKeypadTest > eachPageHasUniqueKeyIdsAndAllFourRoles PASSED
+
+CalcKeypadTest > secondarySectionMatchesBossGrid PASSED
+
+CalcKeypadTest > batch26ClrLongPressResetsAndShortPressStaysClear PASSED
+
+CalcKeypadTest > returnSpansColumnsSixAndSeven PASSED
+
+CalcKeypadTest > everySectionCoversItsWholeGridExactlyOnce PASSED
+
+Batch12Test > tool10GroupAllocationExactTex PASSED
+
+Batch12Test > tool13CircleEquationExactApproxTex PASSED
+
+Batch12Test > tool11CycleColoringExactTex PASSED
+
+Batch12Test > tool04ConvolutionExactApprox PASSED
+
+Batch12Test > substAndSolveLongPressUseGiacSyntax PASSED
+
+Batch12Test > tool03HypergeometricExactApproxTex PASSED
+
+Batch12Test > tool06RegressionNumericRuleMatchesDart PASSED
+
+Batch12Test > tool16FunctionPlotterOnlyChartAndFailureRows PASSED
+
+Batch12Test > tool02BinomialExactApproxTex PASSED
+
+Batch12Test > solveEvaluationReturnsDartSolutionAndDisplayHidesBadTex PASSED
+
+Batch12Test > solveKeyInsertsSameExpressionAsDart PASSED
+
+Batch12Test > tool12SymmetryExactApproxTex PASSED
+
+Batch12Test > tool17ParametricPlotterEquationAndPresets PASSED
+
+Batch12Test > toolValidationPrechecksMatchDartMessages PASSED
+
+Batch12Test > tool14VectorNormalExactTex PASSED
+
+Batch12Test > tool05ChiSquareExactApproxTex PASSED
+
+Batch12Test > historyPreviewTruncatesToRecentAndFadesOldest PASSED
+
+Batch12Test > tool08HistogramExactApproxTex PASSED
+
+Batch12Test > tool01CuoWeiExactApproxTex PASSED
+
+Batch12Test > tool07MixedVarianceExactApproxTex PASSED
+
+Batch12Test > tool09StatisticalChartsOnlyChartLikeDart PASSED
+
+Batch12Test > tool15BisectionNumericRuleMatchesDart PASSED
+
+Batch13Test > histogramRowsUseDartExpressionsAndExactFractions PASSED
+
+Batch13Test > displayStackHasNoSlackBetweenInputAndResult PASSED
+
+Batch13Test > braceAndCommaSwappedInKeypadTable PASSED
+
+Batch13Test > inputAndResultUseMinimalMd3SpacingNotHalfScreenWeights PASSED
+
+Batch13Test > chiSquareAndMixedVarianceRowsExact PASSED
+
+Batch13Test > binomialDecimalInputStillExactFractionFromSymja PASSED
+
+Batch13Test > all17ToolsStillProduceExpectedRows PASSED
+
+Batch13Test > hypergeometricExactFractions PASSED
+
+Batch13Test > binomialTruncatesAt200LikeDart PASSED
+
+Batch13Test > regressionRowsComeFromDartSymjaExpression PASSED
+
+Batch13Test > exactSymjaProbeSanityUsesSameEngine PASSED
+
+Batch13Test > historyPreviewRowsRenderWithTexViewAndFadeAlpha PASSED
+
+Batch13Test > historyPreviewCarriesTexAndFallsBackToPlainText PASSED
+
+Batch13Test > toolExpressionsMirrorDartSymjaSource PASSED
+
+Batch13Test > binomialExactFractionsForOneThird PASSED
+
+Batch13Test > historyStorePersistsOptionalTexWithoutBreakingOldSchema PASSED
+
+Batch14Test > tool02BinomialExactAndApproxFromSymja PASSED
+
+Batch14Test > tool08HistogramExactFromSymja PASSED
+
+Batch14Test > tool11CycleColoringExactFromSymja PASSED
+
+Batch14Test > toolPagesUseDartSymjaExpressionsAndNoDoubleRows PASSED
+
+Batch14Test > tool16FunctionPlotterUsesSymjaSamplingAndFailureRow PASSED
+
+Batch14Test > historyExprConvertsToTexAndFallsBackToPlainText PASSED
+
+Batch14Test > tool01CuoWeiExactFromSymja PASSED
+
+Batch14Test > historyPreviewLineCarriesInputTexAndResultTex PASSED
+
+Batch14Test > tool17ParametricPlotterEquationAndSampling PASSED
+
+Batch14Test > tool07MixedVarianceExactFromSymja PASSED
+
+Batch14Test > calculatorHistoryRendersBothExpressionAndResultWithTexView PASSED
+
+Batch14Test > tool06RegressionRowsKeepTenDecimalDigits PASSED
+
+Batch14Test > toolsActivityRemovesToolSwitcherSpinner PASSED
+
+Batch14Test > tool15BisectionFromSymja PASSED
+
+Batch14Test > tool13CircleEquationExactFromSymja PASSED
+
+Batch14Test > tool03HypergeometricExactAndApproxFromSymja PASSED
+
+Batch14Test > tool04ConvolutionExactFromSymja PASSED
+
+Batch14Test > tool14VectorNormalExactFromSymja PASSED
+
+Batch14Test > tool12SymmetryExactFromSymja PASSED
+
+Batch14Test > tool10GroupAllocationExactFromSymja PASSED
+
+Batch14Test > tool09StatisticalChartsOnlyChartLikeDart PASSED
+
+Batch14Test > tool05ChiSquareExactFromSymja PASSED
+
+Batch16Test > chiSquareProportionsComeFromDartSymjaExpression PASSED
+
+Batch16Test > histogramChartHeightsAndEdgesComeFromDartSymjaExpressions PASSED
+
+Batch16Test > regressionChartPointsAndLineComeFromDartSymjaExpressions PASSED
+
+Batch25Test > convolutionKeepsExactFractionsForRationalAndDecimalInputs PASSED
+
+Batch25Test > chiSquareInputsUseTwoByTwoGrid PASSED
+
+Batch25Test > pairedAndGridInputsShareRows PASSED
+
+Batch25Test > historyShowsUpToSixEntries PASSED
+
+Batch25Test > monotoneCubicInterpolationPassesPointsAndNeverOvershoots PASSED
+
+Batch25Test > sakuraThemeUsesMd3RolesAndAllActivitiesApplyIt PASSED
+
+Batch25Test > themeEnumAndMigration PASSED
+
+Batch25Test > regressionLineToggleAndAxesTicks PASSED
+
+Batch26Test > clearHistoryAndSaveEmptyDefsProducesEmptySession PASSED
+
+Batch26Test > limKeyMatchesDartBigOpAndRenders PASSED
+
+Batch26Test > clrLongPressResetIsWiredToFullSessionReset PASSED
+
+Batch26Test > nAndLimKeyPayloadsMatchDartKeypad PASSED
+
+Batch26Test > nKeyInsertsVariableNSameAsDart PASSED
+
+Batch39Test > surdRendersRadicalWithEditableIndexOfRoot PASSED
+
+Batch39Test > plainTextDisplayMatchesGiacSyntaxInHistoryAndConsole PASSED
+
+Batch39Test > functionNamesDisplayGiacNamesAndSerializeGiacSyntax PASSED
+
+Batch39Test > imaginaryUnitDisplayAndNegativeTexFallback PASSED
+
+ExprDocCodecTest > roundTripsTreeCursorAndSelection PASSED
+
+ExprDocGoldenTest > slotPathSemanticsMatchDart PASSED
+
+ExprDocGoldenTest > exprDocMatchesDart PASSED
+
+ExprDocScientificTest > scientificLiteralNormalizesToGiacPowerOfTen PASSED
+
+ExprDocScientificTest > scientificMarkerWithoutNumberStandsAlone PASSED
+
+ExprDocScientificTest > negativeExponentAndBackspaceStayInLiteral PASSED
+
+ExprDocScientificTest > matrixKeyInsertsTwoByTwoTemplateAtFirstElement PASSED
+
+ExprDocScientificTest > scientificMarkerJoinsNumberLiteral PASSED
+
+MathLayoutTest > radicalMetricsCoverContent PASSED
+
+MathLayoutTest > flowUsesCommonBaselineAndRaise PASSED
+
+MathLayoutTest > hitTestMapsNodeHalvesToCursor PASSED
+
+MathLayoutTest > atomSpacingFollowsTexRules PASSED
+
+MathLayoutTest > slotHitPutsCursorAtSlotEnd PASSED
+
+MathLayoutTest > leadingBinaryOperatorBecomesUnary PASSED
+
+MathLayoutTest > delimitersStretchAboveThreshold PASSED
+
+MathLayoutTest > emptyFocusedSlotKeepsTapTarget PASSED
+
+MathLayoutTest > fractionBarSitsOnMathAxis PASSED
+
+MathLayoutTest > caretIsTransparentToSpacing PASSED
+
+MathLayoutTest > nestedFractionLaysOutWithoutCrash PASSED
+
+MulSymbolDisplayTest > explicitKeypadDisplayKeepsInternalStar PASSED
+
+MulSymbolDisplayTest > exprDocKeepsStarPayloadWhileLayoutDisplaysTimes PASSED
+
+MulSymbolDisplayTest > historyPreviewAndConsoleHideRawStarInDisplayOnly PASSED
+
+ParityGoldenTest > valueToTexMatchesDart PASSED
+
+ParityGoldenTest > solutionRulesMatchDart PASSED
+
+ParityGoldenTest > parseRoundTripMatchesDart PASSED
+
+ParityGoldenTest > goldenIsVersioned PASSED
+
+SessionHistoryStoreTest > onlySuccessfulEntriesArePersisted PASSED
+
+SessionHistoryStoreTest > overLimitEvictsOldestInMemoryAndOnDisk PASSED
+
+SessionHistoryStoreTest > restoringOversizedHistoryTrimsToLast200 PASSED
+
+SessionHistoryStoreTest > corruptedFileFallsBackToEmptyAndCanBeOverwritten PASSED
+
+SessionHistoryStoreTest > malformedHistoryEntriesAreSkipped PASSED
+
+SessionHistoryStoreTest > writeThenReadBackAcrossFreshInstance PASSED
+
+SessionHistoryStoreTest > versionMismatchFallsBackToEmpty PASSED
+
+SessionHistoryStoreTest > clearHistoryPersistsEmptyList PASSED
+
+SessionStoreTest > corruptedFileFallsBackToNull PASSED
+
+SessionStoreTest > concurrentSavesStayValidAndOrderedPerCall PASSED
+
+SessionStoreTest > missingFileReturnsNull PASSED
+
+SessionStoreTest > laterSaveWins PASSED
+
+SessionStoreTest > singleSaveRoundTrips PASSED
+
+SessionStoreTest > noTemporaryFilesRemain PASSED
+
+SessionStoreTest > versionMismatchFallsBackToNull PASSED
+
+SymjaApproximationTest > oneThirdApproximatesButExactModeKeepsRational PASSED
+
+SymjaApproximationTest > formatterHonorsApproxDigits PASSED
+
+SymjaApproximationTest > logNineApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > sqrtTwoApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > sinOneApproximatesButExactModeKeepsSymbolic PASSED
+
+SymjaApproximationTest > imaginarySquareIsUnaffectedByApproximation PASSED
+
+SymjaApproximationTest > symbolicExpressionNeverApproximated PASSED
+
+SymjaModeTest > secondStageSuccessWins PASSED
+
+SymjaModeTest > equationsAreNotMistakenForAssignments PASSED
+
+SymjaModeTest > onlyNumericResultsAreApproximated PASSED
+
+SymjaModeTest > symbolicResultDoesNotTriggerSecondStage PASSED
+
+SymjaModeTest > secondStageFailureKeepsExactResult PASSED
+
+SymjaModeTest > approximateWrapperUsesGiacEvalf PASSED
+
+SymjaModeTest > numericFunctionResultTriggersSecondStage PASSED
+
+SymjaModeTest > assignmentExpressionsSkipApproximation PASSED
+
+SymjaModeTest > numericFunctionResultsAreApproximable PASSED
+
+SymjaModeTest > exactModeNeverCallsSecondStage PASSED
+
+SymjaModeTest > secondStageSymbolicResultStillKeepsExact PASSED
+
+TexParserTest > mergesSubAndSuperscript PASSED
+
+TexParserTest > parsesStretchableDelimiters PASSED
+
+TexParserTest > matrixEnvironmentIsRejected PASSED
+
+TexParserTest > mapsSymbolsAndFunctions PASSED
+
+TexParserTest > parsesSumWithLimits PASSED
+
+TexParserTest > parsesIntegralWithLimits PASSED
+
+TexParserTest > parsesSuperscript PASSED
+
+TexParserTest > unknownCommandFallsBackToUprightText PASSED
+
+TexParserTest > parsesFraction PASSED
+
+TexParserTest > integralLaysOutWithLimits PASSED
+
+TexParserTest > fractionLaysOutWithPositiveMetrics PASSED
+
+TexParserTest > parsesNthRoot PASSED
+
+TexParserTest > tallFractionStretchesParentheses PASSED
+
+UpdateCoreTest > jsonNullFieldsAreNotStringNull PASSED
+
+UpdateCoreTest > notNewerMeansUpToDate PASSED
+
+UpdateCoreTest > prereleaseDoesNotUpgradeStable PASSED
+
+UpdateCoreTest > coreSegmentsUse64BitRange PASSED
+
+UpdateCoreTest > networkTimeoutFailsWithoutThrowing PASSED
+
+UpdateCoreTest > http500Fails PASSED
+
+UpdateCoreTest > allDraftsMeansNoRelease PASSED
+
+UpdateCoreTest > invalidJsonFailsWithoutThrowing PASSED
+
+UpdateCoreTest > topLevelNonArrayJsonMeansNoRelease PASSED
+
+UpdateCoreTest > noApkFallsBackToReleasePage PASSED
+
+UpdateCoreTest > rateLimit403And429HaveExplicitMessage PASSED
+
+UpdateCoreTest > notFoundMeansNoRelease PASSED
+
+UpdateCoreTest > draftReleasesAreSkipped PASSED
+
+UpdateCoreTest > releasesAddressesMatchDartAndTask PASSED
+
+UpdateCoreTest > availableWithApkAsset PASSED
+
+UpdateCoreTest > emptyListMeansNoRelease PASSED
+
+UpdateCoreTest > compareVersionsMatchesDart PASSED
+
+UpdateCoreTest > picksHighestVersionNotFirst PASSED
+
+UpdateCoreTest > nonStringInterpolatedFieldsAreNotDropped PASSED
+
+PluginSystemTest > installerInstallsValidZipAndVerifiesSha256 PASSED
+
+PluginSystemTest > managerRecordsAndClearsLoadError PASSED
+
+PluginSystemTest > installerRejectsZipPathTraversalAndUnsafeEntries PASSED
+
+PluginSystemTest > registryDefaultUrlIsGithubRawIndexWithShaCheck PASSED
+
+PluginSystemTest > ensureDexReadOnlyMakesLegacyWritableDexReadOnly PASSED
+
+PluginSystemTest > describeThrowableIncludesCauseChain PASSED
+
+PluginSystemTest > installerRejectsShaMismatch PASSED
+
+PluginSystemTest > extensionIdValidationAndLoaderSourceContract PASSED
+
+PluginSystemTest > installerRejectsMissingManifestOrDexAndUnsupportedApi PASSED
+
+PluginSystemTest > manifestRejectsMalformedAndMissingFields PASSED
+
+PluginSystemTest > registryParsesValidIndexAndOptionalSize PASSED
+
+PluginSystemTest > managerRejectsCorruptZipAndInvalidIds PASSED
+
+PluginSystemTest > registryRejectsBadIndex PASSED
+
+PluginSystemTest > managerPersistsEnableDisableAndUninstall PASSED
+
+PluginSystemTest > manifestParsesValidFieldsAndDefaults PASSED
+
+PluginSystemTest > managerInstallUpdateReplacesOldFiles PASSED
+
+ConsoleCoreTest > commandPlansMatchDart PASSED
+
+ConsoleCoreTest > commandsMatchDart PASSED
+
+ConsoleCoreTest > normalizeFunctionCaseMatchesDart PASSED
+
+ConsoleCoreTest > suggestionsMatchDart PASSED
+
+ConsoleCoreTest > helpSectionsMatchDart PASSED
+
+ConsoleCoreTest > picksMatchDart PASSED
+
+ExactApproxRegressionTest > rowsForIntegerResultOnlyOneLine PASSED
+
+ExactApproxRegressionTest > rowsForOneThirdGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > rowsForSqrtTwoOverTwoGivesExactAndApproxLines PASSED
+
+ExactApproxRegressionTest > oneThirdGivesExactAndApprox PASSED
+
+ExactApproxRegressionTest > sqrtTwoOverTwoGivesExactAndApprox PASSED
+
+FunctionCatalogTest > countsMatchDart PASSED
+
+FunctionCatalogTest > constantsMatchDart PASSED
+
+FunctionCatalogTest > groupsMatchDart PASSED
+
+FunctionCatalogTest > searchMatchesNameAndChineseHelp PASSED
+
+FunctionCatalogTest > namesAndHelpSetsAreExactlyEqual PASSED
+
+IconAssetsTest > legacyFallbackIsVectorWithRoundedSquare PASSED
+
+IconAssetsTest > foregroundKeysFitSafeZone PASSED
+
+IconAssetsTest > adaptiveMonochromeAndLegacyFallbackExist PASSED
+
+IconAssetsTest > manifestPointsToMipmapLauncher PASSED
+
+IconAssetsTest > adaptiveXmlReferencesAllLayers PASSED
+
+PlotSamplerTest > sampleAtEvaluatesExplicitPoints PASSED
+
+PlotSamplerTest > listResultRequiresListShapeAndExactSize PASSED
+
+ToolCatalogTest > catalogMatchesDartKToolsNamesAndKeywords PASSED
+
+ToolCatalogTest > catalogHasSeventeenUniqueEntriesWithDrawableIcons PASSED
+
+ToolCatalogTest > searchMatchesNameAndPinyinInitialsCaseInsensitively PASSED
+
+ToolGoldenTest > mixedVarianceMatchesDart PASSED
+
+ToolGoldenTest > circleEquationMatchesDart PASSED
+
+ToolGoldenTest > plotGoldenHasAllGroups PASSED
+
+ToolGoldenTest > statisticalChartsMatchesDart PASSED
+
+ToolGoldenTest > hypergeometricMatchesDart PASSED
+
+ToolGoldenTest > vectorNormalMatchesDart PASSED
+
+ToolGoldenTest > cuoWeiXiangJianMatchesDart PASSED
+
+ToolGoldenTest > plotPlanParametricMatchesDart PASSED
+
+ToolGoldenTest > plotPlanExplicitMatchesDart PASSED
+
+ToolGoldenTest > regressionMatchesDart PASSED
+
+ToolGoldenTest > plotExplicitMatchesDart PASSED
+
+ToolGoldenTest > everyToolHasAtLeastThreeCases PASSED
+
+ToolGoldenTest > convolutionMatchesDart PASSED
+
+ToolGoldenTest > groupAllocationMatchesDart PASSED
+
+ToolGoldenTest > plotSamplerUsesSymjaAndMatchesCore PASSED
+
+ToolGoldenTest > symmetryMatchesDart PASSED
+
+ToolGoldenTest > binomialMatchesDart PASSED
+
+ToolGoldenTest > chiSquareMatchesDart PASSED
+
+ToolGoldenTest > cycleColoringMatchesDart PASSED
+
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_legacy_bis_f_66
+// Success
+// compiling pua_legacy_bis_f_66
+// Parsing pua_legacy_bis_66
+// Success
+// compiling pua_legacy_bis_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+// Parsing pua_bis_f_66
+// Success
+// compiling pua_bis_f_66
+// Parsing pua_bis_run_66
+// Success
+// compiling pua_bis_run_66
+Warning, i is usually sqrt(-1), I'm using a symbolic variable instead but you should check your input
+
+> Task :app:testDebugUnitTest
+
+ToolGoldenTest > bisectionMatchesDart PASSED
+
+ToolGoldenTest > plotParametricMatchesDart PASSED
+
+ToolGoldenTest > histogramMatchesDart PASSED
+
+ToolParityBatch9dTest > sameValueKeepsSingleRow PASSED
+
+ToolParityBatch9dTest > binomialEveryTermIsExactWithApprox PASSED
+
+ToolParityBatch9dTest > richRowsCarryTexAndApproximation PASSED
+
+ToolParityBatch9dTest > hypergeometricEveryTermIsExactWithApprox PASSED
+
+ToolParityBatch9dTest > regressionStatsExpressionHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > chiSquareHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > histogramMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > hypergeometricMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > distributionTruncationMessageMatchesDart PASSED
+
+ToolParityBatch9dTest > toolsActivityRendersTexAndSeedRows PASSED
+
+ToolParityBatch9dTest > mixedVarianceHasExactApproxAndTex PASSED
+
+ToolParityBatch9dTest > listParserHandlesNestedAndFlatLists PASSED
+
+ToolParityBatch9dTest > statisticalChartsStillExactApproxCapableForValues PASSED
+
+ToolParityBatch9dTest > withApproxMatchesDartRule PASSED
+
+ToolParityBatch9dTest > goldenDistributionsCarryEveryTermProbability PASSED
+
+ToolParityBatch9dTest > binomialMeanHasExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > convolutionValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > groupAllocationRowsHaveExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > circleEquationCollinearAndValidation PASSED
+
+ToolParityBatch9eTest > cycleColoringRowsAlignWithGolden PASSED
+
+ToolParityBatch9eTest > convolutionRowsAlignWithGoldenPerTerm PASSED
+
+ToolParityBatch9eTest > cuoWeiFormulaMatchesDart PASSED
+
+ToolParityBatch9eTest > groupAllocationRowsAlignWithGolden PASSED
+
+ToolParityBatch9eTest > bisectionDefaultRowsMatchDartFormat PASSED
+
+ToolParityBatch9eTest > toolsActivityWiresBatch9eInputsAndOutputs PASSED
+
+ToolParityBatch9eTest > cuoWeiRowsMatchDartOrderAndApprox PASSED
+
+ToolParityBatch9eTest > circleEquationRowsMatchDartOrderAndTex PASSED
+
+ToolParityBatch9eTest > bisectionEndpointRootAndValidationMessages PASSED
+
+ToolParityBatch9eTest > radarHintHasSecondLine PASSED
+
+ToolParityBatch9eTest > cuoWeiValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > vectorNormalRowsUseSymjaAndExplain PASSED
+
+ToolParityBatch9eTest > symmetryRowsMatchDartLabelsAndTex PASSED
+
+ToolParityBatch9eTest > parametricEquationLineAndPresetsMatchDart PASSED
+
+ToolParityBatch9eTest > cycleColoringRowsHaveExactApproxAndTex PASSED
+
+ToolParityBatch9eTest > functionPlotRowsAndValidationMatchDart PASSED
+
+ToolParityBatch9eTest > symmetryValidationMessagesMatchDart PASSED
+
+ToolParityBatch9eTest > convolutionRowsMatchDartDistribution PASSED
+
+DisplaySpecTest > keypadViewUsesStateLayerAndTouchTargetMetrics PASSED
+
+DisplaySpecTest > layoutKeepsHiperLayersAndBothScrollAxes PASSED
+
+DisplaySpecTest > displayShareStaysInHiperPortraitRange PASSED
+
+DisplaySpecTest > typographyHierarchyMatchesHiperInputOutputLevels PASSED
+
+DisplaySpecTest > viewportMinimumsAndPaddingArePositive PASSED
+
+DisplaySpecTest > historyPreviewTakesRecentEntriesOldToNewWithCappedCount PASSED
+
+DisplaySpecTest > historyRegionHasMultiLineConstantsAndCountClamp PASSED
+
+DisplaySpecTest > activityWiresDisplaySpecFontsAndKeypadPages PASSED
+
+> Task :plugin-math-tools:packagePluginZip
+plugin_zip=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/plugin-math-tools/build/dist/math-tools-1.0.0.zip bytes=131757
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798089573224.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Someone-s-calculator/Someone-s-calculator/native/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 31s
+94 actionable tasks: 94 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.5.0/userguide/configuration_cache_enabling.html
