@@ -160,7 +160,7 @@ class Batch79PluginTest {
             ExactApproxFormatter.withApproxTex("-2/3", "-0.6666666667"))
         assertEquals("\\frac{1}{2}", ExactApproxFormatter.withApproxTex("1/2", ""))
         assertNull("整数不生成分数 TeX", ExactApproxFormatter.withApproxTex("1", "1"))
-        assertEquals("\\frac{1}{3} \\approx 0.333333", ExactApproxFormatter.withApprox("1/3", "0.333333"))
+        assertEquals("\\frac{1}{3} \\approx 0.333333", ExactApproxFormatter.withApproxTex("1/3", "0.333333"))
     }
 
     @Test
