@@ -1873,3 +1873,20 @@
 - 卷积精确分数逻辑/TeX 在批次 79 已存在；本批实际补的是小数分数精确字面量回归与专项测试，未改 Dart 侧。
 - `minAppVersion` 保持 `2.0.0-beta.6`（宿主无 semver 比较逻辑，兼容已装 beta 用户）。
 
+## 2026-12-24 · 批次 83：修复 ⁿ√（surd）根指数不可编辑/长按被吞 + 正式版 v2.0.1（versionCode 2036）
+
+### 已完成
+- **根指数编辑**：`ExprDoc` 的 `nextArgument` 进入已有内容的参数槽时整段选中，`insert`/`insertChar` 有选区时先删选区再插入；评分/预置根指数 `2` 直接键入即可替换（旧行为拼成 `32`/`23`）。
+- **命中与布局**：`MathLayout.applyHit` 点击单字面量槽选中可替换；surd 根指数左移到 `0.85` 避免根号钩子穿过数字；空槽最小可点尺寸按字号缩放（20px 基准倍率 1）。
+- **长按被吞**：`KeypadView` 长按期间 `requestDisallowInterceptTouchEvent`，避免 `ScrollView` 拦截长按。
+- **历史预览 TeX**：`SolutionRules` 的 `TexWriter` 识别 Giac 小写 `sqrt`/`surd`/`abs`；Dart `lib/expr_node.dart` 同步。
+- **测试与版本**：新增 `Batch83Test`（10 条）；`native/version.properties` → `versionName=2.0.1` / `buildNumber=36`（versionCode **2036**），`Batch30Test`/`Batch82PluginTest` 断言与 `native/README.md` 同步。
+- **提交**：`83ec759`（代码 + 测试 + 版本）已 push 到 `main`；tag **`v2.0.1`** → `83ec759`。
+
+### 测试 / CI 证据
+- Native CI run **51682878006**（`83ec759` @ main）全绿：`native` / `release` / `android-instrumented` / `report` / `release-handoff` 均 success（`handoff` skipped）。
+- 正式版构建 run **51683717576**（tag `v2.0.1`）success：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.1 （prerelease=false，draft=false，**latest=true**，published 2026-12-24T23:11:40Z）；资产 `app-arm64-v8a-release.apk` **15,209,434 字节**，sha256 **`bf37afd7a9dcdab95f6f0668de404821bbeddd24fb05f6aad53c5e815ef79bbe`**（GitHub release asset digest 与本地下载校验一致）；workflow 断言 badging versionCode **2036** / versionName **2.0.1**（非 debug）通过。
+
+### 遗留
+- 插件 zip 无改动，本批未重发插件。
+
