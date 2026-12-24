@@ -52,6 +52,7 @@ private val GIAC_FUNCTION_NAMES: Map<String, String> = mapOf(
     "Erfc" to "erfc",
     "Factorial" to "factorial",
     "Binomial" to "binomial",
+    "FactorialPower" to "perm",
     "Surd" to "surd",
     "HarmonicNumber" to "harmonic_sum",
     "Re" to "re",

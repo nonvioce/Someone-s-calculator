@@ -59,13 +59,12 @@ object PlotSampler {
         }
     }
 
-    /** 判断结果文本是不是含 [elementCount] 个元素的 Giac 列表（`[...]` / `list[...]` / `{...}`）。 */
+    /** 判断结果文本是不是含 [elementCount] 个元素的 Giac 列表（`[...]` / `list[...]`；`{}` 在 Giac 里是集合）。 */
     internal fun isListResult(result: String?, elementCount: Int): Boolean {
         val t = result?.trim() ?: return false
         val body = when {
             t.startsWith("list[") && t.endsWith("]") -> t.substring(5, t.length - 1)
             t.startsWith("[") && t.endsWith("]") -> t.substring(1, t.length - 1)
-            t.startsWith("{") && t.endsWith("}") -> t.substring(1, t.length - 1)
             else -> return false
         }
         if (body.isBlank()) return elementCount == 0

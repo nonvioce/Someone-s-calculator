@@ -237,8 +237,7 @@ class MathToolsPageView(
                     "x 和 y 的个数必须一致（现在是 ${xTokens.size} 和 ${yTokens.size}）",
                 )
             }
-            // 10 个统计量走 Dart 同款 Symja 表达式；批次 16 起散点 `{N[x], N[y]}`
-            // 与回归直线两端点 `N[Round[...]]` 也走 Dart 同款 Symja 表达式。
+            // 统计量走 Giac 表达式；散点/回归线端点数值统一经 evalf(expr, digits) 近似。
             val rows = computeRegressionRows(f, approxDigits)
             val xList = "{" + xTokens.joinToString(", ") + "}"
             val yList = "{" + yTokens.joinToString(", ") + "}"
@@ -274,7 +273,7 @@ class MathToolsPageView(
                 if (count > 1) throw ToolInputException("「$label」只能填一个数")
             }
             val rows = computeChiSquareRows(f, approxDigits)
-            // 批次 16：各组比例照 Dart 的 `N[{a/(a+b), ...}]` 从 Symja 取数。
+            // 各组比例经 Giac evalf 取数。
             val chart = runCatching {
                 val proportions = ToolChartData.chiSquareProportions(
                     f[0].trim(), f[1].trim(), f[2].trim(), f[3].trim(),

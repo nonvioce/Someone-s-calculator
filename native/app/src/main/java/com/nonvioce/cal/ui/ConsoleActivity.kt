@@ -553,7 +553,7 @@ class ConsoleActivity : AppCompatActivity() {
     private fun pickSuggestion(s: ConsoleSuggestion) {
         val text = rawInputText()
         val cursor = input.selectionStart.let { if (it < 0) text.length else it }
-        // 批次 49：函数补全插空槽模板（Name[, , ]），命令仍用原模板。
+        // 批次 49/76：函数补全插 Giac 圆括号空槽模板（name(, , )），命令仍用原模板。
         val picked = if (consoleCommandFor(s.name) == null && signatureBook.get(s.name) != null) {
             s.copy(
                 template = consoleFunctionTemplate(s.name, signatureBook),
@@ -791,9 +791,11 @@ class ConsoleActivity : AppCompatActivity() {
 
     private fun plot(raw: String, plan: ConsoleCommandPlan) {
         val expr = plan.expr.orEmpty()
+        // 批次 76：plot ans 与主计算/控制台求值一样做宿主 ans 注入（绘图走 SymjaEvalPool）。
+        val sampleExpr = SymjaEngine.substituteAns(expr)
         plotExecutor.execute {
             val outcome = runCatching {
-                val ys = PlotSampler.sampleExplicit(expr, "x", -6.3, 6.3, 240)
+                val ys = PlotSampler.sampleExplicit(sampleExpr, "x", -6.3, 6.3, 240)
                 val built = buildExplicitSeries(ys, -6.3, 6.3)
                 if (built.points.none { it.isFinite }) {
                     throw IllegalStateException("表达式无法解析或没有可绘制的有限点")

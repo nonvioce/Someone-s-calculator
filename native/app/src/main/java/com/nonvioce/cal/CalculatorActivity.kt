@@ -315,12 +315,10 @@ class CalculatorActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 按键动作
 
-    /** 键面显示的符号与 Symja 标识符不同时，输入区用可见符号显示（表达式仍送标识符）。 */
+    /** 键面显示的符号与 Giac 标识符不同时，输入区用可见符号显示（表达式仍送标识符）。 */
     private fun keyDisplay(payload: String): String? = when (payload) {
-        "Pi" -> "π"
-        "E" -> "e"
-        "I" -> "i"
-        "Infinity" -> "∞"
+        "pi" -> "π"
+        "infinity" -> "∞"
         "*" -> "×"
         else -> null
     }
@@ -349,8 +347,8 @@ class CalculatorActivity : AppCompatActivity() {
                     upper = key.prefill.getOrNull(2).orEmpty(),
                 )
             KeyAction.SQRT -> input.makeFunction(
-                "Sqrt",
-                functionTemplatePrefill("Sqrt", signatureBook).orEmpty(),
+                "sqrt",
+                functionTemplatePrefill("sqrt", signatureBook).orEmpty(),
             )
             KeyAction.GROUP -> input.makeGroup()
             KeyAction.BRACE -> input.makeBrace()

@@ -9,9 +9,11 @@ class GiacException(message: String) : Exception(message)
 /**
  * 批次 60：Giac 引擎核心（运行在 SymjaEvalPool 唯一 worker 线程上）。
  *
- * 前端/旧存档里残留的 Mathematica 风格函数名在这里做轻量归一：
- * `Sin[x]` → `sin(x)`、`==` → `=`、顶层 `a = 1` → `a := 1`、`N[..]` → `evalf(..)`；
- * 其余表达式原样交给 Giac。会话变量由 C++ 侧持久 `giac::context` 维护。
+ * 新输入由前端直接生成 Giac 语法（小写函数名、`name(args)`、`=` 方程、`:=` 赋值），
+ * 原样交给 Giac。`normalizeExpression` 里的 Mathematica 风格归一
+ * （`Sin[x]` → `sin(x)`、`==` → `=`、顶层 `a = 1` → `a := 1`、`N[..]` → `evalf(..)`）
+ * **仅保留用于旧存档 / Flutter 历史兼容**（批次 73 审计项 8），不用于新输入路径。
+ * 会话变量由 C++ 侧持久 `giac::context` 维护。
  */
 object GiacCore {
 
@@ -136,7 +138,7 @@ object GiacCore {
         return out
     }
 
-    /** 轻量兼容归一：旧函数名 + `[]` 调用 → Giac `name(...)`；`==` → `=`。 */
+    /** legacy 兼容归一（仅旧存档/Flutter 历史）：旧函数名 + `[]` 调用 → Giac `name(...)`；`==` → `=`。 */
     internal fun normalizeExpression(input: String): String {
         var text = input.trim()
         // 常量名（只做完整词替换，避免误伤函数名/变量名）。

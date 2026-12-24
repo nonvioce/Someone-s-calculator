@@ -145,4 +145,46 @@ class FunctionAuditTest {
         p("infinity")
         println("FUNC_AUDIT PROBE_LINES=${lines.size}")
     }
+
+    @Test
+    fun probeVariants() {
+        val cases = listOf(
+            "rsolve(u(n+1)=u(n)+1,u(n),u)",
+            "rsolve(u(n+1)=u(n)+1,u(n))",
+            "rsolve(u(n+1)-u(n)=1,u(n))",
+            "rsolve(u(n+1)=u(n)+1,u,u(0)=0)",
+            "rsolve(u(n+1)=u(n)+1,u(n),u(0)=0)",
+            "rsolve(u(n+1)=u(n)+1,u(n),u,1)",
+            "prepend([1,2],0)",
+            "prepend(0,[1,2])",
+            "insert([1,2],0)",
+            "insert([1,2],0,0)",
+            "concat([0],[1,2])",
+            "intersect([1,2,3],[2,3,4])",
+            "intersection([1,2,3],[2,3,4])",
+            "setinter([1,2,3],[2,3,4])",
+            "inter(set[1,2,3],set[2,3,4])",
+            "common([1,2,3],[2,3,4])",
+            "union([1,2,3],[2,3,4])",
+            "iquorem(17,5)",
+            "iquorem(x^2+1,x-1)",
+            "quorem(x^2+1,x-1)",
+            "quo(x^2+1,x-1)",
+            "rem(x^2+1,x-1)",
+            "evalf(exp(1), 10)",
+            "evalf(erf(1), 10)",
+            "evalf(BesselI(0,1), 10)",
+            "evalf(BesselK(0,1), 10)",
+            "evalf(surd(8,3), 10)",
+            "evalf(sqrt(50), 10)",
+            "exp(0)",
+            "erf(0)",
+            "BesselI(1,0)",
+            "BesselK(1,0)",
+        )
+        for (expr in cases) {
+            GiacCore.clearAll()
+            println("FUNC_AUDIT|variant|$expr|${eval(expr).replace('\n', ' ')}")
+        }
+    }
 }

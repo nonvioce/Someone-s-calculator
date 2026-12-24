@@ -237,70 +237,71 @@ object CalcKeypad {
     )
 
     val SOLVE = k(
-        "solve", KeyAction.FUNCTION_PREFIXED, payload = "Solve", role = KeyRole.FUNCTION,
+        "solve", KeyAction.FUNCTION_PREFIXED, payload = "solve", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
         longPress = choice("=", KeyAction.CHAR, "="),
     )
+    /** `:=` 短按插入 Giac 赋值；长按插入 Giac 清变量模板 `purge(□)`（批次 76）。 */
     val SUBST = k(
         ":=", KeyAction.SUBST, role = KeyRole.OPERATOR,
-        longPress = choice(":=", KeyAction.CHAR, ":="),
+        longPress = choice("purge", KeyAction.FUNCTION_PREFIXED, "purge", listOf("")),
     )
     val LEFT = k("←", KeyAction.LEFT, role = KeyRole.FUNCTION)
     val RIGHT = k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION)
 
     /** dx 键长按 = ∫（原独立 ∫ 键的标签/行为/prefill 照旧，收到 dx 下面）。 */
     val DIFFERENTIAL = k(
-        "dx", KeyAction.FUNCTION_PREFIXED, payload = "D", role = KeyRole.FUNCTION,
+        "dx", KeyAction.FUNCTION_PREFIXED, payload = "diff", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
-        longPress = choice("∫", KeyAction.BIG_OP, "Integrate", listOf("x")),
+        longPress = choice("∫", KeyAction.BIG_OP, "integrate", listOf("x")),
     )
     val SUM = k(
-        "Σ", KeyAction.BIG_OP, payload = "Sum", role = KeyRole.FUNCTION,
-        prefill = listOf("n", "1", "Infinity"),
+        "Σ", KeyAction.BIG_OP, payload = "sum", role = KeyRole.FUNCTION,
+        prefill = listOf("n", "1", "infinity"),
         longPress = choice(
-            "Π", KeyAction.BIG_OP, "Product",
-            prefill = listOf("n", "1", "Infinity"),
+            "Π", KeyAction.BIG_OP, "product",
+            prefill = listOf("n", "1", "infinity"),
         ),
     )
     val LIMIT = k(
-        "lim", KeyAction.BIG_OP, payload = "Limit", role = KeyRole.FUNCTION,
+        "lim", KeyAction.BIG_OP, payload = "limit", role = KeyRole.FUNCTION,
         prefill = listOf("x", "0"),
     )
-    val IMAGINARY = k("i", KeyAction.CHAR, payload = "I", role = KeyRole.OPERATOR)
+    val IMAGINARY = k("i", KeyAction.CHAR, payload = "i", role = KeyRole.OPERATOR)
 
     val SIN = k(
-        "sin", KeyAction.FUNCTION, payload = "Sin", role = KeyRole.FUNCTION,
-        longPress = choice("asin", KeyAction.FUNCTION, "ArcSin"),
+        "sin", KeyAction.FUNCTION, payload = "sin", role = KeyRole.FUNCTION,
+        longPress = choice("asin", KeyAction.FUNCTION, "asin"),
     )
     val COS = k(
-        "cos", KeyAction.FUNCTION, payload = "Cos", role = KeyRole.FUNCTION,
-        longPress = choice("acos", KeyAction.FUNCTION, "ArcCos"),
+        "cos", KeyAction.FUNCTION, payload = "cos", role = KeyRole.FUNCTION,
+        longPress = choice("acos", KeyAction.FUNCTION, "acos"),
     )
     val TAN = k(
-        "tan", KeyAction.FUNCTION, payload = "Tan", role = KeyRole.FUNCTION,
-        longPress = choice("atan", KeyAction.FUNCTION, "ArcTan"),
+        "tan", KeyAction.FUNCTION, payload = "tan", role = KeyRole.FUNCTION,
+        longPress = choice("atan", KeyAction.FUNCTION, "atan"),
     )
     val LN = k(
-        "ln", KeyAction.FUNCTION, payload = "Log", role = KeyRole.FUNCTION,
-        longPress = choice("lg", KeyAction.FUNCTION, "Log10"),
+        "ln", KeyAction.FUNCTION, payload = "log", role = KeyRole.FUNCTION,
+        longPress = choice("lg", KeyAction.FUNCTION, "log10"),
     )
-    val INFINITY = k("∞", KeyAction.CHAR, payload = "Infinity", role = KeyRole.OPERATOR)
+    val INFINITY = k("∞", KeyAction.CHAR, payload = "infinity", role = KeyRole.OPERATOR)
 
     val C = k(
-        "C", KeyAction.FUNCTION_PREFIXED, payload = "Binomial", role = KeyRole.FUNCTION,
+        "C", KeyAction.FUNCTION_PREFIXED, payload = "binomial", role = KeyRole.FUNCTION,
         prefill = listOf("", ""),
         longPress = choice(
-            "P", KeyAction.FUNCTION_PREFIXED, "FactorialPower",
+            "P", KeyAction.FUNCTION_PREFIXED, "perm",
             prefill = listOf("", ""),
         ),
     )
     val PI = k(
-        "π", KeyAction.CHAR, payload = "Pi", role = KeyRole.OPERATOR,
-        longPress = choice("e", KeyAction.CHAR, "E"),
+        "π", KeyAction.CHAR, payload = "pi", role = KeyRole.OPERATOR,
+        longPress = choice("e", KeyAction.CHAR, "e"),
     )
     val SQRT = k(
         "√", KeyAction.SQRT, role = KeyRole.OPERATOR,
-        longPress = choice("ⁿ√", KeyAction.FUNCTION_PREFIXED, "Surd", listOf("", "2")),
+        longPress = choice("ⁿ√", KeyAction.FUNCTION_PREFIXED, "surd", listOf("", "2")),
     )
     val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
     val OPEN_PAREN = k("(", KeyAction.GROUP, role = KeyRole.OPERATOR)

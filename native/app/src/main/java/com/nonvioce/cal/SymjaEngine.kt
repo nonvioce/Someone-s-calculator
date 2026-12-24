@@ -31,6 +31,7 @@ object SymjaEngine {
 
     private val worker: ExecutorService get() = SymjaEvalPool.kernelExecutor
     private val integerLiteral = Regex("^-?\\d+$")
+    @Volatile
     private var lastOutput: String? = null
     private val previewToken = AtomicLong(0L)
 
@@ -209,6 +210,9 @@ object SymjaEngine {
     }
 
     fun plotSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String = evaluateSync(expr, timeoutMs)
+
+    /** 供控制台绘图等外部入口复用宿主 `ans` 注入（与控制台/主计算共享同一份上次结果）。 */
+    fun substituteAns(expr: String): String = SymjaMode.substituteAns(expr, lastOutput)
 
     fun variablesSync(): String {
         val f = worker.submit<String> {

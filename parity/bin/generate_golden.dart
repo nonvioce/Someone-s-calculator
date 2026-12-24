@@ -92,6 +92,16 @@ const solutionCases = <String>[
   '{x->1}}',
   '1/2',
   '{{1,2},{3,4}}',
+  // 批次 76：Giac 主路径解形状（list[x=1] / x=1 / 嵌套分组）。
+  'list[x=1]',
+  'list[x=1,y=2]',
+  'list[list[x=1,y=2],list[x=3,y=4]]',
+  '[[x=1],[x=3]]',
+  'list[]',
+  'x=1',
+  'list[x=-1/2]',
+  'list[-1,1]',
+  'list[list[x=1],y=2]',
 ];
 
 const valueTexCases = <String>[

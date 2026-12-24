@@ -74,7 +74,9 @@ object GiacSerializer {
         is Frac -> "${grouped(serializeSeq(node.num))}/${grouped(serializeSeq(node.den))}"
         is Pow -> "${grouped(serializeSeq(node.base))}^${grouped(serializeSeq(node.exp))}"
         is Group -> "(${serializeSeq(node.inner)})"
-        is Brace -> "{${serializeSeq(node.inner)}}"
+        // Giac `{...}` 是集合；花括号键/矩阵行对应 Giac 列表/矩阵 `[...]`：
+        // 单个 `{1,2}` → `[1,2]`，2×2 模板 `{{1,2},{3,4}}` → `[[1,2],[3,4]]`。
+        is Brace -> "[${serializeSeq(node.inner)}]"
         is BigOp -> serializeBigOp(node)
         is Postfix -> "${grouped(serializeSeq(node.operand))}${node.op}"
     }

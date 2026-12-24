@@ -8,7 +8,7 @@ import org.json.JSONObject
  *
  * 批次 49 起不再显示常驻文字提示，签名只用来算模板的空槽个数：
  *  · 计算器：[functionTemplatePrefill] 给 [ExprDoc.makeFunction] 生成 n 个空槽；
- *  · 控制台：[consoleFunctionTemplate] 生成 `Name[, , ]` 模板，光标停到 `[` 后第一个参数位。
+ *  · 控制台：[consoleFunctionTemplate] 生成 Giac 圆括号模板 `name(, , )`，光标停到 `(` 后第一个参数位。
  */
 data class FunctionSignature(
     val params: List<String>,

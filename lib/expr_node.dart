@@ -672,7 +672,8 @@ class ExprDoc {
         FracNode f => '${_grouped(serializeSeq(f.num))}/${_grouped(serializeSeq(f.den))}',
         PowNode p => '${_grouped(serializeSeq(p.base))}^${_grouped(serializeSeq(p.exp))}',
         GroupNode g => '(${serializeSeq(g.inner)})',
-        BraceNode b => '{${serializeSeq(b.inner)}}',
+        // Giac `{...}` 是集合；花括号键/矩阵行对应 Giac 列表/矩阵 `[...]`。
+        BraceNode b => '[${serializeSeq(b.inner)}]',
         BigOpNode b => _serializeBigOp(b),
         PostfixNode p => '${_grouped(serializeSeq(p.operand))}${p.op}',
       };

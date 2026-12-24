@@ -33,15 +33,11 @@ final RegExp _varName = RegExp(r'^[A-Za-z$][A-Za-z0-9_$]*$');
 /// 所以这类名字整行退回纯文本（见 [solutionLineTex]）。
 final RegExp _plainName = RegExp(r'^[A-Za-z][A-Za-z0-9]*$');
 
-/// 文本是不是「规则列表」。
+/// 文本是不是「解列表」。
 ///
-/// 支持的形状（都必须含 `->`，唯一的例外是空解 `{}`）：
-///   `x->-1`                单条规则
-///   `{x->-1}`              一个解
-///   `{{x->-1},{x->1}}`     多个解
-///   `{{x->1,y->2},...}`    方程组（每行多个赋值）
-///   `{}`                   无解 → 返回**空列表**（不是 null）
-///
+/// 主路径（Giac，批次 76）：`list[x=1]`、`list[x=1,y=2]`、
+/// `list[list[x=1,y=2],list[x=3,y=4]]`、`[[x=1],[x=3]]`、`list[]`、`x=1`。
+/// 兜底（legacy Symja）：`x->-1`、`{x->-1}`、`{{x->-1},{x->1}}`、`{}`。
 /// 认不出来返回 null，调用方保持原样显示。
 List<SolutionGroup>? parseSolutionRules(String text) {
   final t = text.trim();
@@ -49,6 +45,11 @@ List<SolutionGroup>? parseSolutionRules(String text) {
   // 字符串字面量里可能有逗号和箭头，而解里不会有字符串 —— 拿不准就不认。
   if (t.contains('"')) return null;
 
+  // 主路径（批次 76）：Giac 解写法 list[x=1] / list[list[x=1],...] / x=1。
+  final giac = _parseGiacSolutionRules(t);
+  if (giac != null) return giac;
+
+  // 兜底：legacy Symja 规则列表 x->v / {{x->v},...}。
   if (!t.contains('->')) {
     // 没有箭头就只认「空解」这一个形状；`{{1,2},{3,4}}` 这种普通列表必须落回 null。
     final inner = _outerBraces(t);
@@ -207,6 +208,132 @@ List<String>? _splitTopLevel(String s) {
   if (depth != 0) return null;
   out.add(s.substring(start).trim());
   return out;
+}
+
+// ------------------------------------------------------------------ Giac 解结构
+
+/// 剥掉 Giac `list[...]` / `[...]` 最外层列表括号；不是完整单列表返回 null。
+String? _giacListBody(String text) {
+  final int start;
+  if (text.startsWith('list[')) {
+    start = 4;
+  } else if (text.startsWith('[')) {
+    start = 0;
+  } else {
+    return null;
+  }
+  if (!text.endsWith(']')) return null;
+  var depth = 0;
+  for (var i = start; i < text.length; i++) {
+    final c = text[i];
+    if (c == '[' || c == '(' || c == '{') {
+      depth++;
+    } else if (c == ']' || c == ')' || c == '}') {
+      depth--;
+      if (depth == 0) {
+        if (i != text.length - 1) return null;
+        return text.substring(start + 1, text.length - 1);
+      }
+    }
+  }
+  return null;
+}
+
+bool _hasTopLevelEq(String text) {
+  var depth = 0;
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if (c == '[' || c == '(' || c == '{') {
+      depth++;
+    } else if (c == ']' || c == ')' || c == '}') {
+      depth--;
+    } else if (c == '=' && depth == 0) {
+      final prevOk = i == 0 || !'=:!<>'.contains(text[i - 1]);
+      final nextNe = i + 1 >= text.length || text[i + 1] != '=';
+      if (prevOk && nextNe) return true;
+    }
+  }
+  return false;
+}
+
+/// 解析 Giac 赋值解 `x=1`（右侧允许表达式）；失败返回 null。
+(String, String)? _parseGiacAssignment(String item) {
+  final t = item.trim();
+  if (t.isEmpty) return null;
+  var depth = 0;
+  var eq = -1;
+  for (var i = 0; i < t.length; i++) {
+    final c = t[i];
+    if (c == '[' || c == '(' || c == '{') {
+      depth++;
+    } else if (c == ']' || c == ')' || c == '}') {
+      depth--;
+    } else if (c == '=' && depth == 0) {
+      final prevOk = i == 0 || !'=:!<>'.contains(t[i - 1]);
+      final nextNe = i + 1 >= t.length || t[i + 1] != '=';
+      if (prevOk && nextNe) {
+        if (eq >= 0) return null;
+        eq = i;
+      }
+    }
+  }
+  if (eq <= 0 || eq >= t.length - 1) return null;
+  final name = t.substring(0, eq).trim();
+  final value = t.substring(eq + 1).trim();
+  if (!_varName.hasMatch(name) || value.isEmpty) return null;
+  if (!_balanced(value)) return null;
+  if (_hasTopLevelEq(value)) return null;
+  return (name, value);
+}
+
+List<(String, String)>? _parseGiacAssignments(String body) {
+  if (body.trim().isEmpty) return null;
+  final items = _splitTopLevel(body);
+  if (items == null || items.isEmpty) return null;
+  if (items.any((item) => item.isEmpty)) return null;
+  final out = <(String, String)>[];
+  for (final item in items) {
+    final rule = _parseGiacAssignment(item);
+    if (rule == null) return null;
+    out.add(rule);
+  }
+  return out;
+}
+
+/// Giac 解形状：`list[x=1]` / `x=1` → 单组；`list[x=1,y=2]` → 单组两赋值；
+/// `list[list[x=1,y=2],list[x=3,y=4]]` / `[[x=1],[x=3]]` → 多组；`list[]` → 空。
+/// 不是赋值解（如 `list[-1,1]`、矩阵 `[[1,2],[3,4]]`）返回 null。
+List<SolutionGroup>? _parseGiacSolutionRules(String text) {
+  final t = text.trim();
+  if (t.isEmpty) return null;
+  final listBody = _giacListBody(t);
+  if (listBody != null) {
+    final body = listBody.trim();
+    if (body.isEmpty) return const <SolutionGroup>[];
+    final items = _splitTopLevel(body);
+    if (items == null || items.isEmpty || items.any((it) => it.isEmpty)) {
+      return null;
+    }
+    final nested = items.map((it) => _giacListBody(it.trim())).toList();
+    if (nested.every((it) => it != null)) {
+      final rows = <List<(String, String)>>[];
+      for (final inner in nested) {
+        final assigns = _parseGiacAssignments(inner!);
+        if (assigns == null) return null;
+        rows.add(assigns);
+      }
+      return <SolutionGroup>[
+        for (var i = 0; i < rows.length; i++) SolutionGroup(i + 1, rows[i]),
+      ];
+    }
+    if (nested.any((it) => it != null)) return null;
+    final assigns = _parseGiacAssignments(body);
+    if (assigns == null) return null;
+    return <SolutionGroup>[SolutionGroup(1, assigns)];
+  }
+  final bare = _parseGiacAssignment(t);
+  if (bare == null) return null;
+  return <SolutionGroup>[SolutionGroup(1, <(String, String)>[bare])];
 }
 
 /// 顶层 `->` 的位置；没有就 -1。

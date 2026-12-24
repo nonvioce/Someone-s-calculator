@@ -481,40 +481,15 @@ fun displayMultiplication(text: String): String = text.replace('*', '×')
 private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
 
 /**
- * 显示层函数名映射：键面标签与 Symja 函数名不一致时只改显示。
- * 内部 Func.name、序列化与求值一律保持原 Symja 名称。
+ * 显示层函数名：批次 76 起内部 Func.name 直接使用 Giac 小写名（`sin`/`log`/`sqrt`/`perm`…），
+ * 显示与序列化同名；仅保留旧存档/旧 AST 的两个历史别名兜底，不再维护大写 Mathematica 名称表。
  */
-private val FUNCTION_DISPLAY_NAMES = mapOf(
-    "Log" to "log",
-    "Log10" to "log10",
-    "Log2" to "log2",
-    "Binomial" to "binomial",
-    "FactorialPower" to "factorial",
-    "ArcSin" to "asin",
-    "ArcCos" to "acos",
-    "ArcTan" to "atan",
-    "Sin" to "sin",
-    "Cos" to "cos",
-    "Tan" to "tan",
-    "Sinh" to "sinh",
-    "Cosh" to "cosh",
-    "Tanh" to "tanh",
-    "Solve" to "solve",
-    "D" to "diff",
-    "Integrate" to "integrate",
-    "Limit" to "limit",
-    "Sum" to "sum",
-    "Product" to "product",
-    "Expand" to "expand",
-    "Factor" to "factor",
-    "Simplify" to "simplify",
-    "Sqrt" to "sqrt",
-    "Abs" to "abs",
-    "Exp" to "exp",
-    "N" to "evalf",
+private val LEGACY_DISPLAY_ALIASES = mapOf(
+    "FactorialPower" to "perm",
+    "Perm" to "perm",
 )
 
-fun displayFunctionName(name: String): String = FUNCTION_DISPLAY_NAMES[name] ?: name
+fun displayFunctionName(name: String): String = LEGACY_DISPLAY_ALIASES[name] ?: name
 
 private val SUPERSCRIPTS = mapOf(
     '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
@@ -568,7 +543,10 @@ private fun splitDisplayArgs(inner: String): List<String> {
     return out
 }
 
-/** 纯文本显示层：把 Symja 函数调用改写成键面标签（`Log[9]` → `ln(9)`、`Surd[8, 3]` → `³√8`）。 */
+/**
+ * 纯文本显示层：按 Giac 圆括号调用改写成键面标签
+ * （`sqrt(2)` → `√2`、`surd(8, 3)` → `³√8`、`abs(-3)` → `|-3|`）。
+ */
 private fun rewriteFunctionCalls(text: String): String {
     val sb = StringBuilder(text.length)
     var i = 0
@@ -578,14 +556,14 @@ private fun rewriteFunctionCalls(text: String): String {
             var j = i + 1
             while (j < text.length && isIdentPart(text[j])) j++
             val name = text.substring(i, j)
-            val mapped = FUNCTION_DISPLAY_NAMES[name]
-            val isSqrt = name == "Sqrt" || name == "sqrt"
-            val isAbs = name == "Abs" || name == "abs"
-            val isSurd = name == "Surd" || name == "surd"
+            val mapped = LEGACY_DISPLAY_ALIASES[name]
+            val isSqrt = name == "sqrt"
+            val isAbs = name == "abs"
+            val isSurd = name == "surd"
             if (mapped != null || isSqrt || isAbs || isSurd) {
                 var k = j
                 while (k < text.length && text[k] == ' ') k++
-                if (k < text.length && (text[k] == '[' || text[k] == '(')) {
+                if (k < text.length && text[k] == '(') {
                     val close = matchingDelimiter(text, k)
                     if (close > k) {
                         val args = splitDisplayArgs(text.substring(k + 1, close))
@@ -641,7 +619,6 @@ private val LEGACY_ANS_TOKEN = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
 fun displayMathText(text: String): String =
     displayImaginaryUnit(
         MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " }
-            .replace("==", " = ")
             .replace(LEGACY_ANS_TOKEN, "ans"),
     )
 
@@ -650,11 +627,10 @@ fun atomOfText(raw: String): MathAtom {
     val t = raw.trim()
     if (t.isEmpty()) return MathAtom.ORD
     if (isWordChar(t[0])) return MathAtom.ORD
-    if (t.startsWith("->") || t.startsWith("/.")) return MathAtom.REL
     if (t.startsWith("<=") || t.startsWith(">=")) return MathAtom.REL
     return when (t) {
         "+", "-", "−", "*", "×", "÷" -> MathAtom.BIN
-        "=", "==", ":=", "<", ">", "≤", "≥" -> MathAtom.REL
+        "=", ":=", "<", ">", "≤", "≥" -> MathAtom.REL
         "," -> MathAtom.PUNCT
         "(", "[", "{" -> MathAtom.OPEN
         ")", "]", "}" -> MathAtom.CLOSE
@@ -843,11 +819,11 @@ class ExprLayout(
     }
 
     private fun function(f: Func, parent: SlotPath, index: Int, s: Float): MathBox {
-        val isSqrt = f.name == "Sqrt" || f.name == "sqrt"
-        val isAbs = f.name == "Abs" || f.name == "abs"
-        val isSurd = f.name == "Surd" || f.name == "surd"
-        val isDiff = f.name == "D" || f.name == "diff"
-        val isIntegrate = f.name == "Integrate" || f.name == "integrate"
+        val isSqrt = f.name == "sqrt"
+        val isAbs = f.name == "abs"
+        val isSurd = f.name == "surd"
+        val isDiff = f.name == "diff"
+        val isIntegrate = f.name == "integrate"
         if (f.args.size == 1) {
             if (isSqrt) return radical(f, parent, index, s)
             if (isAbs) return bars(f, parent, index, s)

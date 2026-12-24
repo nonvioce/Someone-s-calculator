@@ -17,6 +17,10 @@ fun parseSolutionRules(text: String): List<SolutionGroup>? {
     if (t.isEmpty()) return null
     if (t.contains('"')) return null
 
+    // 主路径（批次 76）：Giac 解写法 list[x=1] / list[list[x=1],...] / x=1。
+    parseGiacSolutionRules(t)?.let { return it }
+
+    // 兜底：legacy Symja 规则列表 x->v / {{x->v},...}。
     if (!t.contains("->")) {
         val inner = outerBraces(t)
         if (inner != null && inner.isEmpty()) return emptyList()
@@ -80,14 +84,17 @@ fun solutionSubscript(groups: List<SolutionGroup>, groupIndex: Int, variable: St
  * 返回 (展示文本, TeX)；不是解列表时原样返回调用方给的 (text, tex)。
  */
 fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
-    // Giac solve 返回 list[...]（或嵌套 list[list[...]]）；先按 Giac 形状友好展示。
-    formatGiacSolutionList(text)?.let { return it to null }
+    // 主路径：Giac 解列表 list[...] 与 legacy 规则列表统一走结构化 SolutionGroup。
     val groups = parseSolutionRules(text)
-        ?: return displayImaginaryUnit(text) to
-            preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, tex))
-    if (groups.isEmpty()) return "无解" to null
-    val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
-    return lines to null
+    if (groups != null) {
+        if (groups.isEmpty()) return "无解" to null
+        val lines = groups.indices.joinToString("\n") { solutionPlainLine(groups, it) }
+        return lines to null
+    }
+    // 非赋值列表（如 solve(x^2-1, x) 返回的 list[-1,1]）保持纯文本友好展示。
+    formatGiacSolutionList(text)?.let { return it to null }
+    return displayImaginaryUnit(text) to
+        preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, tex))
 }
 
 /**
@@ -139,6 +146,120 @@ private fun splitGiacListItems(body: String): List<String> {
     }
     out.add(buf.toString().trim())
     return out
+}
+
+// ------------------------------------------------------------------ Giac 解结构
+
+/** 剥掉 Giac `list[...]` / `[...]` 最外层列表括号；不是完整单列表返回 null。 */
+private fun giacListBody(text: String): String? {
+    val start = when {
+        text.startsWith("list[") -> 4
+        text.startsWith("[") -> 0
+        else -> return null
+    }
+    if (!text.endsWith("]")) return null
+    var depth = 0
+    for (i in start until text.length) {
+        when (text[i]) {
+            '[', '(', '{' -> depth++
+            ']', ')', '}' -> {
+                depth--
+                if (depth == 0) {
+                    return if (i == text.length - 1) text.substring(start + 1, text.length - 1) else null
+                }
+            }
+        }
+    }
+    return null
+}
+
+private fun hasTopLevelEq(text: String): Boolean {
+    var depth = 0
+    for (i in text.indices) {
+        val c = text[i]
+        when (c) {
+            '[', '(', '{' -> depth++
+            ']', ')', '}' -> depth--
+            '=' -> if (depth == 0 &&
+                (i == 0 || text[i - 1] !in "=:!<>") &&
+                (i + 1 >= text.length || text[i + 1] != '=')
+            ) return true
+        }
+    }
+    return false
+}
+
+/** 解析 Giac 赋值解 `x=1`（右侧允许表达式）；失败返回 null。 */
+private fun parseGiacAssignment(item: String): Pair<String, String>? {
+    val t = item.trim()
+    if (t.isEmpty()) return null
+    var depth = 0
+    var eq = -1
+    for (i in t.indices) {
+        val c = t[i]
+        when (c) {
+            '[', '(', '{' -> depth++
+            ']', ')', '}' -> depth--
+            '=' -> if (depth == 0 &&
+                (i == 0 || t[i - 1] !in "=:!<>") &&
+                (i + 1 >= t.length || t[i + 1] != '=')
+            ) {
+                if (eq >= 0) return null
+                eq = i
+            }
+        }
+    }
+    if (eq <= 0 || eq >= t.length - 1) return null
+    val name = t.substring(0, eq).trim()
+    val value = t.substring(eq + 1).trim()
+    if (!varName.matches(name) || value.isEmpty()) return null
+    if (!balanced(value)) return null
+    if (hasTopLevelEq(value)) return null
+    return name to value
+}
+
+private fun parseGiacAssignments(body: String): List<Pair<String, String>>? {
+    if (body.trim().isEmpty()) return null
+    val items = splitGiacListItems(body)
+    if (items.any { it.isEmpty() }) return null
+    val out = mutableListOf<Pair<String, String>>()
+    for (item in items) {
+        val rule = parseGiacAssignment(item) ?: return null
+        out.add(rule)
+    }
+    return out
+}
+
+/**
+ * Giac 解形状：
+ *   `list[x=1]` / `x=1` → 单组；`list[x=1,y=2]` → 单组两赋值；
+ *   `list[list[x=1,y=2],list[x=3,y=4]]` / `[[x=1],[x=3]]` → 多组；
+ *   `list[]` / `[]` → 空解列表。
+ * 不是赋值解（如 `list[-1,1]`、矩阵 `[[1,2],[3,4]]`）返回 null。
+ */
+fun parseGiacSolutionRules(text: String): List<SolutionGroup>? {
+    val t = text.trim()
+    if (t.isEmpty()) return null
+    val listBody = giacListBody(t)
+    if (listBody != null) {
+        val body = listBody.trim()
+        if (body.isEmpty()) return emptyList()
+        val items = splitGiacListItems(body)
+        if (items.isEmpty() || items.any { it.isEmpty() }) return null
+        val nested = items.map { giacListBody(it.trim()) }
+        if (nested.all { it != null }) {
+            val rows = mutableListOf<List<Pair<String, String>>>()
+            for (inner in nested) {
+                rows.add(parseGiacAssignments(inner!!) ?: return null)
+            }
+            return rows.mapIndexed { index, assigns -> SolutionGroup(index + 1, assigns) }
+        }
+        if (nested.any { it != null }) return null
+        val assigns = parseGiacAssignments(body) ?: return null
+        return listOf(SolutionGroup(1, assigns))
+    }
+    val bare = parseGiacAssignment(t) ?: return null
+    return listOf(SolutionGroup(1, listOf(bare)))
 }
 
 /**
