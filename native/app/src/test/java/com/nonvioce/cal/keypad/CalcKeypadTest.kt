@@ -46,7 +46,7 @@ class CalcKeypadTest {
         assertEquals(5, section.cols)
         assertEquals(
             listOf(
-                listOf("x", "solve", "/.→", "←", "→"),
+                listOf("x", "solve", ":=", "←", "→"),
                 listOf("n", "dx", "Σ", "lim", "i"),
                 listOf("sin", "cos", "tan", "ln", "∞"),
             ),
@@ -109,12 +109,13 @@ class CalcKeypadTest {
         val solve = key(page, "solve")
         assertEquals(KeyAction.FUNCTION_PREFIXED, solve.action)
         assertEquals("Solve", solve.payload)
-        assertEquals("==", solve.longPress?.label)
-        assertEquals("==", solve.longPress?.payload)
+        assertEquals("=", solve.longPress?.label)
+        assertEquals("=", solve.longPress?.payload)
 
-        val subst = key(page, "/.→")
+        val subst = key(page, ":=")
         assertEquals(KeyAction.SUBST, subst.action)
-        assertEquals("=", subst.longPress?.label)
+        assertEquals(":=", subst.longPress?.label)
+        assertEquals(":=", subst.longPress?.payload)
 
         val c = key(page, "C")
         assertEquals(KeyAction.FUNCTION_PREFIXED, c.action)

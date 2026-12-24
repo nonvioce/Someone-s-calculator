@@ -5,7 +5,7 @@ package com.nonvioce.cal.keypad
  *
  * 批次 11b：老板确认的单页科学代码键面。
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
- *  · 次级区 3×5（变量/solve//. /←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
+ *  · 次级区 3×5（变量/solve/:=/←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
  *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/{/1/2/3/+/−、ANS/}/0/./, /↵ 跨 2 列）；
  *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
@@ -239,11 +239,11 @@ object CalcKeypad {
     val SOLVE = k(
         "solve", KeyAction.FUNCTION_PREFIXED, payload = "Solve", role = KeyRole.FUNCTION,
         prefill = listOf("", "x"),
-        longPress = choice("==", KeyAction.CHAR, "=="),
+        longPress = choice("=", KeyAction.CHAR, "="),
     )
     val SUBST = k(
-        "/.→", KeyAction.SUBST, role = KeyRole.OPERATOR,
-        longPress = choice("=", KeyAction.CHAR, "="),
+        ":=", KeyAction.SUBST, role = KeyRole.OPERATOR,
+        longPress = choice(":=", KeyAction.CHAR, ":="),
     )
     val LEFT = k("←", KeyAction.LEFT, role = KeyRole.FUNCTION)
     val RIGHT = k("→", KeyAction.RIGHT, role = KeyRole.FUNCTION)

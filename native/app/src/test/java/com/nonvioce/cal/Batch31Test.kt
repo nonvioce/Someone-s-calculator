@@ -124,7 +124,7 @@ class Batch31Test {
         assertTrue("e 显示为 e", calc.contains("\"E\" -> \"e\""))
         assertTrue("i 显示为 i", calc.contains("\"I\" -> \"i\""))
         assertTrue("∞ 显示为 ∞", calc.contains("\"Infinity\" -> \"∞\""))
-        assertTrue("ANS 显示为 ANS", calc.contains("KeyAction.ANS -> input.insertLiteral(\"%\", display = \"ANS\")"))
+        assertTrue("ANS 键插入 ans", calc.contains("KeyAction.ANS -> input.insertLiteral(\"ans\")"))
         assertTrue("CHAR 走 keyDisplay", calc.contains("val display = keyDisplay(key.payload)"))
     }
 

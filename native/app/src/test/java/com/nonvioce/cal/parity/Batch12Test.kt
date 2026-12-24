@@ -258,18 +258,18 @@ class Batch12Test {
         val doc = ExprDoc()
         doc.makeFunction("Solve", listOf("", "x"))
         for (c in "x+5") doc.insertChar(c.toString())
-        // 长按 solve 的 ==：EditView 按多字符 payload 插入 Lit("==")。
-        doc.insert(Lit("=="))
+        // 长按 solve 的 =：Giac 方程用单个等号，EditView 按多字符 payload 插入 Lit("=")。
+        doc.insert(Lit("="))
         doc.insertChar("7")
-        assertEquals("solve(x+5==7, x)", doc.toSymja())
+        assertEquals("solve(x+5=7, x)", doc.toSymja())
         // 逗号键在函数参数内是 nextArgument，不应往方程里插逗号/多余参数。
         assertTrue(doc.nextArgument())
-        assertEquals("solve(x+5==7, x)", doc.toSymja())
+        assertEquals("solve(x+5=7, x)", doc.toSymja())
     }
 
     @Test
     fun solveEvaluationReturnsDartSolutionAndDisplayHidesBadTex() {
-        val raw = SymjaToolEval.exact("Solve[x+5==7, x]")
+        val raw = SymjaToolEval.exact("solve(x+5=7, x)")
         assertEquals("list[2]", raw.text)
         val formatted = formatCalculatorResult(raw.text, raw.tex)
         assertEquals("2", formatted.first)
@@ -279,15 +279,15 @@ class Batch12Test {
     }
 
     @Test
-    fun substAndSolveLongPressStayDistinct() {
-        assertEquals("==", CalcKeypad.SOLVE.longPress?.payload)
-        assertEquals("=", CalcKeypad.SUBST.longPress?.payload)
-        // SUBST 插入的是替换规则骨架，不是等号（Dart widget_test 同款：先 x 再按 /.→ 再 3）。
+    fun substAndSolveLongPressUseGiacSyntax() {
+        assertEquals("=", CalcKeypad.SOLVE.longPress?.payload)
+        assertEquals(":=", CalcKeypad.SUBST.longPress?.payload)
+        // SUBST 插入 Giac 赋值写法 :=（先 x 再按 := 再 3）。
         val doc = ExprDoc()
         doc.insertChar("x")
-        doc.insert(Lit("/. x -> "))
+        doc.insert(Lit(":="))
         doc.insertChar("3")
-        assertEquals("x/. x -> 3", doc.toSymja())
+        assertEquals("x:=3", doc.toSymja())
     }
 
     @Test

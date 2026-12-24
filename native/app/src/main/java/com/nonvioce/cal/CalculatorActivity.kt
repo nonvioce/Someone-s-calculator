@@ -357,7 +357,7 @@ class CalculatorActivity : AppCompatActivity() {
             KeyAction.POWER -> input.makePower()
             KeyAction.FRAC -> input.makeFraction()
             KeyAction.COMMA -> if (!input.nextArgument()) input.insertLiteral(",")
-            KeyAction.SUBST -> input.insertLiteral("/. x -> ")
+            KeyAction.SUBST -> input.insertLiteral(":=")
             KeyAction.LEFT -> input.moveCursor(-1)
             KeyAction.RIGHT -> input.moveCursor(1)
             KeyAction.BACKSPACE -> input.backspace()
@@ -370,7 +370,7 @@ class CalculatorActivity : AppCompatActivity() {
                 evaluate(preview = false)
                 return
             }
-            KeyAction.ANS -> input.insertLiteral("%", display = "ANS")
+            KeyAction.ANS -> input.insertLiteral("ans")
 
             KeyAction.SHIFT -> Unit
         }
@@ -379,7 +379,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     /**
      * CLR 长按 reset（对齐 Dart 控制台 reset / SymjaSession.clearAll）：
-     * 清空当前表达式与结果、全部用户变量和 `%`、会话历史，并把空会话落盘。
+     * 清空当前表达式与结果、全部用户变量和 `ans`、会话历史，并把空会话落盘。
      */
     private fun resetSession() {
         handler.removeCallbacks(previewRunnable)

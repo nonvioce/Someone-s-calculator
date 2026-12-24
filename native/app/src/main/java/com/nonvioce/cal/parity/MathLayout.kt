@@ -636,10 +636,13 @@ private fun rewriteFunctionCalls(text: String): String {
     return sb.toString()
 }
 
+private val LEGACY_ANS_TOKEN = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
+
 fun displayMathText(text: String): String =
     displayImaginaryUnit(
         MUL_DISPLAY_TOKEN.replace(rewriteFunctionCalls(text)) { " × " }
-            .replace("==", " = "),
+            .replace("==", " = ")
+            .replace(LEGACY_ANS_TOKEN, "ans"),
     )
 
 /** 一段文字在水平流里的原子类别。 */

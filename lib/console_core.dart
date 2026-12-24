@@ -189,7 +189,7 @@ final List<ConsoleHelpSection> kConsoleHelpSections = <ConsoleHelpSection>[
       ConsoleHelpCommand('solve(x^2-1, x)', '解方程示例'),
       ConsoleHelpCommand('sin(x)', '三角函数示例'),
       ConsoleHelpCommand('a := 42  或  a = 42', '赋值示例'),
-      ConsoleHelpCommand('%', '上一次求值的结果'),
+      ConsoleHelpCommand('ans', '上一次求值的结果'),
       ConsoleHelpCommand('↑ / ↓', '翻看输入历史', hint: true),
     ],
   ),

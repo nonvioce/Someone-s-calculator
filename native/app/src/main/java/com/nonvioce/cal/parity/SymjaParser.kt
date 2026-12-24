@@ -163,7 +163,7 @@ private class Parser(private val src: String) {
 
         if (c == '%') {
             i++
-            return mutableListOf(Lit("%", display = "ANS"))
+            return mutableListOf(Lit("ans", display = "ans"))
         }
 
         if (isIdentStart(c)) {

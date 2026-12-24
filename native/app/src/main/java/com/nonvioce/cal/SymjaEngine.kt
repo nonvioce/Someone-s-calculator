@@ -12,7 +12,6 @@ import com.nonvioce.cal.tools.SymjaEvalPool
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
-import java.util.regex.Matcher
 
 /**
  * 引擎门面（批次 60：内部换成 Giac，类名保留以免工具/UI 大改）。
@@ -34,7 +33,6 @@ object SymjaEngine {
     private val integerLiteral = Regex("^-?\\d+$")
     private var lastOutput: String? = null
     private val previewToken = AtomicLong(0L)
-    private val percent = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
 
     data class Result(
         val ok: Boolean,
@@ -82,9 +80,7 @@ object SymjaEngine {
         timeoutMs: Long = TIMEOUT_MS,
     ): Result {
         val prepared = SymjaScientific.normalize(
-            lastOutput?.let {
-                percent.replace(expr, Matcher.quoteReplacement("($it)"))
-            } ?: expr,
+            SymjaMode.substituteAns(expr, lastOutput),
         )
         val t0 = System.nanoTime()
         val exact = evalOnce(prepared)

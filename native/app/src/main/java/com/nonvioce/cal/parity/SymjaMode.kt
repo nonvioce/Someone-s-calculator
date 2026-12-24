@@ -13,6 +13,17 @@ package com.nonvioce.cal.parity
  */
 object SymjaMode {
 
+    /**
+     * 宿主侧 `ans` 注入（批次 73）：Giac 内置 `ans` 读 history_out，JNI 直接
+     * gen+eval 不会写入 history_out，所以把独立的 `ans`（以及旧历史里的 `%`）
+     * 替换成上一次完整结果的带括号文本，再交给 Giac。
+     */
+    private val ANS_TOKEN = Regex("(?<![A-Za-z0-9_$])(?:ans|%)(?![A-Za-z0-9_])")
+
+    fun substituteAns(expr: String, lastOutput: String?): String =
+        if (lastOutput == null) expr
+        else ANS_TOKEN.replace(expr) { "($lastOutput)" }
+
     /** 带赋值的表达式不参与近似：顶层 `a = ...` 或任意 `:=`；方程 `solve(x=1, x)` 不算。 */
     private val ASSIGNMENT = Regex("^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:?=(?!=)")
 
