@@ -1719,7 +1719,7 @@
   10. `README.md` / `native/README.md` 改写为 Android native（Kotlin）+ Giac 1.2.4（`e6a23b0`）JNI；Symja/Flutter 标注为已弃用历史与 golden 源；索引 `FUNCTION-AUDIT.md`。
 
 ### 测试 / CI 证据
-- 提交：`9bbd9d8`（诊断探针）、`fe442ce`/`4918810`/`949af1e`（探针与中间修复）、`ddce8af`（坏函数修复 + 最终 FunctionAuditTest）。
-- Native CI run **51515765610**（`ddce8af`）success：app 单测（release）**tests=409 failures=0 errors=0 skipped=0**；plugin_tests=3 failures=0；
-  `FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`；`Batch76Test` 9 项、`FunctionAuditTest` 4 项全过。未改版本号/未打 tag。
-- 最终文档/补充测试提交与 CI 结果见下方追加（keypad 22 项 host 断言 + 控制台 9 命令断言 + `FUNCTION-AUDIT.md`）。
+- 提交：`9bbd9d8`（诊断探针）、`fe442ce`/`4918810`/`949af1e`（探针与中间修复）、`ddce8af`（坏函数修复 + 最终 FunctionAuditTest）、`69dba70`（函数实测报告 + keypad/控制台补充断言 + PROGRESS）、`b1150ee`（控制台测试可空引用整理）。
+- Native CI run **51516501496**（`69dba70`）success：app 单测（release）**tests=411 failures=0 errors=0 skipped=0**；plugin_tests=3 failures=0；
+  `FUNC_AUDIT SUMMARY functions=123 passed=120 symbolic=3 failures=0`；`Batch76Test` 10 项、`FunctionAuditTest` 4 项全过（含 keypad 22 项 host 断言、控制台 9 命令 + help 结构断言）。未改版本号/未打 tag。
+- 前置 run **51515765610**（`ddce8af`）success：tests=409 failures=0；`b1150ee` 仅把 `p!!` 提为局部非空变量，测试逻辑不变。
