@@ -60,14 +60,6 @@ object SymjaEvalPool {
             GiacCore.evaluateExact(SymjaScientific.normalize(expr))
         }
 
-    /** 超时返回 null（PlotSampler 等调用方自行映射为可读错误）。 */
-    fun evaluateWithTimeout(expr: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): String? =
-        try {
-            evaluate(expr, timeoutMs)
-        } catch (e: SymjaEvalTimeoutException) {
-            null
-        }
-
     /** 结果文本转 TeX（失败 null）。 */
     fun latex(expr: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): String? =
         try {

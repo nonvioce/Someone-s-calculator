@@ -70,12 +70,6 @@ val CONSOLE_COMMANDS: List<ConsoleCommand> = listOf(
         template = "history ",
     ),
     ConsoleCommand(
-        name = "plot",
-        usage = "plot <表达式>",
-        desc = "绘制单变量函数，x ∈ [-6.3, 6.3]",
-        template = "plot ",
-    ),
-    ConsoleCommand(
         name = "settings",
         usage = "settings",
         desc = "打开设置面板",
@@ -297,7 +291,6 @@ enum class ConsoleOp(val wireName: String) {
     VARS("vars"),
     APPROX("approx"),
     OPEN_SETTINGS("openSettings"),
-    PLOT("plot"),
 }
 
 data class ConsoleCommandPlan(
@@ -380,18 +373,6 @@ fun planConsoleCommand(
             }
         }
         "settings" -> plan(ConsoleOp.OPEN_SETTINGS)
-        "plot" -> {
-            val expr = input.substring(cmd.name.length).let(::consoleTrim)
-            if (expr.isEmpty()) {
-                plan(ConsoleOp.PLOT, error = "用法：plot <表达式>")
-            } else {
-                plan(
-                    ConsoleOp.PLOT,
-                    expr = expr,
-                    text = "$expr  （x ∈ [-6.3, 6.3]，240 个采样点）",
-                )
-            }
-        }
         else -> null
     }
 }

@@ -6,6 +6,7 @@ import com.nonvioce.cal.plugin.PluginHost
 import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.ToolHints
+import com.nonvioce.cal.tools.ToolInputException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -174,6 +175,95 @@ class MathToolsPluginTest {
         assertEquals("0", GiacMath.exactLit("0.00"))
         assertEquals("((-1)/(2))", GiacMath.exactLit("-1/2"))
         assertEquals("((2/10)/(4/10))", GiacMath.exactLit("0.2/0.4"))
+    }
+
+    @Test
+    fun plotSamplerSamplesThroughHostEvaluate() {
+        val exprs = mutableListOf<String>()
+        val host = FakeHost { expr ->
+            exprs.add(expr)
+            when {
+                expr.contains("(0.0)") -> "0"
+                expr.contains("(0.5)") -> "0.25"
+                expr.contains("(1.0)") -> "1"
+                else -> "NaN"
+            }
+        }
+        val previous = PluginEval.host
+        PluginEval.host = host
+        try {
+            val ys = PlotSampler.sampleExplicit("x^2", "x", 0.0, 1.0, 3)
+            assertEquals(listOf(0.0, 0.25, 1.0), ys)
+            assertEquals(3, exprs.size)
+            assertTrue(exprs.all { it.startsWith("evalf(") && it.endsWith(", 15)") })
+            assertEquals("evalf((0.0)^2, 15)", exprs[0])
+            assertEquals("evalf((0.5)^2, 15)", exprs[1])
+            assertEquals("evalf((1.0)^2, 15)", exprs[2])
+        } finally {
+            PluginEval.host = previous
+        }
+    }
+
+    @Test
+    fun plotSamplerRejectsNonFiniteAndMapsUndefinedToNaN() {
+        val host = FakeHost { expr ->
+            when {
+                expr.contains("(-1.0)") -> "-1"
+                expr.contains("(0.0)") -> "undef"
+                expr.contains("(1.0)") -> "1"
+                else -> "NaN"
+            }
+        }
+        val previous = PluginEval.host
+        PluginEval.host = host
+        try {
+            val ys = PlotSampler.sampleAt("1/x", "x", listOf(-1.0, 0.0, 1.0))
+            assertEquals(-1.0, ys[0], 0.0)
+            assertTrue("非数值结果应映射为 NaN", ys[1].isNaN())
+            assertEquals(1.0, ys[2], 0.0)
+
+            val err = runCatching {
+                PlotSampler.sampleAt("x^2", "x", listOf(0.0, Double.NaN))
+            }.exceptionOrNull()
+            assertTrue("非有限采样点必须拒绝：$err", err is ToolInputException)
+            assertFalse("Giac 的 {...} 是集合不是列表", PlotSampler.isListResult("{1,2}", 2))
+            assertTrue(PlotSampler.isListResult("[1,2]", 2))
+            assertTrue(PlotSampler.isListResult("list[1,2]", 2))
+        } finally {
+            PluginEval.host = previous
+        }
+    }
+
+    @Test
+    fun plotCoreSplitsBreaksAndScalesMargins() {
+        val normal = plotMargins(1000, 800, 10f, 1f)
+        assertEquals(50f, normal.left, 0.001f)
+        assertEquals(12f, normal.top, 0.001f)
+        assertEquals(988f, normal.right, 0.001f)
+        assertEquals(774f, normal.bottom, 0.001f)
+        val large = plotMargins(1000, 800, 40f, 1f)
+        assertTrue("大字体左边距随字号增大", large.left > normal.left)
+        assertTrue("大字体底边距给标签留更多空间", large.bottom < normal.bottom)
+
+        val series = buildExplicitSeries(listOf(1.0, 2.0, Double.NaN, 4.0), 0.0, 3.0)
+        assertEquals(listOf(2), series.breaks)
+        assertEquals(2, series.segments.size)
+        assertFalse(segmentsHaveFinitePoints(listOf(listOf(PlotPoint(Double.NaN, 0.0)))))
+        assertTrue(segmentsHaveFinitePoints(listOf(listOf(PlotPoint(0.0, 1.0)))))
+    }
+
+    @Test
+    fun pluginOwnsPlotStackWithoutHostPlotClasses() {
+        val sampler = File("src/main/java/com/nonvioce/cal/mathplugin/PlotSampler.kt").readText(Charsets.UTF_8)
+        assertTrue("采样走插件求值桥", sampler.contains("PluginEval.evaluateWithTimeout"))
+        assertFalse("不依赖宿主 SymjaEvalPool", sampler.contains("SymjaEvalPool"))
+        val core = File("src/main/java/com/nonvioce/cal/mathplugin/PlotCore.kt").readText(Charsets.UTF_8)
+        assertTrue(core.contains("package com.nonvioce.cal.mathplugin"))
+        val view = File("src/main/java/com/nonvioce/cal/mathplugin/PlotView.kt").readText(Charsets.UTF_8)
+        assertTrue(view.contains("package com.nonvioce.cal.mathplugin"))
+        val tools = File("src/main/java/com/nonvioce/cal/ToolsActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(tools.contains("PlotSampler.sampleExplicit"))
+        assertTrue(tools.contains("PlotView(hostContext)"))
     }
 
 }

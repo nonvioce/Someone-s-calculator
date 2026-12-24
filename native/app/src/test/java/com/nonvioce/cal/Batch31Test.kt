@@ -8,9 +8,6 @@ import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisectionPolynomial
 import com.nonvioce.cal.tools.computeMixedVarianceRows
 import com.nonvioce.cal.tools.TestEngineBridge
-import com.nonvioce.cal.tools.plotMargins
-import com.nonvioce.cal.tools.segmentsHaveFinitePoints
-import com.nonvioce.cal.tools.PlotPoint
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -83,27 +80,6 @@ class Batch31Test {
         )
         val fn = src.substringAfter("private fun computeExplicitPlot(").substringBefore("private fun computeParametricPlot(")
         assertFalse("采样函数体内不读 plotXMin 等 UI 可变字段", fn.contains("plotXMin"))
-    }
-
-    @Test
-    fun plotViewScalesMarginsAndExplainsNoFinitePoints() {
-        val normal = plotMargins(1000, 800, 10f, 1f)
-        assertEquals(50f, normal.left, 0.001f)
-        assertEquals(12f, normal.top, 0.001f)
-        assertEquals(988f, normal.right, 0.001f)
-        assertEquals(774f, normal.bottom, 0.001f)
-        val large = plotMargins(1000, 800, 40f, 1f)
-        assertTrue("大字体左边距随字号增大", large.left > normal.left)
-        assertTrue("大字体底边距给标签留更多空间", large.bottom < normal.bottom)
-
-        assertFalse(segmentsHaveFinitePoints(listOf(listOf(PlotPoint(Double.NaN, 0.0)))))
-        assertTrue(segmentsHaveFinitePoints(listOf(listOf(PlotPoint(0.0, 1.0)))))
-
-        val view = source("java/com/nonvioce/cal/ui/PlotView.kt")
-        assertTrue("PlotView 使用字号派生边距", view.contains("plotMargins(width, height, textSize, density)"))
-        assertTrue("全非有限点画提示", view.contains("没有可绘制的有限点"))
-        assertTrue("无障碍描述也包含提示", view.contains("函数图像：没有可绘制的有限点"))
-        assertTrue("图例最多 6 条（index >= 5 收口）", view.contains("if (index >= 5) break"))
     }
 
     @Test

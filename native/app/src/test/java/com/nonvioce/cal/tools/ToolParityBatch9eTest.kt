@@ -1,5 +1,7 @@
 package com.nonvioce.cal.tools
 
+import com.nonvioce.cal.mathplugin.explicitSampleCount
+import com.nonvioce.cal.mathplugin.planParametricRequest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

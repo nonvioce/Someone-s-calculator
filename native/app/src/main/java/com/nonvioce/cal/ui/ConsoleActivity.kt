@@ -49,9 +49,7 @@ import com.nonvioce.cal.tools.ConsoleOp
 import com.nonvioce.cal.tools.ConsoleSuggestion
 import com.nonvioce.cal.tools.FunctionCatalog
 import com.nonvioce.cal.tools.FunctionGroup
-import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.applyConsoleSuggestion
-import com.nonvioce.cal.tools.buildExplicitSeries
 import com.nonvioce.cal.tools.consoleHelpTemplate
 import com.nonvioce.cal.tools.consoleHistoryListing
 import com.nonvioce.cal.tools.consoleCommandFor
@@ -88,7 +86,7 @@ class ConsoleActivity : AppCompatActivity() {
     private var catalog: FunctionCatalog? = null
     private var signatureBook: FunctionSignatureBook = FunctionSignatureBook.EMPTY
     private var historyStore: SessionHistoryStore? = null
-    private val plotExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val commandExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val historyExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val startupExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var startupReady = false
@@ -640,7 +638,7 @@ class ConsoleActivity : AppCompatActivity() {
         }
         if (pluginCommand != null) {
             val args = if (spaceIndex < 0) "" else raw.substring(spaceIndex + 1).trim()
-            plotExecutor.execute {
+            commandExecutor.execute {
                 val output = try {
                     pluginCommand.handler(args)
                 } catch (t: Throwable) {
@@ -783,74 +781,6 @@ class ConsoleActivity : AppCompatActivity() {
                 historyStore?.record(raw, msg, 0)
                 persistHistory()
                 renderOutput()
-            }
-
-            ConsoleOp.PLOT -> plot(raw, plan)
-        }
-    }
-
-    private fun plot(raw: String, plan: ConsoleCommandPlan) {
-        val expr = plan.expr.orEmpty()
-        // 批次 76：plot ans 与主计算/控制台求值一样做宿主 ans 注入（绘图走 SymjaEvalPool）。
-        val sampleExpr = SymjaEngine.substituteAns(expr)
-        plotExecutor.execute {
-            val outcome = runCatching {
-                val ys = PlotSampler.sampleExplicit(sampleExpr, "x", -6.3, 6.3, 240)
-                val built = buildExplicitSeries(ys, -6.3, 6.3)
-                if (built.points.none { it.isFinite }) {
-                    throw IllegalStateException("表达式无法解析或没有可绘制的有限点")
-                }
-                built
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                outcome.onSuccess { built ->
-                    val win = autoPlotWindow(built.segments, equalAspect = false)
-                    val view = PlotView(this)
-                    view.setPlot(
-                        PlotSpec(
-                            curves = listOf(
-                                PlotCurveData(
-                                    label = expr,
-                                    colorIndex = 0,
-                                    segments = built.segments,
-                                ),
-                            ),
-                            xMin = -6.3,
-                            xMax = 6.3,
-                            yMin = win.y0,
-                            yMax = win.y1,
-                        ),
-                        plotColors(),
-                    )
-                    val container = LinearLayout(this).apply {
-                        setPadding(dp(12), dp(8), dp(12), dp(8))
-                        setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
-                        addView(
-                            view,
-                            LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                dp(320),
-                            ),
-                        )
-                    }
-                    val dialog = MaterialAlertDialogBuilder(this)
-                        .setTitle("${displayMathText(expr)}  （${built.count} 点）")
-                        .setView(container)
-                        .setPositiveButton("关闭", null)
-                        .create()
-                    activeDialog = dialog
-                    dialog.show()
-                    styleDialog(dialog)
-                    appendEntry(UiEntry(raw, text = plan.text))
-                    historyStore?.record(raw, plan.text, 0)
-                    persistHistory()
-                    renderOutput()
-                }.onFailure { e ->
-                    appendEntry(UiEntry(raw, error = e.message ?: "采样失败"))
-                    historyStore?.record(raw, null, 0)
-                    renderOutput()
-                }
             }
         }
     }
@@ -1072,39 +1002,6 @@ class ConsoleActivity : AppCompatActivity() {
             0xFF6750A4.toInt(),
         )
 
-    private fun plotColors(): ChartColors {
-        if (eInk) {
-            return ChartColors(
-                series = listOf(Color.BLACK, 0xFF555555.toInt(), 0xFF999999.toInt()),
-                grid = 0xFFBDBDBD.toInt(),
-                label = Color.BLACK,
-                stroke = Color.BLACK,
-                background = Color.WHITE,
-                textOnSeries = listOf(Color.WHITE, Color.WHITE, Color.BLACK),
-                eInk = true,
-            )
-        }
-        val primary = colorPrimary()
-        return ChartColors(
-            series = listOf(primary, colorOf(
-                com.google.android.material.R.attr.colorTertiary,
-                0xFF7D5260.toInt(),
-            )),
-            grid = colorOf(
-                com.google.android.material.R.attr.colorOutlineVariant,
-                0xFFCAC4D0.toInt(),
-            ),
-            label = colorOnSurfaceVariant(),
-            stroke = primary,
-            background = colorSurface(),
-            textOnSeries = listOf(
-                colorOf(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE),
-                colorOf(com.google.android.material.R.attr.colorOnTertiary, Color.WHITE),
-            ),
-            eInk = false,
-        )
-    }
-
     private fun actionBarSize(): Int {
         val tv = TypedValue()
         theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)
@@ -1160,7 +1057,7 @@ class ConsoleActivity : AppCompatActivity() {
     override fun onDestroy() {
         activeDialog?.dismiss()
         activeDialog = null
-        plotExecutor.shutdownNow()
+        commandExecutor.shutdownNow()
         startupExecutor.shutdownNow()
         // 让已排队的历史保存跑完；recreate() 重建时不能丢掉刚记录的条目。
         historyExecutor.shutdown()

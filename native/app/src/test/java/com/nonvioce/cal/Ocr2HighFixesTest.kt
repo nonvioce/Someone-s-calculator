@@ -3,7 +3,6 @@ package com.nonvioce.cal
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.SymjaApproxFormatter
 import com.nonvioce.cal.parity.formatCalculatorResult
-import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolInputException
 import com.nonvioce.cal.tools.computeBisectionRows
 import com.nonvioce.cal.tools.computeBinomialRows
@@ -132,19 +131,6 @@ class Ocr2HighFixesTest {
         assertTrue("处理第二根手指抬起", src.contains("ACTION_POINTER_UP"))
         val strings = source("res/values/strings.xml")
         assertTrue(strings.contains("keypad_content_description"))
-    }
-
-    @Test
-    fun plotSamplerHasTimeoutAndRejectsNonFinitePoints() {
-        val err = runCatching {
-            PlotSampler.sampleAt("x^2", "x", listOf(0.0, Double.NaN))
-        }.exceptionOrNull()
-        assertTrue("非有限采样点必须拒绝：$err", err is ToolInputException)
-        val src = source("java/com/nonvioce/cal/tools/PlotSampler.kt")
-        assertTrue("求值走 evaluateWithTimeout", src.contains("evaluateWithTimeout"))
-        assertFalse("不得 catch Throwable 吞掉 OOM/栈溢出", src.contains("catch (t: Throwable)"))
-        assertTrue("超时作为错误抛出", src.contains("采样超时"))
-        assertTrue("失败时抛出可读错误", src.contains("采样失败："))
     }
 
     @Test

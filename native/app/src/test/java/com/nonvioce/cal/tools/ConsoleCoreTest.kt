@@ -109,7 +109,7 @@ class ConsoleCoreTest {
         }
         // 直接钉住 console_autocomplete_test.dart 里的界面断言：
         assertTrue(
-            consoleSuggestionsFor("pl", 2, catalog).any { it.name == "plot" },
+            consoleSuggestionsFor("cl", 2, catalog).any { it.name == "clear" },
         )
         assertTrue(
             consoleSuggestionsFor("integ", 5, catalog).any { it.name == "integrate" },
@@ -145,9 +145,9 @@ class ConsoleCoreTest {
             assertEquals(c.getString("resultText"), r.text)
             assertEquals(c.getInt("resultCursor"), r.cursor)
         }
-        // 回归：点击 plot 后填入 `plot ` 并收起焦点留在输入框（光标在末尾）。
-        val plot = consoleSuggestionsFor("pl", 2, catalog).first { it.name == "plot" }
-        assertEquals(ConsolePickResult("plot ", 5), applyConsoleSuggestion("pl", 2, plot))
+        // 回归：点击 clear 后填入 `clear ` 并收起焦点留在输入框（光标在末尾）。
+        val clear = consoleSuggestionsFor("cl", 2, catalog).first { it.name == "clear" }
+        assertEquals(ConsolePickResult("clear ", 6), applyConsoleSuggestion("cl", 2, clear))
         val integrate = consoleSuggestionsFor("integ", 5, catalog).first { it.name == "integrate" }
         assertEquals(
             ConsolePickResult("integrate()", 10),
@@ -221,12 +221,11 @@ class ConsoleCoreTest {
                 }
             }
         }
-        // console_autocomplete_test.dart 的 help 回归：四节齐全，plot 可点模板；
+        // console_autocomplete_test.dart 的 help 回归：四节齐全，del 可点模板；
         assertEquals(
             listOf("输入（Giac 语法，函数调用用圆括号）", "命令", "图形与工具", "提示"),
             CONSOLE_HELP_SECTIONS.map { it.title },
         )
-        assertEquals("plot ", consoleHelpTemplate("plot <表达式>"))
         assertEquals("help ", consoleHelpTemplate("help / ?"))
         assertEquals("del ", consoleHelpTemplate("del <变量名>"))
     }

@@ -787,11 +787,11 @@ void main() {
       expect(find.text('图形与工具'), findsOneWidget);
       expect(find.text('提示'), findsOneWidget);
 
-      // 点帮助里的模板行，应把 'plot ' 填进输入框，不触发求值
-      await tester.tap(find.text('plot <表达式>'));
+      // 点帮助里的模板行，应把 'del ' 填进输入框，不触发求值
+      await tester.tap(find.text('del <变量名>'));
       await tester.pumpAndSettle();
       final field = tester.widget<TextField>(inPage(ConsolePage, find.byType(TextField)));
-      expect(field.controller!.text, 'plot ');
+      expect(field.controller!.text, 'del ');
     });
 
     testWidgets('vars 命令列出变量', (tester) async {

@@ -164,7 +164,7 @@
   校验、表达式、精确/近似/TeX 与行文案；`ToolsActivity` 只做输入控件与渲染。
 - 新增测试 `ToolParityBatch9eTest`（21 条）：每工具输入校验/输出 label 顺序/精确+近似/TeX，
   以及卷积逐项、分组分配、染色方案数与 Dart golden 对齐（卷积 golden 用例补了页面原始文本字段）。
-- 绘图工具仍复用既有 `PlotView` / `PlotCore` / `PlotSampler` 曲线与断点处理，只补输出 label 与输入控件。
+- 绘图工具复用插件内 `mathplugin/PlotView` / `PlotCore` / `PlotSampler` 曲线与断点处理（App 本体已无双份），只补输出 label 与输入控件。
 
 
 ## 批次 12：逐工具精确值复核（2026-12-15）
@@ -224,7 +224,7 @@
 | 二项分布 | `N[Table[Binomial[n,i]*p^i*(1-p)^(n-i), ...], digits]` 数值列 | 批次 14 已走 Symja `binomialNumericTableExpr`，图表用其解析值 |
 | 超几何分布 | `N[Table[Binomial[mm,j]*.../Binomial[nn,kk], ...], digits]` 数值列 | 批次 14 已走 Symja `hypergeometricNumericTableExpr`，图表用其解析值 |
 | 统计图表 | Dart 页面明确不接 Symja（只按输入解析 double 坐标/饼图百分比） | 保持 `computeStatisticalCharts` double，与 Dart 一致 |
-| 函数图像绘制 | `session.sample(...)`（Symja 采样） | `PlotSampler` 已走 Symja `Table[N[expr], ...]` |
-| 参数方程绘图 | `session.sample(...)` 对 x(t)、y(t) 各采一次 | `PlotSampler` 已走 Symja，采样点列/断点同 Dart |
+| 函数图像绘制 | `session.sample(...)`（Symja 采样） | 插件 `PlotSampler` 通过 `PluginHost.evaluate` 走 Giac `evalf` 逐点采样 |
+| 参数方程绘图 | `session.sample(...)` 对 x(t)、y(t) 各采一次 | 插件 `PlotSampler` 通过 `PluginHost.evaluate` 走 Giac `evalf`，采样点列/断点同 Dart |
 
 断言：`Batch16Test` 3 条，逐字符断言上述表达式原文、JVM 实测图表数值并锁定 `ToolsActivity` 接线。

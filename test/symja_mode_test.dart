@@ -189,7 +189,7 @@ void main() {
     });
 
     test('命令行不参与改写', () {
-      for (final s in ['plot x', 'plot sin[x]', 'N 1/3 30', 'help', 'vars']) {
+      for (final s in ['del x', 'del expand[x]', 'N 1/3 30', 'help', 'vars']) {
         final (expr, note) = normalizeFunctionCase(s);
         expect(expr, s, reason: s);
         expect(note, isNull, reason: s);

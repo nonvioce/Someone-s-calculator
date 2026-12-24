@@ -4,7 +4,6 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:provider/provider.dart';
 
 import 'console_core.dart';
-import 'curve_plot.dart';
 import 'mcp.dart';
 import 'result_viewport.dart';
 import 'session_store.dart';
@@ -155,7 +154,7 @@ class _ConsolePageState extends State<ConsolePage> {
     _focus.requestFocus();
   }
 
-  /// 点补全建议：只替换光标所在的词，前面已输入的内容（如 `plot `）保留下来；
+  /// 点补全建议：只替换光标所在的词，前面已输入的内容（如 `del `）保留下来；
   /// 模板以 `[]` 结尾时把光标停在括号中间，否则停在末尾。
   void _pickSuggestion(ConsoleSuggestion s) {
     final result = applyConsoleSuggestion(
@@ -259,11 +258,6 @@ class _ConsolePageState extends State<ConsolePage> {
         if (mounted) await showSettingsPanel(context);
         return true;
 
-      case ConsoleOp.plot:
-        final ok = await _plot(s, plan.expr!);
-        if (ok) s.addLocal(input, text: plan.text);
-        return true;
-
       case ConsoleOp.n:
         try {
           await s.evaluate(plan.evalExpr!);
@@ -274,42 +268,6 @@ class _ConsolePageState extends State<ConsolePage> {
         return true;
     }
     return false;
-  }
-
-  Future<bool> _plot(SymjaSession session, String expr) async {
-    try {
-      final s = await session.sample(expr, from: -6.3, to: 6.3, count: 240);
-      if (!mounted) return false;
-      final plot = CurveSeries(
-        label: expr,
-        // 曲线统一走图表调色板（E-Ink 下是黑色，普通模式是 primary）。
-        color: Md3ChartPalette.of(context).colorAt(0),
-        points: [
-          for (var i = 0; i < s.ys.length; i++) Offset(s.xAt(i), s.ys[i]),
-        ],
-      );
-      await showDialog<void>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text('$expr   （${s.ys.length} 点，${s.elapsedMs} ms）'),
-          content: SizedBox(
-            width: 360,
-            height: 420,
-            child: CurvePlot(series: [plot]),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('关闭'),
-            ),
-          ],
-        ),
-      );
-      return true;
-    } on SymjaException catch (e) {
-      session.addLocal('plot $expr', error: '$e');
-      return false;
-    }
   }
 
   void _scrollToEnd() {

@@ -15,7 +15,6 @@ import com.nonvioce.cal.parity.solutionPlainLine
 import com.nonvioce.cal.tools.CONSOLE_COMMANDS
 import com.nonvioce.cal.tools.CONSOLE_HELP_SECTIONS
 import com.nonvioce.cal.tools.ConsoleHelpCommand
-import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.planConsoleCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -178,19 +177,6 @@ class Batch76Test {
     }
 
     @Test
-    fun plotSamplerRejectsGiacSetAndConsolePlotSubstitutesAns() {
-        assertFalse(PlotSampler.isListResult("{1,2}", 2))
-        assertTrue(PlotSampler.isListResult("[1,2]", 2))
-        assertTrue(PlotSampler.isListResult("list[1,2]", 2))
-
-        val engine = source("java/com/nonvioce/cal/SymjaEngine.kt")
-        assertTrue(engine.contains("fun substituteAns(expr: String): String"))
-        val console = source("java/com/nonvioce/cal/ui/ConsoleActivity.kt")
-        assertTrue("plot 先做 ans 注入", console.contains("SymjaEngine.substituteAns(expr)"))
-        assertTrue("采样用注入后的表达式", console.contains("PlotSampler.sampleExplicit(sampleExpr"))
-    }
-
-    @Test
     fun displayLayerOnlyRewritesGiacSyntax() {
         assertEquals("log(9)", displayMathText("log(9)"))
         assertEquals("³√8", displayMathText("surd(8, 3)"))
@@ -211,7 +197,6 @@ class Batch76Test {
             "del" to "del x",
             "approx" to "approx on",
             "history" to "history",
-            "plot" to "plot ans",
             "settings" to "settings",
         )
         assertEquals(
@@ -228,8 +213,7 @@ class Batch76Test {
         }
         assertEquals("help", planConsoleCommand("?")?.command?.name)
         assertEquals("clear", planConsoleCommand("cls")?.command?.name)
-        val plotAns = planConsoleCommand("plot ans")!!
-        assertEquals("ans", plotAns.expr)
+        assertNull("plot 命令已移出宿主控制台", planConsoleCommand("plot ans"))
 
         val helpSyntaxes = CONSOLE_HELP_SECTIONS
             .flatMap { it.items }

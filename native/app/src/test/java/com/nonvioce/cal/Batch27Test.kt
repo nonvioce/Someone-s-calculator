@@ -65,12 +65,7 @@ class Batch27Test {
     }
 
     @Test
-    fun plotViewReusesPathAndMathRenderReusesPaint() {
-        val plot = source("java/com/nonvioce/cal/ui/PlotView.kt")
-        assertTrue("复用 Path.rewind", plot.contains("reusePath.rewind()"))
-        assertFalse("onDraw 内不再每段新建 Path", plot.contains("val path = Path()"))
-        assertFalse("不再每帧重复 splitPlotSegments", plot.contains("splitPlotSegments("))
-        assertTrue("设置无障碍描述", plot.contains("contentDescription = \"函数图像："))
+    fun mathRenderReusesPaintAndTypeface() {
         val render = source("java/com/nonvioce/cal/ui/MathRender.kt")
         assertTrue("MathRender 复用 Paint", render.contains("private val paint = Paint(Paint.ANTI_ALIAS_FLAG)"))
         assertEquals(
@@ -132,9 +127,9 @@ class Batch27Test {
     @Test
     fun consoleUnicodeWhitespaceMatchesDart() {
         for (sep in listOf("　", " ")) {
-            val plan = planConsoleCommand("plot${sep}x^2")
-            assertTrue("全角/NBSP 空白应识别 plot 命令（$sep）", plan != null && plan.command.name == "plot")
-            assertEquals("x^2", plan!!.expr)
+            val plan = planConsoleCommand("approx${sep}on")
+            assertTrue("全角/NBSP 空白应识别 approx 命令（$sep）", plan != null && plan.command.name == "approx")
+            assertEquals("on", plan!!.expr)
             val del = planConsoleCommand("del${sep}a")
             assertTrue(del != null && del.command.name == "del")
             assertEquals("a", del!!.varName)

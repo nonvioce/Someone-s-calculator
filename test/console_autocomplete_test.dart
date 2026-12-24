@@ -88,17 +88,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('输入 pl 出现 plot 建议，点击后填入 plot 并收起', (tester) async {
+  testWidgets('输入 cl 出现 clear 建议，点击后填入 clear 并收起', (tester) async {
     await pumpConsole(tester);
-    await type(tester, 'pl');
+    await type(tester, 'cl');
 
-    expect(suggestion('plot'), findsOneWidget);
+    expect(suggestion('clear'), findsOneWidget);
     expect(suggestions(), findsOneWidget);
 
-    await tester.tap(suggestion('plot'));
+    await tester.tap(suggestion('clear'));
     await tester.pumpAndSettle();
 
-    expect(inputText(tester), 'plot ');
+    expect(inputText(tester), 'clear ');
     expect(suggestions(), findsNothing);
     // 焦点要留在输入框，方便接着敲表达式。
     expect(tester.widget<TextField>(input()).focusNode!.hasFocus, isTrue);
@@ -143,7 +143,7 @@ void main() {
     expect(suggestions(), findsNothing);
   });
 
-  testWidgets('help 回归：命令清单仍渲染，点模板填 plot', (tester) async {
+  testWidgets('help 回归：命令清单仍渲染，点模板填 del', (tester) async {
     await pumpConsole(tester);
     await submit(tester, 'help');
 
@@ -159,9 +159,9 @@ void main() {
       isEmpty,
     );
 
-    await tester.tap(find.text('plot <表达式>'));
+    await tester.tap(find.text('del <变量名>'));
     await tester.pumpAndSettle();
-    expect(inputText(tester), 'plot ');
+    expect(inputText(tester), 'del ');
   });
 
   testWidgets('vars 回归：仍列出变量', (tester) async {

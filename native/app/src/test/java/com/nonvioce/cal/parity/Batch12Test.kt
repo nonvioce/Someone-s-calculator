@@ -1,6 +1,7 @@
 package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.keypad.CalcKeypad
+import com.nonvioce.cal.mathplugin.planParametricRequest
 import com.nonvioce.cal.tools.ConvRow
 import com.nonvioce.cal.tools.ExactApproxFormatter
 import com.nonvioce.cal.tools.SymjaToolEval
@@ -22,7 +23,6 @@ import com.nonvioce.cal.tools.computeSymmetryRows
 import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
-import com.nonvioce.cal.tools.planParametricRequest
 import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

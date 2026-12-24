@@ -15,6 +15,9 @@
   索引中的 `url` 指向 Release 资产（如
   `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip`）。
 - 示例插件：`:plugin-math-tools`（「高中数学工具」，id=`math-tools`，17 个工具页），可直接当模板。
+  宿主 App 本体与内置控制台**不含绘图代码与 `plot` 命令**；绘图（函数图像/参数方程）
+  只由插件自带的 `mathplugin/{PlotCore,PlotSampler,PlotView,CurveSmoothing}.kt` 提供，
+  采样通过 `PluginHost.evaluate` 走宿主 Giac `evalf`。
 
 ---
 

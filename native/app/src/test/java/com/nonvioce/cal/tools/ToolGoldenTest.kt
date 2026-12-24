@@ -26,7 +26,6 @@ class ToolGoldenTest {
 
     private lateinit var root: JSONObject
     private lateinit var tools: JSONObject
-    private lateinit var plot: JSONObject
 
     @Before
     fun loadGolden() {
@@ -39,7 +38,6 @@ class ToolGoldenTest {
         )
         root = JSONObject(file.readText(Charsets.UTF_8))
         tools = root.getJSONObject("tools")
-        plot = root.getJSONObject("plot")
     }
 
     @Test
@@ -321,162 +319,7 @@ class ToolGoldenTest {
         ).toJson()
     }
 
-    // ------------------------------------------------------------------ 批次 4 绘图
-
-    @Test
-    fun plotGoldenHasAllGroups() {
-        val groups = listOf("planExplicit", "explicit", "planParametric", "parametric")
-        for (g in groups) {
-            assertTrue("golden 缺少绘图组：$g", plot.has(g))
-            val cases = plot.getJSONArray(g)
-            assertTrue("$g 至少要有 3 组用例，现在 ${cases.length()}", cases.length() >= 3)
-        }
-        // 显函数与参数方程都必须锁定 NaN/Inf 断点。
-        for (g in listOf("explicit", "parametric")) {
-            val cases = plot.getJSONArray(g)
-            var withBreaks = 0
-            var invalid = 0
-            for (i in 0 until cases.length()) {
-                val c = cases.getJSONObject(i)
-                if (!c.getBoolean("ok")) {
-                    invalid++
-                    continue
-                }
-                if (c.getJSONObject("result").getJSONArray("breaks").length() > 0) withBreaks++
-            }
-            assertTrue("$g 至少要有 1 组含非有限断点的用例", withBreaks >= 1)
-            assertTrue("$g 至少要有 1 组非法输入用例", invalid >= 1)
-        }
-    }
-
-    @Test
-    fun plotPlanExplicitMatchesDart() = runPlotCases("planExplicit") { input ->
-        planExplicitRequest(
-            expr = input.getString("expr"),
-            from = input.getDouble("from"),
-            to = input.getDouble("to"),
-            perUnit = input.optDouble("perUnit", 60.0),
-        )
-    }
-
-    @Test
-    fun plotExplicitMatchesDart() = runPlotCases("explicit") { input ->
-        val ys = decodePlotNumbers(input.getJSONArray("ys"))
-        val yMin = if (input.has("yMin")) input.getDouble("yMin") else null
-        val yMax = if (input.has("yMax")) input.getDouble("yMax") else null
-        plotSeriesJson(
-            buildExplicitSeries(
-                ys = ys,
-                from = input.getDouble("from"),
-                to = input.getDouble("to"),
-                yMin = yMin,
-                yMax = yMax,
-            ),
-        )
-    }
-
-    @Test
-    fun plotPlanParametricMatchesDart() = runPlotCases("planParametric") { input ->
-        planParametricRequest(
-            xExpr = input.getString("xExpr"),
-            yExpr = input.getString("yExpr"),
-            tMinRaw = input.getString("tMinRaw"),
-            tMaxRaw = input.getString("tMaxRaw"),
-            stepRaw = input.getString("stepRaw"),
-        ).toJson()
-    }
-
-    @Test
-    fun plotParametricMatchesDart() = runPlotCases("parametric") { input ->
-        val xs = decodePlotNumbers(input.getJSONArray("xs"))
-        val ys = decodePlotNumbers(input.getJSONArray("ys"))
-        plotSeriesJson(
-            buildParametricSeries(
-                xs = xs,
-                ys = ys,
-                xMin = if (input.has("xMin")) input.getDouble("xMin") else null,
-                xMax = if (input.has("xMax")) input.getDouble("xMax") else null,
-                yMin = if (input.has("yMin")) input.getDouble("yMin") else null,
-                yMax = if (input.has("yMax")) input.getDouble("yMax") else null,
-            ),
-        )
-    }
-
-    @Test
-    fun plotSamplerUsesSymjaAndMatchesCore() {
-        val square = PlotSampler.sampleExplicit("x^2", "x", -2.0, 2.0, 5)
-        assertEquals(5, square.size)
-        val expected = listOf(4.0, 1.0, 0.0, 1.0, 4.0)
-        for (i in expected.indices) {
-            assertEquals("x^2[$i]", expected[i], square[i], TOOL_EPS)
-        }
-        val squareSeries = buildExplicitSeries(square, -2.0, 2.0)
-        assertEquals(4.0, squareSeries.points.first().y, TOOL_EPS)
-        assertEquals(4.0, squareSeries.points.last().y, TOOL_EPS)
-        assertEquals(0, squareSeries.breaks.size)
-        assertEquals(1, squareSeries.segments.size)
-
-        // 1/x 在 x=0 处无定义：必须是 NaN 抬笔，不能连过去也不能画成 0。
-        val pole = PlotSampler.sampleExplicit("1/x", "x", -1.0, 1.0, 5)
-        assertEquals(5, pole.size)
-        assertTrue("断点处应为 NaN：${pole[2]}", pole[2].isNaN())
-        assertEquals(-1.0, pole[0], TOOL_EPS)
-        assertEquals(-2.0, pole[1], TOOL_EPS)
-        assertEquals(2.0, pole[3], TOOL_EPS)
-        assertEquals(1.0, pole[4], TOOL_EPS)
-        val poleSeries = buildExplicitSeries(pole, -1.0, 1.0)
-        assertEquals(listOf(2), poleSeries.breaks)
-        assertEquals(2, poleSeries.segments.size)
-        assertEquals(-1.0, poleSeries.segments[0].first().x, TOOL_EPS)
-        assertEquals(-1.0, poleSeries.segments[0].first().y, TOOL_EPS)
-        assertEquals(-0.5, poleSeries.segments[0].last().x, TOOL_EPS)
-        assertEquals(0.5, poleSeries.segments[1].first().x, TOOL_EPS)
-        assertEquals(1.0, poleSeries.segments[1].last().y, TOOL_EPS)
-
-        // 负数开方 → 复数结果 → NaN，不能被当成实数强行画出来。
-        val complex = PlotSampler.sampleExplicit("Sqrt[x]", "x", -1.0, 1.0, 5)
-        assertTrue("Sqrt[-1] 应为 NaN：${complex[0]}", complex[0].isNaN())
-        assertTrue("Sqrt[-0.5] 应为 NaN：${complex[1]}", complex[1].isNaN())
-        assertEquals(0.0, complex[2], TOOL_EPS)
-        assertEquals(1.0, complex[4], TOOL_EPS)
-
-        // 参数方程：Cos/Sin 在 [0, 2π] 上首尾闭合。
-        val xs = PlotSampler.sampleExplicit("Cos[t]", "t", 0.0, 2 * Math.PI, 9)
-        val ys = PlotSampler.sampleExplicit("Sin[t]", "t", 0.0, 2 * Math.PI, 9)
-        assertEquals(9, xs.size)
-        assertEquals(9, ys.size)
-        val circle = buildParametricSeries(xs, ys)
-        assertTrue("参数圆应判定闭合", circle.closed)
-        assertEquals(1.0, circle.points.first().x, TOOL_EPS)
-        assertEquals(0.0, circle.points.first().y, TOOL_EPS)
-        assertEquals(1.0, circle.points.last().x, TOOL_EPS)
-        assertEquals(0.0, circle.points.last().y, TOOL_EPS)
-        assertEquals(0, circle.breaks.size)
-    }
-
     // ------------------------------------------------------------------ 断言
-
-    private fun runPlotCases(group: String, compute: (JSONObject) -> JSONObject) {
-        val cases = plot.getJSONArray(group)
-        for (i in 0 until cases.length()) {
-            val case = cases.getJSONObject(i)
-            val name = case.getString("name")
-            val where = "plot/$group/$name"
-            val input = case.getJSONObject("input")
-            if (case.getBoolean("ok")) {
-                val actual = compute(input)
-                assertJsonEquals(case.getJSONObject("result"), actual, where)
-            } else {
-                val failure = runCatching { compute(input) }.exceptionOrNull()
-                assertTrue("$where：应当报错", failure is ToolInputException)
-                assertEquals(
-                    "$where：错误文案不一致",
-                    case.getString("error"),
-                    (failure as ToolInputException).message,
-                )
-            }
-        }
-    }
 
     private fun runCases(tool: String, compute: (JSONObject) -> JSONObject) {
         val cases = tools.getJSONArray(tool)

@@ -1,7 +1,8 @@
 package com.nonvioce.cal.parity
 
+import com.nonvioce.cal.mathplugin.PlotSampler
+import com.nonvioce.cal.mathplugin.planParametricRequest
 import com.nonvioce.cal.tools.ConvRow
-import com.nonvioce.cal.tools.PlotSampler
 import com.nonvioce.cal.tools.ToolRow
 import com.nonvioce.cal.tools.computeBinomialRows
 import com.nonvioce.cal.tools.computeBisectionRows
@@ -20,7 +21,6 @@ import com.nonvioce.cal.tools.computeSymmetryRows
 import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.parametricEquationText
-import com.nonvioce.cal.tools.planParametricRequest
 import com.nonvioce.cal.tools.TestEngineBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

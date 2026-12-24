@@ -2,13 +2,13 @@ package com.nonvioce.cal.parity
 
 import com.nonvioce.cal.AppSettings
 import com.nonvioce.cal.AppTheme
+import com.nonvioce.cal.mathplugin.ChartKind
+import com.nonvioce.cal.mathplugin.ChartSpec
+import com.nonvioce.cal.mathplugin.MonotoneCubic
 import com.nonvioce.cal.tools.ConvRow
 import com.nonvioce.cal.tools.TestEngineBridge
 import com.nonvioce.cal.tools.computeConvolutionRows
-import com.nonvioce.cal.ui.ChartKind
-import com.nonvioce.cal.ui.ChartSpec
 import com.nonvioce.cal.ui.DisplaySpec
-import com.nonvioce.cal.ui.MonotoneCubic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

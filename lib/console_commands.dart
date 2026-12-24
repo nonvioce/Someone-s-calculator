@@ -61,12 +61,6 @@ const List<ConsoleCommand> kConsoleCommands = <ConsoleCommand>[
     template: 'history ',
   ),
   ConsoleCommand(
-    name: 'plot',
-    usage: 'plot <表达式>',
-    desc: '绘制单变量函数，x ∈ [-6.3, 6.3]',
-    template: 'plot ',
-  ),
-  ConsoleCommand(
     name: 'settings',
     usage: 'settings',
     desc: '打开设置面板',

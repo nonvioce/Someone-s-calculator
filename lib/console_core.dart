@@ -228,7 +228,6 @@ enum ConsoleOp {
   vars,
   approx,
   openSettings,
-  plot,
 }
 
 class ConsoleCommandPlan {
@@ -334,16 +333,6 @@ ConsoleCommandPlan? planConsoleCommand(
       return plan(op: ConsoleOp.approx, error: '用法：approx on|off');
     case 'settings':
       return plan(op: ConsoleOp.openSettings);
-    case 'plot':
-      final expr = input.substring(cmd.name.length).trim();
-      if (expr.isEmpty) {
-        return plan(op: ConsoleOp.plot, error: '用法：plot <表达式>');
-      }
-      return plan(
-        op: ConsoleOp.plot,
-        expr: expr,
-        text: '$expr  （x ∈ [-6.3, 6.3]，240 个采样点）',
-      );
   }
   return null;
 }
