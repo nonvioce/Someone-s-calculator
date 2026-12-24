@@ -1755,3 +1755,23 @@
 ### 遗留
 - x86_64 模拟器端到端只验证注册面与宿主注入求值，不触发 arm64 `libgiac_jni.so`；`host.evaluate` 真 Giac 结果需在 arm64 真机或 JVM host 单测验证（JVM 侧 17 工具已覆盖）。
 - 后续可加一个「假插件」（非 `PluginEntry` / 构造抛异常）的 dex 夹具，在真机上验证失败文案与隔离（当前失败路径由源码契约 + 模拟器 API/缺 dex 用例覆盖）。
+
+## 2026-12-24 · 批次 78：方括号键（长按花括号）+ 底行 `, 0 .` + ∏ 键显示修复 + 已注册工具/命令独立页
+
+### 已完成
+- **键盘括号**：`keypad/CalcKeypad.kt` `OPEN_BRACE`/`CLOSE_BRACE` 改短按 `[`/`]`（`KeyAction.CHAR`），长按 `{`/`}`（`choice("{"/"}", KeyAction.CHAR, ...)`，与其它键同一长按路径）。
+- **底行顺序**：`primarySection` row 3 改为 `ANS, ], ,, 0, ., ↵(跨2列)`（col2=`,` `KeyAction.COMMA`、col3=`0`、col4=`.`）；`CalcKeypadTest`/`Batch13Test` 同步。
+- **∏ 求积键按不出来的根因**：批次 76 把键面 payload 改为 Giac 小写名（`product`/`sum`/`integrate`/`limit`），但输入区排版 `MathLayout.bigOp` 与结果区 `TexLayout.bigOpBox` 仍按旧大写名比较（`"Product"` 等），小写 `product` 落入 `else -> "∑"`，长按 Σ 插入的 ∏ 被画成 ∑（看起来"按不出来"）；`integrate` 同样被画成 ∑ 且丢掉 `d<变量>`，`limit` 走不到 lim 排版分支。同时 Σ 长按 label 仍是希腊 `Π`（U+03A0）而非数学 ∏（U+220F）。
+  - 修复：`MathLayout.kt` 新增 `bigOpGlyph(kind)` / `bigOpKind(kind)` 统一按小写归一（兼容旧大写名），`ExprLayout.bigOp` 与 `TexLayout.bigOpBox` 改用它；`ExprAst.BigOp.needsUpper` / `GiacSerializer.serializeBigOp` 同样用 `bigOpKind`（`limit` 大小写都按 3 槽）；`CalcKeypad.SUM.longPress` label 改 `"∏"`。
+  - 序列化/求值：`product` 路径输出 `product(k, k, 1, 5)`；host Giac 求值已由 `FunctionAuditTest.keypadFunctionPayloadsEvaluateOnHostGiac` 锁定 `product(n, n, 1, 5) -> 120`（`sum(n, n, 1, 10) -> 55`、`limit(sin(x)/x, x, 0) -> 1` 照旧）。
+  - 新增 `Batch78Test.productKeyRendersAsNaryProductAndSerializesToGiac`：断言 ∏ 字形映射、小写/大写兼容、`ExprLayout` 实际画出 `∏` 而非 `∑`、Σ/∫ 渲染不回退、`toGiac()` 输出。
+- **插件页面拆分**：
+  - 新增 `RegisteredPluginsActivity`（标题「已注册工具 / 命令」）：列启用插件注册的工具页（点「打开」进 `PluginToolHostActivity`，带 pluginId/toolId/title）与控制台命令（`name — help（插件 id）`）；空态提示「设置 → 插件管理」安装并启用插件；`onResume` 重新查询 `PluginManager.toolPages()/consoleCommands()` 重建刷新；沿用 MD3 / E-Ink / 樱花主题与 `WindowAppearance.applySystemBars`。
+  - `CalculatorActivity` 顶栏 `onPlugins` 改跳 `RegisteredPluginsActivity`；`NavRailView` 插件图标标签改为「插件工具」，仍 4 项（插件工具/控制台/设置/关于），`NavRailMetrics` 352dp≤360dp 不变。
+  - `PluginManagerActivity` 移除已注册工具/命令区块（去重，只保留已安装插件/启停/卸载/错误与官方插件库），仅由 `SettingsActivity`「插件管理」可达；`AndroidManifest.xml` 注册 `.RegisteredPluginsActivity`（不导出）。
+  - `TopBarToolsNavTest`/`Batch63Test`/`Batch41NavRailTest` 同步；新增 `Batch78Test.registeredPluginsPageSplitContracts` 锁定源码/Manifest 契约。
+
+### 测试 / CI 证据
+- 提交：`14166f2`（批次 78 代码 + 测试 + Manifest）。
+- Native CI run **51569968719**（`14166f2`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success（`native` 步骤 14「编译 + 单元测试」/15「汇总插件单测」/18「采集 Giac 探针」成功；`release` 步骤 14「编译 + JVM 单测 + release（R8）」/16「汇总单测」/18 插件运行时类名校验成功）。
+- 公开 API 无法获取单测日志原文（logs/artifacts 需鉴权），本批新增 `Batch78Test` 4 条（推算 app 单测 428 → 432）；未改版本号/未打 tag/未合 main/未发 Release。
