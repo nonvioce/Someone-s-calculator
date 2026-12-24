@@ -17,12 +17,47 @@ object SymjaMode {
      * 宿主侧 `ans` 注入（批次 73）：Giac 内置 `ans` 读 history_out，JNI 直接
      * gen+eval 不会写入 history_out，所以把独立的 `ans`（以及旧历史里的 `%`）
      * 替换成上一次完整结果的带括号文本，再交给 Giac。
+     *
+     * 数字后允许隐式乘法（`2ans` → `2(42)`，序列化器对纯数字左侧不补 `*`），
+     * 但标识符里的字母片段（`x2ans`、`status`）不替换。
      */
-    private val ANS_TOKEN = Regex("(?<![A-Za-z0-9_$])(?:ans|%)(?![A-Za-z0-9_])")
+    fun substituteAns(expr: String, lastOutput: String?): String {
+        if (lastOutput == null) return expr
+        val out = StringBuilder(expr.length + 16)
+        var i = 0
+        while (i < expr.length) {
+            if (expr.startsWith("ans", i) &&
+                ansBoundaryBefore(expr, i) &&
+                (i + 3 >= expr.length || !isRawTokenChar(expr[i + 3]))
+            ) {
+                out.append('(').append(lastOutput).append(')')
+                i += 3
+            } else if (expr[i] == '%' &&
+                (i == 0 || !isRawTokenChar(expr[i - 1])) &&
+                (i + 1 >= expr.length || !isRawTokenChar(expr[i + 1]))
+            ) {
+                out.append('(').append(lastOutput).append(')')
+                i += 1
+            } else {
+                out.append(expr[i])
+                i++
+            }
+        }
+        return out.toString()
+    }
 
-    fun substituteAns(expr: String, lastOutput: String?): String =
-        if (lastOutput == null) expr
-        else ANS_TOKEN.replace(expr) { "($lastOutput)" }
+    private fun isRawTokenChar(c: Char): Boolean =
+        c.isLetterOrDigit() || c == '_' || c == '$'
+
+    private fun ansBoundaryBefore(expr: String, i: Int): Boolean {
+        if (i == 0) return true
+        val prev = expr[i - 1]
+        if (!isRawTokenChar(prev)) return true
+        if (!prev.isDigit()) return false
+        var j = i - 1
+        while (j > 0 && (expr[j - 1].isDigit() || expr[j - 1] == '.')) j--
+        return j == 0 || !isRawTokenChar(expr[j - 1])
+    }
 
     /** 带赋值的表达式不参与近似：顶层 `a = ...` 或任意 `:=`；方程 `solve(x=1, x)` 不算。 */
     private val ASSIGNMENT = Regex("^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:?=(?!=)")

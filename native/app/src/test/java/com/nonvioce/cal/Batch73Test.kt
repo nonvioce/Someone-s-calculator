@@ -106,8 +106,12 @@ class Batch73Test {
         assertEquals("(list[2])", SymjaMode.substituteAns("ans", "list[2]"))
         // 旧历史里的 % 也兼容替换
         assertEquals("(42)*3", SymjaMode.substituteAns("%*3", "42"))
+        // 隐式乘法：2 后按 ANS 序列化成 2ans，同样要替换；数字字面量后允许
+        assertEquals("2(42)", SymjaMode.substituteAns("2ans", "42"))
+        assertEquals("2.5(42)", SymjaMode.substituteAns("2.5ans", "42"))
         // 变量名里的 ans 不误伤
         assertEquals("status+ansVar", SymjaMode.substituteAns("status+ansVar", "42"))
+        assertEquals("x2ans", SymjaMode.substituteAns("x2ans", "42"))
         // 没有上次结果时原样交给 Giac
         assertEquals("ans+1", SymjaMode.substituteAns("ans+1", null))
     }
