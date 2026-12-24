@@ -1,0 +1,178 @@
+result=success
+native_result=success
+release_result=success
+sha=df58528f928baab0eeaf4c49e45d2133393497bb
+run_id=51579149197
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=success
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+android-37.2-ext25
+android-38.0-beta1
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- apk ---
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=17972659 (17.14 MB)
+  lib: 12311032 (11.74 MB)
+  dex: 4602403 (4.39 MB)
+  other: 587579 (0.56 MB)
+  res: 310665 (0.30 MB)
+  assets: 4867 (0.00 MB)
+--- badging ---
+package: name='com.nonvioce.cal' versionCode='2033' versionName='2.0.0-beta.5-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='com.nonvioce.cal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'某人的计算器2'
+application-icon-120:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-160:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-240:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-320:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-480:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-640:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/ic_launcher.xml'
+application: label='某人的计算器2' icon='res/mipmap-anydpi-v26/ic_launcher.xml'
+application-debuggable
+launchable-activity: name='com.nonvioce.cal.CalculatorActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+other-activities
+other-receivers
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '120' '160' '240' '320' '480' '640' '65534'
+native-code: 'arm64-v8a'
+--- release apk ---
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=15209438 (15.21 MB decimal)
+compressed bytes by group:
+  dex: 1900131 (1.90 MB)
+  res: 304092 (0.30 MB)
+  assets: 6865 (0.01 MB)
+  other: 564162 (0.56 MB)
+  lib: 12311032 (12.31 MB)
+top entries:
+    12311032 lib/arm64-v8a/libgiac_jni.so
+     1900131 classes.dex
+      547624 resources.arsc
+        5578 kotlin/kotlin.kotlin_builtins
+        2834 res/qD.9.png
+        2816 res/MF.9.png
+        2673 assets/functions.json
+        2505 res/NA.9.png
+        2463 res/zV.9.png
+        2305 res/1I.9.png
+        2230 assets/dexopt/baseline.prof
+        1902 META-INF/kotlin-stdlib.kotlin_module
+gate: OVER file-size=15209438 limit=6750000 delta=+8459438 (report-only)
+::warning title=size-report file-size=15209438 limit=6750000 delta=+8459438 dex=1900131 res=304092 assets=6865 other=564162 lib=12311032 (report-only, job not failed)
+--- release badging (head) ---
+package: name='com.nonvioce.cal' versionCode='2033' versionName='2.0.0-beta.5' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='com.nonvioce.cal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+--- release signing check ---
+signer_sha256=50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55
+keystore_sha256=50fb4b765285b39043df401833f3110c5fbf6678e80db05925e3ed1a99a64c55
+signer_dn=CN=nonvioce, OU=Unknown, O=Unknown, L=Unknown, ST=Unknown, C=CN
+match=true
+--- release tests ---
+tests=442 failures=0 errors=0 skipped=0
+--- release r8 mapping ---
+mapping_bytes=16305505
+--- giac (native) ---
+lib-size=12311032
+host-lib-size=27187480
+lib=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6
+giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+android_seconds=2
+host_seconds=5
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+cxx_version=Android (12027248, +pgo, +bolt, +lto, +mlgo, based on r522817) clang version 18.0.1 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+    GIAC_PROBE limit(sin(x)/x, x, 0) = 1
+    GIAC_PROBE laplace(e^(a*t), t, s) = -1/(a-s)
+    GIAC_PROBE integrate(x^2, x) = x^3/3
+    GIAC_PROBE solve(x^2-1=0, x) = list[-1,1]
+    GIAC_PROBE solve(x^2-1, x) = list[-1,1]
+    GIAC_PROBE latex(x^2-1) = x^{2}-1
+    GIAC_PROBE diff(x^3, x) = 3*x^2
+    GIAC_PROBE probe_x := 5 = 5
+    GIAC_PROBE probe_x+1 = 6
+--- giac (release) ---
+lib-size=12311032
+host-lib-size=27187480
+lib=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6
+giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+android_seconds=1
+host_seconds=3
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+cxx_version=Android (12027248, +pgo, +bolt, +lto, +mlgo, based on r522817) clang version 18.0.1 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+    GIAC_PROBE limit(sin(x)/x, x, 0) = 1
+    GIAC_PROBE laplace(e^(a*t), t, s) = -1/(a-s)
+    GIAC_PROBE integrate(x^2, x) = x^3/3
+    GIAC_PROBE solve(x^2-1=0, x) = list[-1,1]
+    GIAC_PROBE solve(x^2-1, x) = list[-1,1]
+    GIAC_PROBE latex(x^2-1) = x^{2}-1
+    GIAC_PROBE diff(x^3, x) = 3*x^2
+    GIAC_PROBE probe_x := 5 = 5
+    GIAC_PROBE probe_x+1 = 6
+--- plugin ---
+plugin_tests=3 failures=0 errors=0 skipped=0
+zip=native/plugin-math-tools/build/dist/math-tools-1.1.0.zip bytes=132264
+--- golden ---
+version 2
+parse 35
+solutions 26
+valueTex 14
+exprDoc 63
+slotPath 2
