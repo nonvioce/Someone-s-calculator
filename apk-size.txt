@@ -1,0 +1,7 @@
+apk=native/app/build/outputs/apk/debug/app-debug.apk
+file-size=17972635 (17.14 MB)
+  lib: 12311032 (11.74 MB)
+  dex: 4598701 (4.39 MB)
+  other: 587549 (0.56 MB)
+  res: 310665 (0.30 MB)
+  assets: 4874 (0.00 MB)
