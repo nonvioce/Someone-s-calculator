@@ -6,7 +6,8 @@ package com.nonvioce.cal.keypad
  * 批次 11b：老板确认的单页科学代码键面。
  *  · 单页、无分页、无 ⇧；第二功能全部走长按；
  *  · 次级区 3×5（变量/solve/:=/←/→、n/dx(长按∫)/Σ(长按∏)/lim/i、sin/cos/tan/ln/∞）；
- *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/{/1/2/3/+/−、ANS/}/0/./, /↵ 跨 2 列）；
+ *  · 主区 4×7（C/π/7/8/9/⌫/CLR、√/^/4/5/6/×/÷、(/[/1/2/3/+/−、ANS/]/,/0/./↵ 跨 2 列）；
+ *    方括号短按 `[`/`]`，长按 `{`/`}`（批次 78）；
  *  · 键面按可用高度均分（不再用固定比例写死每格高度），见 [KeypadView]。
  *
  * 配色不在这里决定：[KeyRole] 只表达四层语义（数字 / 运算符 / 函数 / 强调），
@@ -259,7 +260,7 @@ object CalcKeypad {
         "Σ", KeyAction.BIG_OP, payload = "sum", role = KeyRole.FUNCTION,
         prefill = listOf("n", "1", "infinity"),
         longPress = choice(
-            "Π", KeyAction.BIG_OP, "product",
+            "∏", KeyAction.BIG_OP, "product",
             prefill = listOf("n", "1", "infinity"),
         ),
     )
@@ -305,8 +306,16 @@ object CalcKeypad {
     )
     val POWER = k("^", KeyAction.POWER, role = KeyRole.OPERATOR)
     val OPEN_PAREN = k("(", KeyAction.GROUP, role = KeyRole.OPERATOR)
-    val OPEN_BRACE = k("{", KeyAction.CHAR, payload = "{", role = KeyRole.OPERATOR)
-    val CLOSE_BRACE = k("}", KeyAction.CHAR, payload = "}", role = KeyRole.OPERATOR)
+    /** 批次 78：短按 `[`，长按 `{`（原花括号键移到长按）。 */
+    val OPEN_BRACE = k(
+        "[", KeyAction.CHAR, payload = "[", role = KeyRole.OPERATOR,
+        longPress = choice("{", KeyAction.CHAR, "{"),
+    )
+    /** 批次 78：短按 `]`，长按 `}`。 */
+    val CLOSE_BRACE = k(
+        "]", KeyAction.CHAR, payload = "]", role = KeyRole.OPERATOR,
+        longPress = choice("}", KeyAction.CHAR, "}"),
+    )
 
     val MULTIPLY = k("×", KeyAction.CHAR, payload = "*", role = KeyRole.OPERATOR)
     val DIVIDE = k("÷", KeyAction.FRAC, role = KeyRole.OPERATOR)
@@ -355,7 +364,7 @@ object CalcKeypad {
             slot(2, 2, DIGIT_1), slot(2, 3, DIGIT_2), slot(2, 4, DIGIT_3),
             slot(2, 5, PLUS), slot(2, 6, MINUS),
             slot(3, 0, ANS), slot(3, 1, CLOSE_BRACE),
-            slot(3, 2, DIGIT_0), slot(3, 3, DECIMAL), slot(3, 4, COMMA),
+            slot(3, 2, COMMA), slot(3, 3, DIGIT_0), slot(3, 4, DECIMAL),
             slot(3, 5, RETURN, colSpan = 2),
         ),
     )

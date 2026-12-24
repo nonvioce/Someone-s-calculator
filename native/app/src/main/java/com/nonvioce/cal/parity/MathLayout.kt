@@ -46,6 +46,20 @@ object MathSpace {
     const val AXIS = 0.25f
 }
 
+/**
+ * 大运算符（∫ / ∑ / ∏）显示字形。
+ * 批次 78：键面 payload 已是 Giac 小写名（integrate/sum/product），
+ * 这里统一按小写比较，大小写旧名（Integrate/Sum/Product）仍兼容。
+ */
+fun bigOpGlyph(kind: String): String = when (kind.lowercase()) {
+    "integrate" -> "∫"
+    "product" -> "∏"
+    else -> "∑"
+}
+
+/** 大运算符类别归一：兼容旧的 Mathematica 大写名与 Giac 小写名。 */
+fun bigOpKind(kind: String): String = kind.lowercase()
+
 /** 行首的二元运算符实际是正负号；跟在运算符/关系符/左括号/逗号后面同理。 */
 fun effectiveAtom(atom: MathAtom, previous: MathAtom?): MathAtom {
     if (atom != MathAtom.BIN) return atom
@@ -975,13 +989,13 @@ class ExprLayout(
     )
 
     private fun bigOp(b: BigOp, parent: SlotPath, index: Int, s: Float): MathBox {
+        val kind = bigOpKind(b.kind)
         val body = slot(b.body, parent.push(index, 0), s, pad = 2f)
         val variable = slot(b.variable, parent.push(index, 1), s, pad = 2f)
         val limitSize = max(s * 0.55f, baseSize * 0.40f)
         val lower = slot(b.lower, parent.push(index, 2), limitSize, pad = 0f, compact = true)
-        val upper = slot(b.upper, parent.push(index, 3), limitSize, pad = 0f, compact = true)
 
-        if (b.kind == "Limit") {
+        if (kind == "limit") {
             val under = flowOf(
                 listOf(
                     FlowItem(variable, MathAtom.ORD),
@@ -1008,16 +1022,11 @@ class ExprLayout(
             )
         }
 
-        val glyph = when (b.kind) {
-            "Integrate" -> "∫"
-            "Sum" -> "∑"
-            "Product" -> "∏"
-            else -> "∑"
-        }
-        val op = textOf(glyph, s * 1.55f, false, false, colors.onSurface)
+        val upper = slot(b.upper, parent.push(index, 3), limitSize, pad = 0f, compact = true)
+        val op = textOf(bigOpGlyph(kind), s * 1.55f, false, false, colors.onSurface)
         val stack = axisStackedOf(upper, lower, op, s)
 
-        if (b.kind == "Integrate") {
+        if (kind == "integrate") {
             return flowOf(
                 listOf(
                     FlowItem(stack, MathAtom.BIG_OP),

@@ -1,6 +1,5 @@
 package com.nonvioce.cal
 
-import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -22,10 +21,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.nonvioce.cal.plugin.PluginConsoleCommand
 import com.nonvioce.cal.plugin.PluginManager
 import com.nonvioce.cal.plugin.PluginRegistry
-import com.nonvioce.cal.plugin.PluginToolPage
 import com.nonvioce.cal.plugin.RegistryPlugin
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -34,8 +31,8 @@ import java.util.concurrent.Executors
  * 插件管理页（批次 63）。
  *
  *  · 已安装插件：名称/版本/启用开关/卸载/加载错误提示；
- *  · 已注册工具页与控制台命令：列出插件运行时注册入口（工具页可点开宿主代理页）；
  *  · 官方插件库：后台拉取 [PluginRegistry.DEFAULT_REGISTRY_URL]，逐项展示版本/大小/描述并可安装；
+ *  · 批次 78：本页只保留设置页入口；已注册工具 / 命令独立到 [RegisteredPluginsActivity]（顶栏「插件工具」）；
  *  · 说明文案：App 默认不带任何插件；第三方插件有风险，官方插件按索引 sha256 校验。
  * 配色走 MD3 语义色，E-Ink 下白底黑字；樱花主题由 [AppThemes.apply] 覆盖。
  */
@@ -47,7 +44,6 @@ class PluginManagerActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var installedHost: LinearLayout
-    private lateinit var toolsHost: LinearLayout
     private lateinit var registryStatus: TextView
     private lateinit var registryHost: LinearLayout
 
@@ -145,17 +141,6 @@ class PluginManagerActivity : AppCompatActivity() {
         installedHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(
             installedHost,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-
-        addDivider()
-        addHeader("已注册工具页 / 命令")
-        toolsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(
-            toolsHost,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -265,7 +250,6 @@ class PluginManagerActivity : AppCompatActivity() {
                 installedHost.addView(buildInstalledCard(plugin))
             }
         }
-        refreshRegistered(manager.toolPages(), manager.consoleCommands())
         renderRegistry(registryEntries)
     }
 
@@ -374,84 +358,6 @@ class PluginManagerActivity : AppCompatActivity() {
             ),
         )
         return card
-    }
-
-    private fun refreshRegistered(pages: List<PluginToolPage>, commands: List<PluginConsoleCommand>) {
-        toolsHost.removeAllViews()
-        if (pages.isEmpty() && commands.isEmpty()) {
-            toolsHost.addView(hintView("启用插件后，其注册的工具页与控制台命令会显示在这里。"))
-            return
-        }
-        for (page in pages) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(4), 0, dp(4))
-            }
-            val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            titles.addView(
-                TextView(this).apply {
-                    text = page.name
-                    textSize = 14f
-                    setTextColor(primaryText())
-                },
-            )
-            val desc = buildString {
-                append("工具页 ").append(page.id).append(" · 插件 ").append(page.pluginId)
-                if (page.description.isNotBlank()) append(" · ").append(page.description)
-            }
-            titles.addView(
-                TextView(this).apply {
-                    text = desc
-                    textSize = 11f
-                    setTextColor(secondaryText())
-                },
-            )
-            row.addView(
-                titles,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
-            )
-            val open = MaterialButton(this).apply {
-                text = "打开"
-                setAllCaps(false)
-                cornerRadius = dp(20)
-                minWidth = 0
-                setOnClickListener {
-                    startActivity(
-                        Intent(this@PluginManagerActivity, PluginToolHostActivity::class.java)
-                            .putExtra(PluginToolHostActivity.EXTRA_PLUGIN_ID, page.pluginId)
-                            .putExtra(PluginToolHostActivity.EXTRA_TOOL_ID, page.id)
-                            .putExtra(PluginToolHostActivity.EXTRA_TITLE, page.name),
-                    )
-                }
-            }
-            styleTonalButton(open)
-            row.addView(
-                open,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { leftMargin = dp(8) },
-            )
-            toolsHost.addView(
-                row,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-        }
-        for (command in commands) {
-            toolsHost.addView(
-                TextView(this).apply {
-                    text = "${command.name} — ${command.help}（插件 ${command.pluginId}）"
-                    textSize = 12f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(secondaryText())
-                    setPadding(0, dp(4), 0, dp(4))
-                },
-            )
-        }
     }
 
     // ------------------------------------------------------------------ 官方插件库

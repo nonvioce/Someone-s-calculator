@@ -12,16 +12,17 @@ class Batch63Test {
     fun navRailAndCalculatorUsePluginEntryInsteadOfTools() {
         val nav = mainFile("java/com/nonvioce/cal/ui/NavRailView.kt").readText(Charsets.UTF_8)
         assertTrue("NavRail 使用插件图标", nav.contains("R.drawable.ic_nav_plugin"))
-        assertTrue("NavRail 展开项含插件", nav.contains("\"插件\""))
-        assertFalse("NavRail 不再有工具入口", nav.contains("ic_nav_tools") || nav.contains("\"工具\""))
-        assertTrue("NavRail 顺序：插件→控制台→设置→关于",
-            nav.indexOf("\"插件\"") < nav.indexOf("\"控制台\"") &&
+        assertTrue("NavRail 展开项为「插件工具」", nav.contains("\"插件工具\""))
+        assertFalse("NavRail 不再有旧工具入口", nav.contains("ic_nav_tools") || nav.contains("\"工具\""))
+        assertTrue("NavRail 顺序：插件工具→控制台→设置→关于",
+            nav.indexOf("\"插件工具\"") < nav.indexOf("\"控制台\"") &&
                 nav.indexOf("\"控制台\"") < nav.indexOf("\"设置\"") &&
                 nav.indexOf("\"设置\"") < nav.indexOf("\"关于\""))
         assertFalse("NavRail 不再有 MCP 入口", nav.contains("ic_nav_mcp"))
 
         val calc = mainFile("java/com/nonvioce/cal/CalculatorActivity.kt").readText(Charsets.UTF_8)
-        assertTrue("计算器顶栏「插件」进插件管理页", calc.contains("PluginManagerActivity::class.java"))
+        assertTrue("计算器顶栏「插件工具」进已注册工具 / 命令页", calc.contains("RegisteredPluginsActivity::class.java"))
+        assertFalse("计算器顶栏不再直达插件管理页", calc.contains("PluginManagerActivity::class.java"))
         assertFalse("计算器不再进旧工具页", calc.contains("ToolsHomeActivity"))
         assertFalse("计算器不再进旧工具表单页", calc.contains("ToolsActivity"))
         assertTrue("四个/右侧动作保留", calc.contains("ConsoleActivity::class.java") &&
@@ -38,12 +39,16 @@ class Batch63Test {
         assertFalse("Manifest 摘除 ToolsHomeActivity", manifest.contains(".ToolsHomeActivity"))
         assertFalse("Manifest 摘除 ToolsActivity", manifest.contains(".ToolsActivity"))
         assertTrue("Manifest 注册插件管理页", manifest.contains(".PluginManagerActivity"))
+        assertTrue("Manifest 注册已注册工具 / 命令页", manifest.contains(".RegisteredPluginsActivity"))
         assertTrue("Manifest 注册宿主代理工具页", manifest.contains(".PluginToolHostActivity"))
         assertTrue("更新/插件库仍需 INTERNET", manifest.contains("android.permission.INTERNET"))
         assertFalse("MCP 服务/入口不清", manifest.contains("McpService"))
-        assertFalse("插件入口不导出", manifest.contains(".PluginManagerActivity")
+        assertFalse("插件管理入口不导出", manifest.contains(".PluginManagerActivity")
             && Regex("android:name=\"\\.PluginManagerActivity\"[^>]*android:exported=\"true\"")
                 .containsMatchIn(manifest))
+        assertFalse("已注册工具 / 命令入口不导出", Regex(
+            "android:name=\"\\.RegisteredPluginsActivity\"[^>]*android:exported=\"true\"",
+        ).containsMatchIn(manifest))
     }
 
     @Test

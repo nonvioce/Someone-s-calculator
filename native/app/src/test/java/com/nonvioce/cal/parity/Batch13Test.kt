@@ -58,14 +58,19 @@ class Batch13Test {
     // ------------------------------------------------------------------ 键位
 
     @Test
-    fun braceAndCommaSwappedInKeypadTable() {
+    fun bracketsAndBottomRowInKeypadTable() {
         val section = CalcKeypad.primarySection
-        assertEquals("{", section.keyAt(2, 1)?.label)
-        assertEquals("{", section.keyAt(2, 1)?.payload)
-        assertEquals("}", section.keyAt(3, 1)?.label)
-        assertEquals("}", section.keyAt(3, 1)?.payload)
-        assertEquals(",", section.keyAt(3, 4)?.label)
-        assertEquals(KeyAction.COMMA, section.keyAt(3, 4)?.action)
+        // 批次 78：短按 [ ]，花括号 { } 进长按；底行 ANS ] , 0 . ↵。
+        assertEquals("[", section.keyAt(2, 1)?.label)
+        assertEquals("[", section.keyAt(2, 1)?.payload)
+        assertEquals("{", section.keyAt(2, 1)?.longPress?.payload)
+        assertEquals("]", section.keyAt(3, 1)?.label)
+        assertEquals("]", section.keyAt(3, 1)?.payload)
+        assertEquals("}", section.keyAt(3, 1)?.longPress?.payload)
+        assertEquals(",", section.keyAt(3, 2)?.label)
+        assertEquals(KeyAction.COMMA, section.keyAt(3, 2)?.action)
+        assertEquals("0", section.keyAt(3, 3)?.label)
+        assertEquals(".", section.keyAt(3, 4)?.label)
         assertEquals(emptyList<String>(), CalcKeypad.validate())
     }
 

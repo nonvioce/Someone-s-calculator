@@ -34,6 +34,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".RegisteredPluginsActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false" />
+
+        <activity
             android:name=".PluginToolHostActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false" />

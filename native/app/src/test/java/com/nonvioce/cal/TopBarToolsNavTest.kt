@@ -9,7 +9,8 @@ import java.io.File
  * 批次 9c 源码/资源契约：
  *  · 主界面顶栏无文字、48dp 图标条、5 个图标入口 + 右侧精确/近似与函数面板动作；
  *  · 旧 overflow 菜单（onCreateOptionsMenu / menu/calculator.xml）彻底移除；
- *  · 批次 63 起顶栏入口改为「插件」进插件管理页，旧工具导航页/表单页从 Manifest 摘除（代码暂留）。
+ *  · 批次 63 起顶栏入口改为「插件」；批次 78 起顶栏「插件工具」进已注册工具 / 命令页，
+ *    插件管理只在设置页入口可达。
  */
 class TopBarToolsNavTest {
 
@@ -33,7 +34,8 @@ class TopBarToolsNavTest {
         assertFalse("不再调用 setSupportActionBar", src.contains("setSupportActionBar"))
         assertFalse("不再直接操作旧 toolbar", src.contains("findViewById<MaterialToolbar>"))
         assertTrue("应接入 NavRailView", src.contains("NavRailView"))
-        assertTrue("插件入口应进入插件管理页", src.contains("PluginManagerActivity::class.java"))
+        assertTrue("插件工具入口应进入已注册工具 / 命令页", src.contains("RegisteredPluginsActivity::class.java"))
+        assertFalse("计算器页不再直达插件管理页", src.contains("PluginManagerActivity::class.java"))
         assertFalse("旧工具入口已移除", src.contains("ToolsHomeActivity::class.java"))
         assertTrue("控制台入口保持可用", src.contains("ConsoleActivity::class.java"))
         assertTrue("设置入口保持可用", src.contains("SettingsActivity::class.java"))
@@ -46,7 +48,7 @@ class TopBarToolsNavTest {
     @Test
     fun navRailIsIconOnlyWithFiveEntriesInFlutterOrderAndA11y() {
         val src = mainFile("java/com/nonvioce/cal/ui/NavRailView.kt").readText(Charsets.UTF_8)
-        val order = listOf("插件", "控制台", "设置", "关于")
+        val order = listOf("插件工具", "控制台", "设置", "关于")
         var cursor = -1
         for (label in order) {
             val idx = src.indexOf("\"$label\"", cursor + 1)
@@ -70,6 +72,7 @@ class TopBarToolsNavTest {
         assertFalse("Manifest 摘除 ToolsHomeActivity", manifest.contains("ToolsHomeActivity"))
         assertFalse("Manifest 摘除 ToolsActivity", manifest.contains("ToolsActivity"))
         assertTrue("Manifest 注册 PluginManagerActivity", manifest.contains(".PluginManagerActivity"))
+        assertTrue("Manifest 注册 RegisteredPluginsActivity", manifest.contains(".RegisteredPluginsActivity"))
         assertTrue("Manifest 注册 PluginToolHostActivity", manifest.contains(".PluginToolHostActivity"))
         // 批次 65：工具实现迁入 plugin-math-tools，app 不再保留旧工具 Activity。
         assertTrue(
