@@ -1,6 +1,6 @@
 # 插件开发文档（PLUGIN-API）
 
-面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 74）编写，
+面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 77）编写，
 所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`。
 
 ---
@@ -414,3 +414,58 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `NoClassDefFoundError` / `ClassCastException`（入口类相关） | 插件 dex 打包了 `plugin-api`/stdlib，或宿主 R8 改名了插件 API | 插件改 `compileOnly`；宿主保留 §5.8 keep 规则 |
 | `NoClassDefFoundError: kotlin.collections.CollectionsKt`（或 `x.*`） | 宿主 R8 `-repackageclasses 'x'` 把 kotlin stdlib / Material 类改名重打包 | 宿主升级到 beta.4+（§5.9）；插件不要自带 stdlib |
 | `onCreate` 崩溃 / 构造函数异常 | 入口类无 public 无参构造，或初始化代码抛异常 | 看 UI「加载失败」的 cause 链与 `logcat -s PluginLoader` 堆栈 |
+
+---
+
+## 7. 测试与调试：插件测试矩阵（批次 77）
+
+### 7.1 JVM 单测（`native/app/src/test/`）
+
+| 文件 | 覆盖 |
+|---|---|
+| `plugin/PluginSystemTest.kt` | manifest 必填/默认、registry 坏 JSON/缺字段、zip 安装/traversal/sha、只读化、`PluginManager` 状态持久化/更新/卸载、`PluginLoader` 源码契约与 cause 链 |
+| `plugin/Batch77PluginTest.kt` | manifest 类型/边界、`plugins/index.json` 官方索引夹具解析、sha256 向量与大小写、重复条目/条目上限/`manifest.json` 上限/解压 64MiB 上限、目录容错、`installFromUrl`/`download` 非法 URL、proguard keep 与 `check_plugin_runtime.py` 回归 |
+| `plugin/MathToolsPluginE2ETest.kt` | `MathToolsPlugin` 注册 17 个工具页（id/名称/描述与 `ToolCatalog` 一致）+ 17 个工具 core 经 `PluginEval → PluginHost.evaluate → TestEngineBridge/SymjaEvalPool` 真实 Giac 求值冒烟（含绘图采样） |
+| `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约 |
+
+`PluginSystemTest` / `Batch77PluginTest` 还会读取 `native/app/proguard-rules.pro` 断言：
+`PluginEntry`/`PluginHost`/`PluginToolPage`/`PluginConsoleCommand`、`kotlin.**`、Material、AppCompat
+的 keep 规则存在；并检查 `native/scripts/check_plugin_runtime.py` 包含对应类名（防批次 74/75 回归）。
+
+### 7.2 真 ART 端到端（`native/app/src/androidTest/`）
+
+`plugin/PluginLoaderInstrumentedTest.kt`（AndroidX runner）在真实 Android 运行时上跑：
+
+1. `PluginManager.install(zip)` → `PluginInstaller` 解压并只读化 `classes.dex`；
+2. `PluginManager.loadEnabledPlugins` / `PluginLoader.load` → API 26+ 真 `InMemoryDexClassLoader`
+   加载官方 `math-tools-1.0.0.zip` 的 dex；
+3. 断言入口 `MathToolsPlugin` 实例化成功、17 个工具页注册且 id/名称正确、无控制台命令、
+   错误状态为空；`PluginHostImpl.evaluate` 委托给测试注入的 lambda；
+4. 断言 `apiVersion` 过高与缺 `classes.dex` 的错误文案。
+
+### 7.3 本地 / CI 怎么跑
+
+```bash
+# 1) 生成测试用插件 zip（需要 Android SDK build-tools 的 d8）
+gradle -p native :plugin-math-tools:packagePluginZip
+
+# 2) 放进 androidTest assets（CI 同款步骤）
+mkdir -p native/app/src/androidTest/assets
+cp native/plugin-math-tools/build/dist/math-tools-1.0.0.zip \
+   native/app/src/androidTest/assets/math-tools-1.0.0.zip
+
+# 3) 起模拟器（或连真机）后跑 instrumented test
+gradle -p native :app:connectedDebugAndroidTest
+```
+
+- `Native (Android) CI` 新增独立 job **`android-instrumented`**：
+  `reactivecircus/android-emulator-runner@v2`（ubuntu-latest + KVM，API 34 google_apis x86_64）
+  启动模拟器后执行 `:app:connectedDebugAndroidTest`，日志/报告作为
+  `native-androidtest-<sha>` artifact 上传。
+- **模拟器为什么不带 Giac .so**：宿主 APK 只在 arm64-v8a 打 `libgiac_jni.so`；
+  CI 的 android-instrumented job 不执行 Giac 原生构建（干净检出没有 `jniLibs/`），
+  APK 无原生库即可装到 x86_64 模拟器；测试的求值器是注入的 lambda，**不触发 JNI**。
+  若要测真 Giac 求值，请在真机（arm64）或 arm64 模拟器上运行，并先构建 `libgiac_jni.so`。
+- release APK 的体积与 R8 keep 校验仍由 `native` / `release` job 负责，
+  `check_plugin_runtime.py` 继续对 release APK dex 验 45 个插件运行时类名。
+- 只跑 JVM 插件单测：`gradle -p native :app:testDebugUnitTest --tests '*Plugin*'`。

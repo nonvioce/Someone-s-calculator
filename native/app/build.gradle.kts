@@ -48,6 +48,9 @@ android {
 
         // 批次 10：只保留中文/英文资源，裁掉 Material/AppCompat 的其他语言翻译。
         resourceConfigurations += listOf("zh", "en")
+
+        // 批次 77：真 ART 端到端插件加载（androidTest）走 AndroidX runner。
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -186,4 +189,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")
+
+    // 批次 77：instrumented test 只进 androidTest APK，不占 release 体积。
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
 }
