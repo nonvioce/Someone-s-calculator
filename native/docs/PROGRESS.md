@@ -1810,3 +1810,22 @@
 - 错位相减结果行 label 原生沿用 ASCII `结果 S(n) = (A*n + B)*q^n - B`（Dart 为上下标形式），正文与公式一致；既有 parity 测试锁定。
 - tag `18460e9` 提交树内误带入 1 个临时文件 `.tmp-actions.html`（本地抓取 CI 状态用），已在后续 docs 提交删除；不影响插件 zip/Release/index。
 - 未合 `main` 代码（只 workflow 更新了 `plugins/index.json`）；未打 app tag/未发新宿主版本。
+
+## 2026-12-24 · 批次 80：归档 Symja → engine/giac 合入 main → 发布 2.0.0-beta.6（versionCode 2034）
+
+### 已完成
+- **归档 Symja 后端**：在合并前给 `origin/main` 当时 HEAD `538e473` 打 annotated tag 并建同名分支 **`archive/symja-1.2.5`**（最后版本 1.2.5 / versionCode 2028，tag `v1.2.5` = `cc9ccc5`），已 push；新增 `native/docs/ARCHIVE.md`，README 版本说明加归档指引；旧的 `engine/symengine` 分支保留不删（死路）。
+- **版本号**：`native/version.properties` → `buildNumber=34` / `versionName=2.0.0-beta.6`（versionCode **2034**）；`Batch30Test` 断言、`native/README.md` 同步。
+- **合并到 main**：`engine/giac` 新增提交 `21a57d5`（归档文档 + 版本），`git checkout main && git merge --no-ff engine/giac` → merge commit **`742476f`**。无冲突：main 上的 `plugins/index.json`（1.1.0 / minAppVersion 2.0.0-beta.6）原样保留；`.github/workflows/plugin-release.yml` 未被合丢；`.tmp-actions.html` 未进入 main。
+- 插件 1.1.0 依赖的宿主 API 2 随本版本进入 main：`PLUGIN_API_VERSION = 2`，`manifest.json` version 1.1.0 / apiVersion 2 / minAppVersion 2.0.0-beta.6。
+
+### 测试 / CI 证据
+- tag **`v2.0.0-beta.6`** → merge commit `742476f`；`build-apk` run **51579935795**（`v2.0.0-beta.6` @ `742476f`）success：Giac 构建、442 app 单测 + 3 插件单测、R8、badging（versionCode 2034 / versionName `2.0.0-beta.6`）、签名校验与 prerelease 发布全部通过。
+- 预发布：https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.0-beta.6 （prerelease=True，draft=False，published 2026-12-24T12:01:07Z）；资产 `app-arm64-v8a-release.apk` **15,209,434 字节**，sha256 `8b3b0d18e7d63dabacec15325be14739c71036c1b1182d50caf45ce2289c9a90`（本地重新下载校验字节/sha256 一致，GitHub digest 一致）。
+- main Native CI run **51579924939**（`742476f`）全绿：`native` success、`release` success、`android-instrumented` success、`report` success、`release-handoff` success（`handoff` skipped）。app 单测 **tests=442 failures=0 errors=0 skipped=0**；插件单测 **plugin_tests=3 failures=0 errors=0 skipped=0**；release badging versionCode 2034 / versionName `2.0.0-beta.6`，签名 SHA-256 `50fb4b76…a64c55` match=true；release APK 15,209,434 字节，debug APK 17,972,659 字节。
+- `engine/giac` 上同版本提交 `21a57d5` 的 Native CI run **51579872928** 亦 success（tests=442 / plugin_tests=3 / versionCode 2034）。
+- `plugins/index.json`（main）核对：version `1.1.0`、minAppVersion `2.0.0-beta.6`、sha256 `8da6672b…a95cd`、sizeBytes 132264，URL 指向 `plugin-math-tools-v1.1.0`。
+
+### 遗留
+- 无功能改动；`engine/giac` 保留作历史分支；旧 `engine/symengine` 保留不删。
+
