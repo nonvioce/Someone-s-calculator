@@ -96,12 +96,12 @@ class Batch76Test {
 
     @Test
     fun factorialPowerMappedToPermNotFactorial() {
-        assertEquals("perm", displayFunctionName("FactorialPower"))
-        assertEquals("perm", displayFunctionName("perm"))
+        assertEquals("P", displayFunctionName("FactorialPower"))
+        assertEquals("P", displayFunctionName("perm"))
         val doc = ExprDoc()
         doc.makeFunction("FactorialPower", listOf("5", "2"))
         assertEquals("perm(5, 2)", doc.toGiac())
-        assertEquals("perm(5, 2)", displayMathText("perm(5, 2)"))
+        assertEquals("P(5, 2)", displayMathText("perm(5, 2)"))
         // 显示层只认 Giac 语法，旧方括号写法不再被改写（仍原样显示）。
         assertEquals("FactorialPower[5, 2]", displayMathText("FactorialPower[5, 2]"))
         assertFalse(displayMathText("perm(5, 2)").contains("factorial"))
@@ -178,7 +178,7 @@ class Batch76Test {
 
     @Test
     fun displayLayerOnlyRewritesGiacSyntax() {
-        assertEquals("log(9)", displayMathText("log(9)"))
+        assertEquals("ln(9)", displayMathText("log(9)"))
         assertEquals("³√8", displayMathText("surd(8, 3)"))
         assertEquals("√2", displayMathText("sqrt(2)"))
         assertEquals("|-3|", displayMathText("abs(-3)"))

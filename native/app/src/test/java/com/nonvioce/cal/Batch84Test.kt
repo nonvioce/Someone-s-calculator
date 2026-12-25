@@ -95,7 +95,7 @@ class Batch84Test {
     @Test
     fun versionIs202Build37() {
         val props = File("../version.properties").readText(Charsets.UTF_8)
-        assertTrue(props.contains("versionName=2.0.2"))
-        assertTrue(props.contains("buildNumber=37"))
+        assertTrue(props.contains("versionName=2.0.3"))
+        assertTrue(props.contains("buildNumber=38"))
     }
 }

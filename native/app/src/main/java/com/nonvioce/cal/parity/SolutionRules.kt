@@ -93,7 +93,7 @@ fun formatCalculatorResult(text: String, tex: String?): Pair<String, String?> {
     }
     // 非赋值列表（如 solve(x^2-1, x) 返回的 list[-1,1]）保持纯文本友好展示。
     formatGiacSolutionList(text)?.let { return it to null }
-    return displayImaginaryUnit(text) to
+    return displayImaginaryUnit(displayFunctionAliases(text)) to
         preserveImaginaryPowerInTex(text, preserveNegativeSignInTex(text, tex))
 }
 
@@ -545,7 +545,10 @@ private class TexWriter(private val src: String) {
                 if ((name == "Abs" || name == "abs") && texArgs.size == 1) {
                     return "\\left|${texArgs[0]}\\right|"
                 }
-                return "\\mathrm{$name}$left${texArgs.joinToString(", ")}$right"
+                // 批次 85：TeX 与纯文本同源显示别名（log→ln、log10→lg、binomial→C、perm→P）；
+                // 单参数 log 才是自然对数，log(x, 10) 保持 log。
+                val displayName = displayFunctionName(name, args.size)
+                return "\\mathrm{$displayName}$left${texArgs.joinToString(", ")}$right"
             }
             return symbol(name)
         }

@@ -29,6 +29,29 @@ internal object GiacMath {
         return normalizeOutput(t)
     }
 
+    /**
+     * 批次 85：插件输入框统一弹数字键盘后，把键面符号写法归一成 Giac 输入。
+     * 支持 `√2` / `√(2)` / `√x` → `sqrt(...)`，`π` → `pi`，`×÷−` → `*/ -`（全角括号同步）；
+     * `2√2` / `2π` 补乘号。原有 `2/3`、`-1`、`1.5`、`sqrt(2)`、`pi` 保持不变。
+     */
+    fun normalizeInput(raw: String): String {
+        if (raw.isEmpty()) return raw
+        var s = raw.trim()
+            .replace('×', '*')
+            .replace('÷', '/')
+            .replace('−', '-')
+            .replace('（', '(')
+            .replace('）', ')')
+        s = Regex("(\\d)\\s*√").replace(s) { "${it.groupValues[1]}*√" }
+        s = Regex("√\\s*\\(([^()]*)\\)").replace(s) { "sqrt(${it.groupValues[1]})" }
+        s = Regex("√\\s*([0-9]+(?:\\.[0-9]+)?|[A-Za-z]+)").replace(s) { "sqrt(${it.groupValues[1]})" }
+        s = s.replace("√", "sqrt")
+        s = s.replace("π", "pi")
+        s = Regex("(\\d)\\s*pi(?![A-Za-z])").replace(s) { "${it.groupValues[1]}*pi" }
+        s = Regex("(\\d)\\s*(sqrt\\()").replace(s) { "${it.groupValues[1]}*${it.groupValues[2]}" }
+        return s
+    }
+
     /** 把 Giac 文本输出里的 Unicode 根式 `√2` / `√(2)` 归一成 `sqrt(2)`（纯文本替换）。 */
     fun normalizeOutput(raw: String): String {
         var s = raw.trim()

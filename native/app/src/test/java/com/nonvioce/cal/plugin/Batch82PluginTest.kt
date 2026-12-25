@@ -100,26 +100,26 @@ class Batch82PluginTest {
             repoFile("native/plugin-math-tools/src/main/assets/manifest.json"),
         )
         assertEquals("math-tools", manifest.id)
-        assertEquals("1.1.2", manifest.version)
+        assertEquals("1.1.3", manifest.version)
         assertEquals(2, manifest.apiVersion)
         // 已装 2.0.0-beta.6 的用户仍可加载：minAppVersion 只做索引/页面展示，
         // 实际门控是 apiVersion（PluginLoader / PluginInstaller 均检查 apiVersion）。
         assertEquals("2.0.0-beta.6", manifest.minAppVersion)
         assertTrue(
             repoFile("native/plugin-math-tools/build.gradle.kts")
-                .contains("val pluginVersion = \"1.1.2\""),
+                .contains("val pluginVersion = \"1.1.3\""),
         )
         val props = repoFile("native/version.properties")
-        assertTrue(props.contains("versionName=2.0.2"))
-        assertTrue(props.contains("buildNumber=37"))
+        assertTrue(props.contains("versionName=2.0.3"))
+        assertTrue(props.contains("buildNumber=38"))
         val loader = repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginLoader.kt")
         assertTrue(loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"))
         assertFalse("加载层不按 minAppVersion 字符串门控", loader.contains("minAppVersion"))
 
         val ci = repoFile(".github/workflows/native-ci.yml")
-        assertTrue(ci.contains("math-tools-1.1.2.zip"))
+        assertTrue(ci.contains("math-tools-1.1.3.zip"))
         val release = repoFile(".github/workflows/plugin-release.yml")
-        assertTrue(release.contains("plugin-math-tools-v1.1.2"))
+        assertTrue(release.contains("plugin-math-tools-v1.1.3"))
         val buildApk = repoFile(".github/workflows/build-apk.yml")
         assertTrue(buildApk.contains("prerelease: \${{ contains(github.ref_name, '-') }}"))
         assertTrue(buildApk.contains("make_latest: \${{ !contains(github.ref_name, '-') }}"))

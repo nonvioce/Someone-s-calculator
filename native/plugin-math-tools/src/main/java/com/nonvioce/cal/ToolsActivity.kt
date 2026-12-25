@@ -48,6 +48,7 @@ import com.nonvioce.cal.tools.computeGroupAllocationRows
 import com.nonvioce.cal.tools.computeSymmetryRows
 import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
+import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.parametricEquationText
 import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.PluginEval
@@ -893,7 +894,7 @@ class MathToolsPageView(
         "直方图统计" -> "各组频率用空格分隔且和为 1；百分位数填 0~1 的比例（如 3/4 或 0.75），可留空。"
         "二项分布" -> "n 为非负整数；p 填 0~1 的分数或小数（如 1/3、0.3）。"
         "二分法求根" -> "f(x) 变量用 x；a、b 和精度可填分数（如 1/2）或小数。"
-        "三点法向量" -> "坐标可填分数、sqrt(2)、pi 等表达式，例如 2/3。"
+        "三点法向量" -> "坐标可填分数、sqrt(2)、pi 等表达式，例如 2/3；输入框为数字键盘，也可用 √、π 写法。"
         "圆的方程" -> "点坐标可填分数（如 1/2）或小数。"
         "对称变换" -> if (type == 2) {
             "原直线填 Px+Qy+R=0 的系数 P、Q、R；对称轴填 Ax+By+C=0 的系数 A、B、C。"
@@ -901,8 +902,8 @@ class MathToolsPageView(
             "直线填 Ax+By+C=0 的系数 A、B、C；点坐标可填分数（如 1/2）或小数。"
         }
         "错位相减法" -> "a、b、q 可填分数（如 1/2）或小数。"
-        "函数图像绘制" -> "函数表达式可填 x^2、sin(x)、sqrt(x) 等，变量用 x。"
-        "参数方程绘图" -> "x、y 是 t 的表达式，例如 cos(t)、sin(t)、t^2。"
+        "函数图像绘制" -> "函数表达式可填 x^2、sin(x)、sqrt(x) 等，变量用 x；数字键盘下可用 √、π。"
+        "参数方程绘图" -> "x、y 是 t 的表达式，例如 cos(t)、sin(t)、t^2；数字键盘下可用 √、π。"
         else -> null
     }
 
@@ -919,7 +920,11 @@ class MathToolsPageView(
             span.setSpan(AbsoluteSizeSpan(px), 0, hint.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             this.hint = span
         }
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        // 批次 85：所有工具输入框统一弹数字键盘（带小数/负号），不再是文本键盘。
+        // 同时用 InputFilter 白名单保留分数 2/3、括号、√、π 等既有数学写法（提交前归一化）。
+        inputType = InputType.TYPE_CLASS_NUMBER or
+            InputType.TYPE_NUMBER_FLAG_DECIMAL or
+            InputType.TYPE_NUMBER_FLAG_SIGNED
         setTextColor(colorOnSurface())
         setHintTextColor(colorOnSurfaceVariant())
         backgroundTintList = ColorStateList.valueOf(colorOf(
@@ -932,10 +937,24 @@ class MathToolsPageView(
         ellipsize = null
         setHorizontallyScrolling(false)
         imeOptions = EditorInfo.IME_ACTION_DONE
-        filters = arrayOf(InputFilter { source, _, _, _, _, _ ->
-            source.toString().replace('\n', ' ')
-        })
+        filters = arrayOf(
+            InputFilter { source, _, _, _, _, _ ->
+                source.toString().replace('\n', ' ')
+            },
+            InputFilter { source, start, end, _, _, _ ->
+                val kept = StringBuilder(end - start)
+                for (i in start until end) {
+                    val ch = source[i]
+                    if (isAllowedMathInputChar(ch)) kept.append(ch)
+                }
+                kept.toString()
+            },
+        )
     }
+
+    /** 数字键盘下仍允许键入/粘贴的数学字符（含 √、π、×、÷、−）；CJK 标签保持可粘贴。 */
+    private fun isAllowedMathInputChar(ch: Char): Boolean =
+        ch in MATH_INPUT_CHARS || ch.code >= 0x2E80
 
     // ------------------------------------------------------------------ 参数方程：预设 chip
 
@@ -1231,16 +1250,16 @@ class MathToolsPageView(
         if (tools.getOrNull(currentTool)?.name == "卷积分布列") {
             val out = mutableListOf<String>()
             for (row in convXRows) {
-                out.add(row.valueEdit.text.toString())
-                out.add(row.probEdit.text.toString())
+                out.add(GiacMath.normalizeInput(row.valueEdit.text.toString()))
+                out.add(GiacMath.normalizeInput(row.probEdit.text.toString()))
             }
             for (row in convYRows) {
-                out.add(row.valueEdit.text.toString())
-                out.add(row.probEdit.text.toString())
+                out.add(GiacMath.normalizeInput(row.valueEdit.text.toString()))
+                out.add(GiacMath.normalizeInput(row.probEdit.text.toString()))
             }
             return out
         }
-        return fields.map { it.text.toString() }
+        return fields.map { GiacMath.normalizeInput(it.text.toString()) }
     }
 
     private fun clearOutputs() {
@@ -1739,5 +1758,9 @@ class MathToolsPageView(
         const val KEY_SYMMETRY_PREFIX = "tools_symmetry_mode_"
         const val CONV_FIELD_SEP = "\u0001"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
+
+        /** 批次 85：数字键盘输入的数学字符白名单（√、π 可用键面符号输入，提交前归一化）。 */
+        private const val MATH_INPUT_CHARS =
+            "0123456789./+-()^√π×÷−* ,abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%=_"
     }
 }

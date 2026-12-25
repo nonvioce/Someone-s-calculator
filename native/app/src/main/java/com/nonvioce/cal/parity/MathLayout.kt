@@ -495,15 +495,32 @@ fun displayMultiplication(text: String): String = text.replace('*', '×')
 private val MUL_DISPLAY_TOKEN = Regex("\\s*\\*\\s*")
 
 /**
- * 显示层函数名：批次 76 起内部 Func.name 直接使用 Giac 小写名（`sin`/`log`/`sqrt`/`perm`…），
- * 显示与序列化同名；仅保留旧存档/旧 AST 的两个历史别名兜底，不再维护大写 Mathematica 名称表。
+ * 显示层函数名：内部 Func.name / 序列化继续用 Giac 小写名（`log`/`log10`/`binomial`/`perm`），
+ * 批次 85 起表现层统一显示为键面标签 `ln`/`lg`/`C`/`P`；旧存档别名 `FactorialPower`/`Perm`
+ * 先归一到 `perm` 再显示成 `P`。
  */
 private val LEGACY_DISPLAY_ALIASES = mapOf(
     "FactorialPower" to "perm",
     "Perm" to "perm",
 )
 
-fun displayFunctionName(name: String): String = LEGACY_DISPLAY_ALIASES[name] ?: name
+/** 批次 85：Giac 内部小写名 → 键面显示标签。仅用于显示，不影响序列化/求值。 */
+private val DISPLAY_ALIASES = mapOf(
+    "log" to "ln",
+    "log10" to "lg",
+    "binomial" to "C",
+    "perm" to "P",
+)
+
+/**
+ * 显示别名。`log` 只在单参数（自然对数 `log(x)`）时显示成 `ln`；
+ * `log(x, 10)` 这类双参数对数不是自然对数，保持 `log` 原样。
+ */
+fun displayFunctionName(name: String, argCount: Int = -1): String {
+    if (name == "log" && argCount >= 2) return "log"
+    val internal = LEGACY_DISPLAY_ALIASES[name] ?: name
+    return DISPLAY_ALIASES[internal] ?: internal
+}
 
 private val SUPERSCRIPTS = mapOf(
     '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
@@ -561,7 +578,7 @@ private fun splitDisplayArgs(inner: String): List<String> {
  * 纯文本显示层：按 Giac 圆括号调用改写成键面标签
  * （`sqrt(2)` → `√2`、`surd(8, 3)` → `³√8`、`abs(-3)` → `|-3|`）。
  */
-private fun rewriteFunctionCalls(text: String): String {
+private fun rewriteFunctionCalls(text: String, rewriteSymbols: Boolean = true): String {
     val sb = StringBuilder(text.length)
     var i = 0
     while (i < text.length) {
@@ -570,18 +587,20 @@ private fun rewriteFunctionCalls(text: String): String {
             var j = i + 1
             while (j < text.length && isIdentPart(text[j])) j++
             val name = text.substring(i, j)
-            val mapped = LEGACY_DISPLAY_ALIASES[name]
-            val isSqrt = name == "sqrt"
-            val isAbs = name == "abs"
-            val isSurd = name == "surd"
-            if (mapped != null || isSqrt || isAbs || isSurd) {
+            val internal = LEGACY_DISPLAY_ALIASES[name] ?: name
+            val isAliasCall = DISPLAY_ALIASES.containsKey(internal) || LEGACY_DISPLAY_ALIASES.containsKey(name)
+            val isSqrt = rewriteSymbols && name == "sqrt"
+            val isAbs = rewriteSymbols && name == "abs"
+            val isSurd = rewriteSymbols && name == "surd"
+            if (isAliasCall || isSqrt || isAbs || isSurd) {
                 var k = j
                 while (k < text.length && text[k] == ' ') k++
                 if (k < text.length && text[k] == '(') {
                     val close = matchingDelimiter(text, k)
                     if (close > k) {
                         val args = splitDisplayArgs(text.substring(k + 1, close))
-                            .map { rewriteFunctionCalls(it).trim() }
+                            .map { rewriteFunctionCalls(it, rewriteSymbols).trim() }
+                        val display = displayFunctionName(name, args.size)
                         when {
                             isSurd && args.size >= 2 -> {
                                 val rad = args[0]
@@ -604,8 +623,8 @@ private fun rewriteFunctionCalls(text: String): String {
                             isAbs && args.size == 1 -> {
                                 sb.append('|').append(args[0]).append('|')
                             }
-                            mapped != null -> {
-                                sb.append(mapped).append('(')
+                            isAliasCall && display != name -> {
+                                sb.append(display).append('(')
                                     .append(args.joinToString(", ")).append(')')
                             }
                             else -> {
@@ -627,6 +646,13 @@ private fun rewriteFunctionCalls(text: String): String {
     }
     return sb.toString()
 }
+
+/**
+ * 纯文本显示别名（结果区等只需要函数名别名的场景）：`log→ln`、`log10→lg`、
+ * `binomial→C`、`perm→P`；不改 `sqrt`/`abs`/`surd` 等根式/绝对值写法。
+ * `log(x, 10)` 双参数保持原样。
+ */
+fun displayFunctionAliases(text: String): String = rewriteFunctionCalls(text, rewriteSymbols = false)
 
 private val LEGACY_ANS_TOKEN = Regex("(?<![A-Za-z0-9_])%(?![A-Za-z0-9_])")
 
@@ -857,7 +883,7 @@ class ExprLayout(
         return flowOf(
             listOf(
                 FlowItem(
-                    textOf(displayFunctionName(f.name), s * 0.9f, false, false, colors.primary),
+                    textOf(displayFunctionName(f.name, f.args.size), s * 0.9f, false, false, colors.primary),
                     spaceAfter = 0.04f,
                 ),
                 FlowItem(delimited(args, "(", ")", s), MathAtom.ORD),

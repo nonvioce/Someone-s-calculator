@@ -89,7 +89,7 @@ class MathToolsPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"math-tools\""))
         assertTrue(manifest.contains("\"name\": \"高中数学工具\""))
-        assertTrue(manifest.contains("\"version\": \"1.1.2\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.3\""))
         assertTrue(manifest.contains("\"apiVersion\": 2"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.0.0-beta.6\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mathplugin.MathToolsPlugin\""))
@@ -98,7 +98,7 @@ class MathToolsPluginTest {
         assertTrue(
             "插件打包版本号与 manifest 同步",
             File("build.gradle.kts").readText(Charsets.UTF_8)
-                .contains("val pluginVersion = \"1.1.2\""),
+                .contains("val pluginVersion = \"1.1.3\""),
         )
     }
 
@@ -166,6 +166,37 @@ class MathToolsPluginTest {
         assertEquals(6, ToolHints.halfWidth("如 1/2"))
         assertEquals(10, ToolHints.MAX_HINT_HALF_WIDTH)
         assertEquals(2, ToolHints.HINT_MAX_LINES)
+    }
+
+    @Test
+    fun normalizeInputKeepsExistingMathCasesAndMapsKeypadSymbols() {
+        // 原有输入用例保持不变
+        assertEquals("2/3", GiacMath.normalizeInput("2/3"))
+        assertEquals("-1", GiacMath.normalizeInput("-1"))
+        assertEquals("1.5", GiacMath.normalizeInput("1.5"))
+        assertEquals("(1+2)/3", GiacMath.normalizeInput("(1+2)/3"))
+        assertEquals("sqrt(2)", GiacMath.normalizeInput("sqrt(2)"))
+        assertEquals("pi", GiacMath.normalizeInput("pi"))
+        // 数字键盘符号写法归一化
+        assertEquals("sqrt(2)", GiacMath.normalizeInput("√2"))
+        assertEquals("sqrt(2)", GiacMath.normalizeInput("√(2)"))
+        assertEquals("sqrt(x)", GiacMath.normalizeInput("√x"))
+        assertEquals("2*sqrt(2)", GiacMath.normalizeInput("2√2"))
+        assertEquals("pi/2", GiacMath.normalizeInput("π/2"))
+        assertEquals("2*pi", GiacMath.normalizeInput("2π"))
+        assertEquals("2*3/4", GiacMath.normalizeInput("2×3÷4"))
+        assertEquals("(-1)", GiacMath.normalizeInput("（-1）"))
+    }
+
+    @Test
+    fun toolInputsUseNumericKeyboard() {
+        val source = File("src/main/java/com/nonvioce/cal/ToolsActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(source.contains("InputType.TYPE_CLASS_NUMBER"))
+        assertTrue(source.contains("InputType.TYPE_NUMBER_FLAG_DECIMAL"))
+        assertTrue(source.contains("InputType.TYPE_NUMBER_FLAG_SIGNED"))
+        assertFalse(source.contains("TYPE_CLASS_TEXT"))
+        assertTrue(source.contains("√π"))
+        assertTrue(source.contains("GiacMath.normalizeInput"))
     }
 
     @Test

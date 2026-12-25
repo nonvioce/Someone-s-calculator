@@ -49,11 +49,12 @@ class Batch39Test {
 
     @Test
     fun functionNamesDisplayGiacNamesAndSerializeGiacSyntax() {
-        assertEquals("log", displayFunctionName("log"))
-        assertEquals("log10", displayFunctionName("log10"))
-        assertEquals("binomial", displayFunctionName("binomial"))
-        assertEquals("perm", displayFunctionName("perm"))
-        assertEquals("旧存档别名 perm", "perm", displayFunctionName("FactorialPower"))
+        assertEquals("ln", displayFunctionName("log"))
+        assertEquals("双参数 log 不映射", "log", displayFunctionName("log", 2))
+        assertEquals("lg", displayFunctionName("log10"))
+        assertEquals("C", displayFunctionName("binomial"))
+        assertEquals("P", displayFunctionName("perm"))
+        assertEquals("旧存档别名显示 P", "P", displayFunctionName("FactorialPower"))
         assertEquals("asin", displayFunctionName("asin"))
         assertEquals("acos", displayFunctionName("acos"))
         assertEquals("atan", displayFunctionName("atan"))
@@ -61,7 +62,11 @@ class Batch39Test {
         assertEquals("sin", displayFunctionName("sin"))
         assertEquals("原始名字不变", "UnknownFn", displayFunctionName("UnknownFn"))
 
-        assertTrue(layoutTexts("log", listOf("9")).contains("log"))
+        assertTrue(layoutTexts("log", listOf("9")).contains("ln"))
+        assertTrue("双参数 log(x,10) 不显示成 ln", layoutTexts("log", listOf("x", "10")).contains("log"))
+        assertTrue(layoutTexts("log10", listOf("100")).contains("lg"))
+        assertTrue(layoutTexts("binomial", listOf("5", "2")).contains("C"))
+        assertTrue(layoutTexts("perm", listOf("5", "2")).contains("P"))
         assertTrue(layoutTexts("asin", listOf("1")).contains("asin"))
         assertTrue(layoutTexts("sin", listOf("1")).contains("sin"))
 
@@ -78,7 +83,8 @@ class Batch39Test {
         perm.makeFunction("perm", listOf("5", "2"))
         assertEquals("perm(5, 2)", perm.toGiac())
         assertFalse("排列数不能显示成 factorial", layoutTexts("perm", listOf("5", "2")).any { it.contains("factorial") })
-        assertFalse("旧 FactorialPower 显示为 perm", layoutTexts("FactorialPower", listOf("5", "2")).contains("FactorialPower"))
+        assertFalse("旧 FactorialPower 显示为 P", layoutTexts("FactorialPower", listOf("5", "2")).contains("FactorialPower"))
+        assertTrue("旧 FactorialPower 显示为 P", layoutTexts("FactorialPower", listOf("5", "2")).contains("P"))
     }
 
     @Test
@@ -95,18 +101,19 @@ class Batch39Test {
 
     @Test
     fun plainTextDisplayMatchesGiacSyntaxInHistoryAndConsole() {
-        assertEquals("log(9)", displayMathText("log(9)"))
-        assertEquals("log10(100)", displayMathText("log10(100)"))
-        assertEquals("binomial(5, 2)", displayMathText("binomial(5, 2)"))
-        assertEquals("perm(5, 2)", displayMathText("perm(5, 2)"))
+        assertEquals("ln(9)", displayMathText("log(9)"))
+        assertEquals("lg(100)", displayMathText("log10(100)"))
+        assertEquals("C(5, 2)", displayMathText("binomial(5, 2)"))
+        assertEquals("P(5, 2)", displayMathText("perm(5, 2)"))
+        assertEquals("双参数 log 保持原样", "log(8, 2)", displayMathText("log(8, 2)"))
         assertEquals("asin(1)", displayMathText("asin(1)"))
         assertEquals("acos(1)", displayMathText("acos(1)"))
         assertEquals("atan(1)", displayMathText("atan(1)"))
         assertEquals("³√8", displayMathText("surd(8, 3)"))
         assertEquals("ⁿ√x", displayMathText("surd(x, n)"))
         assertEquals("solve(x=1, x)", displayMathText("solve(x=1, x)"))
-        assertEquals("log(sin(1))", displayMathText("log(sin(1))"))
-        assertEquals("2 × log(9)", displayMathText("2*log(9)"))
+        assertEquals("ln(sin(1))", displayMathText("log(sin(1))"))
+        assertEquals("2 × ln(9)", displayMathText("2*log(9)"))
         // 批次 76：显示层只认 Giac 语法，旧大写/方括号形式不再被改写。
         assertEquals("Log[9]", displayMathText("Log[9]"))
         assertEquals("Solve[x==1, x]", displayMathText("Solve[x==1, x]"))
@@ -116,8 +123,8 @@ class Batch39Test {
             SessionHistoryEntry("surd(8, 3)", "2", 1, null),
         )
         val lines = recentHistoryForPreview(entries, 4)
-        assertEquals("log(9)  = log(9)", lines[0].text)
-        assertEquals("log(9)", lines[0].input)
+        assertEquals("ln(9)  = ln(9)", lines[0].text)
+        assertEquals("ln(9)", lines[0].input)
         assertEquals("³√8  = 2", lines[1].text)
         assertEquals("³√8", lines[1].input)
 
