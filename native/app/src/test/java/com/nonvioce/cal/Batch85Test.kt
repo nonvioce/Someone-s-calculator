@@ -50,6 +50,8 @@ class Batch85Test {
         assertEquals("ln(□) 的嵌套", "ln(sin(1))", displayMathText("log(sin(1))"))
         assertEquals("结果文本别名", "ln(9)", displayFunctionAliases("log(9)"))
         assertEquals("ln(9)", formatCalculatorResult("log(9)", null).first)
+        assertEquals("x = ln(2)", formatCalculatorResult("list[x=log(2)]", null).first)
+        assertEquals("ln(2), 1", formatCalculatorResult("list[log(2),1]", null).first)
     }
 
     @Test

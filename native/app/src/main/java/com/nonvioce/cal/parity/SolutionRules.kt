@@ -121,10 +121,10 @@ fun formatGiacSolutionList(text: String): String? {
     }
     if (groups.all { it != null }) {
         return groups.joinToString("\n") { g ->
-            g!!.split(",").joinToString(", ") { it.trim() }
+            displayFunctionAliases(g!!.split(",").joinToString(", ") { it.trim() })
         }
     }
-    return items.joinToString(", ") { it.trim() }
+    return displayFunctionAliases(items.joinToString(", ") { it.trim() })
 }
 
 private fun splitGiacListItems(body: String): List<String> {
@@ -310,7 +310,7 @@ fun solutionPlainLine(groups: List<SolutionGroup>, groupIndex: Int): String {
         val sub = solutionSubscript(groups, groupIndex, name)
         parts.add(if (sub == null) "$name = $value" else "${name}_$sub = $value")
     }
-    return parts.joinToString(", ")
+    return displayFunctionAliases(parts.joinToString(", "))
 }
 
 // ------------------------------------------------------------------ 解析
