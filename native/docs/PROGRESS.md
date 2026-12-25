@@ -1909,3 +1909,20 @@
 ### 遗留
 - 插件主源码与 zip 未改动，本批未重发插件。
 - 已弃用 Flutter 版除控制台规格书/golden 外未动（`lib/tools/function_plotter.dart` 等仍为历史 parity 源，不进入原生 App/APK）。
+
+## 2026-12-25 · 批次 85：显示层 ln/lg/C/P 别名 + 插件数字键盘输入 + 正式版 v2.0.3（versionCode 2038）+ 插件 1.1.3
+
+### 已完成
+- **显示层别名**：`displayFunctionName` / `displayMathText` / TeX / 解列表结果文本统一显示 `ln`/`lg`/`C`/`P`；内部序列化与求值仍保持 `log`/`log10`/`binomial`/`perm`，双参数 `log(x,10)` 不误映射；涉及 `MathLayout.kt`、`SolutionRules.kt`；新增 `Batch85Test`，同步 `Batch30Test`/`Batch39Test`/`Batch76Test`/`Batch84Test` 等断言。
+- **插件输入键盘**：`ToolsActivity.kt` 所有输入框改数字键盘（`number|decimal|signed` + 自定义 `DigitsKeyListener`），放行分数 `2/3`、括号、`√`、`π`、`-1`、`1.5` 等写法；`GiacMath.kt` 增加 `normalizeInput` 归一化，并修复 KDoc 中 `*/` 提前闭合注释；插件单测 `MathToolsPluginTest` 11 → **13** 条。
+- **版本与提交**：`native/version.properties` → `versionName=2.0.3` / `buildNumber=38`（versionCode **2038**）；插件 `manifest.json` / `build.gradle.kts` → 1.1.3（apiVersion 2 / minAppVersion 2.0.0-beta.6）；`native-ci.yml` / `plugin-release.yml` 产物路径与默认 tag 同步；提交 `5842ae3`、`eff9529`、`3e68b57`、`8cb4c25` 已 push 到 `main`；tag **`v2.0.3`**、**`plugin-math-tools-v1.1.3`** → `8cb4c25`。
+
+### 测试 / CI 证据
+- Native CI run **51718998403**（`8cb4c25` @ main）全绿（`result=success`；`native` / `release` 均 success）：app 单测 **tests=455 failures=0 errors=0 skipped=0**；插件单测 **plugin_tests=13 failures=0 errors=0 skipped=0**；release APK **15,193,050 字节**，badging versionCode **2038** / versionName **2.0.3**，签名 SHA-256 `50fb4b76…a64c55` match=true；debug APK 17,956,263 字节；CI 构建的插件 zip `math-tools-1.1.3.zip` **135,275 字节**（sha256 `608a983436cdc716fb27827d4f1ea3f32aee13b05380116703bb75fcade9d3af`，含时间戳与 Release 产物哈希不同）。
+- 正式版构建 run **51719563486**（tag `v2.0.3` @ `8cb4c25`）success（`build-log-51719563486` 分支记录 `ci: success` + `apk-size`/`badging`）：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.0.3 （draft=false，prerelease=false，**latest=true**，`/releases/latest` 跳转到该页，updated 2026-12-25T03:51:11Z）；资产 `app-arm64-v8a-release.apk` **15,193,050 字节**，sha256 **`ed95e773424981f51f7b2a4651da02599b5d3b58ec31f1a4e9c698d87273025c`**（本地重新下载校验字节/sha256 一致）；badging versionCode **2038** / versionName **2.0.3**。
+- 插件发布 run **51719555483**（tag `plugin-math-tools-v1.1.3`）success：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-math-tools-v1.1.3 （draft=false，prerelease=false，非 latest，updated 2026-12-25T03:49:22Z）；资产 `math-tools-1.1.3.zip` **135,275 字节**，sha256 **`d1fac070a9a33c924cde2a1bf03aa35b735c4dc73b121cdbebdb300b9c30035a`**（本地下载校验一致；zip 仅 `manifest.json` + `classes.dex`，manifest 1.1.3 / apiVersion 2 / minAppVersion 2.0.0-beta.6）。
+- `main` 的 `plugins/index.json` 已由 workflow 更新（commit `51cb30c` `chore(plugins): 更新 math-tools 插件索引到 1.1.3`）：version `1.1.3`、minAppVersion `2.0.0-beta.6`、sha256 `d1fac070…c30035a`、sizeBytes `135275`、url `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.3/math-tools-1.1.3.zip`，与 Release 资产核对一致。
+
+### 遗留
+- 无阻塞；插件 `minAppVersion` 保持 `2.0.0-beta.6`、apiVersion 2 不变。
+- CI 构建的插件 zip（`608a9834…`）与 Release 资产（`d1fac070…`）哈希不同，原因是 zip 时间戳；字节数一致，App 安装/索引以 Release 资产 sha256 为准。
