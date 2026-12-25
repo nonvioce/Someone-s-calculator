@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
+import android.text.method.DigitsKeyListener
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.AbsoluteSizeSpan
@@ -54,6 +55,20 @@ import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.requireAnyPlotted
 import com.google.android.material.slider.RangeSlider
+
+/** 批次 85：数字键盘仍允许的数学字符（√、π 可用键面符号输入，提交前归一化）。 */
+private const val MATH_INPUT_CHARS =
+    "0123456789./+-()^√π×÷−* ,abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%=_"
+
+/** 数字键盘 + 自定义字符集：inputType 仍是 number 类（小数/负号），但放行分数/括号/√/π 等输入。 */
+private class MathDigitsKeyListener : DigitsKeyListener() {
+    override fun getInputType(): Int =
+        InputType.TYPE_CLASS_NUMBER or
+            InputType.TYPE_NUMBER_FLAG_DECIMAL or
+            InputType.TYPE_NUMBER_FLAG_SIGNED
+
+    override fun getAcceptedChars(): CharArray = MATH_INPUT_CHARS.toCharArray()
+}
 
 /**
  * 批次 2：7 个统计/分布工具的原生页面。
@@ -925,6 +940,7 @@ class MathToolsPageView(
         inputType = InputType.TYPE_CLASS_NUMBER or
             InputType.TYPE_NUMBER_FLAG_DECIMAL or
             InputType.TYPE_NUMBER_FLAG_SIGNED
+        keyListener = MathDigitsKeyListener()
         setTextColor(colorOnSurface())
         setHintTextColor(colorOnSurfaceVariant())
         backgroundTintList = ColorStateList.valueOf(colorOf(
@@ -1759,8 +1775,5 @@ class MathToolsPageView(
         const val CONV_FIELD_SEP = "\u0001"
         val TOKEN_SPLIT = Regex("[\\s,，]+")
 
-        /** 批次 85：数字键盘输入的数学字符白名单（√、π 可用键面符号输入，提交前归一化）。 */
-        private const val MATH_INPUT_CHARS =
-            "0123456789./+-()^√π×÷−* ,abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ%=_"
     }
 }
