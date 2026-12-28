@@ -10,10 +10,21 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${REPO_ROOT}/native/scripts/giac_common.sh"
 
 log "toolchain: clang++=$(command -v clang++ || echo none) g++=$(command -v g++ || echo none) ld.lld=$(command -v ld.lld || echo none)"
-CXX="${CXX:-clang++}"
-if ! command -v "${CXX}" >/dev/null 2>&1; then
-    log "${CXX} 不在镜像里，直接用 g++"
-    CXX=g++
+
+# 编译器选择：
+#  · 镜像里有 ld.lld → 用 clang++（与 Android 端同前端，ThinLTO + lld）。
+#  · 没有 ld.lld → clang 的 ThinLTO 链接不可靠，两组统一用 g++（控制组 -Oz / 实验组 -Oz -flto=auto），
+#    保证「只有 LTO 不同」，归因干净。
+USE_CLANG=1
+if ! command -v clang++ >/dev/null 2>&1; then
+    USE_CLANG=0
+elif [ "${VARIANT}" = "lto" ] && ! command -v ld.lld >/dev/null 2>&1; then
+    log "镜像里没有 ld.lld：两组统一用 g++（控制组 -Oz / 实验组 -Oz -flto=auto）"
+    USE_CLANG=0
+fi
+CXX=g++
+if [ "${USE_CLANG}" = "1" ]; then
+    CXX=clang++
 fi
 command -v "${CXX}" >/dev/null 2>&1 || { log "missing host compiler ${CXX}"; exit 1; }
 
