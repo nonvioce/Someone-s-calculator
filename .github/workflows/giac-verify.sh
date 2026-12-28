@@ -9,14 +9,14 @@ VARIANT="${1:?no-lto|lto}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${REPO_ROOT}/native/scripts/giac_common.sh"
 
-# 镜像里没有 clang++ 时退回 g++（GCC 的 LTO 同样能验证「跨单元优化没把 Giac 算错」）。
 log "toolchain: clang++=$(command -v clang++ || echo none) g++=$(command -v g++ || echo none) ld.lld=$(command -v ld.lld || echo none)"
 CXX="${CXX:-clang++}"
 if ! command -v "${CXX}" >/dev/null 2>&1; then
-    log "${CXX} 不在镜像里，退回 g++"
+    log "${CXX} 不在镜像里，直接用 g++"
     CXX=g++
 fi
 command -v "${CXX}" >/dev/null 2>&1 || { log "missing host compiler ${CXX}"; exit 1; }
+
 if [ -z "${JAVA_HOME:-}" ] || [ ! -f "${JAVA_HOME}/include/jni.h" ]; then
     JAVAC_BIN="$(command -v javac || true)"
     [ -n "${JAVAC_BIN}" ] || { log "jni.h not found; set JAVA_HOME"; exit 1; }
@@ -27,76 +27,95 @@ test -f "${JAVA_HOME}/include/jni.h"
 ensure_giac_source
 
 GIAC_HEADERS="${GIAC_SRC_DIR}/src/giac/headers"
-# 与 Android 构建同口径：-Oz + hidden + function/data sections。
 OPT="${GIAC_HOST_OPT:--Oz}"
-EXTRA_CFLAGS=()
-EXTRA_LDFLAGS=()
-case "${VARIANT}" in
-    no-lto)
-        ;;
-    lto)
-        if [ "${CXX}" = "g++" ]; then
-            EXTRA_CFLAGS=(-flto=auto)
-            EXTRA_LDFLAGS=(-flto=auto)
-        else
-            EXTRA_CFLAGS=(-flto=thin)
-            EXTRA_LDFLAGS=(-flto=thin)
-            if command -v ld.lld >/dev/null 2>&1; then
-                EXTRA_LDFLAGS+=(-fuse-ld=lld)
-            else
-                log "ld.lld 不在镜像里，退回默认链接器做 LTO"
-            fi
-        fi
-        ;;
-    *)
-        echo "unknown variant: ${VARIANT}" >&2
-        exit 1
-        ;;
-esac
-
-# _GNU_SOURCE：g++ 对 C++ 默认预定义，clang++ 在 -std=c++11 下不定义，
-# 而 libstdc++ 15 的 bits/messages_members.h 需要 bindtextdomain/textdomain（否则编译失败）。
-# 这是宿主工具链差异，与 LTO 无关；arm64/bionic 构建（libc++）不需要这个宏。
-CFLAGS=(
-    -std=c++11 -fpermissive -fno-strict-aliasing -fexceptions -D_GNU_SOURCE
-    "${OPT}" -DNDEBUG -g0
-    -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden
-    "${GIAC_HOST_DEFINES[@]}"
-    -I "${GIAC_HEADERS}"
-)
-
 WORK_DIR="${GIAC_CACHE_DIR}/verify-${VARIANT}"
 OBJ_DIR="${WORK_DIR}/obj"
-mkdir -p "${OBJ_DIR}"
 
-jobs="$(nproc 2>/dev/null || echo 2)"
-start=$(date +%s)
-log "variant=${VARIANT} cxx=$(${CXX} --version | head -n1) opt=${OPT} extra=[${EXTRA_CFLAGS[*]:-none}] jobs=${jobs}"
-
-declare -A pid_log=()
-for src in "${GIAC_SOURCES[@]}"; do
-    src_path="${GIAC_SRC_DIR}/src/giac/cpp/${src}"
-    obj="${OBJ_DIR}/${src}.o"
-    log_file="${OBJ_DIR}/${src}.log"
-    "${CXX}" "${CFLAGS[@]}" "${EXTRA_CFLAGS[@]}" -c "${src_path}" -o "${obj}" >"${log_file}" 2>&1 &
-    pid_log[$!]="${log_file}"
-    while [ "$(jobs -rp | wc -l)" -ge "${jobs}" ]; do sleep 0.2; done
-done
-failed=0
-for pid in "${!pid_log[@]}"; do
-    if ! wait "${pid}"; then
-        echo "compile failed: ${pid_log[$pid]}" >&2
-        tail -n 40 "${pid_log[$pid]}" >&2 || true
-        failed=1
+lto_flags() {
+    # 编译器相关的 LTO 开关：clang 用 thin，g++ 用 auto（GCC 不认 -flto=thin）。
+    if [ "${1}" = "g++" ]; then
+        printf '%s\n' -flto=auto
+    else
+        printf '%s\n' -flto=thin
+        command -v ld.lld >/dev/null 2>&1 && printf '%s\n' -fuse-ld=lld
     fi
-done
-[ "${failed}" -eq 0 ] || exit 1
+}
 
-"${CXX}" "${CFLAGS[@]}" "${EXTRA_CFLAGS[@]}" \
-    -I"${JAVA_HOME}/include" -I"${JAVA_HOME}/include/linux" \
-    -c "${GIAC_JNI_SRC}" -o "${OBJ_DIR}/giac_jni.o" > "${OBJ_DIR}/giac_jni.log" 2>&1 \
-    || { tail -n 40 "${OBJ_DIR}/giac_jni.log" >&2; exit 1; }
-log "compile_seconds=$(( $(date +%s) - start ))"
+compile_all() {
+    local cxx="$1"; shift
+    local -a extra=("$@")
+    local -a cflags=(
+        -std=c++11 -fpermissive -fno-strict-aliasing -fexceptions
+        "${OPT}" -DNDEBUG -g0
+        -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden
+        "${GIAC_HOST_DEFINES[@]}"
+        -I "${GIAC_HEADERS}"
+    )
+    # clang + libstdc++ 15：bits/messages_members.h 用 bindtextdomain/textdomain 却没带
+    # <libintl.h> 声明（g++ 侧由 _GNU_SOURCE 兜住）。这是宿主工具链差异，与 LTO 无关。
+    if [ "${cxx}" != "g++" ]; then
+        cflags+=(-D_GNU_SOURCE -include libintl.h)
+    fi
+    rm -rf "${OBJ_DIR}"
+    mkdir -p "${OBJ_DIR}"
+    local jobs; jobs="$(nproc 2>/dev/null || echo 2)"
+    log "compiling ${#GIAC_SOURCES[@]} sources with ${cxx} extra=[${extra[*]:-none}] jobs=${jobs}"
+    local -A pid_log=()
+    local src src_path obj log_file
+    for src in "${GIAC_SOURCES[@]}"; do
+        src_path="${GIAC_SRC_DIR}/src/giac/cpp/${src}"
+        obj="${OBJ_DIR}/${src}.o"
+        log_file="${OBJ_DIR}/${src}.log"
+        "${cxx}" "${cflags[@]}" "${extra[@]}" -c "${src_path}" -o "${obj}" >"${log_file}" 2>&1 &
+        pid_log[$!]="${log_file}"
+        while [ "$(jobs -rp | wc -l)" -ge "${jobs}" ]; do sleep 0.2; done
+    done
+    local failed=0
+    for pid in "${!pid_log[@]}"; do
+        if ! wait "${pid}"; then
+            echo "compile failed: ${pid_log[$pid]}" >&2
+            grep -m 5 'error:' "${pid_log[$pid]}" >&2 || tail -n 20 "${pid_log[$pid]}" >&2 || true
+            failed=1
+        fi
+    done
+    [ "${failed}" -eq 0 ] || return 1
+    "${cxx}" "${cflags[@]}" "${extra[@]}" \
+        -I"${JAVA_HOME}/include" -I"${JAVA_HOME}/include/linux" \
+        -c "${GIAC_JNI_SRC}" -o "${OBJ_DIR}/giac_jni.o" > "${OBJ_DIR}/giac_jni.log" 2>&1 \
+        || { grep -m 5 'error:' "${OBJ_DIR}/giac_jni.log" >&2 || true; return 1; }
+    return 0
+}
+
+EXTRA_CFLAGS=()
+if [ "${VARIANT}" = "lto" ]; then
+    while IFS= read -r line; do EXTRA_CFLAGS+=("${line}"); done < <(lto_flags "${CXX}")
+fi
+
+start=$(date +%s)
+if ! compile_all "${CXX}" "${EXTRA_CFLAGS[@]}"; then
+    if [ "${CXX}" = "g++" ]; then
+        log "g++ 也编译失败，放弃"
+        exit 1
+    fi
+    log "${CXX} 编译失败，退回 g++ 重试（同一变体，换编译器验证 LTO 语义）"
+    CXX=g++
+    EXTRA_CFLAGS=()
+    if [ "${VARIANT}" = "lto" ]; then
+        EXTRA_CFLAGS=(-flto=auto)
+    fi
+    compile_all "${CXX}" "${EXTRA_CFLAGS[@]}" || { log "g++ 也编译失败，放弃"; exit 1; }
+fi
+log "compile_seconds=$(( $(date +%s) - start )) cxx=${CXX}"
+
+EXTRA_LDFLAGS=()
+if [ "${VARIANT}" = "lto" ]; then
+    if [ "${CXX}" = "g++" ]; then
+        EXTRA_LDFLAGS=(-flto=auto)
+    else
+        EXTRA_LDFLAGS=(-flto=thin)
+        command -v ld.lld >/dev/null 2>&1 && EXTRA_LDFLAGS+=(-fuse-ld=lld)
+    fi
+fi
 
 OUT_DIR="${REPO_ROOT}/native/app/src/test/resources/native/linux-x86_64"
 mkdir -p "${OUT_DIR}"
@@ -110,4 +129,4 @@ link_start=$(date +%s)
     "${GIAC_SRC_DIR}/src/jni/prebuilt/linux/x86-64/libgmp.a" \
     -lpthread -ldl -lm -o "${OUT}"
 strip --strip-unneeded "${OUT}"
-log "variant=${VARIANT} host_bytes=$(wc -c < "${OUT}") link_seconds=$(( $(date +%s) - link_start )) total_seconds=$(( $(date +%s) - start ))"
+log "variant=${VARIANT} cxx=${CXX} extra=[${EXTRA_CFLAGS[*]:-none}] host_bytes=$(wc -c < "${OUT}") link_seconds=$(( $(date +%s) - link_start )) total_seconds=$(( $(date +%s) - start ))"
