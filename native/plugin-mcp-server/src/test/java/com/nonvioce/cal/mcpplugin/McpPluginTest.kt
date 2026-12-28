@@ -21,8 +21,8 @@ class McpPluginTest {
 
     private class FakeHost(
         private val evaluator: (String) -> String = { "ok:$it" },
-        private val eInk: Boolean = false,
     ) : PluginHost {
+        var eInk: Boolean = false
         override val context: Context
             get() = throw UnsupportedOperationException("JVM 单测不访问 Android Context")
 
