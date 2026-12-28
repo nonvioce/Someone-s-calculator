@@ -255,6 +255,8 @@ jobs:
             :plugin-math-tools:packagePluginZip \
             :plugin-eink-theme:testDebugUnitTest \
             :plugin-eink-theme:packagePluginZip \
+            :plugin-mcp-server:testDebugUnitTest \
+            :plugin-mcp-server:packagePluginZip \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
@@ -281,7 +283,8 @@ jobs:
         run: |
           : > plugin-zip.txt
           for zip_path in native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
-            native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip; do
+            native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
+            native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip; do
             if [ -f "$zip_path" ]; then
               echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee -a plugin-zip.txt
             else
@@ -303,6 +306,14 @@ jobs:
         with:
           name: native-plugin-eink-theme-${{ github.sha }}
           path: native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip
+          if-no-files-found: ignore
+
+      - name: 上传 MCP 服务器插件包
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-mcp-server-${{ github.sha }}
+          path: native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip
           if-no-files-found: ignore
 
       - name: 采集 Giac 探针输出
@@ -429,10 +440,13 @@ jobs:
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
             native/plugin-eink-theme/build/reports/tests/testDebugUnitTest/**
             native/plugin-eink-theme/build/test-results/testDebugUnitTest/**
+            native/plugin-mcp-server/build/reports/tests/testDebugUnitTest/**
+            native/plugin-mcp-server/build/test-results/testDebugUnitTest/**
             plugin-test-summary.txt
             plugin-zip.txt
             native/plugin-math-tools/build/dist/math-tools-1.1.3.zip
             native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip
+            native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip
             apk-size.txt
             badging.txt
             parity/build/golden.json
@@ -487,13 +501,16 @@ jobs:
           set -euo pipefail
           gradle --no-daemon -p native --no-build-cache \
             :plugin-math-tools:packagePluginZip \
-            :plugin-eink-theme:packagePluginZip 2>&1 | tee plugin-package.log
+            :plugin-eink-theme:packagePluginZip \
+            :plugin-mcp-server:packagePluginZip 2>&1 | tee plugin-package.log
           mkdir -p native/app/src/androidTest/assets
           cp native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
             native/app/src/androidTest/assets/math-tools-1.1.3.zip
           cp native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
             native/app/src/androidTest/assets/eink-theme-1.0.0.zip
-          ls -l native/app/src/androidTest/assets/math-tools-1.1.3.zip native/app/src/androidTest/assets/eink-theme-1.0.0.zip
+          cp native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip \
+            native/app/src/androidTest/assets/mcp-server-1.0.0.zip
+          ls -l native/app/src/androidTest/assets/math-tools-1.1.3.zip native/app/src/androidTest/assets/eink-theme-1.0.0.zip native/app/src/androidTest/assets/mcp-server-1.0.0.zip
 
       - name: 启用 KVM 权限
         run: |
@@ -711,6 +728,7 @@ jobs:
             :app:testDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
             :plugin-eink-theme:testDebugUnitTest \
+            :plugin-mcp-server:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
@@ -1198,6 +1216,7 @@ jobs:
             plugin-test-summary.txt plugin-zip.txt \
             native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
             native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
+            native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done

@@ -1,0 +1,9 @@
+{
+  "id": "mcp-server",
+  "name": "MCP 服务器",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minAppVersion": "2.1.0",
+  "entry": "com.nonvioce.cal.mcpplugin.McpServerPlugin",
+  "description": "把计算引擎开放给 AI 客户端：本地 HTTP MCP 服务器，提供求值、微积分、解方程等只读工具"
+}

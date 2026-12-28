@@ -140,6 +140,49 @@ class PluginLoaderInstrumentedTest {
     }
 
     @Test
+    fun installsAndLoadsRealMcpServerPluginOnArt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val workDir = File(context.cacheDir, "mcp-e2e-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            val zip = copyAssetZip(workDir, "mcp-server-1.0.0.zip")
+            val pluginsDir = File(workDir, "plugins")
+            val manager = PluginManager(pluginsDir, MemoryStateStore())
+
+            val installed = manager.install(zip)
+            assertEquals("mcp-server", installed.manifest.id)
+            assertEquals("MCP 服务器", installed.manifest.name)
+            assertEquals("1.0.0", installed.manifest.version)
+            assertEquals("apiVersion 3（插件 API 3）", 3, installed.manifest.apiVersion)
+            assertEquals("2.1.0", installed.manifest.minAppVersion)
+            assertEquals("com.nonvioce.cal.mcpplugin.McpServerPlugin", installed.manifest.entry)
+
+            manager.loadEnabledPlugins(context, File(workDir, "dex-cache")) { expr -> "host-eval:$expr" }
+            val item = manager.listInstalled().single()
+            assertNull("加载错误应为空，实际：${item.error}", item.error)
+            assertTrue("插件应已加载", manager.isLoaded("mcp-server"))
+
+            val pages = manager.toolPages()
+            assertEquals("应注册 1 个工具页", 1, pages.size)
+            val page = pages.single()
+            assertEquals("mcp-server", page.pluginId)
+            assertEquals("mcp-server", page.id)
+            assertEquals("MCP 服务器", page.name)
+            assertTrue(page.description.isNotBlank())
+            assertNotNull(manager.findToolPage("mcp-server", "mcp-server"))
+            assertNull(manager.findToolPage("mcp-server", "missing"))
+
+            val commands = manager.consoleCommands()
+            assertEquals("应注册 1 个控制台命令", 1, commands.size)
+            assertEquals("mcp", commands.single().name)
+            assertEquals("mcp-server", commands.single().pluginId)
+            assertNotNull(manager.findConsoleCommand("mcp"))
+            assertTrue("MCP 服务器插件不注册主题", manager.themes().isEmpty())
+        } finally {
+            workDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun directLoaderReturnsOkWithHostBridgeAndRejectsBadApiVersion() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val workDir = File(context.cacheDir, "plugin-e2e-direct-${System.nanoTime()}").apply { mkdirs() }

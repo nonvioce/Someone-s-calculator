@@ -29,4 +29,4 @@ plugins {
 }
 
 rootProject.name = "cal-native"
-include(":app", ":plugin-api", ":plugin-math-tools", ":plugin-eink-theme")
+include(":app", ":plugin-api", ":plugin-math-tools", ":plugin-eink-theme", ":plugin-mcp-server")

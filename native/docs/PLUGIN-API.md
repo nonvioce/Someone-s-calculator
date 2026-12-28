@@ -1,7 +1,8 @@
 # 插件开发文档（PLUGIN-API）
 
-面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 86）编写，
-所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`、`plugin-eink-theme/`。
+面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 87）编写，
+所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`、`plugin-eink-theme/`、
+`plugin-mcp-server/`。
 
 ---
 
@@ -23,6 +24,11 @@
     作为主题插件通过 `PluginHost.registerTheme` 注册。宿主内置主题只剩「默认（浅色 MD3）/ 樱花」；
     旧存档里的 `eInk=true` / `"eink"` 在安装了本插件后自动迁移为 `plugin:eink-theme:eink`，
     未安装时回落默认主题。
+  - `:plugin-mcp-server`（「MCP 服务器」，id=`mcp-server`，API 3，批次 87）：**纯插件、不改宿主**——在
+    插件工具页启停本地 HTTP 服务（MCP Streamable HTTP，默认端口 8734，`POST /mcp`），通过
+    `PluginHost.evaluate` 暴露 6 个只读 / 求值工具（`evaluate` / `differentiate` / `integrate` /
+    `solve` / `simplify` / `numeric`，Giac 语法）与 `history://recent` 资源；不提供会话变量、
+    LaTeX 工具与前台保活（宿主插件 API 3 尚未暴露这些能力）。
 
 ---
 
@@ -182,7 +188,7 @@ const val PLUGIN_API_VERSION = 3
   `manifest.apiVersion > PLUGIN_API_VERSION` 直接拒绝；因此 **apiVersion 1（旧插件 1.0.0）、2（math-tools 1.1.x）
   仍可安装/加载**，apiVersion 3 需要批次 86 及之后的宿主，apiVersion 4 会被拒绝；
 - 插件按需写 `apiVersion: 1`（只用基础能力）、`apiVersion: 2`（使用 `createFormulaView` / `approxDigits` / `isEInk`）
-  或 `apiVersion: 3`（使用 `registerTheme`）。
+  或 `apiVersion: 3`（使用 `registerTheme`）；批次 87 的 MCP 服务器插件没有升 API，仍按 `apiVersion: 3` 编译。
 
 ### 2.5 `manifest.json` 全部字段与校验规则
 
@@ -296,6 +302,11 @@ gradle -p native :plugin-math-tools:packagePluginZip
 主题插件 `:plugin-eink-theme` 同样有 `packagePluginZip`（产物 `build/dist/eink-theme-<pluginVersion>.zip`），
 发布流程在 `.github/workflows/eink-theme-release.yml`（tag `plugin-eink-theme-v*`）。最小主题插件可照它抄：
 入口类只调一次 `host.registerTheme(PluginTheme(...))`，依赖只需 `compileOnly(project(":plugin-api"))`。
+
+MCP 服务器插件 `:plugin-mcp-server` 的 `packagePluginZip` 产物是 `build/dist/mcp-server-<pluginVersion>.zip`，
+发布流程在 `.github/workflows/mcp-server-release.yml`（tag `plugin-mcp-server-v*`）。它演示了**不改宿主**也能
+做到的事：用 `ServerSocket` 自写极简 HTTP/1.1、用 org.json（Android 自带）做 JSON-RPC，协议层保持纯 JVM
+便于 JVM 单测。
 
 ---
 
@@ -415,6 +426,19 @@ gradle -p native :plugin-math-tools:packagePluginZip
      只能通过 `:plugin-api` 接口和上面列出的公开运行时交互；
    - 升级宿主依赖/改 keep 规则后，跑 CI 的 `check_plugin_runtime.py` 确认插件引用类名仍可解析。
 
+10. **插件重载与跨实例状态（批次 87，MCP 服务器插件经验）**
+    宿主在打开插件管理页、已注册工具页、插件工具宿主页时都会调用 `PluginManager.loadOnStartup`，
+    重新加载所有启用插件——插件入口类会被新的 `InMemoryDexClassLoader` 再实例化一次，旧实例的
+    静态字段不再可见；但旧实例启动的后台线程 / Socket 并不会自动消失。插件 API 3 也**没有**
+    `onDestroy` 回调、没有前台服务。
+    - 需要跨重载共享的运行状态（例如运行的服务器端口），用插件自己的 `SharedPreferences` 落盘，
+      并配一个随机 token 做实例归属校验（写 `commit()` 保证立即可见）；
+    - 需要停掉旧实例时，可以像 `plugin-mcp-server` 那样：旧实例在回环端口上暴露带 token 的
+      控制端点（`POST /__control/stop`），新实例探测 `GET /health` 确认身份后请求旧实例自停；
+    - 纯插件没有卸载回调：`plugin-mcp-server` 用守护线程看门狗每 2 秒检查宿主 `plugins` 偏好里的
+      `enabled.<id>` 与 `filesDir/plugins/<id>` 目录，被禁用 / 卸载后自行停服并清理运行标记；
+    - 纯插件也拿不到前台服务：App 进程被系统回收后后台线程随之结束，界面要如实告知用户。
+
 ---
 
 ## 6. 调试方案
@@ -457,13 +481,19 @@ $ANDROID_HOME/build-tools/35.0.0/dexdump /tmp/plugin-check/classes.dex | grep -n
 - 宿主 JVM 单测：`native/app/src/test/java/com/nonvioce/cal/plugin/PluginSystemTest.kt`
   （manifest / registry / zip 安装 / 只读化 / `PluginManager` 状态 / `PluginLoader` 源码契约与 cause 链）。
   真类加载器依赖设备 Android 运行时，JVM 侧只锁源码契约；在 CI 里随 `:app:testDebugUnitTest` 跑。
-- 插件单测：`native/plugin-math-tools/src/test/java/com/nonvioce/cal/mathplugin/MathToolsPluginTest.kt`
-  （用假 `PluginHost` 断言注册 17 个工具页、`evaluate` 委托等）；
+- 插件单测：
+  - `native/plugin-math-tools/src/test/java/com/nonvioce/cal/mathplugin/MathToolsPluginTest.kt`
+    （用假 `PluginHost` 断言注册 17 个工具页、`evaluate` 委托等）；
+  - `native/plugin-eink-theme/src/test/java/com/nonvioce/cal/einkplugin/EInkThemePluginTest.kt`
+    （假 `PluginHost` 断言注册 E-Ink 主题与调色板）；
+  - `native/plugin-mcp-server/src/test/java/com/nonvioce/cal/mcpplugin/McpPluginTest.kt`
+    （假 `PluginHost` + 真实 `org.json` 断言 MCP 协议、工具命令拼接、HTTP 解析与本地回环收发）；
 - 需要真实求值时，宿主测试侧有 `com.nonvioce.cal.tools.TestEngineBridge`（把插件 `PluginEval` 接回
   宿主 Giac 引擎，`Batch12/13/14/16/25Test` 里有 `TestEngineBridge.install()` 的用法）。
 
 ```bash
-gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest :plugin-eink-theme:testDebugUnitTest
+gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest \
+  :plugin-eink-theme:testDebugUnitTest :plugin-mcp-server:testDebugUnitTest
 # 本 NAS 不本地编译，以上命令在 GitHub Actions 的 Native (Android) CI 跑
 ```
 
@@ -516,9 +546,10 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest :pl
 | `plugin/MathToolsPluginE2ETest.kt` | `MathToolsPlugin` 注册 17 个工具页（id/名称/描述与 `ToolCatalog` 一致）+ 17 个工具 core 经 `PluginEval → PluginHost.evaluate → TestEngineBridge/SymjaEvalPool` 真实 Giac 求值冒烟（含绘图采样） |
 | `plugin/Batch79PluginTest.kt` | 插件 API 版本 2 / 旧插件 apiVersion 1 兼容、`createFormulaView` 宿主实现与插件接线、分布概率分数 TeX、卷积 TeX、错位相减结果 TeX、对称变换 C' 符号修复、1.1.0 manifest/zip/workflow 契约 |
 | `plugin/Batch86ThemePluginTest.kt` | 批次 86：`PluginTheme.isValidId`、`plugin:<pluginId>:<themeId>` 存储值往返、旧版 `eink` 迁移路径、各 Activity 按 `ThemePalette` 取色（不再含内置 eInk 分支）、`plugin-eink-theme` 模块 / manifest / 打包版本 / R8 keep / 校验脚本契约 |
-| `plugin-eink-theme/.../EInkThemePluginTest.kt` | 主题插件模块自身：注册单个 id=`eink` 主题、调色板与旧内置 E-Ink 一致、manifest 文本契约（1.0.0 / apiVersion 3） |
 | `plugin/Batch86ThemePluginTest.kt` | 批次 86：`PluginTheme.isValidId`、`plugin:<pluginId>:<themeId>` 存储值往返、旧版 `eink` 迁移路径、各 Activity 按 `ThemePalette` 取色（不再含内置 eInk 分支）、`plugin-eink-theme` 模块 / manifest / 打包版本 / R8 keep / 校验脚本契约 |
 | `plugin-eink-theme/.../EInkThemePluginTest.kt` | 主题插件模块自身：注册单个 id=`eink` 主题、调色板与旧内置 E-Ink 一致、manifest 文本契约（1.0.0 / apiVersion 3） |
+| `plugin/Batch87McpPluginTest.kt` | 批次 87：MCP 服务器插件（纯插件、不改宿主）契约——manifest / 打包版本、宿主 API 仍为 3 且未新增前台服务/API 4 方法、协议/工具命令/HTTP 层/跨实例协调与看门狗源码契约、工具页 UI、CI / 发布工作流 / 文档接入 |
+| `plugin-mcp-server/.../McpPluginTest.kt` | MCP 服务器插件模块自身：入口注册工具页 `mcp-server` 与控制台命令 `mcp`、manifest 版本、JSON-RPC（initialize 版本协商 / ping / tools/list / tools/call 6 工具命令拼接与精度钳制 / isError / resources / 错误码 / 批量与通知）、HTTP 路由 / CORS / 控制端点、HTTP 解析上限与真实回环 Socket 收发、端口占用报错 |
 | `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约（1.1.3 / apiVersion 2） |
 
 `PluginSystemTest` / `Batch77PluginTest` 还会读取 `native/app/proguard-rules.pro` 断言：
@@ -531,21 +562,27 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest :pl
 
 1. `PluginManager.install(zip)` → `PluginInstaller` 解压并只读化 `classes.dex`；
 2. `PluginManager.loadEnabledPlugins` / `PluginLoader.load` → API 26+ 真 `InMemoryDexClassLoader`
-   加载官方 `math-tools-1.1.0.zip` 的 dex；
+   加载官方插件 zip 的 dex：`math-tools-1.1.3.zip`、`eink-theme-1.0.0.zip`、`mcp-server-1.0.0.zip`；
 3. 断言入口 `MathToolsPlugin` 实例化成功、17 个工具页注册且 id/名称正确、无控制台命令、
    错误状态为空；`PluginHostImpl.evaluate` 委托给测试注入的 lambda；
-4. 断言 `apiVersion` 过高与缺 `classes.dex` 的错误文案；`apiVersion = 1` 的旧 manifest 仍加载成功（向后兼容）。
+4. 断言 `EInkThemePlugin` 注册 id=`eink` 主题且调色板与宿主约定一致（白底黑字、1dp 描边、monochrome）；
+5. 断言 `McpServerPlugin` 注册工具页 `mcp-server`（「MCP 服务器」）与控制台命令 `mcp`，不注册主题；
+6. 断言 `apiVersion` 过高与缺 `classes.dex` 的错误文案；`apiVersion = 1` 的旧 manifest 仍加载成功（向后兼容）。
 
 ### 7.3 本地 / CI 怎么跑
 
 ```bash
 # 1) 生成测试用插件 zip（需要 Android SDK build-tools 的 d8）
-gradle -p native :plugin-math-tools:packagePluginZip
+gradle -p native :plugin-math-tools:packagePluginZip :plugin-eink-theme:packagePluginZip :plugin-mcp-server:packagePluginZip
 
 # 2) 放进 androidTest assets（CI 同款步骤）
 mkdir -p native/app/src/androidTest/assets
-cp native/plugin-math-tools/build/dist/math-tools-1.1.0.zip \
-   native/app/src/androidTest/assets/math-tools-1.1.0.zip
+cp native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
+   native/app/src/androidTest/assets/math-tools-1.1.3.zip
+cp native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
+   native/app/src/androidTest/assets/eink-theme-1.0.0.zip
+cp native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip \
+   native/app/src/androidTest/assets/mcp-server-1.0.0.zip
 
 # 3) 起模拟器（或连真机）后跑 instrumented test
 gradle -p native :app:connectedDebugAndroidTest
