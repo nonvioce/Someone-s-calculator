@@ -1,0 +1,114 @@
+name: Giac 体积矩阵（实验）
+
+# 批次 88：只量化 libgiac_jni.so 的体积选项，不改正式构建脚本、不产出进 APK 的库。
+# 仅在改动本文件或 giac-size.sh 时触发（不占用 native-ci 的额度）。
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/giac-size.yml'
+      - '.github/workflows/giac-size.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 准备 NDK
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION"
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 恢复 Giac 构建缓存（只读）
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/giac-probe
+          key: giac-e6a23b0-${{ runner.os }}-${{ hashFiles('native/scripts/giac_common.sh', 'native/scripts/build_giac_android.sh', 'native/scripts/build_giac_host.sh', 'native/app/src/main/cpp/giac_jni.cpp') }}
+          restore-keys: |
+            giac-e6a23b0-${{ runner.os }}-
+
+      - name: 跑体积矩阵（base）
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set +e
+          bash .github/workflows/giac-size.sh base 2>&1 | tee giac-size-base.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: 回传结果
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan giac-size-${{ github.run_id }}-base
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f giac-size-base.txt 2>/dev/null || true
+          git commit -q -m "ci: giac size matrix base for ${{ github.sha }}" || true
+          git push -f -q origin HEAD:refs/heads/giac-size-${{ github.run_id }}-base || true
+
+  lto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 准备 NDK
+        id: ndk_setup
+        run: |
+          set -euo pipefail
+          NDK_VERSION=27.0.12077973
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            sdkm=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+            yes | "$sdkm" --licenses >/dev/null 2>&1 || true
+            "$sdkm" --install "ndk;$NDK_VERSION"
+          fi
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION"
+          echo "ndk_home=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 恢复 Giac 构建缓存（只读）
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/giac-probe
+          key: giac-e6a23b0-${{ runner.os }}-${{ hashFiles('native/scripts/giac_common.sh', 'native/scripts/build_giac_android.sh', 'native/scripts/build_giac_host.sh', 'native/app/src/main/cpp/giac_jni.cpp') }}
+          restore-keys: |
+            giac-e6a23b0-${{ runner.os }}-
+
+      - name: 跑体积矩阵（lto）
+        env:
+          ANDROID_NDK_VERSION: '27.0.12077973'
+          ANDROID_NDK_HOME: ${{ steps.ndk_setup.outputs.ndk_home }}
+        run: |
+          set +e
+          bash .github/workflows/giac-size.sh lto 2>&1 | tee giac-size-lto.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: 回传结果
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout --orphan giac-size-${{ github.run_id }}-lto
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f giac-size-lto.txt 2>/dev/null || true
+          git commit -q -m "ci: giac size matrix lto for ${{ github.sha }}" || true
+          git push -f -q origin HEAD:refs/heads/giac-size-${{ github.run_id }}-lto || true
