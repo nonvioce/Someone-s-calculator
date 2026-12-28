@@ -54,8 +54,11 @@ case "${VARIANT}" in
         ;;
 esac
 
+# _GNU_SOURCE：g++ 对 C++ 默认预定义，clang++ 在 -std=c++11 下不定义，
+# 而 libstdc++ 15 的 bits/messages_members.h 需要 bindtextdomain/textdomain（否则编译失败）。
+# 这是宿主工具链差异，与 LTO 无关；arm64/bionic 构建（libc++）不需要这个宏。
 CFLAGS=(
-    -std=c++11 -fpermissive -fno-strict-aliasing -fexceptions
+    -std=c++11 -fpermissive -fno-strict-aliasing -fexceptions -D_GNU_SOURCE
     "${OPT}" -DNDEBUG -g0
     -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden
     "${GIAC_HOST_DEFINES[@]}"
