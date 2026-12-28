@@ -1,8 +1,9 @@
 name: Giac 候选参数功能验证（实验）
 
-# 批次 88：arm64 库无法在 CI 上跑功能测试，这里用宿主 x86_64 库 + 同一组编译/链接参数
-# 跑真 Giac 的 JVM 单测（GiacProbeTest + FunctionAuditTest 218 函数），
-# 确认「体积变小但功能不变」。仅在改动本文件或 giac-verify.sh 时触发。
+# 批次 88：arm64 库无法在 CI 上跑功能测试，这里用宿主 x86_64 库 + 同一组编译/链接参数，
+# 直接用 JNI 探针跑一批 Giac 表达式（覆盖求值 / 数值 / TeX / 会话），
+# 再把「控制组（无 LTO）」与「实验组（开 LTO）」的输出逐行 diff，确认体积变小但功能不变。
+# 仅在改动本文件 / giac-verify.sh / giac-probe.sh 时触发。
 on:
   push:
     branches:
@@ -10,6 +11,7 @@ on:
     paths:
       - '.github/workflows/giac-verify.yml'
       - '.github/workflows/giac-verify.sh'
+      - '.github/workflows/giac-probe.sh'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,7 @@ permissions:
 jobs:
   no-lto:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
@@ -29,14 +31,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 准备 Android SDK
-        run: |
-          set +e
-          sdkm=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
-          yes | "$sdkm" --licenses >/dev/null 2>&1 || true
-          "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" >/dev/null 2>&1 || true
-          exit 0
-
       - name: 恢复 Giac 构建缓存（只读）
         uses: actions/cache/restore@v4
         with:
@@ -45,42 +39,19 @@ jobs:
           restore-keys: |
             giac-e6a23b0-${{ runner.os }}-
 
-      - name: 构建宿主库（clang -Oz，无 LTO）
+      - name: 构建宿主库（控制组：无 LTO）
         continue-on-error: true
         run: |
           set +e
-          CXX=clang++ bash .github/workflows/giac-verify.sh no-lto 2>&1 | tee verify-build.txt
+          bash .github/workflows/giac-verify.sh no-lto 2>&1 | tee verify-build.txt
           exit ${PIPESTATUS[0]}
 
-      - name: 配置 Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.5.0'
-
-      - name: 跑真 Giac 的 JVM 单测
+      - name: JNI 探针跑真 Giac
         continue-on-error: true
         run: |
           set +e
-          gradle --no-daemon -p native \
-            :app:testDebugUnitTest \
-            --tests 'com.nonvioce.cal.GiacProbeTest' \
-            --tests 'com.nonvioce.cal.FunctionAuditTest' \
-            --stacktrace 2>&1 | tee verify-test.txt
-          rc=${PIPESTATUS[0]}
-          python3 -I - <<'PY' | tee verify-summary.txt
-          import glob
-          import xml.etree.ElementTree as ET
-
-          tests = failures = errors = skipped = 0
-          for path in glob.glob('native/app/build/test-results/testDebugUnitTest/TEST-*.xml'):
-              root = ET.parse(path).getroot()
-              tests += int(root.get('tests', 0))
-              failures += int(root.get('failures', 0))
-              errors += int(root.get('errors', 0))
-              skipped += int(root.get('skipped', 0))
-          print(f'variant=no-lto tests={tests} failures={failures} errors={errors} skipped={skipped}')
-          PY
-          exit $rc
+          bash .github/workflows/giac-probe.sh "$PWD/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so" 2>&1 | tee verify-probe.txt
+          exit ${PIPESTATUS[0]}
 
       - name: 回传结果
         if: always()
@@ -91,7 +62,7 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout --orphan giac-verify-${{ github.run_id }}-no-lto
           git rm -rf --cached . >/dev/null 2>&1 || true
-          for f in verify-build.txt verify-test.txt verify-summary.txt; do
+          for f in verify-build.txt verify-probe.txt; do
             [ -f "$f" ] && git add -f "$f"
           done
           git status --short | head -n 10
@@ -100,7 +71,7 @@ jobs:
 
   lto:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
@@ -111,14 +82,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 准备 Android SDK
-        run: |
-          set +e
-          sdkm=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
-          yes | "$sdkm" --licenses >/dev/null 2>&1 || true
-          "$sdkm" --install "platform-tools" "platforms;android-36" "build-tools;35.0.0" >/dev/null 2>&1 || true
-          exit 0
-
       - name: 恢复 Giac 构建缓存（只读）
         uses: actions/cache/restore@v4
         with:
@@ -127,42 +90,19 @@ jobs:
           restore-keys: |
             giac-e6a23b0-${{ runner.os }}-
 
-      - name: 构建宿主库（clang -Oz + ThinLTO）
+      - name: 构建宿主库（实验组：开 LTO）
         continue-on-error: true
         run: |
           set +e
-          CXX=clang++ bash .github/workflows/giac-verify.sh lto 2>&1 | tee verify-build.txt
+          bash .github/workflows/giac-verify.sh lto 2>&1 | tee verify-build.txt
           exit ${PIPESTATUS[0]}
 
-      - name: 配置 Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.5.0'
-
-      - name: 跑真 Giac 的 JVM 单测
+      - name: JNI 探针跑真 Giac
         continue-on-error: true
         run: |
           set +e
-          gradle --no-daemon -p native \
-            :app:testDebugUnitTest \
-            --tests 'com.nonvioce.cal.GiacProbeTest' \
-            --tests 'com.nonvioce.cal.FunctionAuditTest' \
-            --stacktrace 2>&1 | tee verify-test.txt
-          rc=${PIPESTATUS[0]}
-          python3 -I - <<'PY' | tee verify-summary.txt
-          import glob
-          import xml.etree.ElementTree as ET
-
-          tests = failures = errors = skipped = 0
-          for path in glob.glob('native/app/build/test-results/testDebugUnitTest/TEST-*.xml'):
-              root = ET.parse(path).getroot()
-              tests += int(root.get('tests', 0))
-              failures += int(root.get('failures', 0))
-              errors += int(root.get('errors', 0))
-              skipped += int(root.get('skipped', 0))
-          print(f'variant=lto tests={tests} failures={failures} errors={errors} skipped={skipped}')
-          PY
-          exit $rc
+          bash .github/workflows/giac-probe.sh "$PWD/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so" 2>&1 | tee verify-probe.txt
+          exit ${PIPESTATUS[0]}
 
       - name: 回传结果
         if: always()
@@ -173,7 +113,7 @@ jobs:
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout --orphan giac-verify-${{ github.run_id }}-lto
           git rm -rf --cached . >/dev/null 2>&1 || true
-          for f in verify-build.txt verify-test.txt verify-summary.txt; do
+          for f in verify-build.txt verify-probe.txt; do
             [ -f "$f" ] && git add -f "$f"
           done
           git status --short | head -n 10
