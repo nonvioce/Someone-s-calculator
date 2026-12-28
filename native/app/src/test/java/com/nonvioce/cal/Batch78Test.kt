@@ -139,9 +139,10 @@ class Batch78Test {
         assertTrue("空态提示去设置里装插件", page.contains("设置 → 插件管理"))
         assertTrue("onResume 重新查询刷新", page.contains("override fun onResume()") &&
             page.contains("refreshRegistered()"))
-        assertTrue("三主题 + E-Ink", page.contains("AppSettings.theme(this)") &&
+        assertTrue("主题（内置 + 插件主题 palette）", page.contains("AppSettings.theme(this)") &&
             page.contains("AppThemes.apply(this, appTheme)") &&
-            page.contains("WindowAppearance.applySystemBars") && page.contains("eInk"))
+            page.contains("WindowAppearance.applySystemBars") && page.contains("ThemePalette") &&
+            page.contains("palette?.onSurface"))
 
         val nav = source("java/com/nonvioce/cal/ui/NavRailView.kt")
         assertTrue("NavRail 插件入口标签为「插件工具」", nav.contains("\"插件工具\""))

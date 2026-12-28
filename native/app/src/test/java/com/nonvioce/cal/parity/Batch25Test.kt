@@ -193,20 +193,26 @@ class Batch25Test {
 
     @Test
     fun themeEnumAndMigration() {
-        assertEquals(listOf("default", "eink", "sakura"), AppTheme.entries.map { it.storageValue })
+        // 批次 86：E-Ink 移出本体改为插件主题，内置只剩默认 / 樱花。
+        assertEquals(listOf("default", "sakura"), AppTheme.entries.map { it.storageValue })
         assertEquals(AppTheme.SAKURA, AppTheme.from("sakura"))
-        assertEquals(AppTheme.EINK, AppTheme.from("eink"))
+        assertEquals(AppTheme.DEFAULT, AppTheme.from("default"))
         assertNull("无存档字符串时由 theme() 回落默认", AppTheme.from(null))
+        assertNull("eink 不再是内置主题存储值", AppTheme.from("eink"))
         assertNull(AppTheme.from("bogus"))
         val settings = source("java/com/nonvioce/cal/AppSettings.kt")
         assertTrue("主题持久化键", settings.contains("const val KEY_THEME = \"theme\""))
-        assertTrue("旧 eInk 迁移为 EINK/DEFAULT", settings.contains("p.getBoolean(KEY_EINK, false)"))
-        assertTrue("非法存档回落到旧键/默认", settings.contains("AppTheme.from(p.getString(KEY_THEME, null))"))
-        assertTrue("setTheme 同步旧键", settings.contains("putBoolean(KEY_EINK, theme == AppTheme.EINK)"))
-        assertTrue("eInk 兼容读取走主题", settings.contains("fun eInk(context: Context): Boolean = theme(context) == AppTheme.EINK"))
+        assertTrue("旧 eInk 布尔键迁移为 LEGACY_EINK_VALUE", settings.contains("p.getBoolean(KEY_EINK, false)"))
+        assertTrue("插件主题存储值前缀", settings.contains("const val PLUGIN_THEME_PREFIX = \"plugin:\""))
+        assertTrue("非法存档回落到旧键/默认", settings.contains("AppTheme.from(stored) != null"))
+        assertTrue("setThemeValue 同步旧键", settings.contains("putBoolean(KEY_EINK, value == LEGACY_EINK_VALUE)"))
+        assertFalse("旧 eInk() 兼容读取已随内置主题移除", settings.contains("fun eInk(context: Context)"))
         val themes = source("java/com/nonvioce/cal/AppThemes.kt")
         assertTrue("Sakura 走 Theme_Cal_Sakura", themes.contains("R.style.Theme_Cal_Sakura"))
-        assertTrue("Sakura/E-Ink 系统栏用浅色图标策略", themes.contains("AppTheme.EINK || theme == AppTheme.SAKURA"))
+        assertTrue("Sakura 系统栏用浅色图标策略", themes.contains("theme == AppTheme.SAKURA"))
+        assertTrue("插件主题按 plugin:pid:tid 查已注册主题", themes.contains("PluginManager.findTheme(context, ref.first, ref.second)"))
+        assertTrue("旧版 \"eink\" 按主题 id 迁移到已注册插件主题", themes.contains("PluginManager.findThemeById(context, value)"))
+        assertTrue("插件主题系统栏图标深浅按 palette.lightSystemBars", themes.contains("resolved.palette?.lightSystemBars"))
     }
 
     @Test
@@ -233,13 +239,13 @@ class Batch25Test {
         )) {
             val src = source(rel)
             assertTrue("$rel 启动时应用主题", src.contains("AppThemes.apply(this, appTheme)"))
-            assertTrue("$rel onResume 检测主题切换重建", src.contains("AppSettings.theme(this)") &&
+            assertTrue("$rel onResume 检测主题切换（含插件主题）重建", src.contains("AppThemes.key(this)") &&
                 src.contains("recreate()"))
         }
         val settings = source("java/com/nonvioce/cal/SettingsActivity.kt")
         assertTrue("设置页统一成主题单选", settings.contains("buildThemeSelector") &&
             settings.contains("RadioGroup") && settings.contains("AppTheme.entries"))
         assertFalse("旧 E-Ink 开关已并入主题选择", settings.contains("private fun buildEInkSwitch"))
-        assertTrue("选择后落盘并立即重建", settings.contains("AppSettings.setTheme(this@SettingsActivity, chosen)"))
+        assertTrue("选择后落盘并立即重建", settings.contains("AppSettings.setThemeValue(this@SettingsActivity, chosen)"))
     }
 }

@@ -24,6 +24,7 @@ class PluginHostImpl(
 ) : PluginHost {
     private val pages = mutableListOf<PluginToolPage>()
     private val commands = mutableListOf<PluginConsoleCommand>()
+    private val themes = mutableListOf<PluginTheme>()
     private val commandName = Regex("^[a-z][a-z0-9_-]{0,31}$")
 
     override fun registerToolPage(
@@ -52,6 +53,20 @@ class PluginHostImpl(
         commands.add(PluginConsoleCommand(pluginId, normalized, help, handler))
     }
 
+    /** 批次 86（API 3）：登记主题；id 必须合法且同一插件内不重复。 */
+    override fun registerTheme(theme: PluginTheme) {
+        if (!PluginTheme.isValidId(theme.id)) {
+            throw IllegalArgumentException("主题 id 非法：" + theme.id)
+        }
+        if (theme.name.isBlank()) {
+            throw IllegalArgumentException("主题名称不能为空")
+        }
+        if (themes.any { it.id == theme.id }) {
+            throw IllegalArgumentException("重复的主题 id：" + theme.id)
+        }
+        themes.add(theme)
+    }
+
     override fun evaluate(expr: String): String = evaluator(expr)
 
     /** 批次 79（API 2）：插件公式行复用宿主 TexView 渲染（见 [MathFormulaView]）。 */
@@ -65,13 +80,17 @@ class PluginHostImpl(
     /** 批次 79（API 2）：读宿主设置里的近似位数（默认 10，范围 0..15）。 */
     override fun approxDigits(): Int = com.nonvioce.cal.AppSettings.approxDigits(context)
 
-    /** 批次 79（API 2）：宿主主题是否为 E-Ink。 */
-    override fun isEInk(): Boolean =
-        com.nonvioce.cal.AppSettings.theme(context) == com.nonvioce.cal.AppTheme.EINK
+    /**
+     * 批次 79（API 2）/ 批次 86：宿主当前主题是否为灰阶 E-Ink 风格。
+     * E-Ink 主题改由主题插件提供后，改为读取生效主题 palette.monochrome。
+     */
+    override fun isEInk(): Boolean = com.nonvioce.cal.AppThemes.isMonochrome(context)
 
     fun toolPages(): List<PluginToolPage> = pages.toList()
 
     fun consoleCommands(): List<PluginConsoleCommand> = commands.toList()
+
+    fun themes(): List<PluginTheme> = themes.toList()
 }
 
 /**

@@ -62,6 +62,9 @@ REQUIRED = [
     "com/nonvioce/cal/plugin/PluginHost",
     "com/nonvioce/cal/plugin/PluginToolPage",
     "com/nonvioce/cal/plugin/PluginConsoleCommand",
+    # 批次 86（API 3）：主题插件 eink-theme 引用 PluginTheme / ThemePalette
+    "com/nonvioce/cal/plugin/PluginTheme",
+    "com/nonvioce/cal/plugin/ThemePalette",
 ]
 
 

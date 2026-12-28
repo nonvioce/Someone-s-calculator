@@ -57,7 +57,8 @@ class TopBarToolsNavTest {
             cursor = idx
         }
         assertTrue("展开态菜单按钮用 MD3 secondaryContainer", src.contains("colorSecondaryContainer"))
-        assertTrue("E-Ink 用白底黑图标", src.contains("eInk") && src.contains("Color.WHITE") && src.contains("Color.BLACK"))
+        assertTrue("插件主题按 ThemePalette 取色（surface/onSurface/outline）", src.contains("ThemePalette") &&
+            src.contains("p?.surface") && src.contains("p?.onSurface") && src.contains("p.outlineWidthDp"))
         assertTrue("图标必须有 contentDescription 无障碍名称", src.contains("contentDescription = description"))
         assertTrue("精确/近似切换用纯图标且状态可辨", src.contains("R.drawable.ic_action_approx") &&
             src.contains("R.drawable.ic_action_exact"))

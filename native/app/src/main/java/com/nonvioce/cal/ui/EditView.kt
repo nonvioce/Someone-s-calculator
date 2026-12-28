@@ -35,7 +35,7 @@ class EditView @JvmOverloads constructor(
 
     var onChanged: (() -> Unit)? = null
 
-    var mathColors: MathColors = MathPalette.eInk()
+    var mathColors: MathColors = MathPalette.baseline()
         set(value) {
             field = value
             invalidateLayout()

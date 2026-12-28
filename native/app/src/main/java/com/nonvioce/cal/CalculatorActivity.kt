@@ -31,6 +31,7 @@ import com.nonvioce.cal.parity.recentHistoryForPreview
 import com.nonvioce.cal.parity.formatCalculatorResult
 import com.nonvioce.cal.parity.SessionStore
 import com.nonvioce.cal.parity.functionTemplatePrefill
+import com.nonvioce.cal.plugin.ThemePalette
 import com.nonvioce.cal.ui.ConsoleActivity
 import com.nonvioce.cal.ui.DisplaySpec
 import com.nonvioce.cal.ui.EditView
@@ -44,14 +45,15 @@ import com.nonvioce.cal.ui.TexView
  *  · 输入区是自绘的结构化编辑器（[EditView] + ExprDoc），键面直接驱动编辑动作；
  *  · 结果区用 [TexView] 画 Symja 的 TeX，解析失败退回纯文本；
  *  · 长结果不缩字号：宽了横向滚、高了纵向滚（沿用 main 的 result_viewport 口径）；
- *  · E-Ink 覆盖键面 / 输入区 / 结果区 / 窗口底色。
+ *  · 插件主题（如 E-Ink）按 ThemePalette 覆盖键面 / 输入区 / 结果区 / 窗口底色。
  */
 class CalculatorActivity : AppCompatActivity() {
 
     private lateinit var prefs: android.content.SharedPreferences
     private lateinit var historyStore: SessionHistoryStore
     private var approximate = false
-    private var eInk = false
+    private var palette: ThemePalette? = null
+    private var themeKey = ""
     private var appTheme = AppTheme.DEFAULT
     private var approxDigits = AppSettings.DEFAULT_APPROX_DIGITS
 
@@ -77,7 +79,9 @@ class CalculatorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = AppSettings.prefs(this)
         approximate = prefs.getBoolean(AppSettings.KEY_APPROXIMATE, false)
-        eInk = appTheme == AppTheme.EINK
+        val resolved = AppThemes.resolve(this)
+        palette = resolved.palette
+        themeKey = resolved.storageValue
         approxDigits = AppSettings.approxDigits(this)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -104,7 +108,7 @@ class CalculatorActivity : AppCompatActivity() {
 
         setupNavRail()
         applyInsets()
-        applyEInk()
+        applyTheme()
         setupInput()
         setupKeypad()
         historyPreview.setOnClickListener { showHistoryDialog() }
@@ -136,17 +140,14 @@ class CalculatorActivity : AppCompatActivity() {
 
     /**
      * 从设置页返回时重新读取持久化设置：
-     * · E-Ink 变化 → recreate 让整套配色立即生效；
+     * · 主题变化（内置主题或插件主题）→ recreate 让整套配色立即生效；
      * · 近似位数变化 → 更新并重新预览当前表达式（立即生效）。
      */
     override fun onResume() {
         super.onResume()
         // 共享 store 已在控制台记录新条目；返回主页面时刷新历史预览。
         updateHistoryPreview()
-        val latestTheme = AppSettings.theme(this)
-        if (latestTheme != appTheme) {
-            appTheme = latestTheme
-            eInk = latestTheme == AppTheme.EINK
+        if (AppThemes.key(this) != themeKey) {
             recreate()
             return
         }
@@ -161,7 +162,7 @@ class CalculatorActivity : AppCompatActivity() {
 
     private fun setupNavRail() {
         navRail.setApproximate(approximate)
-        navRail.setEInk(eInk)
+        navRail.setPalette(palette)
         navRail.setCallbacks(
             onToggle = { /* 展开/收起只占顶栏一条，不挤压键盘 */ },
             onPlugins = { startActivity(Intent(this, RegisteredPluginsActivity::class.java)) },
@@ -181,7 +182,7 @@ class CalculatorActivity : AppCompatActivity() {
     }
 
     private fun showFunctionPalette() {
-        FunctionPaletteDialog.show(this, eInk) { name, kind ->
+        FunctionPaletteDialog.show(this, palette) { name, kind ->
             when (kind) {
                 FunctionPaletteDialog.PickKind.FUNCTION -> input.makeFunction(
                     name,
@@ -209,7 +210,7 @@ class CalculatorActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
             ),
         )
-        keypad.setPages(CalcKeypad.pages, eInk) { key -> onKey(key) }
+        keypad.setPages(CalcKeypad.pages, palette) { key -> onKey(key) }
     }
 
     /**
@@ -230,18 +231,15 @@ class CalculatorActivity : AppCompatActivity() {
             historyScroll.visibility = View.INVISIBLE
             return
         }
-        val variant = if (eInk) {
-            Color.BLACK
-        } else {
-            MaterialColors.getColor(
-                display,
-                com.google.android.material.R.attr.colorOnSurfaceVariant,
-                Color.BLACK,
-            )
-        }
+        val p = palette
+        val variant = p?.onSurface ?: MaterialColors.getColor(
+            display,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
+            Color.BLACK,
+        )
         val historyMathColors = result.mathColors
         val historyFontPx = DisplaySpec.HISTORY_SP * resources.displayMetrics.scaledDensity
-        val historyErrorColor = if (eInk) Color.BLACK else variant
+        val historyErrorColor = p?.error ?: variant
         val historyEntryGapPx = dp(DisplaySpec.HISTORY_ENTRY_GAP_DP)
         lines.forEachIndexed { index, line ->
             val alpha = DisplaySpec.HISTORY_FADE_ALPHAS[
@@ -465,7 +463,7 @@ class CalculatorActivity : AppCompatActivity() {
             typeface = android.graphics.Typeface.MONOSPACE
             setTextIsSelectable(true)
             setPadding(dp(16), dp(8), dp(16), dp(8))
-            setTextColor(if (eInk) Color.BLACK else MaterialColors.getColor(
+            setTextColor(palette?.onSurface ?: MaterialColors.getColor(
                 window.decorView,
                 com.google.android.material.R.attr.colorOnSurface,
                 Color.BLACK,
@@ -478,23 +476,22 @@ class CalculatorActivity : AppCompatActivity() {
             .setPositiveButton("关闭", null)
             .create()
         dialog.show()
-        if (eInk) {
-            dialog.window?.setBackgroundDrawable(
-                android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.BLACK)
-                    cornerRadius = dp(12).toFloat()
-                },
-            )
-            val titleId = resources.getIdentifier("alertTitle", "id", packageName)
-            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
-        }
+        val p = palette ?: return
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(p.surface)
+                if (p.outlineWidthDp > 0) setStroke(dp(p.outlineWidthDp), p.outline)
+                cornerRadius = dp(12).toFloat()
+            },
+        )
+        val titleId = resources.getIdentifier("alertTitle", "id", packageName)
+        if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(p.onSurface)
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.primary)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    // ------------------------------------------------------------------ 系统栏 / E-Ink
+    // ------------------------------------------------------------------ 系统栏 / 主题配色
 
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -504,26 +501,26 @@ class CalculatorActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 
-    private fun applyEInk() {
+    private fun applyTheme() {
         applyMathColors()
-        navRail.setEInk(eInk)
-        if (!eInk) return
-        val white = Color.WHITE
-        window.setBackgroundDrawable(ColorDrawable(white))
-        root.setBackgroundColor(white)
-        display.setBackgroundColor(white)
-        navRail.setEInk(true)
+        navRail.setPalette(palette)
+        val p = palette ?: return
+        window.setBackgroundDrawable(ColorDrawable(p.background))
+        root.setBackgroundColor(p.background)
+        display.setBackgroundColor(p.background)
     }
 
     /** 自绘视图不吃 XML 的 textColor，颜色必须在代码里喂进去。 */
     private fun applyMathColors() {
-        if (eInk) {
-            input.mathColors = MathPalette.eInk()
-            result.mathColors = MathPalette.eInk()
-            result.errorTextColor = Color.BLACK
+        val p = palette
+        if (p != null) {
+            val colors = MathPalette.fromTheme(p)
+            input.mathColors = colors
+            result.mathColors = colors
+            result.errorTextColor = p.error
             return
         }
         val surface = MaterialColors.getColor(

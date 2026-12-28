@@ -1,0 +1,9 @@
+{
+  "id": "eink-theme",
+  "name": "E-Ink 主题",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minAppVersion": "2.1.0",
+  "entry": "com.nonvioce.cal.einkplugin.EInkThemePlugin",
+  "description": "E-Ink 墨水屏主题：白底黑字灰阶、无阴影，适合墨水屏与强光环境阅读"
+}

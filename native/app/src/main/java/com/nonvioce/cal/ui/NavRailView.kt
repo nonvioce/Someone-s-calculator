@@ -14,6 +14,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.google.android.material.color.MaterialColors
 import com.nonvioce.cal.R
+import com.nonvioce.cal.plugin.ThemePalette
 
 /**
  * 顶栏图标条（批次 9c，对照 Flutter `lib/nav_rail.dart`）。
@@ -24,14 +25,15 @@ import com.nonvioce.cal.R
  *  · 只给图标不给可见汉字，名称只写进 contentDescription（无障碍）。
  *  · 只占顶栏一条（44dp），展开不挤键盘；窄屏横向滚动兜底，不溢出。
  *  · 右侧固定两个动作：精确/近似切换（纯图标 "=" / "≈" + 状态色 + 无障碍描述）与函数面板。
- *  · 展开态菜单按钮用 MD3 secondaryContainer；E-Ink 白底黑图标、1dp 黑描边。
+ *  · 展开态菜单按钮用 MD3 secondaryContainer；插件主题（如 E-Ink）按 ThemePalette 取色，
+ *    白底黑图标，描边宽度由 palette.outlineWidthDp 决定。
  */
 class NavRailView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
     private var expanded = false
     private var approximate = false
 
@@ -144,9 +146,10 @@ class NavRailView @JvmOverloads constructor(
         action()
     }
 
-    fun setEInk(value: Boolean) {
-        if (eInk == value) return
-        eInk = value
+    /** 批次 86：注入插件主题配色；null 表示内置主题（沿用 MD3 属性取色）。 */
+    fun setPalette(value: ThemePalette?) {
+        if (palette == value) return
+        palette = value
         renderState()
     }
 
@@ -165,18 +168,20 @@ class NavRailView @JvmOverloads constructor(
     }
 
     private fun renderState() {
-        val surface = if (eInk) Color.WHITE else attrColor(
+        val p = palette
+        val surface = p?.surface ?: attrColor(
             com.google.android.material.R.attr.colorSurface, 0xFFFEF7FF.toInt(),
         )
-        val iconNormal = if (eInk) Color.BLACK else attrColor(
+        val iconNormal = p?.onSurface ?: attrColor(
             com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F.toInt(),
         )
-        val indicatorBg = if (eInk) Color.WHITE else attrColor(
+        val indicatorBg = p?.surface ?: attrColor(
             com.google.android.material.R.attr.colorSecondaryContainer, 0xFFE8DEF8.toInt(),
         )
-        val onIndicator = if (eInk) Color.BLACK else attrColor(
+        val onIndicator = p?.onSurface ?: attrColor(
             com.google.android.material.R.attr.colorOnSecondaryContainer, 0xFF1D192B.toInt(),
         )
+        val indicatorStroke = if (p != null && p.outlineWidthDp > 0) p.outline else Color.TRANSPARENT
 
         setBackgroundColor(surface)
 
@@ -187,7 +192,7 @@ class NavRailView @JvmOverloads constructor(
         )
         menuButton.background = rippleBackground(
             if (expanded) indicatorBg else Color.TRANSPARENT,
-            if (expanded && eInk) Color.BLACK else Color.TRANSPARENT,
+            if (expanded) indicatorStroke else Color.TRANSPARENT,
         )
 
         // 保持滚动容器占位（weight=1），收起时只藏里面的图标行，右侧两个动作仍钉在最右。
@@ -208,15 +213,15 @@ class NavRailView @JvmOverloads constructor(
         )
         approxButton.background = rippleBackground(
             if (approximate) indicatorBg else Color.TRANSPARENT,
-            if (approximate && eInk) Color.BLACK else Color.TRANSPARENT,
+            if (approximate) indicatorStroke else Color.TRANSPARENT,
         )
 
         functionsButton.imageTintList = android.content.res.ColorStateList.valueOf(iconNormal)
     }
 
-    /** 批次 32：图标按钮加 Material ripple 反馈（E-Ink 用 20% 黑按态，普通主题 12% 黑）。 */
+    /** 批次 32：图标按钮加 Material ripple 反馈（插件主题用 palette.ripple，普通主题 12% 黑）。 */
     private fun rippleBackground(fill: Int, stroke: Int): android.graphics.drawable.Drawable {
-        val rippleColor = if (eInk) 0x33000000 else 0x1F000000
+        val rippleColor = palette?.ripple ?: 0x1F000000
         return android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(rippleColor),
             roundedBackground(fill, stroke),
@@ -229,7 +234,7 @@ class NavRailView @JvmOverloads constructor(
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(20).toFloat()
             setColor(fill)
-            if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
+            if (stroke != Color.TRANSPARENT) setStroke(dp((palette?.outlineWidthDp ?: 1).coerceAtLeast(1)), stroke)
         }
 
     private fun attrColor(attr: Int, fallback: Int): Int =

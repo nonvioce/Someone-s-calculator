@@ -73,9 +73,10 @@ class Batch63Test {
         assertTrue("默认为空与第三方风险说明", page.contains("默认不带任何插件") &&
             page.contains("第三方插件") && page.contains("sha256"))
         assertTrue("安装走 registry 校验", page.contains("installFromUrl(entry.url, entry.sha256)"))
-        assertTrue("三主题规范", page.contains("AppSettings.theme(this)") && page.contains("AppThemes.apply(this, appTheme)") &&
+        assertTrue("主题规范（内置 + 插件主题）", page.contains("AppSettings.theme(this)") && page.contains("AppThemes.apply(this, appTheme)") &&
             page.contains("WindowAppearance.applySystemBars"))
-        assertTrue("支持 E-Ink 颜色分支", page.contains("eInk") && page.contains("Color.WHITE") && page.contains("Color.BLACK"))
+        assertTrue("插件主题按 ThemePalette 取色", page.contains("ThemePalette") && page.contains("palette?.onSurface") &&
+            page.contains("palette?.background"))
     }
 
     @Test

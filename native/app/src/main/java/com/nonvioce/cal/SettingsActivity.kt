@@ -38,6 +38,8 @@ import com.google.android.material.textfield.TextInputLayout
 import com.nonvioce.cal.parity.UpdateCore
 import com.nonvioce.cal.parity.UpdateCore.UpdateResult
 import com.nonvioce.cal.parity.UpdateCore.UpdateStatus
+import com.nonvioce.cal.plugin.PluginManager
+import com.nonvioce.cal.plugin.ThemePalette
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -46,15 +48,16 @@ import java.util.concurrent.Executors
  *
  * 批次 52 起移除 MCP 服务器区块；保留：
  *  1. 近似值小数位数（默认 10，0..15 滑杆，即时落盘）；
- *  2. 主题（默认 MD3 / E-Ink / 樱花）。
+ *  2. 主题（内置：默认 MD3 / 樱花；插件主题：由已启用插件注册，如 E-Ink 主题插件）。
  * 另含 Dart 设置面板里的「检查更新」：只有用户点「检查」才联网，不自动检查。
  *
- * 持久化走 [AppSettings]（SharedPreferences "settings"）；配色 MD3 语义色，
- * E-Ink 下白底黑字。控件全部是 Material 组件（Slider / RadioButton / MaterialButton）。
+ * 持久化走 [AppSettings]（SharedPreferences "settings"）；内置主题走 MD3 语义色，
+ * 插件主题按 ThemePalette 取色（如 E-Ink 白底黑字）。控件全部是 Material 组件（Slider / RadioButton / MaterialButton）。
  */
 class SettingsActivity : AppCompatActivity() {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
+    private var themeKey = ""
     private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var toolbar: MaterialToolbar
@@ -73,10 +76,18 @@ class SettingsActivity : AppCompatActivity() {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
+        val resolved = AppThemes.resolve(this)
+        palette = resolved.palette
+        themeKey = resolved.storageValue
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 插件管理页里启停/卸载主题插件后返回：生效主题变化则重建设置页。
+        if (AppThemes.key(this) != themeKey) recreate()
     }
 
     override fun onDestroy() {
@@ -182,7 +193,7 @@ class SettingsActivity : AppCompatActivity() {
             ),
         )
 
-        val accent = if (eInk) Color.BLACK else colorPrimary()
+        val accent = palette?.primary ?: colorPrimary()
         val slider = Slider(this).apply {
             valueFrom = AppSettings.MIN_DIGITS.toFloat()
             valueTo = AppSettings.MAX_DIGITS.toFloat()
@@ -217,8 +228,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * 批次 25：主题选择（默认浅色 MD3 / E-Ink / 樱花）。
-     * 旧 E-Ink 开关统一并入这里；旧存档 eInk=true 在 AppSettings.theme() 里迁移成 EINK。
+     * 批次 25：主题选择（默认浅色 MD3 / 樱花）。
+     * 批次 86：列表合并「已启用插件注册的主题」（如 E-Ink 主题插件）；旧存档 eInk=true / "eink"
+     * 由 AppSettings.themeValue() + AppThemes.resolve() 迁移到对应主题插件。
      */
     private fun buildThemeSelector() {
         body.addView(
@@ -235,7 +247,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         body.addView(
             TextView(this).apply {
-                text = "默认（浅色 MD3）/ E-Ink（灰阶）/ 樱花；切换后计算器、工具、控制台与对话框立即生效"
+                text = "默认（浅色 MD3）/ 樱花，以及已启用插件注册的主题（如 E-Ink 主题插件）；切换后计算器、工具、控制台与对话框立即生效"
                 textSize = 12f
                 setTextColor(secondaryText())
             },
@@ -244,23 +256,29 @@ class SettingsActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
-        val accent = if (eInk) Color.BLACK else colorPrimary()
+        val accent = palette?.primary ?: colorPrimary()
         val group = RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
             setPadding(0, dp(4), 0, dp(4))
         }
-        val ids = mutableListOf<Pair<Int, AppTheme>>()
-        for (t in AppTheme.entries) {
+        // (存储值, 显示名)：内置主题在前，插件主题在后（来自已启用且加载成功的插件）。
+        val options = mutableListOf<Pair<String, String>>()
+        for (t in AppTheme.entries) options.add(t.storageValue to t.label)
+        for (theme in PluginManager.registeredThemes(this)) {
+            options.add(theme.storageValue to theme.theme.name)
+        }
+        val ids = mutableListOf<Pair<Int, String>>()
+        for ((value, label) in options) {
             val rbId = View.generateViewId()
             val rb = RadioButton(this).apply {
                 id = rbId
-                text = t.label
+                text = label
                 textSize = 14f
                 setTextColor(primaryText())
                 buttonTintList = ColorStateList.valueOf(accent)
-                isChecked = t == appTheme
+                isChecked = value == themeKey
             }
-            ids.add(rbId to t)
+            ids.add(rbId to value)
             group.addView(
                 rb,
                 LinearLayout.LayoutParams(
@@ -271,8 +289,8 @@ class SettingsActivity : AppCompatActivity() {
         }
         group.setOnCheckedChangeListener { _, checkedId ->
             val chosen = ids.firstOrNull { it.first == checkedId }?.second ?: return@setOnCheckedChangeListener
-            if (chosen != appTheme) {
-                AppSettings.setTheme(this@SettingsActivity, chosen)
+            if (chosen != themeKey) {
+                AppSettings.setThemeValue(this@SettingsActivity, chosen)
                 // 立即重建当前设置页；返回其它页面时 onResume 检测主题变化后重建。
                 recreate()
             }
@@ -425,9 +443,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun styleTonalButton(button: MaterialButton) {
-        if (eInk) {
-            button.backgroundTintList = ColorStateList.valueOf(Color.BLACK)
-            button.setTextColor(Color.WHITE)
+        val p = palette
+        if (p != null) {
+            button.backgroundTintList = ColorStateList.valueOf(p.primary)
+            button.setTextColor(p.onPrimary)
         } else {
             val bg = color(
                 com.google.android.material.R.attr.colorSecondaryContainer,
@@ -444,7 +463,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun addDivider() {
         val view = View(this).apply {
-            setBackgroundColor(if (eInk) Color.BLACK else color(
+            setBackgroundColor(palette?.outline ?: color(
                 com.google.android.material.R.attr.colorOutlineVariant,
                 0xFFCAC4D0.toInt(),
             ))
@@ -491,7 +510,7 @@ class SettingsActivity : AppCompatActivity() {
         updateStatus.text = result.message
         updateStatus.setTextColor(
             if (result.status == UpdateStatus.FAILED) {
-                if (eInk) Color.BLACK else color(
+                palette?.error ?: color(
                     com.google.android.material.R.attr.colorError,
                     0xFFB00020.toInt(),
                 )
@@ -551,17 +570,17 @@ class SettingsActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 颜色 / 尺寸
 
-    private fun pageBg(): Int = if (eInk) Color.WHITE else color(
+    private fun pageBg(): Int = palette?.background ?: color(
         com.google.android.material.R.attr.colorSurface,
         Color.WHITE,
     )
 
-    private fun primaryText(): Int = if (eInk) Color.BLACK else color(
+    private fun primaryText(): Int = palette?.onSurface ?: color(
         com.google.android.material.R.attr.colorOnSurface,
         Color.BLACK,
     )
 
-    private fun secondaryText(): Int = if (eInk) Color.DKGRAY else color(
+    private fun secondaryText(): Int = palette?.onSurfaceVariant ?: color(
         com.google.android.material.R.attr.colorOnSurfaceVariant,
         Color.DKGRAY,
     )
@@ -590,6 +609,6 @@ class SettingsActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 }

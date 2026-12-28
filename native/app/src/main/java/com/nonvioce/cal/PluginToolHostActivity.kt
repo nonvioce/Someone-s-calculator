@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
 import com.nonvioce.cal.plugin.PluginManager
+import com.nonvioce.cal.plugin.ThemePalette
 
 /**
  * 宿主代理页（批次 63）：按 `pluginId + toolId` 承载插件通过
@@ -23,14 +24,14 @@ import com.nonvioce.cal.plugin.PluginManager
  */
 class PluginToolHostActivity : AppCompatActivity() {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
     private var appTheme = AppTheme.DEFAULT
 
     override fun onCreate(savedInstanceState: Bundle?) {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
+        palette = AppThemes.palette(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val pluginId = intent.getStringExtra(EXTRA_PLUGIN_ID).orEmpty()
@@ -109,7 +110,7 @@ class PluginToolHostActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 
     private fun messageView(text: String): TextView = TextView(this).apply {
@@ -120,12 +121,12 @@ class PluginToolHostActivity : AppCompatActivity() {
         setPadding(dp(24), dp(32), dp(24), dp(32))
     }
 
-    private fun pageBg(): Int = if (eInk) Color.WHITE else color(
+    private fun pageBg(): Int = palette?.background ?: color(
         com.google.android.material.R.attr.colorSurface,
         Color.WHITE,
     )
 
-    private fun primaryText(): Int = if (eInk) Color.BLACK else color(
+    private fun primaryText(): Int = palette?.onSurface ?: color(
         com.google.android.material.R.attr.colorOnSurface,
         Color.BLACK,
     )

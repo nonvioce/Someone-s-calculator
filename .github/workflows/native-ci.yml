@@ -253,6 +253,8 @@ jobs:
             :app:testDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
             :plugin-math-tools:packagePluginZip \
+            :plugin-eink-theme:testDebugUnitTest \
+            :plugin-eink-theme:packagePluginZip \
             :app:assembleDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
@@ -264,7 +266,7 @@ jobs:
           import glob
           import xml.etree.ElementTree as ET
           tests = failures = errors = skipped = 0
-          for path in glob.glob('native/plugin-math-tools/build/test-results/testDebugUnitTest/TEST-*.xml'):
+          for path in glob.glob('native/plugin-*/build/test-results/testDebugUnitTest/TEST-*.xml'):
               root = ET.parse(path).getroot()
               tests += int(root.get('tests', 0))
               failures += int(root.get('failures', 0))
@@ -277,12 +279,15 @@ jobs:
       - name: 记录插件包体积
         if: always()
         run: |
-          zip_path=native/plugin-math-tools/build/dist/math-tools-1.1.3.zip
-          if [ -f "$zip_path" ]; then
-            echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee plugin-zip.txt
-          else
-            echo "zip=missing" | tee plugin-zip.txt
-          fi
+          : > plugin-zip.txt
+          for zip_path in native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
+            native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip; do
+            if [ -f "$zip_path" ]; then
+              echo "zip=$zip_path bytes=$(wc -c < "$zip_path")" | tee -a plugin-zip.txt
+            else
+              echo "zip=missing:$zip_path" | tee -a plugin-zip.txt
+            fi
+          done
 
       - name: 上传高中数学工具插件包
         if: always()
@@ -290,6 +295,14 @@ jobs:
         with:
           name: native-plugin-math-tools-${{ github.sha }}
           path: native/plugin-math-tools/build/dist/math-tools-1.1.3.zip
+          if-no-files-found: ignore
+
+      - name: 上传 E-Ink 主题插件包
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-eink-theme-${{ github.sha }}
+          path: native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip
           if-no-files-found: ignore
 
       - name: 采集 Giac 探针输出
@@ -414,9 +427,12 @@ jobs:
             native/app/build/test-results/testDebugUnitTest/**
             native/plugin-math-tools/build/reports/tests/testDebugUnitTest/**
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
+            native/plugin-eink-theme/build/reports/tests/testDebugUnitTest/**
+            native/plugin-eink-theme/build/test-results/testDebugUnitTest/**
             plugin-test-summary.txt
             plugin-zip.txt
             native/plugin-math-tools/build/dist/math-tools-1.1.3.zip
+            native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip
             apk-size.txt
             badging.txt
             parity/build/golden.json
@@ -691,6 +707,7 @@ jobs:
             -PversionName=${{ steps.version.outputs.version_name }} \
             :app:testDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
+            :plugin-eink-theme:testDebugUnitTest \
             :app:assembleRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
@@ -1177,6 +1194,7 @@ jobs:
             release-giac-size.txt release-giac-probe.txt release-ndk-info.txt \
             plugin-test-summary.txt plugin-zip.txt \
             native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
+            native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
             release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done

@@ -3,6 +3,7 @@ package com.nonvioce.cal.mathplugin
 import android.content.Context
 import android.view.View
 import com.nonvioce.cal.plugin.PluginHost
+import com.nonvioce.cal.plugin.PluginTheme
 import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.ToolHints
@@ -50,6 +51,8 @@ class MathToolsPluginTest {
         override fun approxDigits(): Int = 10
 
         override fun isEInk(): Boolean = false
+
+        override fun registerTheme(theme: PluginTheme) = Unit
     }
 
     private data class RegisteredPage(

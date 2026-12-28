@@ -4,11 +4,67 @@ import android.content.Context
 import android.view.View
 
 /** 插件 API 版本。宿主与 manifest.apiVersion 不兼容时拒绝加载。 */
-const val PLUGIN_API_VERSION = 2
+const val PLUGIN_API_VERSION = 3
 
 /** 插件入口接口：插件 classes.dex 中的 entry 类必须实现它并提供无参构造。 */
 interface PluginEntry {
     fun onCreate(host: PluginHost)
+}
+
+/**
+ * 插件主题配色（批次 86，API 3）：宿主界面按语义角色取色，不依赖 MD3 主题属性。
+ *
+ * 插件注册主题时提供一套完整配色；用户在「设置 → 主题」里选中后，宿主各页面
+ * 按这里的颜色绘制（内置主题「默认 / 樱花」仍走 MD3 属性取色，不使用本类）。
+ */
+data class ThemePalette(
+    /** 页面 / 窗口底色。 */
+    val background: Int,
+    /** 工具栏、面板、输入区、对话框底色。 */
+    val surface: Int,
+    /** 次级表面（如控制台补全条）。 */
+    val surfaceVariant: Int,
+    /** 主文字 / 图标。 */
+    val onSurface: Int,
+    /** 次要文字。 */
+    val onSurfaceVariant: Int,
+    /** 强调色：链接、滑块、选中项、主按钮底。 */
+    val primary: Int,
+    /** 强调色上的文字 / 图标。 */
+    val onPrimary: Int,
+    /** 分隔线、描边、选中指示描边。 */
+    val outline: Int,
+    /** 错误文字。 */
+    val error: Int,
+    /** 输入提示文字；同时用作公式排版里较淡的线条色。 */
+    val hint: Int,
+    /** >0 时键面 / 对话框 / 导航选中项加该宽度（dp）的描边；0 为无描边。 */
+    val outlineWidthDp: Int = 0,
+    /** true = 浅底主题：状态栏 / 导航栏图标用深色（深色系统模式下也保持）。 */
+    val lightSystemBars: Boolean = false,
+    /** 灰阶 / 高对比风格：PluginHost.isEInk() 返回 true，兼容旧插件的 E-Ink 分支。 */
+    val monochrome: Boolean = false,
+    /** 图标按钮水波纹按压色。 */
+    val ripple: Int = 0x1F000000,
+)
+
+/**
+ * 插件注册的主题（批次 86，API 3）。
+ *
+ * 插件在 [PluginEntry.onCreate] 里调用 [PluginHost.registerTheme] 提交；主题 id 同一插件内
+ * 不能重复，用户选中后以 `plugin:<pluginId>:<themeId>` 持久化到宿主设置。
+ */
+data class PluginTheme(
+    val id: String,
+    val name: String,
+    val palette: ThemePalette,
+    val description: String = "",
+) {
+    companion object {
+        private val ID_PATTERN = Regex("^[a-z0-9][a-z0-9_-]{0,31}$")
+
+        fun isValidId(id: String): Boolean = ID_PATTERN.matches(id)
+    }
 }
 
 /** 插件可用的宿主能力。 */
@@ -42,8 +98,19 @@ interface PluginHost {
      */
     fun approxDigits(): Int
 
-    /** 批次 79（API 2）：宿主当前是否 E-Ink 主题（灰阶高对比配色）。 */
+    /**
+     * 批次 79（API 2）：宿主当前是否为灰阶 / E-Ink 风格主题（当前生效的插件主题
+     * palette.monochrome = true）。批次 86 起 E-Ink 由主题插件提供，语义不变。
+     */
     fun isEInk(): Boolean
+
+    /**
+     * 批次 86（API 3）：注册一个主题，用户可在「设置 → 主题」里选择。
+     *
+     * [PluginTheme.id] 必须匹配 `^[a-z0-9][a-z0-9_-]{0,31}$` 且同一插件内不重复，
+     * [PluginTheme.name] 不能为空；不满足抛 [IllegalArgumentException]，该插件加载失败。
+     */
+    fun registerTheme(theme: PluginTheme)
 }
 
 /** 宿主侧已注册的工具页描述。 */

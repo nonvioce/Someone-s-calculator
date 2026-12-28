@@ -62,10 +62,12 @@ R8 保留插件运行时类名等）都以注释形式留在源码里，便于�
 - **MCP 服务器**：App 内嵌 HTTP 服务（前台服务，退到后台仍可调用），向 AI 客户端暴露
   `evaluate`、`differentiate`、`integrate`、`solve`、`simplify`、`numeric`、`to_latex`、
   `session_variables` 等工具。
-- **E-Ink 模式**：配色压成白底黑字、关闭动画与水波纹，适配墨水屏。
+- **主题**：内置「默认（浅色 MD3）」「樱花」两套；**E-Ink 墨水屏主题已移出 App 本体**，
+  由官方主题插件「E-Ink 主题」（`native/plugin-eink-theme`，id=`eink-theme`，插件 API 3 `registerTheme`）提供，
+  装好后在「设置 → 主题」选择；旧存档里的 E-Ink 选择会在安装该插件后自动迁移（未安装则回落默认主题）。
 - **手动检查更新**：设置里点「检查更新」才会请求 GitHub Releases（不自动、不定时检查）；
   有新版本时展示版本号与更新说明，并提供 APK 下载入口。。
-- 设置项：MCP 端口、近似值小数位数、E-Ink、检查更新。
+- 设置项：近似值小数位数、主题（内置 + 已启用插件注册的主题）、插件管理、检查更新。
 
 ---
 
@@ -76,7 +78,7 @@ R8 保留插件运行时类名等）都以注释形式留在源码里，便于�
 | UI / 输入 | Android native（Kotlin，`native/app`），自绘键面 + `ExprDoc` 结构化表达式树 + `MathLayout` 2D 排版 |
 | 求值 | `native/` 内 Kotlin `GiacCore` / `SymjaEngine` 经 JNI 调用 Giac 1.2.4（`native/app/src/main/cpp/giac_jni.cpp` + 预编译 `libgiac_jni.so`），单线程 worker 串行进入 |
 | 绘图 | 仅插件 `plugin-math-tools` 内置 `PlotSampler`（走宿主 `host.evaluate` / Giac `evalf`）+ `PlotView`；App 本体与宿主控制台不含绘图代码 |
-| 插件 | 插件 API（`native/plugin-api`）+ 高中数学工具插件（`native/plugin-math-tools`，`InMemoryDexClassLoader` 加载） |
+| 插件 | 插件 API（`native/plugin-api`，API 3）+ 高中数学工具插件（`native/plugin-math-tools`）+ E-Ink 主题插件（`native/plugin-eink-theme`，`InMemoryDexClassLoader` 加载） |
 | 结果渲染 | 自绘 TeX 排版（`ui/TexView.kt` / `parity/MathLayout.kt`） |
 
 > **历史代码**：仓库根的 `lib/` / `parity/` 是已弃用的 Flutter 版逻辑，仅作为 `ParityGoldenTest`

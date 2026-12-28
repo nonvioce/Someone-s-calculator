@@ -22,7 +22,7 @@ class TexView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
 
-    var mathColors: MathColors = MathPalette.eInk()
+    var mathColors: MathColors = MathPalette.baseline()
         set(value) {
             field = value
             rebuild()

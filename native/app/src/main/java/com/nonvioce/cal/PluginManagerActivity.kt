@@ -24,6 +24,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.nonvioce.cal.plugin.PluginManager
 import com.nonvioce.cal.plugin.PluginRegistry
 import com.nonvioce.cal.plugin.RegistryPlugin
+import com.nonvioce.cal.plugin.ThemePalette
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -34,11 +35,12 @@ import java.util.concurrent.Executors
  *  · 官方插件库：后台拉取 [PluginRegistry.DEFAULT_REGISTRY_URL]，逐项展示版本/大小/描述并可安装；
  *  · 批次 78：本页只保留设置页入口；已注册工具 / 命令独立到 [RegisteredPluginsActivity]（顶栏「插件工具」）；
  *  · 说明文案：App 默认不带任何插件；第三方插件有风险，官方插件按索引 sha256 校验。
- * 配色走 MD3 语义色，E-Ink 下白底黑字；樱花主题由 [AppThemes.apply] 覆盖。
+ * 配色：内置主题走 MD3 语义色（樱花由 [AppThemes.apply] 覆盖）；插件主题（如 E-Ink）按 ThemePalette 取色。
  */
 class PluginManagerActivity : AppCompatActivity() {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
+    private var themeKey = ""
     private var appTheme = AppTheme.DEFAULT
     private lateinit var manager: PluginManager
     private lateinit var root: LinearLayout
@@ -57,7 +59,9 @@ class PluginManagerActivity : AppCompatActivity() {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
+        val resolved = AppThemes.resolve(this)
+        palette = resolved.palette
+        themeKey = resolved.storageValue
         WindowCompat.setDecorFitsSystemWindows(window, false)
         manager = PluginManager.loadOnStartup(this)
         buildUi()
@@ -68,6 +72,11 @@ class PluginManagerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 启停 / 卸载主题插件后生效主题可能变化：重建页面让配色立即生效。
+        if (AppThemes.key(this) != themeKey) {
+            recreate()
+            return
+        }
         if (this::installedHost.isInitialized) refreshInstalled()
     }
 
@@ -223,7 +232,7 @@ class PluginManagerActivity : AppCompatActivity() {
     private fun addDivider() {
         val view = View(this).apply {
             setBackgroundColor(
-                if (eInk) Color.BLACK else color(
+                palette?.outline ?: color(
                     com.google.android.material.R.attr.colorOutlineVariant,
                     0xFFCAC4D0.toInt(),
                 ),
@@ -523,9 +532,10 @@ class PluginManagerActivity : AppCompatActivity() {
     }
 
     private fun styleTonalButton(button: MaterialButton) {
-        if (eInk) {
-            button.backgroundTintList = ColorStateList.valueOf(Color.BLACK)
-            button.setTextColor(Color.WHITE)
+        val p = palette
+        if (p != null) {
+            button.backgroundTintList = ColorStateList.valueOf(p.primary)
+            button.setTextColor(p.onPrimary)
         } else {
             button.backgroundTintList = ColorStateList.valueOf(
                 color(com.google.android.material.R.attr.colorSecondaryContainer, 0xFFE8DEF8.toInt()),
@@ -538,22 +548,22 @@ class PluginManagerActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 颜色 / 尺寸
 
-    private fun pageBg(): Int = if (eInk) Color.WHITE else color(
+    private fun pageBg(): Int = palette?.background ?: color(
         com.google.android.material.R.attr.colorSurface,
         Color.WHITE,
     )
 
-    private fun primaryText(): Int = if (eInk) Color.BLACK else color(
+    private fun primaryText(): Int = palette?.onSurface ?: color(
         com.google.android.material.R.attr.colorOnSurface,
         Color.BLACK,
     )
 
-    private fun secondaryText(): Int = if (eInk) Color.DKGRAY else color(
+    private fun secondaryText(): Int = palette?.onSurfaceVariant ?: color(
         com.google.android.material.R.attr.colorOnSurfaceVariant,
         Color.DKGRAY,
     )
 
-    private fun errorText(): Int = if (eInk) Color.BLACK else color(
+    private fun errorText(): Int = palette?.error ?: color(
         com.google.android.material.R.attr.colorError,
         0xFFB00020.toInt(),
     )
@@ -577,6 +587,6 @@ class PluginManagerActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 }

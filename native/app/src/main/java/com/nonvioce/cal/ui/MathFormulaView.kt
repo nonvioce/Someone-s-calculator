@@ -8,15 +8,15 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import androidx.core.content.ContextCompat
-import com.nonvioce.cal.AppSettings
-import com.nonvioce.cal.AppTheme
+import com.nonvioce.cal.AppThemes
 import com.nonvioce.cal.parity.MathColors
 
 /**
  * 批次 79（插件 API 2）：宿主给插件暴露的公式渲染实现。
  *
  * 复用宿主 [TexView]：不缩字号、超宽由外层 [HorizontalScrollView] 横向滚动、
- * TeX 解析失败由 TexView 自己退回 [plainText]；配色跟宿主 MD3 / E-Ink 主题一致。
+ * TeX 解析失败由 TexView 自己退回 [plainText]；配色跟宿主当前主题一致
+ * （内置主题取 MD3 语义色，插件主题按 ThemePalette 取色）。
  * 插件只通过 `PluginHost.createFormulaView(...)` 拿 `View`，不直接引用本类。
  */
 object MathFormulaView {
@@ -44,11 +44,10 @@ object MathFormulaView {
         }
     }
 
-    /** 与 CalculatorActivity.applyMathColors 同口径：E-Ink 走灰阶，普通主题取 MD3 语义色。 */
+    /** 与 CalculatorActivity.applyMathColors 同口径：插件主题走 palette，内置主题取 MD3 语义色。 */
     fun colorsFor(context: Context): MathColors {
-        if (runCatching { AppSettings.theme(context) }.getOrDefault(AppTheme.DEFAULT) == AppTheme.EINK) {
-            return MathPalette.eInk()
-        }
+        val palette = runCatching { AppThemes.palette(context) }.getOrNull()
+        if (palette != null) return MathPalette.fromTheme(palette)
         val surface = attrColor(context, com.google.android.material.R.attr.colorSurface, Color.WHITE)
         val onSurface = attrColor(context, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val primary = attrColor(context, com.google.android.material.R.attr.colorPrimary, onSurface)

@@ -1,7 +1,7 @@
 # 插件开发文档（PLUGIN-API）
 
-面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 79）编写，
-所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`。
+面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 86）编写，
+所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`、`plugin-eink-theme/`。
 
 ---
 
@@ -14,10 +14,15 @@
 - 官方插件库 = 主仓库 `main` 分支的 **`plugins/index.json`** + GitHub Release 上的 zip 资产 + `sha256` 校验。
   索引中的 `url` 指向 Release 资产（如
   `https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.0/math-tools-1.1.0.zip`）。
-- 示例插件：`:plugin-math-tools`（「高中数学工具」，id=`math-tools`，17 个工具页），可直接当模板。
-  宿主 App 本体与内置控制台**不含绘图代码与 `plot` 命令**；绘图（函数图像/参数方程）
-  只由插件自带的 `mathplugin/{PlotCore,PlotSampler,PlotView,CurveSmoothing}.kt` 提供，
-  采样通过 `PluginHost.evaluate` 走宿主 Giac `evalf`。
+- 示例插件：
+  - `:plugin-math-tools`（「高中数学工具」，id=`math-tools`，17 个工具页），可直接当模板；
+    宿主 App 本体与内置控制台**不含绘图代码与 `plot` 命令**；绘图（函数图像/参数方程）
+    只由插件自带的 `mathplugin/{PlotCore,PlotSampler,PlotView,CurveSmoothing}.kt` 提供，
+    采样通过 `PluginHost.evaluate` 走宿主 Giac `evalf`。
+  - `:plugin-eink-theme`（「E-Ink 主题」，id=`eink-theme`，API 3）：**E-Ink 主题已移出 App 本体**，
+    作为主题插件通过 `PluginHost.registerTheme` 注册。宿主内置主题只剩「默认（浅色 MD3）/ 樱花」；
+    旧存档里的 `eInk=true` / `"eink"` 在安装了本插件后自动迁移为 `plugin:eink-theme:eink`，
+    未安装时回落默认主题。
 
 ---
 
@@ -87,9 +92,38 @@ interface PluginHost {
     /** 宿主设置里的近似小数位数（0..15，默认 10）。 */
     fun approxDigits(): Int
 
-    /** 宿主当前是否 E-Ink 主题。 */
+    /** 宿主当前是否灰阶 / E-Ink 风格主题（生效插件主题 palette.monochrome = true）。 */
     fun isEInk(): Boolean
+
+    /** 批次 86（API 3）：注册一个主题，用户可在「设置 → 主题」里选择。 */
+    fun registerTheme(theme: PluginTheme)
 }
+
+/** 插件主题配色（API 3）：宿主界面按语义角色取色。 */
+data class ThemePalette(
+    val background: Int,           // 页面 / 窗口底色
+    val surface: Int,              // 工具栏、面板、输入区、对话框底色
+    val surfaceVariant: Int,       // 次级表面（如控制台补全条）
+    val onSurface: Int,            // 主文字 / 图标
+    val onSurfaceVariant: Int,     // 次要文字
+    val primary: Int,              // 强调色：链接、滑块、选中项、主按钮底
+    val onPrimary: Int,            // 强调色上的文字 / 图标
+    val outline: Int,              // 分隔线、描边、选中指示描边
+    val error: Int,                // 错误文字
+    val hint: Int,                 // 输入提示文字；同时用作公式排版的淡线条色
+    val outlineWidthDp: Int = 0,   // >0 时键面 / 对话框 / 导航选中项加该宽度（dp）描边
+    val lightSystemBars: Boolean = false, // true = 浅底主题，状态栏/导航栏用深色图标
+    val monochrome: Boolean = false,      // 灰阶风格：PluginHost.isEInk() 返回 true
+    val ripple: Int = 0x1F000000,  // 图标按钮水波纹按压色
+)
+
+/** 插件注册的主题（API 3）；id 匹配 ^[a-z0-9][a-z0-9_-]{0,31}$。 */
+data class PluginTheme(
+    val id: String,
+    val name: String,
+    val palette: ThemePalette,
+    val description: String = "",
+)
 ```
 
 - **`context`**：宿主 `applicationContext`。插件与宿主同进程、同 UID，可用宿主全部权限（见 §5 安全提示）。
@@ -117,23 +151,38 @@ interface PluginHost {
   - 返回的 `View` 可直接 `addView` 到插件的 `LinearLayout`；返回类型只是 `android.view.View`，
     插件不需要引用宿主 `TexView`/`MathLayout`；
   - 旧 `apiVersion: 1` 插件不受影响；只有 `apiVersion >= 2` 的插件才应调用此方法。
-- **`approxDigits()` / `isEInk()`（API 2，批次 79）**：
-  - 分别返回宿主设置里的近似小数位数（默认 10、范围 0..15，与设置页滑动条同源）与是否 E-Ink 主题；
-  - `plugin-math-tools` 工具页用它们初始化 `approxDigits` 与 `eInk`，避免插件硬编码位数/主题
-    （批次 65 迁入插件时曾硬编码 `approxDigits = 15`、`eInk = false`，本轮校对修正）。
+- **`approxDigits()` / `isEInk()`（API 2，批次 79；批次 86 语义调整）**：
+  - 分别返回宿主设置里的近似小数位数（默认 10、范围 0..15，与设置页滑动条同源）与当前是否为灰阶主题；
+  - 批次 86 起 `isEInk()` 读生效主题的 `palette.monochrome`（E-Ink 主题插件设 `true`），
+    `plugin-math-tools` 等已有插件无需改动即可保持 E-Ink 分支；
+  - 注意：旧插件若在自己的代码里写死 `eInk = false` 而不用 `isEInk()`，在 E-Ink 主题下不会切到灰阶配色。
+- **`registerTheme(theme)`（API 3，批次 86）**：
+  - 在 `PluginEntry.onCreate` 里调用，把主题登记到宿主；用户在「设置 → 主题」看到「内置：默认 / 樱花」
+    加上所有「已启用且加载成功的插件」注册的主题；
+  - `theme.id` 必须匹配 `^[a-z0-9][a-z0-9_-]{0,31}$`、`theme.name` 非空、同一插件内 id 不重复，
+    否则抛 `IllegalArgumentException`（该插件加载失败并记录错误）；
+  - 用户选中后宿主以 `plugin:<pluginId>:<themeId>` 持久化到 `AppSettings`（键 `theme`）；
+  - 宿主所有页面（计算器 / 工具宿主 / 控制台 / 设置 / 插件管理 / 关于 / 对话框 / 键面 / 导航条）
+    按 `ThemePalette` 的语义角色取色；内置主题 `palette = null`，仍走 MD3 主题属性（樱花由 `Theme.Cal.Sakura` 覆盖）；
+  - 若主题插件被禁用 / 卸载 / 加载失败：`AppThemes.resolve` 回落默认主题，Activity 在 `onResume`
+    检测到生效主题标识变化后自动 `recreate()`；
+  - 旧版 `"eink"` 存储值按**主题 id** 匹配：任意插件只要注册了 id 为 `eink` 的主题（官方 E-Ink 插件即如此），
+    旧存档就会自动命中该主题；没有对应主题时回落默认。
+  - 一个插件可以注册多个主题；主题也随插件的启用 / 禁用 / 卸载 / 重载一起注册与注销。
 - 注意：`PluginHostImpl` 是宿主实现类，插件不要直接引用它；只依赖 `plugin-api` 里的接口。
 
 ### 2.4 `PLUGIN_API_VERSION`
 
 ```kotlin
-const val PLUGIN_API_VERSION = 2
+const val PLUGIN_API_VERSION = 3
 ```
 
-- 当前宿主 API 版本 = **2**（批次 79：新增 `PluginHost.createFormulaView` 公式渲染入口）；
+- 当前宿主 API 版本 = **3**（批次 86：新增 `ThemePalette` / `PluginTheme` 与 `PluginHost.registerTheme` 主题注册）；
 - 安装（`PluginInstaller.install`）与加载（`PluginLoader.load`）两处都会校验：
-  `manifest.apiVersion > PLUGIN_API_VERSION` 直接拒绝；因此 **apiVersion 1（旧插件 1.0.0）仍可安装/加载**，
-  apiVersion 2（插件 1.1.0）需要本分支/后续版本的宿主，apiVersion 3 会被拒绝；
-- 插件按需写 `apiVersion: 1`（不依赖公式渲染）或 `apiVersion: 2`（使用 `createFormulaView`）。
+  `manifest.apiVersion > PLUGIN_API_VERSION` 直接拒绝；因此 **apiVersion 1（旧插件 1.0.0）、2（math-tools 1.1.x）
+  仍可安装/加载**，apiVersion 3 需要批次 86 及之后的宿主，apiVersion 4 会被拒绝；
+- 插件按需写 `apiVersion: 1`（只用基础能力）、`apiVersion: 2`（使用 `createFormulaView` / `approxDigits` / `isEInk`）
+  或 `apiVersion: 3`（使用 `registerTheme`）。
 
 ### 2.5 `manifest.json` 全部字段与校验规则
 
@@ -142,7 +191,7 @@ const val PLUGIN_API_VERSION = 2
 | `id` | 是 | string | 匹配 `^[a-z0-9][a-z0-9._-]{0,63}$`；也是安装目录名 |
 | `name` | 是 | string | 非空（trim 后） |
 | `version` | 是 | string | 非空（宿主不做 SemVer 解析，建议 `X.Y.Z`） |
-| `apiVersion` | 是 | int（或数字字符串） | `>= 1` 且 `<= PLUGIN_API_VERSION`（当前 2；1=旧插件兼容，2=公式渲染） |
+| `apiVersion` | 是 | int（或数字字符串） | `>= 1` 且 `<= PLUGIN_API_VERSION`（当前 3；1=旧插件兼容，2=公式渲染，3=主题注册） |
 | `minAppVersion` | 是 | string | 非空；**当前仅解析并在插件库 UI 展示，不做硬门控** |
 | `entry` | 是 | string | 匹配 `^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$` |
 | `description` | 否 | string | 默认 `""` |
@@ -244,6 +293,10 @@ gradle -p native :plugin-math-tools:packagePluginZip
 发布流程见 `.github/workflows/plugin-release.yml`：推 `plugin-math-tools-v*` tag 后自动编译、跑插件单测、
 打包、计算 sha256/字节数、创建 GitHub Release 并更新 `main` 的 `plugins/index.json`。
 
+主题插件 `:plugin-eink-theme` 同样有 `packagePluginZip`（产物 `build/dist/eink-theme-<pluginVersion>.zip`），
+发布流程在 `.github/workflows/eink-theme-release.yml`（tag `plugin-eink-theme-v*`）。最小主题插件可照它抄：
+入口类只调一次 `host.registerTheme(PluginTheme(...))`，依赖只需 `compileOnly(project(":plugin-api"))`。
+
 ---
 
 ## 4. 发布与安装
@@ -321,8 +374,9 @@ gradle -p native :plugin-math-tools:packagePluginZip
    但与文件加载失败的区别是 cause 链里不会有 `SecurityException`/`IOException`。
 
 4. **`apiVersion` 必须不超过宿主 `PLUGIN_API_VERSION`**
-   宿主当前是 `2`（批次 79）。写 3 会在安装阶段就被拒（`插件需要 API 3，当前宿主仅支持 2`）；
-   写 1 仍被接受（旧插件兼容），但调用 `createFormulaView` 需要 `apiVersion >= 2` 的新宿主。
+   宿主当前是 `3`（批次 86）。写 4 会在安装阶段就被拒（`插件需要 API 4，当前宿主仅支持 3`）；
+   写 1/2 仍被接受（旧插件兼容），但调用 `createFormulaView` 需要 `apiVersion >= 2`、
+   调用 `registerTheme` 需要 `apiVersion >= 3` 的新宿主。
 
 5. **不要把 `plugin-api` / Kotlin stdlib 打进插件 dex**
    `plugin-api` 必须 `compileOnly`；宿主类加载器会提供 `PluginEntry`/`PluginHost`。
@@ -409,7 +463,7 @@ $ANDROID_HOME/build-tools/35.0.0/dexdump /tmp/plugin-check/classes.dex | grep -n
   宿主 Giac 引擎，`Batch12/13/14/16/25Test` 里有 `TestEngineBridge.install()` 的用法）。
 
 ```bash
-gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
+gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest :plugin-eink-theme:testDebugUnitTest
 # 本 NAS 不本地编译，以上命令在 GitHub Actions 的 Native (Android) CI 跑
 ```
 
@@ -441,7 +495,7 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `ClassNotFoundException: <entry>` + cause 链无权限异常 | dex 文件打不开（Android 16 文件路径限制）、或 dex 里根本没有入口类、或 `entry` 拼写/包名不一致 | 升级到用 `InMemoryDexClassLoader` 的宿主（beta.3+）；`dexdump` 核对 `L<entry>;`；核对 manifest `entry` |
 | `ClassNotFoundException` 且 cause 是 `SecurityException` | 同第 1 行（文件加载被拒） | 重装 / 只读；beta.3 已走内存加载 |
 | `入口类未实现 PluginEntry：...` | 入口类没实现 `com.nonvioce.cal.plugin.PluginEntry`，或打进了另一份 `plugin-api` 导致类加载器不同 | 加 `compileOnly(project(":plugin-api"))`，入口类 `: PluginEntry` |
-| `插件需要 API N，当前宿主仅支持 2` | `manifest.apiVersion` 高于宿主 `PLUGIN_API_VERSION` | 把 `apiVersion` 降为 ≤2 或升级宿主（API 2 才支持公式渲染） |
+| `插件需要 API N，当前宿主仅支持 3` | `manifest.apiVersion` 高于宿主 `PLUGIN_API_VERSION` | 把 `apiVersion` 降为 ≤3 或升级宿主（API 2 起支持公式渲染，API 3 起支持主题注册） |
 | `插件包 sha256 校验失败` | 索引里的 sha256 与下载 zip 不一致（资产被替换/上传错版本） | 核对 Release 资产 `sha256sum` 并重新生成 index.json |
 | `插件包缺少 classes.dex` / `插件缺少 classes.dex` | zip 根目录没有 `classes.dex`，或打在了子目录，或 d8 失败产出为空 | 重跑 `packagePluginZip`，`unzip -l` 确认根目录两个文件 |
 | `插件包缺少 manifest.json` / `manifest.json ...` | 缺 manifest 或字段/JSON 非法 | 按 §2.5 修正；`id` 需匹配 `^[a-z0-9][a-z0-9._-]{0,63}$` |
@@ -461,7 +515,11 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest
 | `plugin/Batch77PluginTest.kt` | manifest 类型/边界、`plugins/index.json` 官方索引夹具解析、sha256 向量与大小写、重复条目/条目上限/`manifest.json` 上限/解压 64MiB 上限、目录容错、`installFromUrl`/`download` 非法 URL、proguard keep 与 `check_plugin_runtime.py` 回归 |
 | `plugin/MathToolsPluginE2ETest.kt` | `MathToolsPlugin` 注册 17 个工具页（id/名称/描述与 `ToolCatalog` 一致）+ 17 个工具 core 经 `PluginEval → PluginHost.evaluate → TestEngineBridge/SymjaEvalPool` 真实 Giac 求值冒烟（含绘图采样） |
 | `plugin/Batch79PluginTest.kt` | 插件 API 版本 2 / 旧插件 apiVersion 1 兼容、`createFormulaView` 宿主实现与插件接线、分布概率分数 TeX、卷积 TeX、错位相减结果 TeX、对称变换 C' 符号修复、1.1.0 manifest/zip/workflow 契约 |
-| `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约（1.1.0 / apiVersion 2） |
+| `plugin/Batch86ThemePluginTest.kt` | 批次 86：`PluginTheme.isValidId`、`plugin:<pluginId>:<themeId>` 存储值往返、旧版 `eink` 迁移路径、各 Activity 按 `ThemePalette` 取色（不再含内置 eInk 分支）、`plugin-eink-theme` 模块 / manifest / 打包版本 / R8 keep / 校验脚本契约 |
+| `plugin-eink-theme/.../EInkThemePluginTest.kt` | 主题插件模块自身：注册单个 id=`eink` 主题、调色板与旧内置 E-Ink 一致、manifest 文本契约（1.0.0 / apiVersion 3） |
+| `plugin/Batch86ThemePluginTest.kt` | 批次 86：`PluginTheme.isValidId`、`plugin:<pluginId>:<themeId>` 存储值往返、旧版 `eink` 迁移路径、各 Activity 按 `ThemePalette` 取色（不再含内置 eInk 分支）、`plugin-eink-theme` 模块 / manifest / 打包版本 / R8 keep / 校验脚本契约 |
+| `plugin-eink-theme/.../EInkThemePluginTest.kt` | 主题插件模块自身：注册单个 id=`eink` 主题、调色板与旧内置 E-Ink 一致、manifest 文本契约（1.0.0 / apiVersion 3） |
+| `plugin-math-tools/.../MathToolsPluginTest.kt` | 插件模块自身 3 条：17 页注册、`PluginEval` 委托、manifest 文本契约（1.1.3 / apiVersion 2） |
 
 `PluginSystemTest` / `Batch77PluginTest` 还会读取 `native/app/proguard-rules.pro` 断言：
 `PluginEntry`/`PluginHost`/`PluginToolPage`/`PluginConsoleCommand`、`kotlin.**`、Material、AppCompat

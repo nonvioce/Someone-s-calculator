@@ -54,15 +54,15 @@ class Batch79PluginTest {
 
     @Test
     fun pluginApiVersionIsTwoAndOldPluginsStayCompatible() {
-        assertEquals("PLUGIN_API_VERSION 升到 2", 2, PLUGIN_API_VERSION)
+        assertEquals("PLUGIN_API_VERSION 升到 3（批次 86 主题注册）", 3, PLUGIN_API_VERSION)
         val api = repoFile("native/plugin-api/src/main/java/com/nonvioce/cal/plugin/PluginApi.kt")
-        assertTrue(api.contains("const val PLUGIN_API_VERSION = 2"))
+        assertTrue(api.contains("const val PLUGIN_API_VERSION = 3"))
         assertTrue("PluginHost 需暴露公式渲染入口", api.contains("fun createFormulaView("))
         assertTrue("API 2 同时暴露宿主近似位数", api.contains("fun approxDigits("))
         assertTrue("API 2 同时暴露宿主 E-Ink 状态", api.contains("fun isEInk("))
 
         // 宿主接受 apiVersion 1（旧插件 1.0.0）与 2（新插件 1.1.0）；解析层不判上限，
-        // 安装与加载两处按 `manifest.apiVersion > PLUGIN_API_VERSION` 拒绝 3。
+        // 安装与加载两处按 `manifest.apiVersion > PLUGIN_API_VERSION` 拒绝更高版本（API 3 起为 4+）。
         assertEquals(1, PluginManifest.parse(manifestJson("1", "1.0.0")).apiVersion)
         assertEquals(2, PluginManifest.parse(manifestJson("2")).apiVersion)
         assertEquals(3, PluginManifest.parse(manifestJson("3", "9.9.9")).apiVersion)
@@ -108,13 +108,14 @@ class Batch79PluginTest {
         assertTrue(loader.contains("override fun createFormulaView("))
         assertTrue(loader.contains("MathFormulaView.create(context, tex, plainText, fontSizeSp)"))
         assertTrue("宿主实现 approxDigits 读 AppSettings", loader.contains("AppSettings.approxDigits(context)"))
-        assertTrue("宿主实现 isEInk 读 AppSettings.theme", loader.contains("AppSettings.theme(context)"))
+        assertTrue("宿主实现 isEInk 读生效主题 palette.monochrome", loader.contains("AppThemes.isMonochrome(context)"))
 
         val formula = repoFile("native/app/src/main/java/com/nonvioce/cal/ui/MathFormulaView.kt")
         assertTrue("用宿主 TexView 排版", formula.contains("TexView(context)"))
         assertTrue("超宽横向滚动", formula.contains("HorizontalScrollView(context)"))
         assertTrue("解析失败退回纯文本", formula.contains("setResult(tex, plainText, false)"))
-        assertTrue("遵循 E-Ink 配色", formula.contains("MathPalette.eInk()"))
+        assertTrue("插件主题按 ThemePalette 取色", formula.contains("AppThemes.palette(context)") &&
+            formula.contains("MathPalette.fromTheme("))
         assertTrue("普通主题用 MD3 语义色", formula.contains("MathPalette.themed("))
         assertTrue("不缩字号（按传入 sp 设置）", formula.contains("TypedValue.COMPLEX_UNIT_SP"))
     }

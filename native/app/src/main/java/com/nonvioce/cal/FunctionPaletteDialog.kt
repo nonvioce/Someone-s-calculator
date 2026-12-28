@@ -22,6 +22,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.nonvioce.cal.plugin.ThemePalette
 import com.nonvioce.cal.tools.FunctionCatalog
 import kotlin.math.roundToInt
 
@@ -49,7 +50,7 @@ object FunctionPaletteDialog {
 
     fun show(
         activity: Activity,
-        eInk: Boolean = false,
+        palette: ThemePalette? = null,
         catalog: FunctionCatalog? = null,
         onPick: (String, PickKind) -> Unit,
     ) {
@@ -85,6 +86,7 @@ object FunctionPaletteDialog {
             Color.WHITE,
         )
 
+        val p = palette
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -92,8 +94,8 @@ object FunctionPaletteDialog {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(12), dp(20), 0)
             background = GradientDrawable().apply {
-                setColor(if (eInk) Color.WHITE else surface)
-                if (eInk) setStroke(dp(1), Color.BLACK)
+                setColor(p?.surface ?: surface)
+                if (p != null && p.outlineWidthDp > 0) setStroke(dp(p.outlineWidthDp), p.outline)
                 cornerRadius = dp(12).toFloat()
             }
         }
@@ -102,7 +104,7 @@ object FunctionPaletteDialog {
             text = activity.getString(R.string.function_palette_title)
             textSize = 20f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(if (eInk) Color.BLACK else onSurface)
+            setTextColor(p?.onSurface ?: onSurface)
             setPadding(0, 0, 0, dp(8))
         }
         container.addView(
@@ -117,8 +119,8 @@ object FunctionPaletteDialog {
             hint = activity.getString(R.string.function_palette_hint)
             setSingleLine(true)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-            setTextColor(if (eInk) Color.BLACK else onSurface)
-            setHintTextColor(if (eInk) Color.GRAY else variant)
+            setTextColor(p?.onSurface ?: onSurface)
+            setHintTextColor(p?.hint ?: variant)
         }
         container.addView(
             search,
@@ -131,13 +133,13 @@ object FunctionPaletteDialog {
         val countLabel = TextView(activity).apply {
             text = "共 ${resolvedCatalog.functions.size} 个函数 · ${resolvedCatalog.groups.size} 组 · 常量 ${resolvedCatalog.constants.size} 个"
             textSize = 12f
-            setTextColor(if (eInk) Color.DKGRAY else variant)
+            setTextColor(p?.onSurfaceVariant ?: variant)
             setPadding(0, dp(4), 0, dp(4))
         }
         container.addView(countLabel)
 
         val scroll = ScrollView(activity).apply {
-            if (eInk) setBackgroundColor(Color.WHITE)
+            if (p != null) setBackgroundColor(p.surface)
             isVerticalScrollBarEnabled = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
@@ -166,7 +168,7 @@ object FunctionPaletteDialog {
         val cancel = TextView(activity).apply {
             text = activity.getString(android.R.string.cancel)
             textSize = 15f
-            setTextColor(if (eInk) Color.BLACK else primary)
+            setTextColor(p?.primary ?: primary)
             setPadding(dp(12), dp(12), dp(4), dp(12))
             gravity = Gravity.END
             setOnClickListener { dialog.dismiss() }
@@ -184,7 +186,7 @@ object FunctionPaletteDialog {
                 text = if (subtitle.isEmpty()) title else "$title  —  $subtitle"
                 textSize = 15f
                 typeface = Typeface.MONOSPACE
-                setTextColor(if (eInk) Color.BLACK else titleColor)
+                setTextColor(p?.onSurface ?: titleColor)
                 setTextIsSelectable(false)
                 setPadding(dp(4), dp(10), dp(4), dp(10))
                 setOnClickListener {
@@ -208,7 +210,7 @@ object FunctionPaletteDialog {
                 listHost.addView(TextView(activity).apply {
                     text = resolvedCatalog.constantGroup.title
                     textSize = 13f
-                    setTextColor(if (eInk) Color.BLACK else primary)
+                    setTextColor(p?.primary ?: primary)
                     setPadding(0, dp(8), 0, dp(2))
                 })
                 for (c in constants) {
@@ -226,7 +228,7 @@ object FunctionPaletteDialog {
                 listHost.addView(TextView(activity).apply {
                     text = activity.getString(R.string.function_palette_empty)
                     textSize = 15f
-                    setTextColor(if (eInk) Color.BLACK else variant)
+                    setTextColor(p?.onSurfaceVariant ?: variant)
                     setPadding(0, dp(16), 0, dp(16))
                 })
                 return
@@ -235,7 +237,7 @@ object FunctionPaletteDialog {
                 listHost.addView(TextView(activity).apply {
                     text = "${group.title}（${entries.size}）"
                     textSize = 13f
-                    setTextColor(if (eInk) Color.BLACK else primary)
+                    setTextColor(p?.primary ?: primary)
                     setPadding(0, dp(12), 0, dp(2))
                 })
                 for (entry in entries) {

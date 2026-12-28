@@ -38,6 +38,12 @@ class SharedPrefsPluginStateStore(private val prefs: SharedPreferences) : Plugin
     private fun errorKey(id: String) = "error.$id"
 }
 
+/** 插件注册的主题：来源插件 id + 主题定义（批次 86，API 3）。 */
+data class RegisteredTheme(val pluginId: String, val theme: PluginTheme) {
+    /** 持久化到宿主设置里的主题选择值：`plugin:<pluginId>:<themeId>`。 */
+    val storageValue: String get() = com.nonvioce.cal.AppSettings.pluginThemeValue(pluginId, theme.id)
+}
+
 /** 已安装插件视图状态（enabled/error 来自持久化状态，loaded 表示本次进程已成功加载）。 */
 data class InstalledPlugin(
     val manifest: PluginManifest,
@@ -61,10 +67,14 @@ class PluginManager(
     private val lock = Any()
     private val pages = linkedMapOf<Pair<String, String>, PluginToolPage>()
     private val commands = linkedMapOf<String, PluginConsoleCommand>()
+    private val themes = linkedMapOf<Pair<String, String>, RegisteredTheme>()
     private val loadedIds = mutableSetOf<String>()
     private var appContext: Context? = null
     private var dexCacheRoot: File? = null
     private var evaluator: ((String) -> String)? = null
+
+    @Volatile private var loadedOnce = false
+    @Volatile private var loading = false
 
     /** 扫描已安装插件（忽略 `.` 开头的暂存目录与 manifest 损坏的目录）。 */
     fun listInstalled(): List<InstalledPlugin> {
@@ -166,13 +176,36 @@ class PluginManager(
             this.appContext = appContext
             this.dexCacheRoot = dexCacheDir
             this.evaluator = evaluator
-            pages.clear()
-            commands.clear()
-            loadedIds.clear()
-            for (plugin in listInstalled()) {
-                if (!plugin.enabled) continue
-                loadPluginLocked(plugin, appContext)
+            // 加载期间插件若回调 isEInk() 会再次进入主题解析，这里用 loading 标记防止重入；
+            // loadedOnce 在加载结束后才置位，其它线程的 ensureLoaded() 会阻塞在锁上等加载完成。
+            loading = true
+            try {
+                pages.clear()
+                commands.clear()
+                themes.clear()
+                loadedIds.clear()
+                for (plugin in listInstalled()) {
+                    if (!plugin.enabled) continue
+                    loadPluginLocked(plugin, appContext)
+                }
+            } finally {
+                loading = false
+                loadedOnce = true
             }
+        }
+    }
+
+    /**
+     * 若此前还没加载过启用插件，则同步加载一次。
+     * 主题解析等只读场景用：冷启动后台线程尚未加载完时，界面也要能立即看到当前主题。
+     */
+    fun ensureLoaded() {
+        if (loadedOnce || loading) return
+        val context = appContext ?: return
+        synchronized(lock) {
+            if (loadedOnce || loading) return
+            val cacheDir = dexCacheRoot ?: File(context.codeCacheDir, "plugin_dex")
+            loadEnabledPlugins(context, cacheDir) { expr -> SymjaEngine.evaluateSync(expr) }
         }
     }
 
@@ -205,11 +238,15 @@ class PluginManager(
                 commands[command.name] = command
             }
         }
+        for (theme in host.themes()) {
+            themes[pluginId to theme.id] = RegisteredTheme(pluginId, theme)
+        }
     }
 
     private fun unregisterLocked(pluginId: String) {
         pages.keys.removeAll { it.first == pluginId }
         commands.entries.removeAll { it.value.pluginId == pluginId }
+        themes.keys.removeAll { it.first == pluginId }
         loadedIds.remove(pluginId)
     }
 
@@ -225,6 +262,16 @@ class PluginManager(
         synchronized(lock) { commands[name.trim().lowercase()] }
 
     fun isLoaded(id: String): Boolean = synchronized(lock) { id in loadedIds }
+
+    /** 已注册的插件主题（只有启用且加载成功的插件才有）。 */
+    fun themes(): List<RegisteredTheme> = synchronized(lock) { themes.values.toList() }
+
+    fun findTheme(pluginId: String, themeId: String): RegisteredTheme? =
+        synchronized(lock) { themes[pluginId to themeId] }
+
+    /** 按主题 id 找第一个已注册主题（旧版存储值 "eink" 迁移用）。 */
+    fun findThemeById(themeId: String): RegisteredTheme? =
+        synchronized(lock) { themes.values.firstOrNull { it.theme.id == themeId } }
 
     companion object {
         private const val PREFS_NAME = "plugins"
@@ -257,6 +304,27 @@ class PluginManager(
                 SymjaEngine.evaluateSync(expr)
             }
             return manager
+        }
+
+        /** 查插件主题；必要时先同步加载一次启用插件。找不到返回 null。 */
+        fun findTheme(context: Context, pluginId: String, themeId: String): RegisteredTheme? {
+            val manager = get(context.applicationContext ?: context)
+            manager.ensureLoaded()
+            return manager.findTheme(pluginId, themeId)
+        }
+
+        /** 按主题 id 查已注册主题（旧版 "eink" 存储值迁移用）；必要时先同步加载一次启用插件。 */
+        fun findThemeById(context: Context, themeId: String): RegisteredTheme? {
+            val manager = get(context.applicationContext ?: context)
+            manager.ensureLoaded()
+            return manager.findThemeById(themeId)
+        }
+
+        /** 当前已注册的全部插件主题（设置页主题单选列表用）。 */
+        fun registeredThemes(context: Context): List<RegisteredTheme> {
+            val manager = get(context.applicationContext ?: context)
+            manager.ensureLoaded()
+            return manager.themes()
         }
 
         /** 仅测试用：清空进程单例。 */

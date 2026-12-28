@@ -10,6 +10,7 @@ import com.nonvioce.cal.parity.MathBox
 import com.nonvioce.cal.parity.MathColors
 import com.nonvioce.cal.parity.MathMetrics
 import com.nonvioce.cal.parity.PathCmd
+import com.nonvioce.cal.plugin.ThemePalette
 
 /**
  * 把纯排版树画到 Canvas 上。
@@ -161,11 +162,23 @@ object MathPalette {
             focusedBackground = blend(primary, surface, 0.06f),
         )
 
-    fun eInk(): MathColors = MathColors(
-        onSurface = 0xFF000000.toInt(),
-        primary = 0xFF000000.toInt(),
-        outlineVariant = 0xFF888888.toInt(),
-        selection = 0xFFDDDDDD.toInt(),
-        focusedBackground = 0xFFF2F2F2.toInt(),
+    /**
+     * 插件主题配色（批次 86）：文字/强调色/浅线条取自 [ThemePalette]，选中与聚焦底色按强调色
+     * 在表面色上 13% / 5% 叠色（白底黑字时即 #DDDDDD / #F2F2F2）。
+     */
+    fun fromTheme(palette: ThemePalette): MathColors = MathColors(
+        onSurface = palette.onSurface,
+        primary = palette.primary,
+        outlineVariant = palette.hint,
+        selection = blend(palette.primary, palette.surface, 0.13f),
+        focusedBackground = blend(palette.primary, palette.surface, 0.05f),
+    )
+
+    /** 未注入主题配色前（自绘视图默认值）的 MD3 baseline 兜底。 */
+    fun baseline(): MathColors = themed(
+        onSurface = 0xFF1D1B20.toInt(),
+        primary = 0xFF6750A4.toInt(),
+        outline = 0xFFCAC4D0.toInt(),
+        surface = 0xFFFEF7FF.toInt(),
     )
 }

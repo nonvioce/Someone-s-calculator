@@ -79,6 +79,8 @@ class MathToolsPluginE2ETest {
         override fun approxDigits(): Int = 10
 
         override fun isEInk(): Boolean = false
+
+        override fun registerTheme(theme: PluginTheme) = Unit
     }
 
     @After

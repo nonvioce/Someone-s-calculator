@@ -13,6 +13,9 @@
 -keep interface com.nonvioce.cal.plugin.PluginHost { *; }
 -keep class com.nonvioce.cal.plugin.PluginToolPage { *; }
 -keep class com.nonvioce.cal.plugin.PluginConsoleCommand { *; }
+# 批次 86：主题插件（API 3）按原名引用 PluginTheme / ThemePalette 及其合成默认参数构造器。
+-keep class com.nonvioce.cal.plugin.PluginTheme { *; }
+-keep class com.nonvioce.cal.plugin.ThemePalette { *; }
 
 # 批次 75：插件 dex 在宿主 classloader 里按原名解析运行时依赖；-repackageclasses 'x'
 # 会把未被 keep 的 Kotlin stdlib / Material 类改名成 x.*，插件就报

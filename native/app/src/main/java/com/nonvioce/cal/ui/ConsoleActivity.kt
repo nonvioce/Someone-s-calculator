@@ -33,6 +33,7 @@ import com.nonvioce.cal.AppThemes
 import com.nonvioce.cal.R
 import com.nonvioce.cal.SymjaEngine
 import com.nonvioce.cal.WindowAppearance
+import com.nonvioce.cal.plugin.ThemePalette
 import com.nonvioce.cal.parity.FunctionSignatureBook
 import com.nonvioce.cal.parity.SessionHistoryStore
 import com.nonvioce.cal.parity.consoleFunctionTemplate
@@ -71,11 +72,12 @@ import java.util.concurrent.Executors
  *  · 输入行 + 历史回翻（↑/↓ 按钮与硬件方向键）；
  *  · 自动补全下拉（最多 6 条，命令优先、函数忽略大小写 + 中文说明）；
  *  · 历史通过 [SessionHistoryStore] 落盘到 `session.json`，启动恢复，上限 200 条淘汰最旧；
- *  · MD3 语义色；E-Ink 下白底黑字 + 1dp 黑描边。
+ *  · 配色：内置主题走 MD3 语义色；插件主题（如 E-Ink）按 ThemePalette 取色。
  */
 class ConsoleActivity : AppCompatActivity() {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
+    private var themeKey = ""
     private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var outputScroll: ScrollView
@@ -112,7 +114,9 @@ class ConsoleActivity : AppCompatActivity() {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
+        val resolved = AppThemes.resolve(this)
+        palette = resolved.palette
+        themeKey = resolved.storageValue
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
@@ -254,7 +258,7 @@ class ConsoleActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (AppSettings.theme(this) != appTheme) recreate()
+        if (AppThemes.key(this) != themeKey) recreate()
     }
 
     // ------------------------------------------------------------------ 构建界面
@@ -262,16 +266,16 @@ class ConsoleActivity : AppCompatActivity() {
     private fun buildUi() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setBackgroundColor(colorSurface())
         }
         setContentView(root)
 
         val toolbar = MaterialToolbar(this).apply {
             title = "控制台"
-            setTitleTextColor(if (eInk) Color.BLACK else colorOnSurface())
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setTitleTextColor(colorOnSurface())
+            setBackgroundColor(colorSurface())
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
-            setNavigationIconTint(if (eInk) Color.BLACK else colorOnSurface())
+            setNavigationIconTint(colorOnSurface())
             navigationContentDescription = "返回"
             setNavigationOnClickListener { finish() }
             // 批次 9c：历史记录入口保留在控制台顶栏（图标 + 无障碍描述，无可见文字）。
@@ -279,7 +283,7 @@ class ConsoleActivity : AppCompatActivity() {
                 setIcon(R.drawable.ic_action_history)
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
             }
-            historyItem.icon?.setTint(if (eInk) Color.BLACK else colorOnSurface())
+            historyItem.icon?.setTint(colorOnSurface())
             setOnMenuItemClickListener { item ->
                 if (item.itemId == HISTORY_MENU_ID) {
                     showHistoryDialog()
@@ -332,7 +336,7 @@ class ConsoleActivity : AppCompatActivity() {
         suggestionsHost = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurfaceVariant())
+            setBackgroundColor(colorSurfaceVariant())
             setPadding(dp(10), dp(2), dp(10), dp(2))
         }
         body.addView(
@@ -347,7 +351,7 @@ class ConsoleActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(8), dp(6))
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setBackgroundColor(colorSurface())
         }
         body.addView(
             inputRow,
@@ -371,7 +375,7 @@ class ConsoleActivity : AppCompatActivity() {
             text = "[1]:"
             textSize = 14f
             typeface = Typeface.MONOSPACE
-            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setTextColor(colorOnSurface())
             setPadding(dp(6), 0, dp(6), 0)
         }
         inputRow.addView(promptLabel)
@@ -383,11 +387,9 @@ class ConsoleActivity : AppCompatActivity() {
             typeface = Typeface.MONOSPACE
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE
-            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
-            setHintTextColor(if (eInk) Color.GRAY else colorOnSurfaceVariant())
-            backgroundTintList = ColorStateList.valueOf(
-                if (eInk) Color.BLACK else colorPrimary(),
-            )
+            setTextColor(colorOnSurface())
+            setHintTextColor(colorHint())
+            backgroundTintList = ColorStateList.valueOf(colorPrimary())
             setOnEditorActionListener { _, actionId, event ->
                 val done = actionId == EditorInfo.IME_ACTION_DONE ||
                     actionId == EditorInfo.IME_ACTION_GO ||
@@ -441,15 +443,8 @@ class ConsoleActivity : AppCompatActivity() {
         val send = MaterialButton(this).apply {
             text = "求值"
             setAllCaps(false)
-            setTextColor(
-                if (eInk) Color.WHITE else colorOf(
-                    com.google.android.material.R.attr.colorOnPrimary,
-                    Color.WHITE,
-                ),
-            )
-            backgroundTintList = ColorStateList.valueOf(
-                if (eInk) Color.BLACK else colorPrimary(),
-            )
+            setTextColor(colorOnPrimary())
+            backgroundTintList = ColorStateList.valueOf(colorPrimary())
             cornerRadius = dp(12)
             minWidth = dp(48)
             minHeight = dp(48)
@@ -465,7 +460,7 @@ class ConsoleActivity : AppCompatActivity() {
             contentDescription = description
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(if (eInk) Color.BLACK else colorOnSurfaceVariant())
+            setTextColor(palette?.onSurface ?: colorOnSurfaceVariant())
             setPadding(dp(4), dp(1), dp(4), dp(1))
             minWidth = dp(48)
             minHeight = dp(48)
@@ -480,7 +475,7 @@ class ConsoleActivity : AppCompatActivity() {
             view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 
     // ------------------------------------------------------------------ 补全
@@ -518,7 +513,7 @@ class ConsoleActivity : AppCompatActivity() {
                 textSize = 14f
                 typeface = Typeface.MONOSPACE
                 maxLines = 1
-                setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                setTextColor(colorPrimary())
                 width = dp(140)
                 ellipsize = android.text.TextUtils.TruncateAt.END
             }
@@ -527,7 +522,7 @@ class ConsoleActivity : AppCompatActivity() {
                 textSize = 12f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                setTextColor(colorOnSurfaceVariant())
             }
             row.addView(name)
             row.addView(
@@ -789,7 +784,7 @@ class ConsoleActivity : AppCompatActivity() {
         val tv = TextView(this).apply {
             text = message
             textSize = 15f
-            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setTextColor(colorOnSurface())
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         val dialog = MaterialAlertDialogBuilder(this)
@@ -801,12 +796,13 @@ class ConsoleActivity : AppCompatActivity() {
         styleDialog(dialog)
     }
 
+    /** 插件主题下把对话框窗口背景换成 palette.surface，并按需描边。 */
     private fun styleDialog(dialog: androidx.appcompat.app.AlertDialog) {
-        if (!eInk) return
+        val p = palette ?: return
         dialog.window?.setBackgroundDrawable(
             GradientDrawable().apply {
-                setColor(Color.WHITE)
-                setStroke(dp(1), Color.BLACK)
+                setColor(p.surface)
+                if (p.outlineWidthDp > 0) setStroke(dp(p.outlineWidthDp), p.outline)
                 cornerRadius = dp(12).toFloat()
             },
         )
@@ -845,7 +841,7 @@ class ConsoleActivity : AppCompatActivity() {
                         text = "输入表达式开始，或输入 help"
                         textSize = 15f
                         gravity = Gravity.CENTER
-                        setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                        setTextColor(colorOnSurfaceVariant())
                         setPadding(0, dp(48), 0, 0)
                     },
                 )
@@ -868,7 +864,7 @@ class ConsoleActivity : AppCompatActivity() {
             text = "[$index]: ${displayMathText(input)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
-            setTextColor(if (eInk) Color.BLACK else colorPrimary())
+            setTextColor(colorPrimary())
             setTextIsSelectable(true)
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -878,9 +874,9 @@ class ConsoleActivity : AppCompatActivity() {
             text = displayMathText(body)
             textSize = 16f
             typeface = Typeface.MONOSPACE
-            setTextColor(if (eInk) Color.BLACK else colorOnSurface())
+            setTextColor(colorOnSurface())
             setTextIsSelectable(true)
-            setBackgroundColor(if (eInk) Color.WHITE else colorSurface())
+            setBackgroundColor(colorSurface())
             setPadding(0, dp(2), 0, dp(12))
         }
 
@@ -889,12 +885,7 @@ class ConsoleActivity : AppCompatActivity() {
             text = "⛔ ${displayMathText(message)}"
             textSize = 14f
             typeface = Typeface.MONOSPACE
-            setTextColor(
-                if (eInk) Color.BLACK else colorOf(
-                    com.google.android.material.R.attr.colorError,
-                    0xFFB3261E.toInt(),
-                ),
-            )
+            setTextColor(colorError())
             setTextIsSelectable(true)
             setPadding(0, dp(2), 0, dp(12))
         }
@@ -905,7 +896,7 @@ class ConsoleActivity : AppCompatActivity() {
                 TextView(this).apply {
                     text = section.title
                     textSize = 13f
-                    setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                    setTextColor(colorPrimary())
                     setPadding(0, dp(10), 0, dp(4))
                 },
             )
@@ -924,13 +915,13 @@ class ConsoleActivity : AppCompatActivity() {
                             typeface = Typeface.MONOSPACE
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.END
-                            setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                            setTextColor(colorPrimary())
                             width = dp(148)
                         }
                         val desc = TextView(this).apply {
                             text = item.desc
                             textSize = 13f
-                            setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                            setTextColor(colorOnSurfaceVariant())
                         }
                         row.addView(syntax)
                         row.addView(
@@ -951,7 +942,7 @@ class ConsoleActivity : AppCompatActivity() {
                             TextView(this).apply {
                                 text = "· ${item.text}"
                                 textSize = 13f
-                                setTextColor(if (eInk) Color.DKGRAY else colorOnSurfaceVariant())
+                                setTextColor(colorOnSurfaceVariant())
                                 setPadding(dp(8), dp(2), 0, dp(2))
                             },
                         )
@@ -966,40 +957,55 @@ class ConsoleActivity : AppCompatActivity() {
     private fun isHelpEntry(input: String, text: String?): Boolean =
         (input == "help" || input == "?") && text == "帮助"
 
-    // ------------------------------------------------------------------ 配色（MD3 语义角色 + E-Ink）
+    // ------------------------------------------------------------------ 配色（MD3 语义角色 / 插件主题 palette）
 
     private fun colorOf(attr: Int, fallback: Int): Int = runCatching {
         MaterialColors.getColor(window.decorView, attr, fallback)
     }.getOrDefault(fallback)
 
     private fun colorSurface(): Int =
-        if (eInk) Color.WHITE else colorOf(
+        palette?.surface ?: colorOf(
             com.google.android.material.R.attr.colorSurface,
             0xFFFEF7FF.toInt(),
         )
 
     private fun colorSurfaceVariant(): Int =
-        if (eInk) Color.WHITE else colorOf(
+        palette?.surfaceVariant ?: colorOf(
             com.google.android.material.R.attr.colorSurfaceVariant,
             0xFFE7E0EC.toInt(),
         )
 
     private fun colorOnSurface(): Int =
-        if (eInk) Color.BLACK else colorOf(
+        palette?.onSurface ?: colorOf(
             com.google.android.material.R.attr.colorOnSurface,
             0xFF1D1B20.toInt(),
         )
 
     private fun colorOnSurfaceVariant(): Int =
-        if (eInk) 0xFF333333.toInt() else colorOf(
+        palette?.onSurfaceVariant ?: colorOf(
             com.google.android.material.R.attr.colorOnSurfaceVariant,
             0xFF49454F.toInt(),
         )
 
     private fun colorPrimary(): Int =
-        if (eInk) Color.BLACK else colorOf(
+        palette?.primary ?: colorOf(
             com.google.android.material.R.attr.colorPrimary,
             0xFF6750A4.toInt(),
+        )
+
+    private fun colorOnPrimary(): Int =
+        palette?.onPrimary ?: colorOf(
+            com.google.android.material.R.attr.colorOnPrimary,
+            Color.WHITE,
+        )
+
+    private fun colorHint(): Int =
+        palette?.hint ?: colorOnSurfaceVariant()
+
+    private fun colorError(): Int =
+        palette?.error ?: colorOf(
+            com.google.android.material.R.attr.colorError,
+            0xFFB3261E.toInt(),
         )
 
     private fun actionBarSize(): Int {
@@ -1040,17 +1046,12 @@ class ConsoleActivity : AppCompatActivity() {
             .create()
         activeDialog = dialog
         dialog.show()
-        if (eInk) {
-            dialog.window?.setBackgroundDrawable(
-                GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    setStroke(dp(1), Color.BLACK)
-                    cornerRadius = dp(12).toFloat()
-                },
-            )
+        styleDialog(dialog)
+        val p = palette
+        if (p != null) {
             val titleId = resources.getIdentifier("alertTitle", "id", packageName)
-            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(Color.BLACK)
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.BLACK)
+            if (titleId != 0) dialog.findViewById<TextView>(titleId)?.setTextColor(p.onSurface)
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.primary)
         }
     }
 

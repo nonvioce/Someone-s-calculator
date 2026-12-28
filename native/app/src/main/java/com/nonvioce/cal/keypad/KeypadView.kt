@@ -18,6 +18,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import com.google.android.material.color.MaterialColors
 import com.nonvioce.cal.R
+import com.nonvioce.cal.plugin.ThemePalette
 import kotlin.math.roundToInt
 
 /**
@@ -30,7 +31,7 @@ import kotlin.math.roundToInt
  *  · 选择键（变量/前缀/单位/复数）长按弹候选列表；普通键支持参考的长按第二功能；
  *  · 配色按 MD3 语义角色：NUMBER→surfaceContainerHigh、OPERATOR→surfaceContainerHighest、
  *    SYSTEM→secondaryContainer（新角色不存在时回落到稳定的 MD3 颜色）；
- *  · E-Ink：白底黑字 + 1dp 黑描边，按下态用黑/前景色 12% state layer。
+ *  · 插件主题（如 E-Ink）：白底黑字 + palette.outlineWidthDp 描边，按下态用前景色 12% state layer。
  */
 class KeypadView @JvmOverloads constructor(
     context: Context,
@@ -42,7 +43,7 @@ class KeypadView @JvmOverloads constructor(
 
     private var pages: List<KeypadPage> = emptyList()
     private var state: KeypadState? = null
-    private var eInk = false
+    private var palette: ThemePalette? = null
     private var onKey: (CalcKey) -> Unit = {}
 
     private var tabsExpanded = false
@@ -168,15 +169,16 @@ class KeypadView @JvmOverloads constructor(
         }
     }
 
+    /** [palette] 非空时按插件主题配色（surface/onSurface/primary/onPrimary/outline）；null 为内置 MD3 取色。 */
     fun setPages(
         pages: List<KeypadPage>,
-        eInk: Boolean,
+        palette: ThemePalette?,
         startPage: Int = 0,
         onKey: (CalcKey) -> Unit,
     ) {
         this.pages = pages
         this.state = KeypadState(pages, startPage)
-        this.eInk = eInk
+        this.palette = palette
         this.onKey = onKey
         tabsExpanded = false
         layoutWidth = -1
@@ -190,11 +192,11 @@ class KeypadView @JvmOverloads constructor(
     }
 
     /** 兼容单页调用：不分页时隐藏标签条。 */
-    fun setKeys(keys: List<List<CalcKey>>, eInk: Boolean, onKey: (CalcKey) -> Unit) {
+    fun setKeys(keys: List<List<CalcKey>>, palette: ThemePalette?, onKey: (CalcKey) -> Unit) {
         val rows = keys.size
         val cols = keys.maxOfOrNull { it.size } ?: 0
         if (rows == 0 || cols == 0) {
-            setPages(emptyList(), eInk, 0, onKey)
+            setPages(emptyList(), palette, 0, onKey)
             return
         }
         val slots = mutableListOf<KeySlot>()
@@ -204,7 +206,7 @@ class KeypadView @JvmOverloads constructor(
             }
         }
         val section = KeypadSection(rows, cols, slots)
-        setPages(listOf(KeypadPage("main", "", listOf(section))), eInk, 0, onKey)
+        setPages(listOf(KeypadPage("main", "", listOf(section))), palette, 0, onKey)
     }
 
     // ------------------------------------------------------------------ 测量 / 布局
@@ -323,13 +325,14 @@ class KeypadView @JvmOverloads constructor(
             val selected = hit.index == st.pageIndex
             val bg: Int
             val fg: Int
-            if (eInk) {
+            val p = palette
+            if (p != null) {
                 if (selected) {
-                    bg = Color.BLACK
-                    fg = Color.WHITE
+                    bg = p.primary
+                    fg = p.onPrimary
                 } else {
-                    bg = Color.WHITE
-                    fg = Color.BLACK
+                    bg = p.surface
+                    fg = p.onSurface
                 }
             } else if (selected) {
                 bg = attrColor("colorPrimaryContainer", R_FALLBACK_PRIMARY_CONTAINER)
@@ -340,9 +343,9 @@ class KeypadView @JvmOverloads constructor(
             }
             fillPaint.color = bg
             canvas.drawRoundRect(hit.rect, corner, corner, fillPaint)
-            if (eInk && !selected) {
-                strokePaint.color = Color.BLACK
-                strokePaint.strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()
+            if (p != null && !selected && p.outlineWidthDp > 0) {
+                strokePaint.color = p.outline
+                strokePaint.strokeWidth = dp(p.outlineWidthDp).toFloat()
                 canvas.drawRoundRect(hit.rect, corner, corner, strokePaint)
             }
             val title = pages.getOrNull(hit.index)?.title.orEmpty()
@@ -362,6 +365,7 @@ class KeypadView @JvmOverloads constructor(
             val key = hit.key
             val rect = hit.rect
             val pressed = activeKey === key
+            val p = palette
             val (bg, fg) = keyColors(key.role)
 
             fillPaint.color = bg
@@ -372,9 +376,9 @@ class KeypadView @JvmOverloads constructor(
                 canvas.drawRoundRect(rect, corner, corner, fillPaint)
             }
 
-            if (eInk) {
-                strokePaint.color = Color.BLACK
-                strokePaint.strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()
+            if (p != null && p.outlineWidthDp > 0) {
+                strokePaint.color = p.outline
+                strokePaint.strokeWidth = dp(p.outlineWidthDp).toFloat()
                 canvas.drawRoundRect(rect, corner, corner, strokePaint)
             }
 
@@ -425,7 +429,7 @@ class KeypadView @JvmOverloads constructor(
 
     /** MD3 语义角色取色；较新的 surfaceContainer* 角色不存在时回落到稳定角色。 */
     private fun keyColors(role: KeyRole): Pair<Int, Int> {
-        if (eInk) return Color.WHITE to Color.BLACK
+        palette?.let { return it.surface to it.onSurface }
         keyColorCache[role]?.let { return it }
         val resolved = when (role) {
             KeyRole.NUMBER -> {

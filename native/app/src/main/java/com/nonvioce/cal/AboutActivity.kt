@@ -25,6 +25,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.color.MaterialColors
+import com.nonvioce.cal.plugin.ThemePalette
 
 /**
  * 关于页（批次 6），对照 Dart `lib/about_page.dart`。
@@ -33,11 +34,12 @@ import com.google.android.material.color.MaterialColors
  * · 作者 / 协议 / 第三方依赖 / LGPL 说明照 Dart 版与 NOTICE.md；
  * · 链接用 ClickableSpan + LinkMovementMethod，点按直接 ACTION_VIEW 交给系统浏览器，
  *   失败时明确提示（不谎报成功）；
- * · 链接颜色走主题角色（colorPrimary/colorTertiary），E-Ink 下黑字；点击高亮透明。
+ * · 链接颜色走主题角色（colorPrimary/colorTertiary），插件主题下取 palette.primary；点击高亮透明。
  */
 class AboutActivity : AppCompatActivity() {
 
-    private var eInk = false
+    private var palette: ThemePalette? = null
+    private var themeKey = ""
     private var appTheme = AppTheme.DEFAULT
     private lateinit var root: LinearLayout
     private lateinit var toolbar: MaterialToolbar
@@ -46,7 +48,9 @@ class AboutActivity : AppCompatActivity() {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
         super.onCreate(savedInstanceState)
-        eInk = appTheme == AppTheme.EINK
+        val resolved = AppThemes.resolve(this)
+        palette = resolved.palette
+        themeKey = resolved.storageValue
         WindowCompat.setDecorFitsSystemWindows(window, false)
         buildUi()
         applyInsets()
@@ -54,7 +58,7 @@ class AboutActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (AppSettings.theme(this) != appTheme) recreate()
+        if (AppThemes.key(this) != themeKey) recreate()
     }
 
     private fun buildUi() {
@@ -164,7 +168,7 @@ class AboutActivity : AppCompatActivity() {
                 this.text = text
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (eInk) Color.BLACK else colorPrimary())
+                setTextColor(palette?.primary ?: colorPrimary())
                 setPadding(0, dp(20), 0, dp(6))
             },
         )
@@ -263,7 +267,7 @@ class AboutActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
         )
         row.addView(
-            bodyText(dep.license, 12f, if (eInk) Color.BLACK else colorTertiary()).apply {
+            bodyText(dep.license, 12f, palette?.onSurface ?: colorTertiary()).apply {
                 gravity = Gravity.END
             },
             LinearLayout.LayoutParams(
@@ -333,22 +337,22 @@ class AboutActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ 颜色 / 尺寸
 
-    private fun pageBg(): Int = if (eInk) Color.WHITE else color(
+    private fun pageBg(): Int = palette?.background ?: color(
         com.google.android.material.R.attr.colorSurface,
         Color.WHITE,
     )
 
-    private fun primaryText(): Int = if (eInk) Color.BLACK else color(
+    private fun primaryText(): Int = palette?.onSurface ?: color(
         com.google.android.material.R.attr.colorOnSurface,
         Color.BLACK,
     )
 
-    private fun secondaryText(): Int = if (eInk) Color.DKGRAY else color(
+    private fun secondaryText(): Int = palette?.onSurfaceVariant ?: color(
         com.google.android.material.R.attr.colorOnSurfaceVariant,
         Color.DKGRAY,
     )
 
-    private fun linkColor(): Int = if (eInk) Color.BLACK else colorPrimary()
+    private fun linkColor(): Int = palette?.primary ?: colorPrimary()
 
     private fun colorPrimary(): Int = color(
         com.google.android.material.R.attr.colorPrimary,
@@ -379,6 +383,6 @@ class AboutActivity : AppCompatActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(appTheme))
+        WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
     }
 }
