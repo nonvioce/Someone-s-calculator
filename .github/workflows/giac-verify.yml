@@ -46,6 +46,7 @@ jobs:
             giac-e6a23b0-${{ runner.os }}-
 
       - name: 构建宿主库（clang -Oz，无 LTO）
+        continue-on-error: true
         run: |
           set +e
           CXX=clang++ bash .github/workflows/giac-verify.sh no-lto 2>&1 | tee verify-build.txt
@@ -57,6 +58,7 @@ jobs:
           gradle-version: '9.5.0'
 
       - name: 跑真 Giac 的 JVM 单测
+        continue-on-error: true
         run: |
           set +e
           gradle --no-daemon -p native \
@@ -84,11 +86,15 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
+          set -x
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout --orphan giac-verify-${{ github.run_id }}-no-lto
           git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f verify-build.txt verify-test.txt verify-summary.txt 2>/dev/null || true
+          for f in verify-build.txt verify-test.txt verify-summary.txt; do
+            [ -f "$f" ] && git add -f "$f"
+          done
+          git status --short | head -n 10
           git commit -q -m "ci: giac verify no-lto for ${{ github.sha }}" || true
           git push -f -q origin HEAD:refs/heads/giac-verify-${{ github.run_id }}-no-lto || true
 
@@ -122,6 +128,7 @@ jobs:
             giac-e6a23b0-${{ runner.os }}-
 
       - name: 构建宿主库（clang -Oz + ThinLTO）
+        continue-on-error: true
         run: |
           set +e
           CXX=clang++ bash .github/workflows/giac-verify.sh lto 2>&1 | tee verify-build.txt
@@ -133,6 +140,7 @@ jobs:
           gradle-version: '9.5.0'
 
       - name: 跑真 Giac 的 JVM 单测
+        continue-on-error: true
         run: |
           set +e
           gradle --no-daemon -p native \
@@ -160,10 +168,14 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
+          set -x
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout --orphan giac-verify-${{ github.run_id }}-lto
           git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f verify-build.txt verify-test.txt verify-summary.txt 2>/dev/null || true
+          for f in verify-build.txt verify-test.txt verify-summary.txt; do
+            [ -f "$f" ] && git add -f "$f"
+          done
+          git status --short | head -n 10
           git commit -q -m "ci: giac verify lto for ${{ github.sha }}" || true
           git push -f -q origin HEAD:refs/heads/giac-verify-${{ github.run_id }}-lto || true

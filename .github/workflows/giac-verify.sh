@@ -9,7 +9,13 @@ VARIANT="${1:?no-lto|lto}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${REPO_ROOT}/native/scripts/giac_common.sh"
 
+# 镜像里没有 clang++ 时退回 g++（GCC 的 LTO 同样能验证「跨单元优化没把 Giac 算错」）。
+log "toolchain: clang++=$(command -v clang++ || echo none) g++=$(command -v g++ || echo none) ld.lld=$(command -v ld.lld || echo none)"
 CXX="${CXX:-clang++}"
+if ! command -v "${CXX}" >/dev/null 2>&1; then
+    log "${CXX} 不在镜像里，退回 g++"
+    CXX=g++
+fi
 command -v "${CXX}" >/dev/null 2>&1 || { log "missing host compiler ${CXX}"; exit 1; }
 if [ -z "${JAVA_HOME:-}" ] || [ ! -f "${JAVA_HOME}/include/jni.h" ]; then
     JAVAC_BIN="$(command -v javac || true)"
@@ -29,12 +35,17 @@ case "${VARIANT}" in
     no-lto)
         ;;
     lto)
-        EXTRA_CFLAGS=(-flto=thin)
-        EXTRA_LDFLAGS=(-flto=thin)
-        if command -v ld.lld >/dev/null 2>&1; then
-            EXTRA_LDFLAGS+=(-fuse-ld=lld)
+        if [ "${CXX}" = "g++" ]; then
+            EXTRA_CFLAGS=(-flto=auto)
+            EXTRA_LDFLAGS=(-flto=auto)
         else
-            log "ld.lld 不在镜像里，退回默认链接器做 LTO"
+            EXTRA_CFLAGS=(-flto=thin)
+            EXTRA_LDFLAGS=(-flto=thin)
+            if command -v ld.lld >/dev/null 2>&1; then
+                EXTRA_LDFLAGS+=(-fuse-ld=lld)
+            else
+                log "ld.lld 不在镜像里，退回默认链接器做 LTO"
+            fi
         fi
         ;;
     *)
