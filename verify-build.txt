@@ -1,0 +1,7 @@
+[giac] toolchain: clang++=/usr/bin/clang++ g++=/usr/bin/g++ ld.lld=none
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] compiling 51 sources with clang++ extra=[none] jobs=4
+[giac] compile_seconds=82 cxx=clang++
+/usr/bin/x86_64-linux-gnu-ld.bfd: unrecognized option '--icf=safe'
+/usr/bin/x86_64-linux-gnu-ld.bfd: use the --help option for usage information
+clang++: error: linker command failed with exit code 1 (use -v to see invocation)
