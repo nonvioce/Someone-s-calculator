@@ -1,0 +1,1 @@
+plugin_tests=31 failures=0 errors=0 skipped=0
