@@ -1,6 +1,16 @@
 {
   "plugins": [
     {
+      "id": "eink-theme",
+      "name": "E-Ink 主题",
+      "version": "1.0.0",
+      "description": "E-Ink 墨水屏主题：白底黑字灰阶、无阴影，适合墨水屏与强光环境阅读",
+      "minAppVersion": "2.1.0",
+      "sha256": "1417797fa614baad4e99290cd96f2502398bb410e474bf30446ff6c8f4c00e09",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-eink-theme-v1.0.0/eink-theme-1.0.0.zip",
+      "sizeBytes": 2153
+    },
+    {
       "id": "math-tools",
       "name": "高中数学工具",
       "version": "1.1.3",
