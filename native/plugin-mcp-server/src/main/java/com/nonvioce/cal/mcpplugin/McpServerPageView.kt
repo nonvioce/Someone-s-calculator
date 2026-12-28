@@ -26,7 +26,7 @@ import com.google.android.material.button.MaterialButton
  * 启停/查询都丢给 [McpServerRuntime] 的后台 IO 线程，结果回到主线程再刷新 UI；
  * 插件主题（E-Ink）下用白底黑字 + 1dp 描边，内置主题下取宿主 MD3 语义色。
  */
-class McpServerPageView(hostContext: Context) : ScrollView(hostContext) {
+class McpServerPageView(private val hostContext: Context) : ScrollView(hostContext) {
 
     private val appContext: Context = hostContext.applicationContext ?: hostContext
     private val eInk: Boolean = runCatching {
