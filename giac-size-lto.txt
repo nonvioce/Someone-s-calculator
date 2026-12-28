@@ -1,0 +1,29 @@
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+variant_set=lto ndk=27.0.12077973 api=24
+baseline_reference_bytes=12311032
+[giac] compiling 51 sources -> /home/runner/.cache/giac-probe/matrix-lto/obj extra=[-flto=thin] jobs=4
+[giac] compile_seconds=50
+variant=lto bytes=10984752 delta_vs_baseline=-1326280 link_seconds=62
+  section .rela.dyn=334488
+  section .rodata=609840
+  section .gcc_except_table=1066960
+  section .eh_frame_hdr=306868
+  section .eh_frame=1007096
+  section .text=7476840
+  section .data.rel.ro=159952
+variant=lto-icf-all bytes=10966992 delta_vs_baseline=-1344040 link_seconds=62
+  section .rela.dyn=334488
+  section .rodata=609840
+  section .gcc_except_table=1066960
+  section .eh_frame_hdr=304572
+  section .eh_frame=999556
+  section .text=7468904
+  section .data.rel.ro=159952
+variant=lto-no-eh-frame-hdr bytes=10677712 delta_vs_baseline=-1633320 link_seconds=62
+  section .rela.dyn=334488
+  section .rodata=609840
+  section .gcc_except_table=1066960
+  section .eh_frame=1007096
+  section .text=7476800
+  section .data.rel.ro=159952
+done variant_set=lto
