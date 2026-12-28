@@ -1,0 +1,10 @@
+apk=native/app/build/outputs/apk/release/app-release.apk
+file-size=8687334 (8.69 MB decimal)
+compressed bytes by group:
+  dex: 1899696 (1.90 MB)
+  res: 304092 (0.30 MB)
+  assets: 6863 (0.01 MB)
+  other: 564159 (0.56 MB)
+  lib: 5803189 (5.80 MB)
+gate: OVER file-size=8687334 limit=6750000 delta=+1937334 (report-only)
+::warning title=size-report file-size=8687334 limit=6750000 delta=+1937334 dex=1899696 res=304092 assets=6863 other=564159 lib=5803189 (report-only, job not failed)
