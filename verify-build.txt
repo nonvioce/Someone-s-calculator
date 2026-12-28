@@ -1,0 +1,154 @@
+[giac] toolchain: clang++=/usr/bin/clang++ g++=/usr/bin/g++ ld.lld=none
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] ld.lld 不在镜像里，退回默认链接器做 LTO
+[giac] variant=lto cxx=Ubuntu clang version 21.1.8 (6ubuntu1) opt=-Oz extra=[-flto=thin] jobs=4
+compile failed: /home/runner/.cache/giac-probe/verify-lto/obj/plot3d.cc.log
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot3d.cc:42:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/iomanip:53:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/locale:45:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/locale_facets_nonio.h:2066:
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:73:7: error: use of undeclared identifier 'bindtextdomain'
+   73 |       bindtextdomain(__s.c_str(), __dir);
+      |       ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:93:7: error: use of undeclared identifier 'textdomain'
+   93 |       textdomain(__s.c_str());
+      |       ^~~~~~~~~~
+2 errors generated.
+compile failed: /home/runner/.cache/giac-probe/verify-lto/obj/gen.cc.log
+ 13809 |     size_t l=mpz_sizeinbase (a, 2) + 2;
+       |            ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:15444:64: warning: reference cannot be bound to dereferenced null pointer in well-defined C++ code; pointer may be assumed to always convert to true [-Wundefined-bool-conversion]
+ 15444 |   ostream & operator << (ostream & os,const gen & a) { return &os ? os << a.print(context0):os; }
+       |                                                                ^~ ~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17243:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 17243 |     char ptr[dd+2];
+       |              ^~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17243:14: note: read of non-const variable 'dd' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17239:9: note: declared here
+ 17239 |     int dd=mpfr_get_prec(r.inf);
+       |         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17314:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 17314 |     char ptr[dd+2];
+       |              ^~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17314:14: note: read of non-const variable 'dd' is not allowed in a constant expression
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:17304:9: note: declared here
+ 17304 |     int dd=mpfr_get_prec(inf);
+       |         ^
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:2:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/giacPCH.h:29:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/gen.h:66:
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'imvector<giac::gen>' [-Wnontrivial-memcall]
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/gen.cc:6424:20: note: in instantiation of member function 'std::imvector<giac::gen>::swap' requested here
+ 6424 |               d._VECTptr->swap(rem);
+      |                           ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: note: explicitly cast the pointer to silence this warning
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'std::imvector<giac::gen>' [-Wnontrivial-memcall]
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: note: explicitly cast the pointer to silence this warning
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+11 warnings and 2 errors generated.
+compile failed: /home/runner/.cache/giac-probe/verify-lto/obj/plot.cc.log
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot.cc:43:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/iomanip:53:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/locale:45:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/locale_facets_nonio.h:2066:
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:73:7: error: use of undeclared identifier 'bindtextdomain'
+   73 |       bindtextdomain(__s.c_str(), __dir);
+      |       ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:93:7: error: use of undeclared identifier 'textdomain'
+   93 |       textdomain(__s.c_str());
+      |       ^~~~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot.cc:12574:14: warning: variable length arrays in C++ are a Clang extension [-Wvla-cxx-extension]
+ 12574 |     char buf[BUFFER_SIZE];
+       |              ^~~~~~~~~~~
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot.cc:12574:14: note: initializer of 'BUFFER_SIZE' is unknown
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/global.h:353:20: note: declared here
+  353 |   extern const int BUFFER_SIZE;
+      |                    ^
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot.cc:34:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/giacPCH.h:29:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/gen.h:66:
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'imvector<giac::gen>' [-Wnontrivial-memcall]
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/plot.cc:11790:13: note: in instantiation of member function 'std::imvector<giac::gen>::swap' requested here
+ 11790 |       res1v.swap(*res1._VECTptr);
+       |             ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: note: explicitly cast the pointer to silence this warning
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'std::imvector<giac::gen>' [-Wnontrivial-memcall]
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: note: explicitly cast the pointer to silence this warning
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+3 warnings and 2 errors generated.
+compile failed: /home/runner/.cache/giac-probe/verify-lto/obj/mathml.cc.log
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/mathml.cc:28:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/iomanip:53:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/locale:45:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/locale_facets_nonio.h:2066:
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:73:7: error: use of undeclared identifier 'bindtextdomain'
+   73 |       bindtextdomain(__s.c_str(), __dir);
+      |       ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:93:7: error: use of undeclared identifier 'textdomain'
+   93 |       textdomain(__s.c_str());
+      |       ^~~~~~~~~~
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/mathml.cc:36:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/backward/strstream:50:
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/backward/backward_warning.h:32:2: warning: This file includes at least one deprecated or antiquated header which   may be removed without further notice at a future date. Please use a   non-deprecated interface with equivalent functionality instead. For a   listing of replacement headers and interfaces, consult the file   backward_warning.h. To disable this warning use -Wno-deprecated. [-W#warnings]
+   32 | #warning \
+      |  ^
+1 warning and 2 errors generated.
+compile failed: /home/runner/.cache/giac-probe/verify-lto/obj/cocoa.cc.log
+In file included from /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/locale_facets_nonio.h:2066:
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:73:7: error: use of undeclared identifier 'bindtextdomain'
+   73 |       bindtextdomain(__s.c_str(), __dir);
+      |       ^~~~~~~~~~~~~~
+/usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/x86_64-linux-gnu/c++/15/bits/messages_members.h:93:7: error: use of undeclared identifier 'textdomain'
+   93 |       textdomain(__s.c_str());
+      |       ^~~~~~~~~~
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:22:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/giacPCH.h:29:
+In file included from /home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/gen.h:66:
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'imvector<giac::gen>' [-Wnontrivial-memcall]
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:23483:34: note: in instantiation of member function 'std::imvector<giac::gen>::swap' requested here
+ 23483 |         addmodpoly(sum,prod,0,tmp); sum.swap(tmp);
+       |                                         ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:24338:25: note: in instantiation of function template specialization 'giac::rur_certify<giac::tdeg_t14>' requested here
+ 24338 |             if (jpos==dim+3 && rur_certify(res,Wrur,0,contextptr)){ 
+       |                                ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25092:15: note: in instantiation of function template specialization 'giac::in_mod_gbasis<giac::tdeg_t14, long long, __int128>' requested here
+ 25092 |       int tmp=in_mod_gbasis<tdeg_t,qmodint_t,qmodint_t2>(res,modularcheck,zdata,rur,contextptr,gbasis_param,gbasis_logz_age,coeffsmodptr);
+       |               ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:25119:14: note: in instantiation of function template specialization 'giac::mod_gbasis<giac::tdeg_t14, long long, __int128>' requested here
+ 25119 |       return mod_gbasis<tdeg_t,longlong,int128_t>(res,modularcheck,zdata,rur,contextptr,gbasis_param,coeffsmodptr);
+       |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/cpp/cocoa.cc:26875:8: note: in instantiation of function template specialization 'giac::mod_gbasis_q<giac::tdeg_t14>' requested here
+ 26875 |           if (mod_gbasis_q<tdeg_t14>(res,modularcheck,
+       |               ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:410:14: note: explicitly cast the pointer to silence this warning
+  410 |       memcpy(&w,this,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: warning: first argument in call to 'memcpy' is a pointer to non-trivially copyable type 'std::imvector<giac::gen>' [-Wnontrivial-memcall]
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/vector.h:411:14: note: explicitly cast the pointer to silence this warning
+  411 |       memcpy(this,(void *)ch,sizeof(imvector<_Tp>));
+      |              ^
+      |              (void*)
+2 warnings and 2 errors generated.
