@@ -13,12 +13,12 @@
     {
       "id": "math-tools",
       "name": "高中数学工具",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "description": "高中数学工具插件：17 个常用计算与绘图工具",
       "minAppVersion": "2.0.0-beta.6",
-      "sha256": "d1fac070a9a33c924cde2a1bf03aa35b735c4dc73b121cdbebdb300b9c30035a",
-      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.3/math-tools-1.1.3.zip",
-      "sizeBytes": 135275
+      "sha256": "09653e5d308fee914f64d7aec0f7872244ec1a2bf34bfb722299bf555fe2c79f",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-math-tools-v1.1.4/math-tools-1.1.4.zip",
+      "sizeBytes": 135878
     },
     {
       "id": "mcp-server",
