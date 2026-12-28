@@ -79,3 +79,71 @@
 （共 379 / 9580 类，约 4%），估算 dex 省 **0.3–0.5 MB**；再叠加 res/arsc 中 AppCompat/
 Material 主题、属性与控件资源（对照既有 0.9–1.3 MB 经验估计），合计约 **0.6–1.0 MB**，
 需 1 个独立批次 + 真机交互/无障碍/E-Ink 回归。
+
+
+---
+
+# 批次 88（2026-12-28）：Giac 原生库 ThinLTO，`.so` 12.31 MB → 10.98 MB
+
+基线：v2.1.0-beta.1 的 release APK **15,209,438 字节**，其中 `lib/arm64-v8a/libgiac_jni.so`
+**12,311,032 字节**（占 80.9%）。APK 里 `.so` 是**未压缩**条目（AGP 默认 `useLegacyPackaging=false`，
+`extractNativeLibs=false`），所以 `.so` 省多少字节、APK 就省多少字节。
+
+## 先解剖，再动手
+
+对已发布 APK 里的 `libgiac_jni.so` 做节区统计（`readelf -SW`）：
+
+| 节区 | 字节 | 占比 |
+| --- | --- | --- |
+| `.text` | 8,284,680 | 67.3% |
+| `.eh_frame` | 1,351,448 | 11.0% |
+| `.gcc_except_table` | 1,097,344 | 8.9% |
+| `.rodata` | 613,208 | 5.0% |
+| `.eh_frame_hdr` | 410,372 | 3.3% |
+| `.rela.dyn` | 361,272 | 2.9% |
+| `.data.rel.ro` | 162,368 | 1.3% |
+
+结论：代码占三分之二；异常/回溯表合计约 2.86 MB（23%）；`.rodata`（含 Giac 帮助文本）只有 0.61 MB。
+所以「删帮助文本 / 删源文件」这类**减功能**的做法收益小、代价大，直接排除，只在链接与优化层面找。
+
+## 实测矩阵（`.github/workflows/giac-size.yml`，run 52299153906）
+
+同一份源码、同一组基础编译参数（`-Oz -fvisibility=hidden -ffunction-sections -fdata-sections`，
+链接 `--gc-sections --exclude-libs,ALL --icf=safe`），只改链接/优化选项：
+
+| 变体 | `.so` 字节 | 相对基线 | `.text` | `.eh_frame` |
+| --- | --- | --- | --- | --- |
+| base（现状） | 12,311,032 | — | 8,284,680 | 1,351,448 |
+| base + `--icf=all` | 11,492,824 | -818,208 | 7,974,184 | 982,088 |
+| base + `-z noseparate-code` | 12,311,032 | 0 | 8,284,680 | 1,351,448 |
+| base + `--no-eh-frame-hdr` | 11,900,472 | -410,560 | 8,284,672 | 1,351,448 |
+| **base + `-flto=thin`（采用）** | **10,984,752** | **-1,326,280** | 7,476,840 | 1,007,096 |
+| lto + `--icf=all` | 10,966,992 | -1,344,040 | 7,468,904 | 999,556 |
+| lto + `--no-eh-frame-hdr` | 10,677,712 | -1,633,320 | 7,476,800 | 1,007,096 |
+
+采用 **ThinLTO**（编译与链接都加 `-flto=thin`，`native/scripts/build_giac_android.sh`）：
+
+- 单这一项 **-1,326,280 字节（-10.8%）**；LTO 之后 `--icf=all` 只再省 17,788 字节，
+  不值得为它承担「合并地址被取用的同名函数 → 函数指针身份变化」的语义风险，`--icf=safe` 保持不变。
+- `--no-eh-frame-hdr` 还能再省 0.41 MB，但它删掉的是 libunwind 的 FDE 二分查找表，
+  异常栈回溯有失效风险，**不采用**。
+- `-z noseparate-code` 实测 0 收益。
+- 附带好处：bitcode 编译 50 s + LTO 链接 62 s，比原来「逐文件 -Oz 全量 codegen + 链接」更快，
+  CI 的 Giac 步骤反而变短。
+
+## 功能不变怎么保证
+
+arm64 库在 CI 上跑不了功能测试，所以用**宿主 x86_64 库 + 同一组参数**跑真 Giac 的 JVM 单测
+（`.github/workflows/giac-verify.yml`）：`GiacProbeTest` + `FunctionAuditTest`（218 个函数逐一实测）。
+对照组是「clang -Oz 无 LTO」，实验组是「clang -Oz + ThinLTO」——两组都绿，才能说明差异不是 LTO 引入的。
+结果见 `PROGRESS.md` 批次 88。
+
+**仍存在的缺口**：x86_64 的 LTO 只能证明「LTO 流程本身没把 Giac 算错」，不能替代 arm64 真机冒烟。
+正式版（2.1.0）之前建议在真机上跑一遍 `native/docs/FUNCTION-AUDIT.md` 的核心函数。
+
+## 为什么不压 APK 里的 `.so`
+
+`extractNativeLibs=false` 时 `.so` 在 APK 里不压缩、页对齐，安装后直接从 APK 映射，
+**下载体积 = 安装体积**。改成压缩（`packaging.jniLibs.useLegacyPackaging = true`）能让 APK 下载小 6–7 MB，
+但安装时要把 11 MB 的 `.so` 解压到 `/data/app`，设备占用反而多一份——属于「数字好看、实际更占地方」，
+本批不做。要不要换由老板拍板。

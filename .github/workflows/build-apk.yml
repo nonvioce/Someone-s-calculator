@@ -233,7 +233,7 @@ jobs:
           test -n "$apk"
           python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
 
-      # 体积报告（批次 59/71）：Giac 原生库 libgiac_jni.so 约 12.3MB，
+      # 体积报告（批次 59/71/88）：Giac 原生库 libgiac_jni.so 约 11.0MB（批次 88 ThinLTO 前为 12.3MB），
       # APK 必然超过 6,750,000 字节；与 native-ci.yml 的 release job 对齐为 report-only，
       # 超限只告警不卡 tag/预发布构建。
       - name: 体积报告（6,750,000 字节，report-only）

@@ -121,8 +121,8 @@ class Batch85Test {
                 .contains("val pluginVersion = \"1.1.3\""),
         )
         val props = repoFile("native/version.properties")
-        assertTrue(props.contains("versionName=2.1.0-beta.1"))
-        assertTrue(props.contains("buildNumber=40"))
+        assertTrue(props.contains("versionName=2.1.0-beta.2"))
+        assertTrue(props.contains("buildNumber=41"))
         val release = repoFile(".github/workflows/plugin-release.yml")
         assertTrue(release.contains("plugin-math-tools-v1.1.3"))
     }

@@ -1926,3 +1926,31 @@
 ### 遗留
 - 无阻塞；插件 `minAppVersion` 保持 `2.0.0-beta.6`、apiVersion 2 不变。
 - CI 构建的插件 zip（`608a9834…`）与 Release 资产（`d1fac070…`）哈希不同，原因是 zip 时间戳；字节数一致，App 安装/索引以 Release 资产 sha256 为准。
+
+## 2026-12-28 · 批次 88：Giac 原生库 ThinLTO 压缩体积（`libgiac_jni.so` 12.31 MB → 10.98 MB）+ 预发布 v2.1.0-beta.2
+
+### 已完成
+- **体积解剖**：对 v2.1.0-beta.1 已发布 APK 里的 `libgiac_jni.so` 做节区统计：`.text` 8,284,680 /
+  `.eh_frame` 1,351,448 / `.gcc_except_table` 1,097,344 / `.rodata` 613,208 / `.eh_frame_hdr` 410,372 /
+  `.rela.dyn` 361,272 / `.data.rel.ro` 162,368。异常与回溯表合计 2.86 MB（23%），`.rodata` 只有 0.61 MB，
+  说明「删帮助文本/删源文件」这类减功能做法收益小、代价大，直接排除。
+- **实测矩阵**（新增 `.github/workflows/giac-size.yml` + `giac-size.sh`，run **52299153906**，
+  结果在分支 `giac-size-52299153906-base` / `-lto`）：base 12,311,032；base+`--icf=all` 11,492,824；
+  base+`--no-eh-frame-hdr` 11,900,472；base+`-z noseparate-code` 12,311,032（0 收益）；
+  **base+`-flto=thin` 10,984,752（-1,326,280，-10.8%）**；lto+`--icf=all` 10,966,992（只再省 17,788）。
+- **采用 ThinLTO**：`native/scripts/build_giac_android.sh` 编译与链接都加 `-flto=thin`；
+  `--icf=safe` 保持不变（叠加 `--icf=all` 只多省 17,788 字节，却会合并地址被取用的同名函数）；
+  `--no-eh-frame-hdr` 不采用（删掉 libunwind 的 FDE 二分表，异常回溯有失效风险）。
+  构建日志新增节区体积一行（`llvm-size -A`），便于后续复核 `.text` / 异常表占比。
+- **功能验证**（新增 `.github/workflows/giac-verify.yml` + `giac-verify.sh`）：用宿主 x86_64 库 +
+  同一组参数跑真 Giac 的 `GiacProbeTest` + `FunctionAuditTest`（218 函数），对照组「clang -Oz 无 LTO」。
+- **版本**：`native/version.properties` → `versionName=2.1.0-beta.2` / `buildNumber=41`（versionCode **2041**）；
+  `Batch30Test` / `Batch84Test` / `Batch85Test` / `Batch82PluginTest` 断言与 `native/README.md` 同步。
+- **文档**：`native/docs/SIZE-PLAN.md` 追加批次 88（解剖表 + 实测矩阵 + 取舍理由 + 为什么不做 `useLegacyPackaging`）；
+  `build-apk.yml` 体积报告注释同步（`.so` 12.3 MB → 约 11.0 MB）。
+
+### 遗留
+- arm64 库无法在 CI 上跑功能测试：x86_64 的 LTO 验证只能证明「LTO 流程没把 Giac 算错」，
+  不能替代 arm64 真机冒烟；正式版 2.1.0 之前建议真机跑一遍 `docs/FUNCTION-AUDIT.md` 的核心函数。
+- 未改 `packaging.jniLibs.useLegacyPackaging`（压缩 `.so` 能让下载再小 6–7 MB，但设备占用反而多一份）。
+- `.eh_frame` + `.gcc_except_table` + `.eh_frame_hdr` 仍有约 2.4 MB，C++ 异常语义下不建议再动。
