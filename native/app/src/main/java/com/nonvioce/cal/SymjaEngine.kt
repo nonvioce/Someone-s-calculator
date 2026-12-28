@@ -10,7 +10,9 @@ import com.nonvioce.cal.parity.preserveImaginaryPowerInTex
 import com.nonvioce.cal.parity.preserveNegativeSignInTex
 import com.nonvioce.cal.tools.SymjaEvalPool
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -35,6 +37,11 @@ object SymjaEngine {
     private var lastOutput: String? = null
     private val previewToken = AtomicLong(0L)
 
+    /** 批次 89：超时看门狗线程池（只等 Future，不参与求值，不占用唯一内核线程）。 */
+    private val watchdog: ExecutorService = Executors.newCachedThreadPool { r ->
+        Thread(r, "giac-watchdog").apply { isDaemon = true }
+    }
+
     data class Result(
         val ok: Boolean,
         val text: String? = null,
@@ -51,14 +58,35 @@ object SymjaEngine {
         callback: (Result) -> Unit,
     ) {
         val token = previewToken.incrementAndGet()
-        worker.execute {
-            if (preview && token != previewToken.get()) return@execute
+        val timeoutMs = if (preview) PREVIEW_TIMEOUT_MS else TIMEOUT_MS
+        if (SymjaEvalPool.kernelStuck) {
+            // 内核还卡在上一次超时求值里：直接失败，不往唯一 worker 队列里继续堆任务。
+            invokeCallback(callback, Result(ok = false, error = SymjaEvalPool.STUCK_MESSAGE))
+            return
+        }
+        val task = SymjaEvalPool.submitKernel<Result?> {
+            if (preview && token != previewToken.get()) return@submitKernel null
             Thread.interrupted()
-            val timeoutMs = if (preview) PREVIEW_TIMEOUT_MS else TIMEOUT_MS
-            val result = try {
+            try {
                 evaluateBlocking(expr, approximate, preview, approxDigits, timeoutMs)
             } catch (t: Throwable) {
                 failure(t)
+            }
+        }
+        // 批次 89：超时由独立看门狗线程兜底，回调不再依赖内核线程跑完（否则慢表达式会永久占住 worker）。
+        watchdog.execute {
+            val result: Result = try {
+                // 过期预览在任务里已返回 null，直接丢弃。
+                task.future.get(timeoutMs, TimeUnit.MILLISECONDS) ?: return@execute
+            } catch (e: TimeoutException) {
+                task.future.cancel(true)
+                if (task.started.get()) SymjaEvalPool.markStuck()
+                Result(
+                    ok = false,
+                    error = "求值超时（${timeoutMs}ms）；内核仍在收尾，可稍后重试或在控制台执行 reset",
+                )
+            } catch (t: Throwable) {
+                failure(t.cause ?: t)
             }
             if (preview && token != previewToken.get()) return@execute
             invokeCallback(callback, result)
@@ -192,7 +220,8 @@ object SymjaEngine {
     // ------------------------------------------------------------------ 同步入口（工具层共用）
 
     fun evaluateSync(expr: String, timeoutMs: Long = TIMEOUT_MS): String {
-        val f = worker.submit<String> {
+        if (SymjaEvalPool.kernelStuck) return "Error: " + SymjaEvalPool.STUCK_MESSAGE
+        val task = SymjaEvalPool.submitKernel {
             Thread.interrupted()
             try {
                 GiacCore.evaluateExact(SymjaScientific.normalize(expr))
@@ -203,13 +232,15 @@ object SymjaEngine {
             }
         }
         return try {
-            f.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
+            task.future.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
+            if (t is TimeoutException && task.started.get()) SymjaEvalPool.markStuck()
             "Error: " + t.javaClass.simpleName
         }
     }
 
     fun variablesSync(): String {
+        if (SymjaEvalPool.kernelStuck) return "Error: " + SymjaEvalPool.STUCK_MESSAGE
         val f = worker.submit<String> {
             Thread.interrupted()
             try {
@@ -227,18 +258,23 @@ object SymjaEngine {
 
     // ------------------------------------------------------------------ 会话 defs 导出 / 恢复
 
-    fun exportDefsSync(): List<String> {
-        val future = try {
-            worker.submit<List<String>> {
+    /**
+     * 导出会话定义；失败 / 超时 / 内核卡死时返回 **null**（批次 89）。
+     * 调用方必须据此跳过保存，绝不能用空列表覆盖磁盘上已有的 defs。
+     */
+    fun exportDefsSync(): List<String>? {
+        if (SymjaEvalPool.kernelStuck) return null
+        val task = try {
+            SymjaEvalPool.submitKernel {
                 Thread.interrupted()
                 GiacCore.exportDefs()
             }
         } catch (t: Throwable) {
             Log.w(TAG, "导出会话定义失败", t)
-            return emptyList()
+            return null
         }
         return try {
-            val defs = future.get(10, TimeUnit.SECONDS)
+            val defs = task.future.get(10, TimeUnit.SECONDS)
             var total = 0
             val out = ArrayList<String>()
             for (d in defs) {
@@ -248,14 +284,16 @@ object SymjaEngine {
             }
             out
         } catch (t: Throwable) {
-            future.cancel(false)
+            task.future.cancel(false)
+            if (t is TimeoutException && task.started.get()) SymjaEvalPool.markStuck()
             Log.w(TAG, "等待会话定义导出超时", t)
-            emptyList()
+            null
         }
     }
 
     fun importDefsSync(defs: List<String>): Pair<Int, List<String>> {
         if (defs.isEmpty()) return 0 to emptyList()
+        if (SymjaEvalPool.kernelStuck) return 0 to defs.map { "$it  ⟵ ${SymjaEvalPool.STUCK_MESSAGE}" }
         val future = try {
             worker.submit<Pair<Int, List<String>>> {
                 Thread.interrupted()

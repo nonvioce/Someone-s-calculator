@@ -251,8 +251,9 @@ class ConsoleActivity : AppCompatActivity() {
     private fun persistHistory() {
         val store = historyStore ?: return
         historyExecutor.execute {
-            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrDefault(emptyList())
-            store.save(defs = defs)
+            // 导出失败（超时 / 内核卡死）为 null：跳过保存，不能用空列表覆盖磁盘 defs。
+            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrNull()
+            if (defs != null) store.save(defs = defs)
         }
     }
 

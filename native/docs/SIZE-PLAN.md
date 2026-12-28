@@ -158,3 +158,13 @@ arm64 侧用的是 NDK clang 的 `-flto=thin`，两者是不同的 LTO 实现，
 **下载体积 = 安装体积**。改成压缩（`packaging.jniLibs.useLegacyPackaging = true`）能让 APK 下载小 6–7 MB，
 但安装时要把 11 MB 的 `.so` 解压到 `/data/app`，设备占用反而多一份——属于「数字好看、实际更占地方」，
 本批不做。要不要换由老板拍板。
+
+## 批次 89：改为压缩 APK 内的 `.so`（`useLegacyPackaging = true`）
+
+上一节是批次 88 的取舍；批次 89 按维护者决定**改为压缩**，上一节的结论作废：
+
+- `native/app/build.gradle.kts` 新增 `packaging { jniLibs { useLegacyPackaging = true } }`。
+- 收益：APK 下载体积变小（约 11 MB 的 `.so` 走 deflate 压缩）。
+- 代价：安装时把 `.so` 解压到 `/data/app`，装机占用比不压缩多一份；同时放弃 Android 11+ 的
+  「不压缩直接 mmap」，首次启动多一次解压。
+- 运行时行为不变：仍是同一个 `libgiac_jni.so`，只是打包方式不同。

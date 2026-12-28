@@ -632,10 +632,15 @@ fun computeBisectionPolynomial(
     // 批次 70：全程精确有理数（Giac 整数/分数），不做 evalf 近似；宽端点不会溢出。
     val terms = polyPowerTerms(coefficients, "x")
     val fExpr = if (terms.isEmpty()) "0" else sumOf(terms)
-    defineLegacyBisection(fExpr)
-    val raw = gEval(
-        "$LEGACY_BIS_RUN((${glit(a)}),(${glit(b)}),(${glit(tolerance)}),$maxIterations)",
-    )
+    // 内部辅助函数只在本工具求值期间存在：定义前先清残留，结束（含异常路径）统一 purge，
+    // 避免 pua_legacy_* 进入用户会话变量、会话 defs 与 session.json。
+    purgeLegacyBisection()
+    val raw = try {
+        defineLegacyBisection(fExpr)
+        gEval("$LEGACY_BIS_RUN((${glit(a)}),(${glit(b)}),(${glit(tolerance)}),$maxIterations)")
+    } finally {
+        purgeLegacyBisection()
+    }
     val parsed = GiacMath.parseResultList(raw)
     val rootToken = (parsed.getOrNull(0) as? String)
         ?.trim()?.removeSurrounding("\"") ?: ""
@@ -690,6 +695,12 @@ private fun defineLegacyBisection(fExpr: String) {
         "return [evalf(c,15),i,evalf(abs(hi-lo),15),rows];" +
         "}"
     gEval("$LEGACY_BIS_RUN(a,b,tol,maxi) := $body")
+}
+
+/** 清理二分法内部辅助函数；清理失败不掩盖主流程结果或异常。 */
+private fun purgeLegacyBisection() {
+    try { gEval("purge($LEGACY_BIS_FN)") } catch (_: Exception) {}
+    try { gEval("purge($LEGACY_BIS_RUN)") } catch (_: Exception) {}
 }
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -24,6 +25,8 @@ class HttpRequest(
     /** 头名统一小写。 */
     val headers: Map<String, String>,
     val body: ByteArray,
+    /** 查询参数（已做 URL 解码；?token=... 鉴权用）。 */
+    val query: Map<String, String> = emptyMap(),
 ) {
     val bodyText: String get() = String(body, StandardCharsets.UTF_8)
 }
@@ -80,7 +83,7 @@ internal object HttpParser {
         if (parts.size < 3) throw BadRequest(400, "bad request line")
         val method = parts[0]
         if (method.isEmpty() || method.any { it !in 'A'..'Z' }) throw BadRequest(400, "bad method")
-        val path = extractPath(parts[1])
+        val (path, query) = parseTarget(parts[1])
         val headers = LinkedHashMap<String, String>()
         var headerBytes = first.length
         while (true) {
@@ -117,21 +120,67 @@ internal object HttpParser {
                 body = buf
             }
         }
-        return HttpRequest(method, path, headers, body)
+        return HttpRequest(method, path, headers, body, query)
     }
 
-    private fun extractPath(target: String): String {
+    private fun parseTarget(target: String): Pair<String, Map<String, String>> {
         var t = target
         val scheme = t.indexOf("://")
         if (scheme >= 0) {
             val slash = t.indexOf('/', scheme + 3)
             t = if (slash >= 0) t.substring(slash) else "/"
         }
+        var rawQuery = ""
         val q = t.indexOf('?')
-        if (q >= 0) t = t.substring(0, q)
+        if (q >= 0) {
+            rawQuery = t.substring(q + 1)
+            t = t.substring(0, q)
+        }
         val hash = t.indexOf('#')
         if (hash >= 0) t = t.substring(0, hash)
-        return if (t.startsWith("/")) t else "/$t"
+        val hashQ = rawQuery.indexOf('#')
+        if (hashQ >= 0) rawQuery = rawQuery.substring(0, hashQ)
+        val query = LinkedHashMap<String, String>()
+        if (rawQuery.isNotEmpty()) {
+            for (pair in rawQuery.split('&')) {
+                if (pair.isEmpty()) continue
+                val eq = pair.indexOf('=')
+                val rawKey = if (eq >= 0) pair.substring(0, eq) else pair
+                val rawValue = if (eq >= 0) pair.substring(eq + 1) else ""
+                val key = decodeQueryComponent(rawKey)
+                if (key.isNotEmpty() && !query.containsKey(key)) query[key] = decodeQueryComponent(rawValue)
+            }
+        }
+        val path = if (t.startsWith("/")) t else "/$t"
+        return path to query
+    }
+
+    private fun decodeQueryComponent(raw: String): String {
+        if ('%' !in raw && '+' !in raw) return raw
+        val out = ByteArrayOutputStream()
+        var i = 0
+        while (i < raw.length) {
+            val c = raw[i]
+            if (c == '+') {
+                out.write(' '.code)
+                i++
+            } else if (c == '%' && i + 2 < raw.length) {
+                val hi = Character.digit(raw[i + 1], 16)
+                val lo = Character.digit(raw[i + 2], 16)
+                if (hi >= 0 && lo >= 0) {
+                    out.write((hi shl 4) or lo)
+                    i += 3
+                } else {
+                    out.write(c.code)
+                    i++
+                }
+            } else {
+                val bytes = c.toString().toByteArray(StandardCharsets.UTF_8)
+                out.write(bytes, 0, bytes.size)
+                i++
+            }
+        }
+        return String(out.toByteArray(), StandardCharsets.UTF_8)
     }
 
     private fun readLine(input: InputStream): String? {
@@ -150,18 +199,30 @@ internal object HttpParser {
 }
 
 /**
- * 极简 HTTP/1.1 服务器（ServerSocket + 固定 4 线程池，全部守护线程）。
+ * 极简 HTTP/1.1 服务器（ServerSocket + 固定 4 线程工具池 + 独立连接读取/健康探测通道，全部守护线程）。
  *
  * 为什么不用 NanoHTTPD：插件只能带自己模块编译进 dex 的类，第三方库要么自己重新打包
  * 要么引依赖；这里用到的 HTTP 子集很小（短连接、Content-Length、JSON 响应），自己写
  * 一份可控且零依赖。响应固定 `Connection: close`，不支持 keep-alive / chunked。
+ *
+ * 绑定地址默认只监听回环 127.0.0.1；只有用户显式允许局域网时才传入 [WILDCARD_HOST]。
+ * /health 在连接读取线程里直接响应，不进入 4 线程工具池：即使 4 个 worker 都在跑长工具
+ * 调用，健康探测也不会排队超时。
  */
-class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
+class McpHttpServer(
+    private val port: Int,
+    private val handler: HttpHandler,
+    private val bindHost: String = LOOPBACK_HOST,
+) {
 
     private val running = AtomicBoolean(false)
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var acceptThread: Thread? = null
     @Volatile private var workers: ExecutorService? = null
+    @Volatile private var readers: ExecutorService? = null
+
+    /** 当前实际绑定的本地地址（未启动时为 null），供诊断 / 单测确认只绑回环。 */
+    val boundAddress: InetAddress? get() = serverSocket?.inetAddress
 
     /** 绑定端口并开始接受连接；绑定失败抛异常（调用方给出「端口被占用」等文案）。 */
     fun start() {
@@ -169,7 +230,7 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
         val socket = ServerSocket()
         try {
             socket.reuseAddress = true
-            socket.bind(InetSocketAddress(port))
+            socket.bind(InetSocketAddress(bindHost, port))
         } catch (t: Throwable) {
             runCatching { socket.close() }
             running.set(false)
@@ -182,6 +243,12 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
                 Thread(r, "mcp-http-worker-" + (++count)).apply { isDaemon = true }
         })
         workers = pool
+        val readerPool = Executors.newCachedThreadPool(object : ThreadFactory {
+            private var count = 0
+            override fun newThread(r: Runnable): Thread =
+                Thread(r, "mcp-http-reader-" + (++count)).apply { isDaemon = true }
+        })
+        readers = readerPool
         val thread = Thread({
             while (running.get()) {
                 val client = try {
@@ -196,7 +263,7 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
                     continue
                 }
                 try {
-                    pool.execute { serveClient(client) }
+                    readerPool.execute { readClient(client, pool) }
                 } catch (_: Throwable) {
                     runCatching { client.close() }
                 }
@@ -214,12 +281,14 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
         if (!wasRunning) return
         runCatching { acceptThread?.interrupt() }
         acceptThread = null
+        runCatching { readers?.shutdownNow() }
+        readers = null
         runCatching { workers?.shutdownNow() }
         workers = null
     }
 
-    private fun serveClient(socket: Socket) {
-        var afterSend: (() -> Unit)? = null
+    /** 连接读取阶段：解析请求后把 /health 就地处理，其余请求交给 4 线程工具池。 */
+    private fun readClient(socket: Socket, pool: ExecutorService) {
         try {
             socket.soTimeout = 15_000
             val input = BufferedInputStream(socket.getInputStream())
@@ -227,10 +296,41 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
             val request = try {
                 HttpParser.readRequest(input)
             } catch (e: HttpParser.BadRequest) {
-                writeResponse(output, HttpResponse.json(e.status, "{\"error\":" + org.json.JSONObject.quote(e.message ?: "bad request") + "}"))
+                writeResponse(
+                    output,
+                    HttpResponse.json(
+                        e.status,
+                        "{\"error\":" + org.json.JSONObject.quote(e.message ?: "bad request") + "}",
+                    ),
+                )
+                runCatching { socket.close() }
                 return
             }
-            if (request == null) return
+            if (request == null) {
+                runCatching { socket.close() }
+                return
+            }
+            if (request.method == "GET" && request.path == "/health") {
+                serveRequest(socket, output, request)
+                return
+            }
+            try {
+                pool.execute { serveRequest(socket, output, request) }
+            } catch (_: Throwable) {
+                runCatching {
+                    writeResponse(output, HttpResponse.json(503, "{\"error\":\"service unavailable\"}"))
+                }
+                runCatching { socket.close() }
+            }
+        } catch (_: Throwable) {
+            // 对端关闭 / 读超时：忽略，等下一次连接
+            runCatching { socket.close() }
+        }
+    }
+
+    private fun serveRequest(socket: Socket, output: OutputStream, request: HttpRequest) {
+        var afterSend: (() -> Unit)? = null
+        try {
             val response = try {
                 handler.handle(request)
             } catch (_: Throwable) {
@@ -239,7 +339,7 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
             afterSend = response.afterSend
             writeResponse(output, response)
         } catch (_: Throwable) {
-            // 对端关闭 / 读超时：忽略，等下一次连接
+            // 对端关闭 / 写失败：忽略
         } finally {
             runCatching { socket.close() }
             afterSend?.let { callback -> runCatching { callback.invoke() } }
@@ -266,6 +366,7 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
         202 -> "Accepted"
         204 -> "No Content"
         400 -> "Bad Request"
+        401 -> "Unauthorized"
         403 -> "Forbidden"
         404 -> "Not Found"
         405 -> "Method Not Allowed"
@@ -275,5 +376,12 @@ class McpHttpServer(private val port: Int, private val handler: HttpHandler) {
         500 -> "Internal Server Error"
         503 -> "Service Unavailable"
         else -> "Status"
+    }
+
+    companion object {
+        /** 默认只绑回环，拒绝来自其他网卡 / 局域网的连接。 */
+        const val LOOPBACK_HOST = "127.0.0.1"
+        /** 仅在用户显式开启「允许局域网访问」时使用。 */
+        const val WILDCARD_HOST = "0.0.0.0"
     }
 }

@@ -562,7 +562,7 @@ gradle -p native :app:testDebugUnitTest :plugin-math-tools:testDebugUnitTest \
 
 1. `PluginManager.install(zip)` → `PluginInstaller` 解压并只读化 `classes.dex`；
 2. `PluginManager.loadEnabledPlugins` / `PluginLoader.load` → API 26+ 真 `InMemoryDexClassLoader`
-   加载官方插件 zip 的 dex：`math-tools-1.1.3.zip`、`eink-theme-1.0.0.zip`、`mcp-server-1.0.0.zip`；
+   加载官方插件 zip 的 dex：`math-tools-1.1.4.zip`、`eink-theme-1.0.0.zip`、`mcp-server-1.0.1.zip`；
 3. 断言入口 `MathToolsPlugin` 实例化成功、17 个工具页注册且 id/名称正确、无控制台命令、
    错误状态为空；`PluginHostImpl.evaluate` 委托给测试注入的 lambda；
 4. 断言 `EInkThemePlugin` 注册 id=`eink` 主题且调色板与宿主约定一致（白底黑字、1dp 描边、monochrome）；
@@ -577,12 +577,12 @@ gradle -p native :plugin-math-tools:packagePluginZip :plugin-eink-theme:packageP
 
 # 2) 放进 androidTest assets（CI 同款步骤）
 mkdir -p native/app/src/androidTest/assets
-cp native/plugin-math-tools/build/dist/math-tools-1.1.3.zip \
-   native/app/src/androidTest/assets/math-tools-1.1.3.zip
+cp native/plugin-math-tools/build/dist/math-tools-1.1.4.zip \
+   native/app/src/androidTest/assets/math-tools-1.1.4.zip
 cp native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
    native/app/src/androidTest/assets/eink-theme-1.0.0.zip
-cp native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip \
-   native/app/src/androidTest/assets/mcp-server-1.0.0.zip
+cp native/plugin-mcp-server/build/dist/mcp-server-1.0.1.zip \
+   native/app/src/androidTest/assets/mcp-server-1.0.1.zip
 
 # 3) 起模拟器（或连真机）后跑 instrumented test
 gradle -p native :app:connectedDebugAndroidTest

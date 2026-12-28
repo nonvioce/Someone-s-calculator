@@ -18,10 +18,18 @@ class GiacException(message: String) : Exception(message)
 object GiacCore {
 
     private val ASSIGN = Regex("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=(?!=)\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
+
+    /** 批次 89：新前端直接产出的 `name := rhs`（ASSIGN 只认单 `=`，此前会漏进会话定义）。 */
+    private val ASSIGN_COLON =
+        Regex("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*:=\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
     private val FUNC_DEF =
         Regex("^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^()]*)\\)\\s*:?=\\s*(.+)$", RegexOption.DOT_MATCHES_ALL)
     private val CLEAR_VAR = Regex("^\\s*Clear\\[\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*]\\s*$")
     private val CLEAR_ALL = Regex("^\\s*ClearAll\\[.*]\\s*$")
+
+    /** 批次 89：`purge(a)` / `purge(a, b)` 也要清会话定义表，否则插件内部辅助函数会被导出回灌。 */
+    private val PURGE_VARS = Regex("^\\s*purge\\s*\\(([^()]*)\\)\\s*$")
+    private val IDENT = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
     private val IDENT_BEFORE_BRACKET = Regex("([A-Za-z_][A-Za-z0-9_]*)\\s*\\[")
     private val MAX_SESSION_CHARS = 1_000_000
 
@@ -41,11 +49,26 @@ object GiacCore {
             clearVariable(it.groupValues[1])
             return "Null"
         }
+        PURGE_VARS.matchEntire(raw)?.let { m ->
+            val names = m.groupValues[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            if (names.isNotEmpty() && names.all { IDENT.matches(it) }) {
+                val out = nativeEval(raw)
+                for (n in names) forgetDef(n)
+                return out
+            }
+        }
         FUNC_DEF.matchEntire(raw)?.let { m ->
             val name = m.groupValues[1]
             val params = m.groupValues[2]
             val body = normalizeExpression(m.groupValues[3].trim())
             val line = "$name($params) := $body"
+            rememberDef(name, line)
+            return nativeEval(line)
+        }
+        ASSIGN_COLON.matchEntire(raw)?.let { m ->
+            // 已是 Giac 原生语法，右值不再走 legacy 归一（避免把 `x==y` 改成方程）。
+            val name = m.groupValues[1]
+            val line = "$name := ${m.groupValues[2].trim()}"
             rememberDef(name, line)
             return nativeEval(line)
         }
@@ -87,7 +110,7 @@ object GiacCore {
     fun clearVariable(name: String): Unit {
         val out = GiacNative.nativeClearVar(name)
         if (out.startsWith("ERROR:")) throw GiacException(out.removePrefix("ERROR:").trim())
-        rawDefs.remove(name)
+        forgetDef(name)
     }
 
     fun clearAll() {
@@ -122,6 +145,11 @@ object GiacCore {
             }
         }
         return applied to failed
+    }
+
+    /** 从会话定义表里删掉一个名字（同步修正字符计数）。 */
+    private fun forgetDef(name: String) {
+        rawDefs.remove(name)?.let { totalChars -= it.length }
     }
 
     private fun rememberDef(name: String, line: String) {

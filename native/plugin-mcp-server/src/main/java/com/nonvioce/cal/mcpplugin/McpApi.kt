@@ -4,6 +4,7 @@ import com.nonvioce.cal.plugin.PluginHost
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.util.UUID
 
 /** JSON-RPC / MCP 协议层错误（带 JSON-RPC 错误码）。 */
@@ -24,8 +25,10 @@ internal class RpcException(val code: Int, message: String) : Exception(message)
  *  · numeric           数值近似 evalf(expr, precision)。
  * 资源：history://recent（本进程内经 MCP evaluate 求值过的最近 100 条记录）。
  *
- * 控制面：POST /__control/stop（需要与启动时随机 token 一致的请求头
- * `X-Mcp-Control-Token`）用于让旧插件实例（宿主重载插件后的遗留服务）优雅退出。
+ * 鉴权：所有 /mcp 请求与控制面 POST /__control/stop 都要求 token（启动时生成的随机令牌），
+ * 通过 `Authorization: Bearer <token>` 或查询参数 `?token=<token>` 提供；控制面同时兼容
+ * 旧请求头 `X-Mcp-Control-Token`。比对使用 MessageDigest.isEqual（常量时间）。
+ * /health 不要求 token，但只返回 token 的 SHA-256 指纹（instance），不泄露令牌本身。
  */
 class McpApi(
     private val host: PluginHost,
@@ -40,27 +43,37 @@ class McpApi(
     @Volatile
     private var initialized = false
 
-    override fun handle(request: HttpRequest): HttpResponse = route(request).withCommonHeaders()
+    override fun handle(request: HttpRequest): HttpResponse = route(request)
 
     private fun route(request: HttpRequest): HttpResponse = when (request.method) {
-        "OPTIONS" -> HttpResponse.json(200, "{}")
+        // 不提供 CORS / 预检放行：浏览器页面不应该跨域调用本地 MCP 服务
+        "OPTIONS" -> methodNotAllowed()
         "POST" -> when {
             request.path == CONTROL_STOP_PATH -> handleControlStop(request)
-            isMcpPath(request.path) -> handleJsonRpcPost(request)
+            isMcpPath(request.path) -> if (isAuthorized(request)) handleJsonRpcPost(request) else unauthorized()
             else -> notFound()
         }
         "GET" -> when {
+            // /health 只暴露状态与 token 指纹，不回传明文 token，供本机运行时探测使用
             request.path == "/health" -> HttpResponse.json(200, healthJson().toString())
-            isMcpPath(request.path) -> HttpResponse.json(200, "{\"status\":\"ok\"}")
+            isMcpPath(request.path) -> if (isAuthorized(request)) {
+                HttpResponse.json(200, "{\"status\":\"ok\"}")
+            } else {
+                unauthorized()
+            }
             else -> notFound()
         }
         "DELETE" -> if (request.path == "/mcp") {
-            sessionId = UUID.randomUUID().toString()
-            HttpResponse.json(200, "{}")
+            if (isAuthorized(request)) {
+                sessionId = UUID.randomUUID().toString()
+                HttpResponse.json(200, "{}")
+            } else {
+                unauthorized()
+            }
         } else {
             notFound()
         }
-        else -> HttpResponse.json(405, "{\"error\":\"method not allowed\"}")
+        else -> methodNotAllowed()
     }
 
     private fun isMcpPath(path: String): Boolean =
@@ -68,11 +81,42 @@ class McpApi(
 
     private fun notFound(): HttpResponse = HttpResponse.json(404, "{\"error\":\"not found\"}")
 
-    private fun handleControlStop(request: HttpRequest): HttpResponse {
-        val token = request.headers["x-mcp-control-token"].orEmpty()
-        if (controlToken.isEmpty() || token != controlToken) {
-            return HttpResponse.json(403, "{\"error\":\"forbidden\"}")
+    private fun methodNotAllowed(): HttpResponse =
+        HttpResponse.json(405, "{\"error\":\"method not allowed\"}")
+
+    private fun unauthorized(): HttpResponse =
+        HttpResponse.json(
+            401,
+            "{\"error\":\"unauthorized\"}",
+            listOf("WWW-Authenticate" to "Bearer"),
+        )
+
+    /** 从 Authorization: Bearer、X-Mcp-Control-Token 或 ?token= 提取调用方令牌。 */
+    private fun suppliedToken(request: HttpRequest): String {
+        val auth = request.headers["authorization"].orEmpty().trim()
+        if (auth.isNotEmpty()) {
+            val parts = auth.split(' ', limit = 2)
+            if (parts.size == 2 && parts[0].equals("Bearer", ignoreCase = true)) {
+                return parts[1].trim()
+            }
         }
+        val control = request.headers["x-mcp-control-token"].orEmpty().trim()
+        if (control.isNotEmpty()) return control
+        return request.query["token"].orEmpty().trim()
+    }
+
+    /** 常量时间比较令牌，未配置 token（空）时一律拒绝。 */
+    private fun isAuthorized(request: HttpRequest): Boolean {
+        val supplied = suppliedToken(request)
+        if (controlToken.isEmpty() || supplied.isEmpty()) return false
+        return MessageDigest.isEqual(
+            controlToken.toByteArray(Charsets.UTF_8),
+            supplied.toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    private fun handleControlStop(request: HttpRequest): HttpResponse {
+        if (!isAuthorized(request)) return unauthorized()
         return HttpResponse.json(
             200,
             "{\"status\":\"stopping\"}",
@@ -85,17 +129,7 @@ class McpApi(
         .put("initialized", initialized)
         .put("server", SERVER_NAME)
         .put("version", SERVER_VERSION)
-        .put("instance", controlToken)
-
-    private fun commonHeaders(): List<Pair<String, String>> = listOf(
-        "Access-Control-Allow-Origin" to "*",
-        "Access-Control-Allow-Methods" to "POST, GET, DELETE, OPTIONS",
-        "Access-Control-Allow-Headers" to "Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version",
-        "Access-Control-Expose-Headers" to "Mcp-Session-Id",
-    )
-
-    private fun HttpResponse.withCommonHeaders(): HttpResponse =
-        copy(extraHeaders = extraHeaders + commonHeaders())
+        .put("instance", instanceFingerprint(controlToken))
 
     // ── JSON-RPC over POST /mcp ──────────────────────────────────
 
@@ -436,10 +470,24 @@ class McpApi(
 
     companion object {
         const val SERVER_NAME = "cal-mcp"
-        const val SERVER_VERSION = "1.0.0"
+        const val SERVER_VERSION = "1.0.1"
         const val DEFAULT_PROTOCOL_VERSION = "2025-03-26"
         const val CONTROL_STOP_PATH = "/__control/stop"
         private const val HISTORY_LIMIT = 100
+
+        /** 健康检查里的实例指纹：token 的 SHA-256（十六进制），避免 /health 泄露明文 token。 */
+        internal fun instanceFingerprint(token: String): String {
+            if (token.isEmpty()) return ""
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(token.toByteArray(Charsets.UTF_8))
+            val hex = "0123456789abcdef"
+            val sb = StringBuilder(digest.size * 2)
+            for (b in digest) {
+                val v = b.toInt() and 0xFF
+                sb.append(hex[v ushr 4]).append(hex[v and 0x0F])
+            }
+            return sb.toString()
+        }
 
         val SUPPORTED_PROTOCOL_VERSIONS: Set<String> = setOf("2024-11-05", "2025-03-26", "2025-06-18")
         val TOOL_NAMES: List<String> = listOf(

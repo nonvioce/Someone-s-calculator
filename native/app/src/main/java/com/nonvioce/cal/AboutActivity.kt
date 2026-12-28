@@ -31,7 +31,7 @@ import com.nonvioce.cal.plugin.ThemePalette
  * 关于页（批次 6），对照 Dart `lib/about_page.dart`。
  *
  * · 版本号读 [BuildConfig.VERSION_NAME]（Gradle versionName），绝不硬编码；
- * · 作者 / 协议 / 第三方依赖 / LGPL 说明照 Dart 版与 NOTICE.md；
+ * · 作者 / 协议 / 第三方依赖照 Dart 版与 NOTICE.md；
  * · 链接用 ClickableSpan + LinkMovementMethod，点按直接 ACTION_VIEW 交给系统浏览器，
  *   失败时明确提示（不谎报成功）；
  * · 链接颜色走主题角色（colorPrimary/colorTertiary），插件主题下取 palette.primary；点击高亮透明。
@@ -144,20 +144,6 @@ class AboutActivity : AppCompatActivity() {
             content.addView(depRow(dep))
         }
 
-        sectionTitle(content, "LGPL 说明")
-        content.addView(
-            bodyText(AboutInfo.LGPL_NOTE, 13f, primaryText()).apply {
-                setPadding(0, dp(6), 0, dp(6))
-                setLineSpacing(dp(3).toFloat(), 1f)
-            },
-        )
-
-        sectionTitle(content, "致谢")
-        content.addView(
-            bodyText(AboutInfo.THANKS, 13f, primaryText()).apply {
-                setPadding(0, dp(6), 0, dp(6))
-            },
-        )
     }
 
     // ------------------------------------------------------------------ 视图

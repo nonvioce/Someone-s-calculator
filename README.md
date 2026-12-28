@@ -57,6 +57,8 @@ R8 保留插件运行时类名等）都以注释形式留在源码里，便于�
 统计图表绘制、线性回归、二分法求根、函数图像绘制、参数方程绘图、圆的方程、
 错位相减法、n 边形染色、对称变换、三点法向量计算、线性回归等。
 工具页由「高中数学工具」插件提供，求值统一走宿主 Giac 引擎（`GiacCore` / JNI）。
+函数图像 / 参数方程绘图按批采样（一次 `evalf([...])` 最多 128 个点），2000 点从 2000 次调用降到 16 次；
+解析失败自动退化为逐点求值，工具内部辅助函数用完即 `purge`，不留在用户会话里。
 
 ### 其他
 - **MCP 服务器（插件）**：由官方插件「MCP 服务器」（`native/plugin-mcp-server`，id=`mcp-server`，
@@ -64,6 +66,9 @@ R8 保留插件运行时类名等）都以注释形式留在源码里，便于�
   默认端口 8734，`POST /mcp`），向 AI 客户端暴露 `evaluate`、`differentiate`、`integrate`、
   `solve`、`simplify`、`numeric` 六个只读 / 求值工具与 `history://recent` 资源（Giac 语法）；
   App 本体不含内置 MCP 服务器；纯插件没有前台服务，App 进程被系统回收后服务会中断。
+  **安全口径**：默认只监听本机回环 `127.0.0.1`，每次启动生成随机访问令牌，
+  所有 `/mcp` 与控制请求都要带 `Authorization: Bearer <令牌>`（或 `?token=<令牌>`）；
+  「允许局域网访问」开关默认关闭，打开后才监听所有网卡（仍强制令牌）。
 - **主题**：内置「默认（浅色 MD3）」「樱花」两套；**E-Ink 墨水屏主题已移出 App 本体**，
   由官方主题插件「E-Ink 主题」（`native/plugin-eink-theme`，id=`eink-theme`，插件 API 3 `registerTheme`）提供，
   装好后在「设置 → 主题」选择；旧存档里的 E-Ink 选择会在安装该插件后自动迁移（未安装则回落默认主题）。
@@ -78,7 +83,7 @@ R8 保留插件运行时类名等）都以注释形式留在源码里，便于�
 | 层 | 内容 |
 | --- | --- |
 | UI / 输入 | Android native（Kotlin，`native/app`），自绘键面 + `ExprDoc` 结构化表达式树 + `MathLayout` 2D 排版 |
-| 求值 | `native/` 内 Kotlin `GiacCore` / `SymjaEngine` 经 JNI 调用 Giac 1.2.4（`native/app/src/main/cpp/giac_jni.cpp` + 预编译 `libgiac_jni.so`），单线程 worker 串行进入 |
+| 求值 | `native/` 内 Kotlin `GiacCore` / `SymjaEngine` 经 JNI 调用 Giac 1.2.4（`native/app/src/main/cpp/giac_jni.cpp` + 预编译 `libgiac_jni.so`），单线程 worker 串行进入；超时由独立看门狗线程兜底，卡死期间新求值直接失败而不是排队堆积 |
 | 绘图 | 仅插件 `plugin-math-tools` 内置 `PlotSampler`（走宿主 `host.evaluate` / Giac `evalf`）+ `PlotView`；App 本体与宿主控制台不含绘图代码 |
 | 插件 | 插件 API（`native/plugin-api`，API 3）+ 高中数学工具插件（`native/plugin-math-tools`）+ E-Ink 主题插件（`native/plugin-eink-theme`）+ MCP 服务器插件（`native/plugin-mcp-server`），`InMemoryDexClassLoader` 加载 |
 | 结果渲染 | 自绘 TeX 排版（`ui/TexView.kt` / `parity/MathLayout.kt`） |
@@ -105,6 +110,9 @@ gradle -p native :app:assembleRelease
 
 产物在 `native/app/build/outputs/apk/`；详见 [`native/README.md`](native/README.md) 与
 [`native/docs/PROGRESS.md`](native/docs/PROGRESS.md)。
+
+> **打包口径**：`libgiac_jni.so` 在 APK 内**压缩**存放（`packaging.jniLibs.useLegacyPackaging = true`），
+> 下载包更小；代价是安装时解压、装机后多占一份 `.so`，并放弃 Android 11+ 的「不压缩直接 mmap」。
 ---
 
 ## 依赖的开源项目

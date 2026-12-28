@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.button.MaterialButton
@@ -36,6 +37,7 @@ class McpServerPageView(private val hostContext: Context) : ScrollView(hostConte
     private lateinit var statusText: TextView
     private lateinit var detailText: TextView
     private lateinit var portInput: EditText
+    private lateinit var lanSwitch: Switch
     private lateinit var toggleButton: MaterialButton
     private lateinit var copyButton: MaterialButton
     private lateinit var errorText: TextView
@@ -186,6 +188,23 @@ class McpServerPageView(private val hostContext: Context) : ScrollView(hostConte
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(4) },
+        )
+
+        lanSwitch = Switch(hostContext).apply {
+            text = "允许局域网访问（监听所有网卡，必须配合令牌鉴权）"
+            textSize = 14f
+            setTextColor(primaryText)
+            isChecked = McpServerRuntime.allowLan(appContext)
+            setOnCheckedChangeListener { _, checked ->
+                McpServerRuntime.saveAllowLan(appContext, checked)
+            }
+        }
+        content.addView(
+            lanSwitch,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply { bottomMargin = dp(8) },
         )
 
@@ -224,12 +243,15 @@ class McpServerPageView(private val hostContext: Context) : ScrollView(hostConte
         content.addView(errorText)
 
         val hints = listOf(
-            "· 接入方式：MCP Streamable HTTP（POST /mcp，JSON-RPC 2.0），把连接地址填进支持 MCP 的 AI 客户端即可。",
+            "· 接入方式：MCP Streamable HTTP（POST /mcp，JSON-RPC 2.0），把连接地址填进支持 MCP 的 AI 客户端，" +
+                "并在请求头带 Authorization: Bearer <访问令牌>（或使用 ?token=<访问令牌>）。",
             "· 工具（6 个）：evaluate / differentiate / integrate / solve / simplify / numeric；" +
                 "资源：history://recent（最近 100 条求值记录）。",
             "· 表达式用 Giac 语法，例如 integrate(x^2, x)、integrate(x^2, x, 0, 1)、solve(x^2-5*x+6=0, x)、evalf(pi, 20)。",
             "· 后台说明：服务器随 App 进程运行，没有前台服务；App 被系统回收或强行停止后服务会中断，需要重新启动。",
-            "· 安全提示：服务器监听所有网卡且没有鉴权，同局域网内知道地址的客户端都能调用；只在可信网络使用，用完点「停止」。",
+            "· 安全提示：默认只监听本机回环 127.0.0.1，所有 /mcp 与控制请求都必须带启动时生成的随机令牌，" +
+                "令牌等同访问凭证，不要泄露；开启「允许局域网访问」后会监听所有网卡，局域网内拿到令牌的客户端都能调用，" +
+                "只在可信网络使用，用完点「停止」。",
         )
         for (line in hints) {
             content.addView(
@@ -304,12 +326,22 @@ class McpServerPageView(private val hostContext: Context) : ScrollView(hostConte
 
     private fun onCopyClicked() {
         if (!lastStatus.running) return
-        val text = McpNetwork.endpoints(lastStatus.port).joinToString("\n")
+        val text = connectionInfo(lastStatus)
         val clipboard = hostContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("MCP 服务器地址", text))
-            Toast.makeText(hostContext, "已复制连接地址", Toast.LENGTH_SHORT).show()
+            clipboard.setPrimaryClip(ClipData.newPlainText("MCP 服务器连接信息", text))
+            Toast.makeText(hostContext, "已复制连接地址与访问令牌", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun connectionInfo(status: McpServerRuntime.Status): String {
+        val sb = StringBuilder()
+        sb.append("连接地址（POST /mcp）：\n")
+        sb.append(McpNetwork.endpoints(status.port, status.allowLan).joinToString("\n"))
+        if (status.token.isNotEmpty()) {
+            sb.append("\n访问令牌（Authorization: Bearer）：\n").append(status.token)
+        }
+        return sb.toString()
     }
 
     private fun showError(message: String) {
@@ -321,10 +353,12 @@ class McpServerPageView(private val hostContext: Context) : ScrollView(hostConte
         lastStatus = status
         statusText.text = if (status.running) "运行中（端口 ${status.port}）" else "已停止"
         detailText.text = if (status.running) {
-            "连接地址（POST /mcp）：\n" + McpNetwork.endpoints(status.port).joinToString("\n")
+            connectionInfo(status)
         } else {
-            "还没有启动。选好端口后点「启动」，再把连接地址加到支持 MCP 的 AI 客户端里。"
+            "还没有启动。选好端口后点「启动」，再把连接地址与访问令牌加到支持 MCP 的 AI 客户端里。"
         }
+        lanSwitch.isChecked = if (status.running) status.allowLan else McpServerRuntime.allowLan(appContext)
+        lanSwitch.isEnabled = !status.running
         portInput.isEnabled = !status.running
         toggleButton.text = if (status.running) "停止" else "启动"
         toggleButton.backgroundTintList = ColorStateList.valueOf(if (status.running) cardBg else accent)

@@ -9,7 +9,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val pluginVersion = "1.0.0"
+val pluginVersion = "1.0.1"
 
 android {
     namespace = "com.nonvioce.cal.mcpplugin"

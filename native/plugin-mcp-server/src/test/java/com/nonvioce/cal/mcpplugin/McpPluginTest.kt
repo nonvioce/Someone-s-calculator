@@ -14,7 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** 批次 87：MCP 服务器插件入口、协议层、HTTP 层与 manifest 契约。 */
 class McpPluginTest {
@@ -65,14 +68,49 @@ class McpPluginTest {
         }
     }
 
+    private class MemoryRunStore(var port: Int, var token: String) : RunStateStore {
+        var allow = false
+        override fun getRunPort(): Int = port
+        override fun getRunToken(): String = token
+        override fun putRun(port: Int, token: String) {
+            this.port = port
+            this.token = token
+        }
+
+        override fun clearRunIfToken(token: String) {
+            if (this.token == token) {
+                port = 0
+                this.token = ""
+            }
+        }
+
+        override fun isAllowLan(): Boolean = allow
+        override fun setAllowLan(enabled: Boolean) {
+            allow = enabled
+        }
+    }
+
     private fun api(
         host: FakeHost = FakeHost(),
         token: String = "test-token",
         onStop: () -> Unit = {},
     ): McpApi = McpApi(host, token, onStop)
 
-    private fun post(api: McpApi, body: String, path: String = "/mcp", headers: Map<String, String> = emptyMap()): HttpResponse =
-        api.handle(HttpRequest("POST", path, headers, body.toByteArray(Charsets.UTF_8)))
+    private fun auth(token: String): Map<String, String> =
+        mapOf("authorization" to "Bearer $token")
+
+    private fun post(
+        api: McpApi,
+        body: String,
+        path: String = "/mcp",
+        headers: Map<String, String> = emptyMap(),
+        token: String? = "test-token",
+    ): HttpResponse {
+        val merged = LinkedHashMap<String, String>()
+        if (token != null) merged["authorization"] = "Bearer $token"
+        merged.putAll(headers)
+        return api.handle(HttpRequest("POST", path, merged, body.toByteArray(Charsets.UTF_8)))
+    }
 
     private fun rpc(api: McpApi, json: String): JSONObject {
         val resp = post(api, json)
@@ -92,6 +130,11 @@ class McpPluginTest {
 
     private fun toolText(result: JSONObject): String =
         result.getJSONArray("content").getJSONObject(0).getString("text")
+
+    private fun pingBody(id: Int = 1): String =
+        JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "ping").toString()
+
+    private fun freePort(): Int = ServerSocket(0).use { it.localPort }
 
     // ---------------------------------------------------------------- 插件入口与清单
 
@@ -129,6 +172,118 @@ class McpPluginTest {
         )
     }
 
+    // ---------------------------------------------------------------- 鉴权与 CORS
+
+    @Test
+    fun tokenAuthRejectsMissingOrWrongTokenAndAcceptsBearerOrQuery() {
+        val api = api(token = "secret-token")
+        val body = pingBody()
+
+        val noToken = api.handle(HttpRequest("POST", "/mcp", emptyMap(), body.toByteArray(Charsets.UTF_8)))
+        assertEquals("无 token 必须 401", 401, noToken.status)
+        assertTrue(noToken.extraHeaders.any { it.first == "WWW-Authenticate" && it.second == "Bearer" })
+        assertFalse("401 响应也不能带 CORS 头", noToken.extraHeaders.any { it.first.startsWith("Access-Control-", ignoreCase = true) })
+
+        assertEquals("错误 Bearer token 401", 401, post(api, body, token = "wrong").status)
+        val basic = api.handle(
+            HttpRequest("POST", "/mcp", mapOf("authorization" to "Basic secret-token"), body.toByteArray(Charsets.UTF_8)),
+        )
+        assertEquals("非 Bearer 方案 401", 401, basic.status)
+        assertEquals("错误 ?token= 401", 401, api.handle(
+            HttpRequest("POST", "/mcp", emptyMap(), body.toByteArray(Charsets.UTF_8), mapOf("token" to "nope")),
+        ).status)
+
+        val bearerOk = post(api, body, token = "secret-token")
+        assertEquals("正确 Bearer token 放行", 200, bearerOk.status)
+        assertFalse("响应不发 CORS 头", bearerOk.extraHeaders.any { it.first.startsWith("Access-Control-", ignoreCase = true) })
+        val queryOk = api.handle(
+            HttpRequest("POST", "/mcp", emptyMap(), body.toByteArray(Charsets.UTF_8), mapOf("token" to "secret-token")),
+        )
+        assertEquals("正确 ?token= 放行", 200, queryOk.status)
+
+        assertEquals("GET /mcp 未鉴权 401", 401, api.handle(HttpRequest("GET", "/mcp", emptyMap(), ByteArray(0))).status)
+        assertEquals("DELETE /mcp 未鉴权 401", 401, api.handle(HttpRequest("DELETE", "/mcp", emptyMap(), ByteArray(0))).status)
+        assertEquals("GET /mcp 带 token 200", 200, api.handle(HttpRequest("GET", "/mcp", auth("secret-token"), ByteArray(0))).status)
+
+        // 未配置 token 时失败关闭：任何请求都拒绝
+        val unconfigured = McpApi(FakeHost(), "", {})
+        assertEquals(401, unconfigured.handle(HttpRequest("POST", "/mcp", auth("anything"), body.toByteArray(Charsets.UTF_8))).status)
+
+        // /health 不需要 token，但只返回 token 的 SHA-256 指纹，不泄露明文 token
+        val health = api.handle(HttpRequest("GET", "/health", emptyMap(), ByteArray(0)))
+        assertEquals(200, health.status)
+        val healthJson = JSONObject(String(health.body, Charsets.UTF_8))
+        assertEquals(McpApi.instanceFingerprint("secret-token"), healthJson.getString("instance"))
+        assertFalse(healthJson.getString("instance").contains("secret-token"))
+        assertFalse(healthJson.getString("instance").isBlank())
+    }
+
+    @Test
+    fun controlStopRequiresValidTokenAndSupportsLegacyHeader() {
+        var stopped = 0
+        val api = api(token = "secret-token", onStop = { stopped++ })
+
+        assertEquals(401, post(api, "", path = "/__control/stop", token = null).status)
+        assertEquals(401, post(api, "", path = "/__control/stop", token = "wrong").status)
+        assertEquals(401, post(
+            api,
+            "",
+            path = "/__control/stop",
+            headers = mapOf("x-mcp-control-token" to "wrong"),
+            token = null,
+        ).status)
+        assertEquals("未通过鉴权不得触发停止回调", 0, stopped)
+
+        val legacy = post(
+            api,
+            "",
+            path = "/__control/stop",
+            headers = mapOf("x-mcp-control-token" to "secret-token"),
+            token = null,
+        )
+        assertEquals(200, legacy.status)
+        assertNotNull("控制停止回调挂在 afterSend 上", legacy.afterSend)
+        legacy.afterSend?.invoke()
+        assertEquals(1, stopped)
+
+        val bearer = post(api, "", path = "/__control/stop", token = "secret-token")
+        assertEquals("Authorization: Bearer 也可停止", 200, bearer.status)
+
+        val query = api.handle(
+            HttpRequest("POST", "/__control/stop", emptyMap(), ByteArray(0), mapOf("token" to "secret-token")),
+        )
+        assertEquals("?token= 也可停止", 200, query.status)
+    }
+
+    @Test
+    fun corsHeadersAreRemovedAndPreflightIsRejected() {
+        val api = api(token = "secret-token")
+        val options = api.handle(HttpRequest("OPTIONS", "/mcp", emptyMap(), ByteArray(0)))
+        assertEquals("不放行 OPTIONS 预检", 405, options.status)
+        assertFalse(options.extraHeaders.any { it.first.startsWith("Access-Control-", ignoreCase = true) })
+
+        val postResp = post(api, pingBody(), token = "secret-token")
+        assertEquals(200, postResp.status)
+        assertTrue("POST 响应带会话 id", postResp.extraHeaders.any { it.first == "Mcp-Session-Id" && it.second.isNotBlank() })
+        assertFalse("所有响应都不带 Access-Control-Allow-Origin",
+            postResp.extraHeaders.any { it.first.equals("Access-Control-Allow-Origin", ignoreCase = true) })
+        assertFalse(postResp.extraHeaders.any { it.first.startsWith("Access-Control-", ignoreCase = true) })
+
+        val get = api.handle(HttpRequest("GET", "/mcp", auth("secret-token"), ByteArray(0)))
+        assertEquals(200, get.status)
+        assertEquals("{\"status\":\"ok\"}", String(get.body, Charsets.UTF_8))
+        assertFalse(get.extraHeaders.any { it.first.startsWith("Access-Control-", ignoreCase = true) })
+
+        val del = api.handle(HttpRequest("DELETE", "/mcp", auth("secret-token"), ByteArray(0)))
+        assertEquals(200, del.status)
+
+        val missing = api.handle(HttpRequest("GET", "/nope", emptyMap(), ByteArray(0)))
+        assertEquals(404, missing.status)
+
+        val put = api.handle(HttpRequest("PUT", "/mcp", auth("secret-token"), ByteArray(0)))
+        assertEquals(405, put.status)
+    }
+
     // ---------------------------------------------------------------- JSON-RPC / MCP 协议
 
     @Test
@@ -164,7 +319,7 @@ class McpPluginTest {
         assertEquals(200, health.status)
         val healthJson = JSONObject(String(health.body, Charsets.UTF_8))
         assertTrue(healthJson.getBoolean("initialized"))
-        assertEquals("test-token", healthJson.getString("instance"))
+        assertEquals(McpApi.instanceFingerprint("test-token"), healthJson.getString("instance"))
 
         val pong = rpc(api, JSONObject().put("jsonrpc", "2.0").put("id", 9).put("method", "ping").toString())
         assertEquals("2.0", pong.getString("jsonrpc"))
@@ -234,8 +389,8 @@ class McpPluginTest {
         val precise = toolCall(api, "numeric", JSONObject().put("expression", "pi").put("precision", 30))
         assertEquals("R[evalf(pi, 30)]", toolText(precise))
 
-        val clamped = toolCall(api, "numeric", JSONObject().put("expression", "pi").put("precision", 9999))
-        assertEquals("精度上限 100", "R[evalf(pi, 100)]", toolText(clamped))
+        val clampedHigh = toolCall(api, "numeric", JSONObject().put("expression", "pi").put("precision", 999))
+        assertEquals("精度上限 100", "R[evalf(pi, 100)]", toolText(clampedHigh))
 
         val clampedLow = toolCall(api, "numeric", JSONObject().put("expression", "pi").put("precision", 0))
         assertEquals("精度下限 1", "R[evalf(pi, 1)]", toolText(clampedLow))
@@ -243,11 +398,21 @@ class McpPluginTest {
 
     @Test
     fun evaluateErrorsSurfaceAsToolIsError() {
-        val host = FakeHost { expr -> if (expr == "bad") "Error: division by zero" else "1" }
+        val host = FakeHost { expr ->
+            when (expr) {
+                "bad" -> "Error: division by zero"
+                "throw" -> throw IllegalStateException("boom")
+                else -> "1"
+            }
+        }
         val api = api(host)
         val bad = toolCall(api, "evaluate", JSONObject().put("expression", "bad"))
         assertTrue(bad.getBoolean("isError"))
         assertEquals("Error: division by zero", toolText(bad))
+
+        val thrown = toolCall(api, "evaluate", JSONObject().put("expression", "throw"))
+        assertTrue(thrown.getBoolean("isError"))
+        assertTrue(toolText(thrown).startsWith("Error:"))
 
         val ok = toolCall(api, "evaluate", JSONObject().put("expression", "1+1"))
         assertFalse(ok.has("isError"))
@@ -339,56 +504,18 @@ class McpPluginTest {
         assertEquals(-32600, JSONObject(String(empty.body, Charsets.UTF_8)).getJSONObject("error").getInt("code"))
     }
 
-    @Test
-    fun httpRoutesCorsAndControlEndpoint() {
-        val api = api(token = "secret-token")
-        val options = api.handle(HttpRequest("OPTIONS", "/mcp", emptyMap(), ByteArray(0)))
-        assertEquals(200, options.status)
-        assertTrue(options.extraHeaders.any { it.first == "Access-Control-Allow-Origin" && it.second == "*" })
-        assertTrue(options.extraHeaders.any { it.first == "Access-Control-Allow-Headers" })
-
-        val postResp = post(
-            api,
-            JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "ping").toString(),
-        )
-        assertTrue("POST 响应带会话 id", postResp.extraHeaders.any { it.first == "Mcp-Session-Id" && it.second.isNotBlank() })
-
-        val get = api.handle(HttpRequest("GET", "/mcp", emptyMap(), ByteArray(0)))
-        assertEquals(200, get.status)
-        assertEquals("{\"status\":\"ok\"}", String(get.body, Charsets.UTF_8))
-
-        val del = api.handle(HttpRequest("DELETE", "/mcp", emptyMap(), ByteArray(0)))
-        assertEquals(200, del.status)
-
-        val missing = api.handle(HttpRequest("GET", "/nope", emptyMap(), ByteArray(0)))
-        assertEquals(404, missing.status)
-
-        val put = api.handle(HttpRequest("PUT", "/mcp", emptyMap(), ByteArray(0)))
-        assertEquals(405, put.status)
-
-        var stopped = false
-        val controlApi = api(token = "secret-token", onStop = { stopped = true })
-        val forbidden = post(controlApi, "", path = "/__control/stop", headers = mapOf("x-mcp-control-token" to "wrong"))
-        assertEquals(403, forbidden.status)
-        assertFalse(stopped)
-
-        val okStop = post(controlApi, "", path = "/__control/stop", headers = mapOf("x-mcp-control-token" to "secret-token"))
-        assertEquals(200, okStop.status)
-        assertNotNull("控制停止回调挂在 afterSend 上", okStop.afterSend)
-        okStop.afterSend?.invoke()
-        assertTrue(stopped)
-    }
-
     // ---------------------------------------------------------------- HTTP 解析与传输
 
     @Test
-    fun parserReadsRequestLineHeadersAndBody() {
-        val raw = "POST /mcp?x=1 HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{\"id\":1234}"
+    fun parserReadsRequestLineHeadersQueryAndBody() {
+        val raw = "POST /mcp?x=1&token=abc%20d HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{\"id\":1234}"
         val req = HttpParser.readRequest(ByteArrayInputStream(raw.toByteArray(Charsets.UTF_8)))
         assertNotNull(req)
         req!!
         assertEquals("POST", req.method)
         assertEquals("/mcp", req.path)
+        assertEquals("1", req.query["x"])
+        assertEquals("abc d", req.query["token"])
         assertEquals("application/json", req.headers["content-type"])
         assertEquals("{\"id\":1234}", req.bodyText)
     }
@@ -420,10 +547,59 @@ class McpPluginTest {
     }
 
     @Test
+    fun defaultServerBindsLoopbackOnlyAndLanModeStillRequiresToken() {
+        assertEquals("默认只绑回环", McpHttpServer.LOOPBACK_HOST, McpServerRuntime.bindHostFor(false))
+        assertEquals("开启局域网才绑全网卡", McpHttpServer.WILDCARD_HOST, McpServerRuntime.bindHostFor(true))
+        assertEquals("127.0.0.1", McpServerRuntime.bindHostFor(false))
+        assertEquals("0.0.0.0", McpServerRuntime.bindHostFor(true))
+
+        val token = McpServerRuntime.generateToken()
+        assertTrue("token 为 48 位十六进制随机串", token.matches(Regex("[0-9a-f]{48}")))
+        assertTrue("每次生成的 token 不同", token != McpServerRuntime.generateToken())
+
+        val port = freePort()
+        val api = api(token = "loop-token")
+        val server = McpHttpServer(port, api) // 默认 bindHost：只绑 127.0.0.1
+        server.start()
+        try {
+            val addr = server.boundAddress
+            assertNotNull(addr)
+            assertTrue("默认应只绑回环地址：$addr", addr!!.isLoopbackAddress)
+            assertEquals("127.0.0.1", addr.hostAddress)
+            assertTrue("回环 /health 可用", rawGet(port, "/health").startsWith("HTTP/1.1 200 OK"))
+            assertTrue("无 token 的简单请求被拒绝", rawPost(port, "/mcp", pingBody()).startsWith("HTTP/1.1 401"))
+            assertTrue("正确 Bearer token 放行", rawPost(port, "/mcp", pingBody(), bearer = "loop-token").startsWith("HTTP/1.1 200"))
+            assertTrue("正确 ?token= 放行", rawPost(port, "/mcp?token=loop-token", pingBody()).startsWith("HTTP/1.1 200"))
+        } finally {
+            server.stop()
+        }
+        assertNull("停止后释放绑定地址", server.boundAddress)
+
+        // 局域网模式：绑 0.0.0.0，且仍强制要求 token
+        val lanPort = freePort()
+        val lanApi = api(token = "lan-token")
+        val lanServer = McpHttpServer(lanPort, lanApi, McpServerRuntime.bindHostFor(true))
+        lanServer.start()
+        try {
+            val lanAddr = lanServer.boundAddress
+            assertNotNull(lanAddr)
+            assertTrue("局域网模式应绑 0.0.0.0：$lanAddr", lanAddr!!.isAnyLocalAddress)
+            assertTrue("局域网模式下无 token 仍 401",
+                rawPost(lanPort, "/mcp", pingBody()).startsWith("HTTP/1.1 401"))
+            assertTrue("局域网模式下错误 token 仍 401",
+                rawPost(lanPort, "/mcp", pingBody(), bearer = "wrong").startsWith("HTTP/1.1 401"))
+            assertTrue("局域网模式下正确 token 放行",
+                rawPost(lanPort, "/mcp", pingBody(), bearer = "lan-token").startsWith("HTTP/1.1 200"))
+        } finally {
+            lanServer.stop()
+        }
+    }
+
+    @Test
     fun httpServerServesInitializeAndHealthEndToEnd() {
         val host = FakeHost { expr -> if (expr == "x+1") "x+1" else "R[$expr]" }
         val api = api(host, token = "e2e-token")
-        val port = java.net.ServerSocket(0).use { it.localPort }
+        val port = freePort()
         val server = McpHttpServer(port, api)
         server.start()
         try {
@@ -431,9 +607,11 @@ class McpPluginTest {
                 .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize")
                 .put("params", JSONObject().put("protocolVersion", "2025-03-26"))
                 .toString()
-            val initRaw = rawPost(port, "/mcp", initBody)
+            assertTrue("未带 token 的 POST /mcp 被拒绝", rawPost(port, "/mcp", initBody).startsWith("HTTP/1.1 401"))
+            val initRaw = rawPost(port, "/mcp", initBody, bearer = "e2e-token")
             assertTrue(initRaw.startsWith("HTTP/1.1 200 OK"))
             assertTrue(initRaw.contains("Mcp-Session-Id:"))
+            assertFalse("端到端响应不带 CORS 头", initRaw.contains("Access-Control-Allow-Origin"))
             val initJson = JSONObject(bodyOf(initRaw))
             assertEquals(1, initJson.getInt("id"))
             assertEquals("cal-mcp", initJson.getJSONObject("result").getJSONObject("serverInfo").getString("name"))
@@ -442,18 +620,19 @@ class McpPluginTest {
                 .put("jsonrpc", "2.0").put("id", 2).put("method", "tools/call")
                 .put("params", JSONObject().put("name", "evaluate").put("arguments", JSONObject().put("expression", "x+1")))
                 .toString()
-            val callJson = JSONObject(bodyOf(rawPost(port, "/mcp", callBody)))
+            val callJson = JSONObject(bodyOf(rawPost(port, "/mcp", callBody, bearer = "e2e-token")))
             assertEquals("x+1", callJson.getJSONObject("result").getJSONArray("content").getJSONObject(0).getString("text"))
 
             val healthRaw = rawGet(port, "/health")
             assertTrue(healthRaw.startsWith("HTTP/1.1 200 OK"))
             val healthJson = JSONObject(bodyOf(healthRaw))
-            assertEquals("e2e-token", healthJson.getString("instance"))
+            assertEquals(McpApi.instanceFingerprint("e2e-token"), healthJson.getString("instance"))
 
-            val healthApi = JSONObject(bodyOf(rawGet(port, "/mcp")))
+            assertTrue("GET /mcp 未鉴权 401", rawGet(port, "/mcp").startsWith("HTTP/1.1 401"))
+            val healthApi = JSONObject(bodyOf(rawGet(port, "/mcp", bearer = "e2e-token")))
             assertEquals("ok", healthApi.getString("status"))
 
-            val badRaw = rawPost(port, "/mcp", "{bad")
+            val badRaw = rawPost(port, "/mcp", "{bad", bearer = "e2e-token")
             assertTrue(badRaw.startsWith("HTTP/1.1 400 Bad Request"))
         } finally {
             server.stop()
@@ -461,8 +640,52 @@ class McpPluginTest {
     }
 
     @Test
+    fun healthProbeIsNotBlockedByBusyToolWorkers() {
+        val started = CountDownLatch(4)
+        val release = CountDownLatch(1)
+        val host = FakeHost { expr ->
+            if (expr == "block") {
+                started.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+            "R[$expr]"
+        }
+        val api = api(host, token = "busy-token")
+        val port = freePort()
+        val server = McpHttpServer(port, api)
+        server.start()
+        val callers = (0 until 4).map {
+            Thread {
+                val body = JSONObject()
+                    .put("jsonrpc", "2.0").put("id", 1).put("method", "tools/call")
+                    .put(
+                        "params",
+                        JSONObject().put("name", "evaluate")
+                            .put("arguments", JSONObject().put("expression", "block")),
+                    ).toString()
+                rawPost(port, "/mcp", body, bearer = "busy-token")
+            }.apply {
+                isDaemon = true
+                start()
+            }
+        }
+        try {
+            assertTrue("4 个工具 worker 都应进入长调用", started.await(3, TimeUnit.SECONDS))
+            val begin = System.currentTimeMillis()
+            val healthRaw = rawGet(port, "/health")
+            val elapsed = System.currentTimeMillis() - begin
+            assertTrue("健康检查应立即返回：$healthRaw", healthRaw.startsWith("HTTP/1.1 200 OK"))
+            assertTrue("健康检查不应排在 4 线程工具池之后（耗时 ${elapsed}ms）", elapsed < 1000)
+        } finally {
+            release.countDown()
+            callers.forEach { it.join(2000) }
+            server.stop()
+        }
+    }
+
+    @Test
     fun httpServerReportsBindFailureForBusyPort() {
-        val port = java.net.ServerSocket(0).use { it.localPort }
+        val port = freePort()
         val first = McpHttpServer(port, api())
         first.start()
         try {
@@ -473,6 +696,88 @@ class McpPluginTest {
         } finally {
             first.stop()
         }
+    }
+
+    // ---------------------------------------------------------------- 运行时探测与生命周期
+
+    @Test
+    fun healthProbeSingleFailureKeepsRunStateAndConsecutiveFailuresClearIt() {
+        val store = MemoryRunStore(8734, "run-token")
+        var alive = false
+        val gate = RemoteProbeGate(store, { _, _ -> alive }, failureThreshold = 3)
+
+        assertNull(gate.detect())
+        assertEquals("单次失败不清理 run_port", 8734, store.getRunPort())
+        assertEquals("单次失败不清理 run_token", "run-token", store.getRunToken())
+        assertEquals(1, gate.consecutiveFailures())
+
+        assertNull(gate.detect())
+        assertEquals("第二次失败仍保留运行状态（暂时不可达）", 8734, store.getRunPort())
+        assertEquals("run-token", store.getRunToken())
+        assertEquals(2, gate.consecutiveFailures())
+
+        assertNull(gate.detect())
+        assertEquals("连续失败 3 次才清理 run_port", 0, store.getRunPort())
+        assertEquals("连续失败 3 次才清理 run_token", "", store.getRunToken())
+
+        // 成功探测重置连续失败计数：两次失败 + 一次成功 + 两次失败 仍不清
+        store.putRun(9000, "token-2")
+        alive = false
+        assertNull(gate.detect())
+        assertNull(gate.detect())
+        alive = true
+        assertEquals(9000 to "token-2", gate.detect())
+        alive = false
+        assertNull(gate.detect())
+        assertNull(gate.detect())
+        assertEquals("成功一次后失败计数已重置", "token-2", store.getRunToken())
+        assertNull(gate.detect())
+        assertEquals("", store.getRunToken())
+    }
+
+    @Test
+    fun runtimeStopsExecutorSafelyAfterServiceStops() {
+        val host = FakeHost()
+        McpServerRuntime.io.reopen()
+        val latch = CountDownLatch(1)
+        McpServerRuntime.refreshStatusAsync(host) { latch.countDown() }
+        assertTrue(latch.await(3, TimeUnit.SECONDS))
+        val execBefore = McpServerRuntime.io.executorOrNull()
+        assertNotNull("运行时应有后台单线程执行器", execBefore)
+        assertFalse(McpServerRuntime.io.isClosed)
+
+        McpServerRuntime.stopOwnForTest()
+        assertTrue("停止服务后运行时标记已关闭", McpServerRuntime.io.isClosed)
+        assertNull("停止服务后执行器引用应释放", McpServerRuntime.io.executorOrNull())
+        assertTrue("停止服务后后台执行器应已 shutdown", execBefore!!.isShutdown)
+
+        // 关闭后 API 安全返回，不抛 RejectedExecutionException，也不重建线程
+        val statusLatch = CountDownLatch(1)
+        var status: McpServerRuntime.Status? = null
+        McpServerRuntime.refreshStatusAsync(host) {
+            status = it
+            statusLatch.countDown()
+        }
+        assertTrue(statusLatch.await(2, TimeUnit.SECONDS))
+        assertEquals(false, status?.running)
+        assertNull("关闭后刷新状态不应重建执行器", McpServerRuntime.io.executorOrNull())
+        assertTrue(McpServerRuntime.io.isClosed)
+
+        var stopErr: String? = "unset"
+        McpServerRuntime.stopAsync(host) { stopErr = it }
+        assertNull("关闭后 stopAsync 安全返回", stopErr)
+
+        // 同一次插件加载内再次启动：允许重新打开执行器（FakeHost 无 Context，返回可读错误但不抛）
+        val startErr = arrayOfNulls<String>(1)
+        val startLatch = CountDownLatch(1)
+        McpServerRuntime.startAsync(host, 0) {
+            startErr[0] = it
+            startLatch.countDown()
+        }
+        assertTrue(startLatch.await(3, TimeUnit.SECONDS))
+        assertNotNull("无效启动安全返回错误", startErr[0])
+        assertFalse("startAsync 会重新打开执行器", McpServerRuntime.io.isClosed)
+        McpServerRuntime.stopOwnForTest()
     }
 
     private fun rawRequest(port: Int, request: String): String {
@@ -493,10 +798,12 @@ class McpPluginTest {
         }
     }
 
-    private fun rawPost(port: Int, path: String, body: String): String {
+    private fun rawPost(port: Int, path: String, body: String, bearer: String? = null): String {
         val bytes = body.toByteArray(Charsets.UTF_8)
+        val authLine = if (bearer != null) "Authorization: Bearer $bearer\r\n" else ""
         val request = "POST $path HTTP/1.1\r\n" +
             "Host: 127.0.0.1\r\n" +
+            authLine +
             "Content-Type: application/json\r\n" +
             "Accept: application/json, text/event-stream\r\n" +
             "Content-Length: ${bytes.size}\r\n" +
@@ -504,8 +811,13 @@ class McpPluginTest {
         return rawRequest(port, request)
     }
 
-    private fun rawGet(port: Int, path: String): String =
-        rawRequest(port, "GET $path HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+    private fun rawGet(port: Int, path: String, bearer: String? = null): String {
+        val authLine = if (bearer != null) "Authorization: Bearer $bearer\r\n" else ""
+        return rawRequest(
+            port,
+            "GET $path HTTP/1.1\r\nHost: 127.0.0.1\r\n$authLine" + "Connection: close\r\n\r\n",
+        )
+    }
 
     private fun bodyOf(raw: String): String = raw.substringAfter("\r\n\r\n", "")
 }

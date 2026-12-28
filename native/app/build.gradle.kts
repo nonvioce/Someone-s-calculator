@@ -94,6 +94,11 @@ android {
     }
 
     packaging {
+        // 批次 89：原生库在 APK 内压缩（下载体积更小；安装时解压，装机后多占一份 .so）。
+        // 代价：放弃 Android 11+ 的「不压缩直接 mmap」，首次启动多一次解压。
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += setOf(
                 "META-INF/DEPENDENCIES",

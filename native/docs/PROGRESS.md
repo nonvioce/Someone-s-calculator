@@ -1967,3 +1967,53 @@
   不能替代 arm64 真机冒烟；正式版 2.1.0 之前建议真机跑一遍 `docs/FUNCTION-AUDIT.md` 的核心函数。
 - 未改 `packaging.jniLibs.useLegacyPackaging`（压缩 `.so` 能让下载再小 6–7 MB，但设备占用反而多一份）。
 - `.eh_frame` + `.gcc_except_table` + `.eh_frame_hdr` 仍有约 2.4 MB，C++ 异常语义下不建议再动。
+
+## 2026-12-28 · 批次 89：压缩打包 + review 12 条缺陷全修 + 关于页精简 + 正式版 v2.1.0
+
+### 打包
+- `native/app/build.gradle.kts` 新增 `packaging { jniLibs { useLegacyPackaging = true } }`：`.so` 在 APK 内压缩，下载更小；
+  代价是安装时解压、装机后多占一份 `.so`，并放弃 Android 11+ 的「不压缩直接 mmap」。
+  批次 88 文档里「不压缩」的结论作废（见 `SIZE-PLAN.md` 批次 89 段）。
+
+### 缺陷修复（review 12 条）
+高：
+1. `GiacCore` 新增 `:=` 标量赋值识别（`ASSIGN_COLON`），`a := 42` 从此进会话定义表；
+   `SymjaEngine.exportDefsSync()` 失败 / 超时改返回 **null**，`CalculatorActivity` / `ConsoleActivity`
+   按 null 跳过保存，不再用空列表覆盖磁盘 defs。
+2. `SymjaEngine.evaluateAsync` 改「内核提交 + 独立看门狗线程等 Future」：超时不再依赖内核线程跑完；
+   `SymjaEvalPool` 新增 `kernelStuck` 中毒标记（native 调用不可安全中断，卡死期间新求值直接失败，
+   任务 finally 自动恢复），`evaluateSync` / `exportDefsSync` / `importDefsSync` / `variablesSync` 同步快速失败。
+3. MCP 插件：默认只绑回环 `127.0.0.1`、每次启动生成 48 位十六进制随机令牌、`/mcp` 与 `/__control/stop`
+   全部强制令牌（`MessageDigest.isEqual` 常量时间比较）、移除全部 `Access-Control-*` 头（`OPTIONS` → 405）、
+   `/health` 只回令牌 SHA-256 指纹；「允许局域网访问」开关默认关闭。
+中：
+4. MCP 健康探测改 `RemoteProbeGate`：连续 3 次失败才清理 `run_port` / `run_token`，探测读超时放宽到 1500ms，
+   等待旧实例退出总超时 5000ms 且需连续 2 次确认；`/health` 走独立读取通道，不占 4 线程工具池。
+5. `PluginManager.install()` 装完立即加载（原先要等下次进插件页 / 重启）。
+6. `PluginManager.loadOnStartup` 改幂等（`ensureLoadedBlocking`），进插件页不再每次全量重载；
+   MCP 停止 / 被接管时关闭执行器与看门狗。
+7. 数学工具插件绘图改批量 `evalf([...])`（每批最多 128 点，2000 点从 2000 次调用降到 16 次），
+   新增顶层逗号解析（识别括号 / 引号嵌套），解析失败整批退化逐点；`PluginEval` 去掉永不触发的假超时。
+低：
+8. 冷启动主线程与后台线程双重加载：随第 6 条的幂等化一并消除。
+9. 二分法内部函数 `pua_legacy_bis_*` / `pua_bis_*` 定义前先 purge、结束（含异常路径）finally 再 purge；
+   宿主 `GiacCore` 新增 `purge(...)` 识别，同步清会话定义表。
+10. `CalculatorActivity` 历史对话框持引用并在 `onDestroy` dismiss（WindowLeaked）。
+11. `PluginInstaller` 升级替换改「旧目录先挪到 `.backup-*` → 换新 → 成功后删旧」，rename 失败可回滚。
+12. 跨插件同名控制台命令改列表（按插件 id 排序），卸载 / 禁用后自动落到下一个；
+    顺带修掉「注册用原名、查询用小写」的键不一致。
+
+### 关于页
+- 移除「LGPL 说明」与「致谢」两段，`AboutInfo` 的 `LGPL_NOTE` / `THANKS` 常量一并删除，`AboutInfoTest` 同步。
+
+### 版本
+- `native/version.properties` → `versionName=2.1.0` / `buildNumber=42`（versionCode **2042**）；
+  `Batch30Test` / `Batch84Test` / `Batch85Test` / `Batch82PluginTest` 断言同步。
+- 插件：`math-tools` 1.1.3 → **1.1.4**、`mcp-server` 1.0.0 → **1.0.1**
+  （manifest / build.gradle.kts / `SERVER_VERSION` / native-ci 产物路径 / 发布工作流默认 tag /
+  宿主与插件单测断言 / `PLUGIN-API.md` 同步）。
+
+### 测试
+- 新增 `Batch89Test`（宿主侧 10 条：压缩打包、正式版版本、`:=` 进会话定义、`purge` 清会话定义、
+  导出失败不覆盖磁盘、超时看门狗与中毒标记、安装即加载与幂等、同名命令、原子替换、对话框 dismiss）。
+- `AboutInfoTest` 新增「关于页不含 LGPL / 致谢」契约；`Batch32Test` / `Batch87McpPluginTest` 按新实现同步。

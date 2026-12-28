@@ -605,6 +605,12 @@ private fun defineBisectionPrograms(fExpr: String) {
     GiacMath.eval("$BISECTION_RUN(a,b,tol,maxi) := $body")
 }
 
+/** 清理二分法内部辅助函数；清理失败不掩盖主流程结果或异常。 */
+private fun purgeBisectionPrograms() {
+    try { GiacMath.eval("purge($BISECTION_FN)") } catch (_: Exception) {}
+    try { GiacMath.eval("purge($BISECTION_RUN)") } catch (_: Exception) {}
+}
+
 fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     val f = inputs.getOrElse(0) { "" }.trim()
     val aRaw0 = inputs.getOrElse(1) { "" }.trim()
@@ -652,8 +658,14 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
         )
     }
 
-    defineBisectionPrograms(f)
-    val raw = GiacMath.eval("$BISECTION_RUN(($aRaw0),($bRaw0),($tolRaw),$maxIter)")
+    // 内部辅助函数不留在用户会话：定义前先清残留，结束（含异常路径）统一 purge。
+    purgeBisectionPrograms()
+    val raw = try {
+        defineBisectionPrograms(f)
+        GiacMath.eval("$BISECTION_RUN(($aRaw0),($bRaw0),($tolRaw),$maxIter)")
+    } finally {
+        purgeBisectionPrograms()
+    }
     val parsed = GiacMath.parseResultList(raw)
     val rootRaw = parsed.getOrNull(0) as? String ?: ""
     val iterRaw = parsed.getOrNull(1) as? String ?: "0"

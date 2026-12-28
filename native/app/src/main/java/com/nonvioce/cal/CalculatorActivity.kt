@@ -436,8 +436,9 @@ class CalculatorActivity : AppCompatActivity() {
                     updateHistoryPreview()
                     if (::historyStore.isInitialized) {
                         historyExecutor.execute {
-                            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrDefault(emptyList())
-                            historyStore.save(defs = defs)
+                            // 导出失败（超时 / 内核卡死）为 null：跳过保存，不能用空列表覆盖磁盘 defs。
+                            val defs = runCatching { SymjaEngine.exportDefsSync() }.getOrNull()
+                            if (defs != null) historyStore.save(defs = defs)
                         }
                     }
                 }
@@ -476,6 +477,7 @@ class CalculatorActivity : AppCompatActivity() {
             .setPositiveButton("关闭", null)
             .create()
         dialog.show()
+        historyDialog = dialog
         val p = palette ?: return
         dialog.window?.setBackgroundDrawable(
             android.graphics.drawable.GradientDrawable().apply {
@@ -553,12 +555,17 @@ class CalculatorActivity : AppCompatActivity() {
         )
     }
 
+    /** 批次 89：历史对话框引用，onDestroy 里 dismiss，避免 Activity 销毁后 WindowLeaked。 */
+    private var historyDialog: androidx.appcompat.app.AlertDialog? = null
+
     private companion object {
         const val STATE_INPUT = "calculator_input_state"
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        historyDialog?.dismiss()
+        historyDialog = null
         // shutdown() 而不是 shutdownNow()：让已排队的短保存任务跑完，旋转/重建不丢最近历史。
         historyExecutor.shutdown()
         startupExecutor.shutdownNow()

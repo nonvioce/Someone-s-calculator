@@ -178,12 +178,24 @@ object PluginInstaller {
                     throw PluginInstallException("无法将 $DEX_NAME 设为只读")
                 }
                 val target = File(pluginsDir, manifest.id)
-                if (target.exists() && !target.deleteRecursively()) {
-                    throw PluginInstallException("无法替换已有插件目录：${manifest.id}")
+                // 批次 89：升级替换改成「先挪走旧目录 → 换上新的 → 成功后再删旧」，
+                // 中途失败可回滚；旧实现先删后改名，rename 一失败插件就整个消失。
+                val backup = File(pluginsDir, ".backup-${manifest.id}-${System.nanoTime()}")
+                var movedOld = false
+                if (target.exists()) {
+                    if (!target.renameTo(backup)) {
+                        throw PluginInstallException("无法替换已有插件目录：${manifest.id}")
+                    }
+                    movedOld = true
                 }
                 if (!staging.renameTo(target)) {
+                    if (movedOld) {
+                        target.deleteRecursively()
+                        backup.renameTo(target)
+                    }
                     throw PluginInstallException("无法写入插件目录：${manifest.id}")
                 }
+                if (movedOld) backup.deleteRecursively()
                 return manifest
             }
         } catch (e: PluginInstallException) {

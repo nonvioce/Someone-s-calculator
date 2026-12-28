@@ -127,7 +127,8 @@ class Batch32Test {
     @Test
     fun symjaEngineAndToolsShareEvaluatorAndDefs() {
         val engine = source("java/com/nonvioce/cal/SymjaEngine.kt")
-        assertFalse("SymjaEngine 不再自建 worker", engine.contains("Executors.newSingleThreadExecutor"))
+        assertFalse("SymjaEngine 不再自建求值 worker", engine.contains("Executors.newSingleThreadExecutor"))
+        assertTrue("超时由独立看门狗线程兜底", engine.contains("giac-watchdog"))
         assertTrue("SymjaEngine 复用 SymjaEvalPool 内核", engine.contains("SymjaEvalPool.kernelExecutor"))
         assertTrue("预览有令牌丢弃旧请求", engine.contains("previewToken") && engine.contains("PREVIEW_TIMEOUT_MS"))
         assertTrue("clearAll 走 Giac 上下文重置", engine.contains("GiacCore.clearAll()"))
@@ -142,7 +143,7 @@ class Batch32Test {
             assertEquals("7", SymjaEngine.evaluateSync("zzb32engine = 7"))
             assertEquals("7", SymjaEvalPool.evaluate("zzb32engine").toString())
 
-            val defs = SymjaEngine.exportDefsSync()
+            val defs = SymjaEngine.exportDefsSync() ?: error("导出会话定义失败")
             assertTrue("导出应包含工具池/引擎写入的定义：$defs", defs.any { it.contains("zzb32engine") })
             SymjaEvalPool.evaluate("Clear[zzb32engine]")
             val (applied, failed) = SymjaEngine.importDefsSync(listOf("zzb32engine = 11"))

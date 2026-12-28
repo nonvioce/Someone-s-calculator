@@ -66,7 +66,8 @@ class PluginManager(
 ) {
     private val lock = Any()
     private val pages = linkedMapOf<Pair<String, String>, PluginToolPage>()
-    private val commands = linkedMapOf<String, PluginConsoleCommand>()
+    // 批次 89：同名命令保留全部候选（按插件 id 排序），卸载/禁用后自动落到下一个。
+    private val commands = linkedMapOf<String, MutableList<PluginConsoleCommand>>()
     private val themes = linkedMapOf<Pair<String, String>, RegisteredTheme>()
     private val loadedIds = mutableSetOf<String>()
     private var appContext: Context? = null
@@ -107,13 +108,20 @@ class PluginManager(
         val manifest = PluginInstaller.install(zipFile, pluginsDir, expectedSha256)
         stateStore.setEnabled(manifest.id, true)
         stateStore.setError(manifest.id, null)
+        val dir = File(pluginsDir, manifest.id)
         synchronized(lock) { unregisterLocked(manifest.id) }
+        // 批次 89：装完立即加载（原先要等下次进插件页 / 重启才注册，装完看不到工具页与命令）。
+        val context = appContext
+        if (context != null) {
+            val fresh = InstalledPlugin(manifest, dir, enabled = true, error = null, loaded = false)
+            synchronized(lock) { loadPluginLocked(fresh, context) }
+        }
         return InstalledPlugin(
             manifest = manifest,
-            dir = File(pluginsDir, manifest.id),
+            dir = dir,
             enabled = true,
-            error = null,
-            loaded = false,
+            error = stateStore.getError(manifest.id),
+            loaded = synchronized(lock) { manifest.id in loadedIds },
         )
     }
 
@@ -201,11 +209,26 @@ class PluginManager(
      */
     fun ensureLoaded() {
         if (loadedOnce || loading) return
-        val context = appContext ?: return
         synchronized(lock) {
             if (loadedOnce || loading) return
+            val context = appContext ?: return
             val cacheDir = dexCacheRoot ?: File(context.codeCacheDir, "plugin_dex")
-            loadEnabledPlugins(context, cacheDir) { expr -> SymjaEngine.evaluateSync(expr) }
+            val eval = evaluator ?: { expr: String -> SymjaEngine.evaluateSync(expr) }
+            loadEnabledPlugins(context, cacheDir, eval)
+        }
+    }
+
+    /**
+     * 幂等加载（批次 89）：已经加载过就不再全量重载；别的线程正在加载时本调用会等它结束
+     * （加载全程持有 lock）。进入插件页 / 宿主代理页用它替代每次全量重载。
+     */
+    fun ensureLoadedBlocking(context: Context? = null) {
+        synchronized(lock) {
+            if (loadedOnce || loading) return
+            val ctx = context?.let { it.applicationContext ?: it } ?: appContext ?: return
+            val cacheDir = dexCacheRoot ?: File(ctx.codeCacheDir, "plugin_dex")
+            val eval = evaluator ?: { expr: String -> SymjaEngine.evaluateSync(expr) }
+            loadEnabledPlugins(ctx, cacheDir, eval)
         }
     }
 
@@ -234,9 +257,10 @@ class PluginManager(
             pages[pluginId to page.id] = page
         }
         for (command in host.consoleCommands()) {
-            if (!commands.containsKey(command.name)) {
-                commands[command.name] = command
-            }
+            // 批次 89：同名命令全部登记并按插件 id 排序（原先先注册者独吞，卸载后也不恢复）。
+            val list = commands.getOrPut(command.name.trim().lowercase()) { ArrayList() }
+            list.add(command)
+            list.sortBy { it.pluginId }
         }
         for (theme in host.themes()) {
             themes[pluginId to theme.id] = RegisteredTheme(pluginId, theme)
@@ -245,7 +269,12 @@ class PluginManager(
 
     private fun unregisterLocked(pluginId: String) {
         pages.keys.removeAll { it.first == pluginId }
-        commands.entries.removeAll { it.value.pluginId == pluginId }
+        val iterator = commands.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            entry.value.removeAll { it.pluginId == pluginId }
+            if (entry.value.isEmpty()) iterator.remove()
+        }
         themes.keys.removeAll { it.first == pluginId }
         loadedIds.remove(pluginId)
     }
@@ -256,10 +285,11 @@ class PluginManager(
         synchronized(lock) { pages[pluginId to toolId] }
 
     fun consoleCommands(): List<PluginConsoleCommand> =
-        synchronized(lock) { commands.values.toList() }
+        synchronized(lock) { commands.values.flatten() }
 
+    /** 查同名命令里排序最靠前的一个（插件 id 字典序，行为与加载顺序无关）。 */
     fun findConsoleCommand(name: String): PluginConsoleCommand? =
-        synchronized(lock) { commands[name.trim().lowercase()] }
+        synchronized(lock) { commands[name.trim().lowercase()]?.firstOrNull() }
 
     fun isLoaded(id: String): Boolean = synchronized(lock) { id in loadedIds }
 
@@ -296,13 +326,14 @@ class PluginManager(
             return manager
         }
 
-        /** 加载全部启用插件（单例）；启动时建议在后台线程调用，避免插件初始化阻塞主线程。 */
+        /**
+         * 确保启用插件已加载（单例）；**幂等**——已加载过就不再全量重载（批次 89）。
+         * 冷启动由 CalApplication 的后台线程触发，页面里再调用只会等它结束，不会二次全量加载。
+         */
         fun loadOnStartup(context: Context): PluginManager {
             val appContext = context.applicationContext ?: context
             val manager = get(appContext)
-            manager.loadEnabledPlugins(appContext, File(appContext.codeCacheDir, "plugin_dex")) { expr ->
-                SymjaEngine.evaluateSync(expr)
-            }
+            manager.ensureLoadedBlocking(appContext)
             return manager
         }
 

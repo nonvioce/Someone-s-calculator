@@ -51,14 +51,6 @@ object AboutInfo {
         ),
     )
 
-    const val LGPL_NOTE =
-        "批次 60 起已移除 Symja / matheclipse 与 Guava、log4j、NanoHTTPD 依赖；" +
-            "符号运算由 Giac 1.2.4-e6a23b0（JNI，arm64-v8a libgiac_jni.so）承担。" +
-            "完整第三方声明见仓库的 NOTICE.md。"
-
-    const val THANKS =
-        "界面排版参考 TeX 的基线模型；函数面板的说明文本来自原函数目录。"
-
     const val COPY_LINK_OK = "链接已复制"
     const val COPY_LINK_FAIL_PREFIX = "复制失败，请手动输入："
     const val OPEN_URL_FAIL = "没有能打开链接的应用，请到 GitHub 手动下载"

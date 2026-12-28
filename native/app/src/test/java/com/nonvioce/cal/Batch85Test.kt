@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 批次 85：显示层 ln/lg/C/P 别名（内部仍是 log/log10/binomial/perm）+ 插件数字键盘/1.1.3。 */
+/** 批次 85：显示层 ln/lg/C/P 别名（内部仍是 log/log10/binomial/perm）+ 插件数字键盘/1.1.4。 */
 class Batch85Test {
 
     private fun repoFile(relative: String): String = listOf(
@@ -115,15 +115,15 @@ class Batch85Test {
     @Test
     fun pluginAndAppVersionsAre113And203() {
         val manifest = repoFile("native/plugin-math-tools/src/main/assets/manifest.json")
-        assertTrue(manifest.contains("\"version\": \"1.1.3\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.4\""))
         assertTrue(
             repoFile("native/plugin-math-tools/build.gradle.kts")
-                .contains("val pluginVersion = \"1.1.3\""),
+                .contains("val pluginVersion = \"1.1.4\""),
         )
         val props = repoFile("native/version.properties")
-        assertTrue(props.contains("versionName=2.1.0-beta.2"))
-        assertTrue(props.contains("buildNumber=41"))
+        assertTrue(props.contains("versionName=2.1.0"))
+        assertTrue(props.contains("buildNumber=42"))
         val release = repoFile(".github/workflows/plugin-release.yml")
-        assertTrue(release.contains("plugin-math-tools-v1.1.3"))
+        assertTrue(release.contains("plugin-math-tools-v1.1.4"))
     }
 }

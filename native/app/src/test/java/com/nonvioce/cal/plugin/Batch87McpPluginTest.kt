@@ -37,7 +37,7 @@ class Batch87McpPluginTest {
         val manifest = PluginManifest.parse(manifestText)
         assertEquals("mcp-server", manifest.id)
         assertEquals("MCP 服务器", manifest.name)
-        assertEquals("1.0.0", manifest.version)
+        assertEquals("1.0.1", manifest.version)
         assertEquals("插件是纯插件：仍按 API 3 编译", 3, manifest.apiVersion)
         assertEquals("2.1.0", manifest.minAppVersion)
         assertEquals("com.nonvioce.cal.mcpplugin.McpServerPlugin", manifest.entry)
@@ -45,7 +45,7 @@ class Batch87McpPluginTest {
         assertTrue(manifest.toString().isNotBlank())
         assertTrue(
             "插件打包版本号与 manifest 同步",
-            repoFile("native/plugin-mcp-server/build.gradle.kts").contains("val pluginVersion = \"1.0.0\""),
+            repoFile("native/plugin-mcp-server/build.gradle.kts").contains("val pluginVersion = \"1.0.1\""),
         )
         val gradle = repoFile("native/plugin-mcp-server/build.gradle.kts")
         assertTrue("产物 mcp-server-<version>.zip", gradle.contains("mcp-server-\$pluginVersion.zip"))
@@ -121,7 +121,7 @@ class Batch87McpPluginTest {
     fun mcpProtocolLayerContracts() {
         val api = pluginFile("McpApi.kt")
         assertTrue(api.contains("const val SERVER_NAME = \"cal-mcp\""))
-        assertTrue(api.contains("const val SERVER_VERSION = \"1.0.0\""))
+        assertTrue(api.contains("const val SERVER_VERSION = \"1.0.1\""))
         assertTrue(api.contains("const val DEFAULT_PROTOCOL_VERSION = \"2025-03-26\""))
         assertTrue(api.contains("\"2024-11-05\", \"2025-03-26\", \"2025-06-18\""))
         for (method in listOf("initialize", "ping", "tools/list", "tools/call", "resources/list", "resources/read")) {
@@ -146,7 +146,9 @@ class Batch87McpPluginTest {
         assertTrue("控制停止端点", api.contains("CONTROL_STOP_PATH = \"/__control/stop\""))
         assertTrue("控制 token 校验", api.contains("x-mcp-control-token"))
         assertTrue("健康检查带实例 token", api.contains("\"instance\"") && api.contains("healthJson"))
-        assertTrue("CORS 头", api.contains("Access-Control-Allow-Origin"))
+        assertFalse("批次 89：不再放行跨域", api.contains("Access-Control-Allow-Origin"))
+        assertTrue("请求必须带令牌", api.contains("Authorization") && api.contains("MessageDigest.isEqual"))
+        assertTrue("健康检查只回令牌指纹", api.contains("instanceFingerprint"))
         assertTrue("会话头", api.contains("Mcp-Session-Id"))
     }
 
@@ -157,7 +159,8 @@ class Batch87McpPluginTest {
         assertTrue("拒绝 chunked", http.contains("chunked transfer encoding is not supported"))
         assertTrue("请求行/头解析", http.contains("fun readRequest(input: InputStream): HttpRequest?"))
         assertTrue("短连接响应", http.contains("Connection: close"))
-        assertTrue("回环外全网卡绑定", http.contains("InetSocketAddress(port)"))
+        assertTrue("默认只绑回环", http.contains("InetSocketAddress(bindHost, port)"))
+        assertTrue("回环地址常量", http.contains("LOOPBACK_HOST"))
         assertTrue("端口复用", http.contains("reuseAddress = true"))
         assertTrue("守护线程池", http.contains("isDaemon = true"))
         assertTrue("固定 4 线程", http.contains("Executors.newFixedThreadPool(4"))
@@ -184,7 +187,10 @@ class Batch87McpPluginTest {
         assertTrue("改用 commit 让跨实例立即可见", runtime.contains(".commit()"))
         assertTrue("健康探测按实例 token 校验", runtime.contains("probeHealth(") && runtime.contains("\"instance\""))
         assertTrue("控制端点停止旧实例", runtime.contains("X-Mcp-Control-Token") && runtime.contains("McpApi.CONTROL_STOP_PATH"))
-        assertTrue("等待旧实例退出", runtime.contains("waitUntilGone(") && runtime.contains("3000"))
+        assertTrue("等待旧实例退出", runtime.contains("waitUntilGone(") && runtime.contains("REMOTE_STOP_TIMEOUT_MS"))
+        assertTrue("探测连续失败才清理运行状态", runtime.contains("RemoteProbeGate"))
+        assertTrue("停止时关闭执行器", runtime.contains("McpIoRunner"))
+        assertTrue("局域网开关决定绑定地址", runtime.contains("bindHostFor"))
         assertTrue("回环探测/控制不走主线程", runtime.contains("refreshStatusAsync") && runtime.contains("startAsync") && runtime.contains("stopAsync"))
         assertTrue("使用后台单线程 IO", runtime.contains("newSingleThreadExecutor") && runtime.contains("mcp-plugin-io"))
         assertTrue("端口占用错误文案", runtime.contains("端口 \$port 已被占用"))
@@ -213,7 +219,8 @@ class Batch87McpPluginTest {
         assertTrue("E-Ink 用灰阶配色", page.contains("isEInk() == true") && page.contains("Color.BLACK"))
         assertTrue("内置主题取 MD3 语义色", page.contains("R.attr.colorOnSurface") && page.contains("R.attr.colorPrimary"))
         assertTrue("无前台服务限制说明", page.contains("没有前台服务") && page.contains("进程"))
-        assertTrue("无鉴权安全提示", page.contains("监听所有网卡且没有鉴权") && page.contains("可信网络"))
+        assertTrue("局域网开关默认关闭", page.contains("允许局域网访问"))
+        assertTrue("令牌安全提示", page.contains("可信网络") && page.contains("访问令牌"))
         assertTrue("展示 6 个工具", page.contains("evaluate / differentiate / integrate / solve / simplify / numeric"))
         assertTrue("启动失败用 Toast", page.contains("Toast.makeText"))
     }
@@ -225,10 +232,10 @@ class Batch87McpPluginTest {
         val ci = repoFile(".github/workflows/native-ci.yml")
         assertTrue(ci.contains(":plugin-mcp-server:testDebugUnitTest"))
         assertTrue(ci.contains(":plugin-mcp-server:packagePluginZip"))
-        assertTrue(ci.contains("native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip"))
+        assertTrue(ci.contains("native/plugin-mcp-server/build/dist/mcp-server-1.0.1.zip"))
         assertTrue(ci.contains("native-plugin-mcp-server-"))
         assertTrue(ci.contains("native/plugin-mcp-server/build/reports/tests/testDebugUnitTest/**"))
-        assertTrue("androidTest 也要装入 mcp-server-1.0.0.zip", ci.contains("native/app/src/androidTest/assets/mcp-server-1.0.0.zip"))
+        assertTrue("androidTest 也要装入 mcp-server-1.0.1.zip", ci.contains("native/app/src/androidTest/assets/mcp-server-1.0.1.zip"))
         val release = repoFile(".github/workflows/mcp-server-release.yml")
         assertTrue(release.contains("plugin-mcp-server-v*"))
         assertTrue(release.contains(":plugin-mcp-server:testDebugUnitTest") && release.contains(":plugin-mcp-server:packagePluginZip"))

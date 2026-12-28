@@ -1,7 +1,7 @@
 {
   "id": "mcp-server",
   "name": "MCP 服务器",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 3,
   "minAppVersion": "2.1.0",
   "entry": "com.nonvioce.cal.mcpplugin.McpServerPlugin",
