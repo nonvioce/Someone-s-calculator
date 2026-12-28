@@ -202,7 +202,7 @@ class Batch87McpPluginTest {
     @Test
     fun toolPageUiContracts() {
         val page = pluginFile("McpServerPageView.kt")
-        assertTrue(page.contains("class McpServerPageView(hostContext: Context) : ScrollView(hostContext)"))
+        assertTrue(page.contains("class McpServerPageView(private val hostContext: Context) : ScrollView(hostContext)"))
         assertTrue(page.contains("McpServerRuntime.refreshStatusAsync("))
         assertTrue(page.contains("McpServerRuntime.startAsync("))
         assertTrue(page.contains("McpServerRuntime.stopAsync("))
@@ -234,7 +234,8 @@ class Batch87McpPluginTest {
         assertTrue(release.contains(":plugin-mcp-server:testDebugUnitTest") && release.contains(":plugin-mcp-server:packagePluginZip"))
         assertTrue(release.contains("mcp-server-\$tag_version.zip"))
         assertTrue(release.contains("plugins/index.json") && release.contains("contents: write"))
-        val readme = repoFile("README.md")
+        // 仓库根 README（测试工作目录是 native/app，`../README.md` 是 native/README.md）
+        val readme = repoFile("../../README.md")
         assertTrue(readme.contains("plugin-mcp-server"))
         assertTrue(readme.contains("MCP 服务器"))
         val doc = repoFile("native/docs/PLUGIN-API.md")
