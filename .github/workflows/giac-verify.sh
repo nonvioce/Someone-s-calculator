@@ -18,7 +18,7 @@ log "toolchain: clang++=$(command -v clang++ || echo none) g++=$(command -v g++ 
 USE_CLANG=1
 if ! command -v clang++ >/dev/null 2>&1; then
     USE_CLANG=0
-elif [ "${VARIANT}" = "lto" ] && ! command -v ld.lld >/dev/null 2>&1; then
+elif ! command -v ld.lld >/dev/null 2>&1; then
     log "镜像里没有 ld.lld：两组统一用 g++（控制组 -Oz / 实验组 -Oz -flto=auto）"
     USE_CLANG=0
 fi
@@ -132,8 +132,9 @@ OUT_DIR="${REPO_ROOT}/native/app/src/test/resources/native/linux-x86_64"
 mkdir -p "${OUT_DIR}"
 OUT="${OUT_DIR}/libgiac_jni.so"
 link_start=$(date +%s)
+# 注意：宿主链接**不能**带 -Wl,--icf=safe（ld.bfd 不认这个选项；正式 build_giac_host.sh 也没有）。
 "${CXX}" -shared -fPIC "${OPT}" \
-    -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--icf=safe -Wl,--build-id=none \
+    -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,--build-id=none \
     "${EXTRA_LDFLAGS[@]}" \
     "${OBJ_DIR}"/*.o \
     "${GIAC_SRC_DIR}/src/jni/prebuilt/linux/x86-64/libmpfr.a" \
