@@ -1,0 +1,74 @@
+eval | 1+1 => 2
+eval | 2^100 => 1267650600228229401496703205376
+eval | factor(x^4-1) => (x-1)*(x+1)*(x^2+1)
+eval | expand((x+1)^5) => x^5+5*x^4+10*x^3+10*x^2+5*x+1
+eval | simplify((x^2-1)/(x-1)) => x+1
+eval | diff(sin(x)*x^2,x) => cos(x)*x^2+sin(x)*2*x
+eval | diff(exp(x^2),x,2) => 4*x^2*exp(x^2)+2*exp(x^2)
+Trying integration by part
+Trying integration by part
+eval | integrate(x^2*exp(x),x) => -2*x*exp(x)+2*exp(x)+x^2*exp(x)
+eval | integrate(1/(1+x^2),x) => atan(x)
+// ∫ ~= 9.0
+eval | integrate(x^2,x,0,3) => 9
+eval | solve(x^2-3*x+2=0,x) => list[1,2]
+eval | solve([x+y=3,x-y=1],[x,y]) => list[[2,1]]
+eval | limit(sin(x)/x,x,0) => 1
+eval | sum(k^2,k,1,10) => 385
+eval | product(k,k,1,5) => 120
+eval | series(exp(x),x,0,5) => 1+x+1/2*x^2+1/6*x^3+1/24*x^4+1/120*x^5+x^6*order_size(x)
+eval | det([[1,2],[3,4]]) => -2
+eval | inv([[1,2],[3,4]]) => [[-2,1],[3/2,-1/2]]
+eval | [1,2,3]+[4,5,6] => [5,7,9]
+eval | gcd(12345,67890) => 15
+eval | isprime(97) => true
+eval | nextprime(1000) => 1009
+eval | binomial(10,3) => 120
+eval | perm(10,3) => 720
+eval | abs(-7) => 7
+eval | sqrt(2) => √2
+eval | surd(-8,3) => -8^(1/3)
+eval | log(100,10) => ln(100),ln(10)
+eval | exp(1) => exp(1)
+eval | tan(pi/4) => 1
+eval | floor(-1.5) => -2
+:1: syntax error  line 1 col 1 at mod in mod 
+
+eval | mod(17,5) => ERROR: %(undef,17,5) 
+ Error: Bad Argument Value
+eval | quo(17,5) => 17/5
+eval | ifactor(360) => 2^3*3^2*5
+eval | conj(3+4*i) => 3-4*i
+eval | abs(3+4*i) => 5
+eval | re(3+4*i) => 3
+eval | im(3+4*i) => 4
+eval | normal((x+1)/(x^2-1)) => 1/(x-1)
+eval | partfrac(1/(x^2-1),x) => 1/2/(x-1)-1/2/(x+1)
+eval | taylor(cos(x),x,0,6) => cos(6)-sin(6)*(x-6)-cos(6)/2*(x-6)^2+sin(6)/6*(x-6)^3+cos(6)/24*(x-6)^4-sin(6)/120*(x-6)^5+(x-6)^6*order_size(x-6)
+eval | lcm(12,18) => 36
+eval | sign(-3) => -1
+eval | max(3,7) => 7
+eval | min(3,7) => 3
+eval | round(2.5) => 3
+eval | trunc(-2.7) => -2
+evalf30 | pi => 3.14159265358979323846264338328
+evalf30 | sqrt(2) => 1.41421356237309504880168872421
+evalf30 | exp(1) => 2.71828182845904523536028747135
+evalf30 | sin(1) => 0.841470984807896506652502321630
+evalf30 | 1/3 => 0.333333333333333333333333333333
+latex | integrate(x^2,x) => \frac{x^{3}}{3}
+latex | sqrt(x)/(1+x) => \frac{\sqrt{x}}{(1+x)}
+latex | x^2/(x+1) => \frac{x^{2}}{(x+1)}
+session | a := 42 => 42
+session | a+1 => 43
+// Parsing f
+// Success
+// compiling f
+session | f(x) := x^2 =>  (x)->x^2
+session | f(7) => 49
+session | variables => a = 42 ; f =  (x)->x^2
+session | clearVar(a) => 42
+session | a => a
+session | reset
+session | after-reset f(7) => f(7)
+DONE
