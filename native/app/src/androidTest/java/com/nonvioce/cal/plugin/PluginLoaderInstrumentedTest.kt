@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,12 +42,15 @@ class PluginLoaderInstrumentedTest {
         }
     }
 
-    private fun copyPluginZip(targetContext: Context, workDir: File): File {
+    private fun copyPluginZip(targetContext: Context, workDir: File): File =
+        copyAssetZip(workDir, "math-tools-1.1.3.zip")
+
+    private fun copyAssetZip(workDir: File, assetName: String): File {
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val zip = File(workDir, "math-tools-1.1.3.zip")
-        val stream = testContext.assets.open("math-tools-1.1.3.zip")
+        val zip = File(workDir, assetName)
+        val stream = testContext.assets.open(assetName)
         stream.use { input -> zip.outputStream().use { output -> input.copyTo(output) } }
-        assertTrue("androidTest assets 的插件 zip 不应为空", zip.length() > 1000)
+        assertTrue("androidTest assets 的插件 zip 不应为空：$assetName", zip.length() > 1000)
         return zip
     }
 
@@ -94,6 +98,48 @@ class PluginLoaderInstrumentedTest {
     }
 
     @Test
+    fun installsAndLoadsRealEinkThemePluginOnArt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val workDir = File(context.cacheDir, "theme-e2e-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            val zip = copyAssetZip(workDir, "eink-theme-1.0.0.zip")
+            val pluginsDir = File(workDir, "plugins")
+            val manager = PluginManager(pluginsDir, MemoryStateStore())
+
+            val installed = manager.install(zip)
+            assertEquals("eink-theme", installed.manifest.id)
+            assertEquals("1.0.0", installed.manifest.version)
+            assertEquals("apiVersion 3（批次 86 主题注册 API）", 3, installed.manifest.apiVersion)
+            assertEquals("com.nonvioce.cal.einkplugin.EInkThemePlugin", installed.manifest.entry)
+
+            manager.loadEnabledPlugins(context, File(workDir, "dex-cache")) { expr -> "host-eval:$expr" }
+            val item = manager.listInstalled().single()
+            assertNull("加载错误应为空，实际：${item.error}", item.error)
+            assertTrue("插件应已加载", manager.isLoaded("eink-theme"))
+
+            val themes = manager.themes()
+            assertEquals("应注册 1 个主题", 1, themes.size)
+            val registered = themes.single()
+            assertEquals("eink-theme", registered.pluginId)
+            assertEquals("plugin:eink-theme:eink", registered.storageValue)
+            assertEquals("eink", registered.theme.id)
+            assertEquals("E-Ink", registered.theme.name)
+            val palette = registered.theme.palette
+            assertTrue("E-Ink 为灰阶主题（host.isEInk() 兼容）", palette.monochrome)
+            assertTrue("E-Ink 为浅底主题", palette.lightSystemBars)
+            assertEquals(1, palette.outlineWidthDp)
+            assertEquals(0xFFFFFFFF.toInt(), palette.background)
+            assertEquals(0xFFFFFFFF.toInt(), palette.surface)
+            assertEquals(0xFF000000.toInt(), palette.onSurface)
+            assertEquals(0xFF000000.toInt(), palette.primary)
+            assertNotNull("按 pluginId + themeId 可查到", manager.findTheme("eink-theme", "eink"))
+            assertNotNull("按主题 id 可查到（旧版 eink 迁移路径）", manager.findThemeById("eink"))
+        } finally {
+            workDir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun directLoaderReturnsOkWithHostBridgeAndRejectsBadApiVersion() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val workDir = File(context.cacheDir, "plugin-e2e-direct-${System.nanoTime()}").apply { mkdirs() }
@@ -112,7 +158,7 @@ class PluginLoaderInstrumentedTest {
             assertEquals("host-eval:1+1", result.host.evaluate("1+1"))
             assertEquals("host-eval:x^2", result.host.evaluate("x^2"))
 
-            // 批次 79：apiVersion=1 的旧插件 manifest 仍被宿主 API 2 接受（向后兼容）。
+            // 批次 79/86：apiVersion=1 的旧插件 manifest 仍被宿主 API 3 接受（向后兼容）。
             val oldApi = PluginLoader.load(
                 pluginDir,
                 manifest.copy(apiVersion = 1),
@@ -120,7 +166,7 @@ class PluginLoaderInstrumentedTest {
                 dexCache,
             ) { expr -> "host-eval:$expr" }
             assertTrue("apiVersion=1 旧插件仍应加载成功，实际：$oldApi", oldApi is PluginLoadResult.Ok)
-            assertEquals(2, PLUGIN_API_VERSION)
+            assertEquals("宿主 API 3（批次 86 主题注册），旧插件 apiVersion 1/2 仍兼容", 3, PLUGIN_API_VERSION)
 
             val badApi = PluginLoader.load(
                 pluginDir,

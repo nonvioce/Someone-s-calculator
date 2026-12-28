@@ -110,8 +110,9 @@ class DisplaySpecTest {
         assertTrue("圆角应走 KeypadSpec", src.contains("KeypadSpec.KEY_CORNER_DP"))
         assertTrue("间距应走 KeypadSpec", src.contains("KeypadSpec.KEY_GAP_DP"))
         assertTrue("分页标签应可切换（单页时隐藏）", src.contains("selectPage"))
-        assertTrue("E-Ink 描边仍是 1dp 黑边", src.contains("strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()") &&
-            src.contains("Color.BLACK"))
+        assertTrue("插件主题描边按 palette.outlineWidthDp（E-Ink 1dp 黑边）",
+            src.contains("strokePaint.strokeWidth = dp(p.outlineWidthDp).toFloat()") &&
+                src.contains("p.outlineWidthDp > 0"))
         assertFalse("键行不能再用 aspectRatio 写死高度", src.contains("aspectRatio"))
         assertTrue("键行按可用高度均分", src.contains("availableH") && src.contains("rowH"))
         assertFalse("KeypadView 不得写死品牌 hex 色值", Regex("#[0-9A-Fa-f]{6}").containsMatchIn(src))

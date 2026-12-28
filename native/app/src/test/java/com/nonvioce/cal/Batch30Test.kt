@@ -117,7 +117,11 @@ class Batch30Test {
         val creates = Regex("Typeface\\.create\\(").findAll(src).count()
         assertEquals("Typeface.create 仅在 companion 初始化", 3, creates)
         assertTrue("切换页清缓存", src.contains("attrColorCache.clear()"))
-        assertTrue("仍保留 E-Ink 1dp 描边契约", src.contains("strokeWidth = dp(KeypadSpec.KEY_STROKE_DP).toFloat()"))
+        assertTrue(
+            "插件主题描边按 palette.outlineWidthDp（E-Ink 即 1dp 黑边）",
+            src.contains("strokePaint.strokeWidth = dp(p.outlineWidthDp).toFloat()") &&
+                src.contains("p.outlineWidthDp > 0"),
+        )
     }
 
     @Test
@@ -239,8 +243,8 @@ class Batch30Test {
             assertTrue("golden 新用例 $name", gen.contains("'$name'"))
         }
         val versionProps = repoFile("native/version.properties")
-        assertTrue(versionProps.contains("buildNumber=38"))
-        assertTrue(versionProps.contains("versionName=2.0.3"))
+        assertTrue(versionProps.contains("buildNumber=39"))
+        assertTrue(versionProps.contains("versionName=2.1.0"))
         val gradle = listOf("build.gradle.kts", "app/build.gradle.kts", "native/app/build.gradle.kts")
             .map(::File)
             .firstOrNull { it.isFile && it.readText().contains("versionProperties") }
