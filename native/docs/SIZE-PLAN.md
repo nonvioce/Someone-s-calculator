@@ -133,10 +133,21 @@ Material 主题、属性与控件资源（对照既有 0.9–1.3 MB 经验估计
 
 ## 功能不变怎么保证
 
-arm64 库在 CI 上跑不了功能测试，所以用**宿主 x86_64 库 + 同一组参数**跑真 Giac 的 JVM 单测
-（`.github/workflows/giac-verify.yml`）：`GiacProbeTest` + `FunctionAuditTest`（218 个函数逐一实测）。
-对照组是「clang -Oz 无 LTO」，实验组是「clang -Oz + ThinLTO」——两组都绿，才能说明差异不是 LTO 引入的。
-结果见 `PROGRESS.md` 批次 88。
+arm64 库在 CI 上跑不了功能测试，所以用**宿主 x86_64 库 + 同一组参数**做对照实验
+（`.github/workflows/giac-verify.yml` + `giac-verify.sh` + `giac-probe.sh`，run **52306876336**）：
+
+- 控制组：`g++ -Oz`（无 LTO）→ `libgiac_jni.so` **15,378,264 字节**
+- 实验组：`g++ -Oz -flto=auto`（开 LTO）→ **13,972,440 字节**（-9.1%，与 arm64 的 -10.8% 同量级）
+- 两组各用 JNI 探针（`System.load` 直接加载刚构建的 `.so`，不经 Gradle / 不需要 Dart golden）
+  跑 **74 行输出**：48 条求值（factor / expand / simplify / diff / 不定积分与定积分 / solve 方程组 /
+  limit / sum / product / series / taylor / det / inv / 向量运算 / gcd / isprime / nextprime /
+  binomial / perm / sqrt / surd / log / exp / tan / floor / mod / quo / ifactor / 复数实部虚部模共轭 /
+  normal / partfrac / lcm / sign / max / min / round / trunc）、5 条 30 位 `evalf`、3 条 `gen2tex`、
+  以及会话语义（`a := 42`、`f(x) := x^2`、`variables` 列表、`purge`、`nativeReset`）。
+- **两组输出逐行 diff 为空（完全一致）**，即 LTO 没有改变任何一条 Giac 结果。
+
+镜像里没有 `ld.lld`，clang 的 ThinLTO 链接不可靠，所以两组统一用 g++（只差 LTO 一个变量），归因干净；
+arm64 侧用的是 NDK clang 的 `-flto=thin`，两者是不同的 LTO 实现，这是本验证的**已知局限**。
 
 **仍存在的缺口**：x86_64 的 LTO 只能证明「LTO 流程本身没把 Giac 算错」，不能替代 arm64 真机冒烟。
 正式版（2.1.0）之前建议在真机上跑一遍 `native/docs/FUNCTION-AUDIT.md` 的核心函数。

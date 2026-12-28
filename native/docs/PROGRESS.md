@@ -1942,12 +1942,25 @@
   `--icf=safe` 保持不变（叠加 `--icf=all` 只多省 17,788 字节，却会合并地址被取用的同名函数）；
   `--no-eh-frame-hdr` 不采用（删掉 libunwind 的 FDE 二分表，异常回溯有失效风险）。
   构建日志新增节区体积一行（`llvm-size -A`），便于后续复核 `.text` / 异常表占比。
-- **功能验证**（新增 `.github/workflows/giac-verify.yml` + `giac-verify.sh`）：用宿主 x86_64 库 +
-  同一组参数跑真 Giac 的 `GiacProbeTest` + `FunctionAuditTest`（218 函数），对照组「clang -Oz 无 LTO」。
+- **功能验证**（新增 `.github/workflows/giac-verify.yml` / `giac-verify.sh` / `giac-probe.sh`，run **52306876336**）：
+  宿主 x86_64 库两组对照——控制组 `g++ -Oz`（15,378,264 字节）vs 实验组 `g++ -Oz -flto=auto`（13,972,440 字节，-9.1%）；
+  各用 JNI 探针跑 74 行输出（48 条求值 + 5 条 30 位 evalf + 3 条 TeX + 会话赋值/函数定义/变量列表/purge/reset），
+  **两组 diff 为空**，即 LTO 没有改变任何一条 Giac 结果。
+  （镜像无 `ld.lld`，故两组统一用 g++；arm64 侧是 NDK clang `-flto=thin`，属已知局限。）
 - **版本**：`native/version.properties` → `versionName=2.1.0-beta.2` / `buildNumber=41`（versionCode **2041**）；
   `Batch30Test` / `Batch84Test` / `Batch85Test` / `Batch82PluginTest` 断言与 `native/README.md` 同步。
 - **文档**：`native/docs/SIZE-PLAN.md` 追加批次 88（解剖表 + 实测矩阵 + 取舍理由 + 为什么不做 `useLegacyPackaging`）；
   `build-apk.yml` 体积报告注释同步（`.so` 12.3 MB → 约 11.0 MB）。
+
+### 测试 / CI 证据
+- Native CI run **52301321369**（`fe10177` @ main）全绿：`native` / `release` / `android-instrumented` / `report` / `release-handoff` 均 success；
+  app 单测 **tests=469 failures=0 errors=0 skipped=0**；插件单测 **plugin_tests=31 failures=0 errors=0 skipped=0**；
+  release APK **13,882,838 字节**（v2.1.0-beta.1 为 15,209,438，**-1,326,600 字节 / -8.7%**）；
+  `libgiac_jni.so` **10,984,432 字节**（原 12,311,032）；badging versionCode **2041** / versionName **2.1.0-beta.2**；
+  Giac arm64 构建 compile 35 s + link 42 s（比改造前更快）。
+- 体积矩阵 run **52299153906**（结果分支 `giac-size-52299153906-base` / `-lto`）、功能验证 run **52306876336**
+  （结果分支 `giac-verify-52306876336-no-lto` / `-lto`）见上。
+- 预发布构建 run **52307488655**（tag `v2.1.0-beta.2` @ `b4a4270`）success：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.1.0-beta.2 （draft=false，**prerelease=true**，不占 Latest）；资产 `app-arm64-v8a-release.apk` **13,882,838 字节**，sha256 `680ca82f52b30b08b4a7d2f903f0b0c3f8d9c22f37f8c8f247a4d1a52a1174bf`；badging versionCode **2041** / versionName **2.1.0-beta.2**；体积表 `lib=10,984,432` / `dex=1,898,741` / `res=304,092` / `assets=6,863` / `other=564,163`（6,750,000 闸门仍 report-only，`delta=+7,132,838`）。
 
 ### 遗留
 - arm64 库无法在 CI 上跑功能测试：x86_64 的 LTO 验证只能证明「LTO 流程没把 Giac 算错」，
