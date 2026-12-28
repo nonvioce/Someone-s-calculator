@@ -1,0 +1,36 @@
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+variant_set=base ndk=27.0.12077973 api=24
+baseline_reference_bytes=12311032
+[giac] reusing cached baseline objects from /home/runner/.cache/giac-probe/build-android-arm64
+variant=base bytes=12311032 delta_vs_baseline=0 link_seconds=1
+  section .rela.dyn=361272
+  section .gcc_except_table=1097344
+  section .rodata=613208
+  section .eh_frame_hdr=410372
+  section .eh_frame=1351448
+  section .text=8284680
+  section .data.rel.ro=162368
+variant=base-icf-all bytes=11492824 delta_vs_baseline=-818208 link_seconds=0
+  section .rela.dyn=361272
+  section .gcc_except_table=1097344
+  section .rodata=613208
+  section .eh_frame_hdr=272044
+  section .eh_frame=982088
+  section .text=7974184
+  section .data.rel.ro=162368
+variant=base-noseparate-code bytes=12311032 delta_vs_baseline=0 link_seconds=0
+  section .rela.dyn=361272
+  section .gcc_except_table=1097344
+  section .rodata=613208
+  section .eh_frame_hdr=410372
+  section .eh_frame=1351448
+  section .text=8284680
+  section .data.rel.ro=162368
+variant=base-no-eh-frame-hdr bytes=11900472 delta_vs_baseline=-410560 link_seconds=1
+  section .rela.dyn=361272
+  section .gcc_except_table=1097344
+  section .rodata=613208
+  section .eh_frame=1351448
+  section .text=8284672
+  section .data.rel.ro=162368
+done variant_set=base
