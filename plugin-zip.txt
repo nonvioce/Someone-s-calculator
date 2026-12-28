@@ -1,0 +1,3 @@
+zip=missing:native/plugin-math-tools/build/dist/math-tools-1.1.3.zip
+zip=native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip bytes=2153
+zip=native/plugin-mcp-server/build/dist/mcp-server-1.0.0.zip bytes=33949
