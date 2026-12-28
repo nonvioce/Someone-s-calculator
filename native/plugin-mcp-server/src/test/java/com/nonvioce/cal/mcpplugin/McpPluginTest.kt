@@ -160,7 +160,7 @@ class McpPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"mcp-server\""))
         assertTrue(manifest.contains("\"name\": \"MCP 服务器\""))
-        assertTrue(manifest.contains("\"version\": \"1.0.0\""))
+        assertTrue(manifest.contains("\"version\": \"1.0.1\""))
         assertTrue(manifest.contains("\"apiVersion\": 3"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.1.0\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mcpplugin.McpServerPlugin\""))
@@ -168,7 +168,7 @@ class McpPluginTest {
         assertFalse(manifest.contains("\"entry\": \"com.nonvioce.cal\""))
         assertTrue(
             "插件打包版本号与 manifest 同步",
-            File("build.gradle.kts").readText(Charsets.UTF_8).contains("val pluginVersion = \"1.0.0\""),
+            File("build.gradle.kts").readText(Charsets.UTF_8).contains("val pluginVersion = \"1.0.1\""),
         )
     }
 
