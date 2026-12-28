@@ -2017,3 +2017,34 @@
 - 新增 `Batch89Test`（宿主侧 10 条：压缩打包、正式版版本、`:=` 进会话定义、`purge` 清会话定义、
   导出失败不覆盖磁盘、超时看门狗与中毒标记、安装即加载与幂等、同名命令、原子替换、对话框 dismiss）。
 - `AboutInfoTest` 新增「关于页不含 LGPL / 致谢」契约；`Batch32Test` / `Batch87McpPluginTest` 按新实现同步。
+
+### 测试 / CI 证据
+- 首次 run **52332181269**（`1c402d2`）失败：`:plugin-mcp-server:testDebugUnitTest` 的
+  `McpPluginTest.manifestMatchesPluginEntryAndApiVersion` 仍断言 manifest 版本 1.0.0（插件已升 1.0.1）；
+  `03329ea` 修正后重跑。
+- Native CI run **52333008980**（`03329ea` @ main）全绿：`native` / `release` / `android-instrumented` /
+  `report` / `release-handoff` 均 success；app 单测 **tests=480 failures=0 errors=0 skipped=0**；
+  插件单测 **plugin_tests=47 failures=0 errors=0 skipped=0**；release APK **8,687,334 字节**（v2.1.0-beta.2 为
+  13,882,838，**-5,195,504 字节 / -37.4%**）；badging versionCode **2042** / versionName **2.1.0**；
+  签名 `signer_sha256=50fb4b76…a64c55` match=true；CI 插件 zip：`math-tools-1.1.4.zip` 135,878 /
+  `eink-theme-1.0.0.zip` 2,153 / `mcp-server-1.0.1.zip` 41,559。
+- 正式版 run **52334336995**（tag `v2.1.0` @ `03329ea`）success：
+  Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.1.0
+  （draft=false，**prerelease=false**，占 Latest）；资产 `app-arm64-v8a-release.apk` **8,687,334 字节**，
+  sha256 `4dcbddcdfd30da90a7cf3cd4d249b8ffd141c5c9201a07723d04732d8fbaab8d`（本地下载校验一致）。
+  APK 内 `lib/arm64-v8a/libgiac_jni.so` 为 **deflate 压缩**（未压缩 10,984,432 → 压缩后 5,803,189），
+  确认 `useLegacyPackaging` 生效。
+- 插件发布：run **52336090937**（tag `plugin-math-tools-v1.1.4`）success →
+  Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-math-tools-v1.1.4 ，
+  资产 `math-tools-1.1.4.zip` **135,878 字节**，sha256 `09653e5d308fee914f64d7aec0f7872244ec1a2bf34bfb722299bf555fe2c79f`；
+  run **52336971342**（tag `plugin-mcp-server-v1.0.1`）success →
+  Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-mcp-server-v1.0.1 ，
+  资产 `mcp-server-1.0.1.zip` **41,559 字节**，sha256 `c756e5a6124d82382beb4937a9be328825ca8628cf4dd3d2869915bf86ad0c9b`。
+  main 的 `plugins/index.json` 已由两个 workflow 更新（`fe2c3e8` / `29ce615`）：math-tools 1.1.4、mcp-server 1.0.1。
+
+### 遗留
+- 压缩打包下 AGP 报 `Unable to strip the following libraries, packaging them as they are: libgiac_jni.so`；
+  APK 内该条目未压缩大小仍是 10,984,432（与 `giac-size.txt` 一致），未见体积异常，但建议真机安装后跑一遍冒烟。
+- arm64 库仍无法在 CI 上跑功能测试：宿主 x86_64 探针只覆盖求值路径，不覆盖真机加载 / 压缩库解压路径。
+- MCP「默认只绑回环 + 强制令牌」是行为变更：局域网使用要显式打开开关，旧客户端需改成带令牌请求。
+- 求值超时只能做「看门狗 + 中毒标记」：native 调用不可安全中断，卡死期间要等它自己返回或重启 App。
