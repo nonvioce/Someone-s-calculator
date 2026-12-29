@@ -370,12 +370,11 @@ class McpPluginTest {
         )
         assertEquals("R[integrate(x^2, x, 0, 1)]", toolText(def))
 
-        val half = toolCall(
-            api,
-            "integrate",
-            JSONObject().put("expression", "x^2").put("variable", "x").put("lower", "0"),
-        )
         // 批次 92：只给一个限不再静默按不定积分算（AI 客户端容易把结果误当定积分），改为参数错误。
+        // 这里不能用 toolCall：它自己断言「不应返回协议错误」。
+        val halfParams = JSONObject().put("name", "integrate")
+            .put("arguments", JSONObject().put("expression", "x^2").put("variable", "x").put("lower", "0"))
+        val half = call(api, 1, "tools/call", halfParams)
         assertTrue("只给一个限应返回协议错误：$half", half.has("error"))
         assertEquals(-32602, half.getJSONObject("error").getInt("code"))
 
