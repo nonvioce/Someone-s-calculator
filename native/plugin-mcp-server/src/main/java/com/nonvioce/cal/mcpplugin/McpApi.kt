@@ -444,6 +444,10 @@ class McpApi(
             val variable = requiredString(args, "variable")
             val lower = args.optString("lower", "").trim()
             val upper = args.optString("upper", "").trim()
+            // 批次 92：只给一个限会静默按不定积分算，AI 客户端容易误当定积分结果。
+            if (lower.isNotEmpty() != upper.isNotEmpty()) {
+                throw RpcException(-32602, "lower 和 upper 必须同时提供（定积分）或都不提供（不定积分）")
+            }
             val command = if (lower.isNotEmpty() && upper.isNotEmpty()) {
                 "integrate($expr, $variable, $lower, $upper)"
             } else {

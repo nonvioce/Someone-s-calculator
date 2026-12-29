@@ -228,6 +228,12 @@ class McpHttpServer(
      */
     private val connectionGate = Semaphore(MAX_READER_CONNECTIONS)
 
+    /**
+     * 批次 92：进入 4 线程工具池的排队上限。池本身是无界队列，排队中的请求各占一条 socket
+     * 与最多 1 MiB body；只限「同时读请求」挡不住靠海量短连接把队列堆满。
+     */
+    private val pendingGate = Semaphore(MAX_PENDING_REQUESTS)
+
     /** 当前实际绑定的本地地址（未启动时为 null），供诊断 / 单测确认只绑回环。 */
     val boundAddress: InetAddress? get() = serverSocket?.inetAddress
 
@@ -333,9 +339,23 @@ class McpHttpServer(
                 serveRequest(socket, output, request)
                 return
             }
+            if (!pendingGate.tryAcquire()) {
+                runCatching {
+                    writeResponse(output, HttpResponse.json(503, "{\"error\":\"service unavailable\"}"))
+                }
+                runCatching { socket.close() }
+                return
+            }
             try {
-                pool.execute { serveRequest(socket, output, request) }
+                pool.execute {
+                    try {
+                        serveRequest(socket, output, request)
+                    } finally {
+                        pendingGate.release()
+                    }
+                }
             } catch (_: Throwable) {
+                pendingGate.release()
                 runCatching {
                     writeResponse(output, HttpResponse.json(503, "{\"error\":\"service unavailable\"}"))
                 }
@@ -399,6 +419,9 @@ class McpHttpServer(
 
     companion object {
         /** 默认只绑回环，拒绝来自其他网卡 / 局域网的连接。 */
+        /** 批次 92：进入工具池排队的请求上限（含正在执行的 4 条）。 */
+        const val MAX_PENDING_REQUESTS = 64
+
         /** 批次 90：同时最多处理多少条连接（含尚未鉴权的空连接）。 */
         const val MAX_READER_CONNECTIONS = 32
 

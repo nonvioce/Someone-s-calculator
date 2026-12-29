@@ -69,8 +69,13 @@ fun parseNumber(raw: String, label: String): Double {
     if (t.isEmpty()) throw ToolInputException("请填写「$label」")
     val fraction = FRACTION_NUMBER.find(t)
     if (fraction != null) {
-        val v = runCatching { gDouble("($t)") }.getOrNull()
-        if (v == null || !v.isFinite()) throw ToolInputException("「$label」不是有效数字：$t")
+        // 批次 92：引擎错误（内核卡死 / 求值超时）必须原样透传，只有解析不出数值才报「不是有效数字」。
+        val v = try {
+            gDouble("($t)")
+        } catch (e: NumberFormatException) {
+            throw ToolInputException("「$label」不是有效数字：$t")
+        }
+        if (!v.isFinite()) throw ToolInputException("「$label」不是有效数字：$t")
         return v
     }
     val v = t.toDoubleOrNull()
@@ -432,8 +437,17 @@ fun computeStatisticalCharts(
         if (label.isEmpty() && raw.isEmpty()) continue
         if (raw.isEmpty()) throw ToolInputException("第 ${i + 1} 行的数值不能为空")
         // 批次 91：与其它工具一致支持分数（1/2、3/4），原先只认纯小数。
-        val v = runCatching { parseNumber(raw, "数值") }.getOrNull()
-        if (v == null || !v.isFinite()) {
+        // 批次 92：引擎错误原样透传（不再被 runCatching 吞成「不是有效数字」），语法错误仍按行号报错。
+        val v = try {
+            parseNumber(raw, "数值")
+        } catch (e: ToolInputException) {
+            throw if (e.message?.startsWith("「数值」") == true) {
+                ToolInputException("第 ${i + 1} 行的「$raw」不是有效数字")
+            } else {
+                e
+            }
+        }
+        if (!v.isFinite()) {
             throw ToolInputException("第 ${i + 1} 行的「$raw」不是有效数字")
         }
         if (type == "pie" && v < 0.0) {

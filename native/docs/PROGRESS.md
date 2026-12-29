@@ -2080,7 +2080,39 @@
 
 ### 测试
 - 新增 `Batch91Test`（6 条：加载代号失效、状态保存/恢复链路、工具页面层校验、备份名、giac-verify 失败变红）。
-- `Batch90Test` 补 2 条行为级用例 + 平台守卫；`MathToolsPluginTest` 补宿主错误文本行为测试。
+- `Batch91Test` 补 2 条行为级用例 + 平台守卫；`MathToolsPluginTest` 补宿主错误文本行为测试。
+
+## 2026-12-29 · 批次 92：review 第 3 轮（10 条缺陷）
+
+### 缺陷与修法
+高：
+1. **R8 会重命名批次 91 新增的 `PluginStatefulView`，正式包里 17 个工具页全部打不开**：
+   `proguard-rules.pro` 与 `check_plugin_runtime.py` 都没有覆盖该接口。
+2. **新增插件 API 类型却没升 API 版本 / 插件版本**：旧宿主（已发布的 2.1.0）加载新 math-tools 时
+   `MathToolsPageView` 解析接口直接 `NoClassDefFoundError`。
+   → **两条一起从根上消除**：撤掉 `PluginStatefulView` 接口，改用 **Android 自带的 View 状态机制**：
+   宿主给插件 View 一个稳定 id（新增 `res/values/ids.xml` 的 `plugin_tool_host_view`），
+   插件重写 `onSaveInstanceState` / `onRestoreInstanceState`（内部用已有的 `saveState` / `initPage`）。
+   插件 API 零改动 → 无 R8 改名风险、无旧宿主兼容问题。
+中：
+3. **`loadPlugin` 作废分支的 `unregisterLocked` 会抹掉更新那次加载刚注册好的结果**：作废分支改为只丢弃结果。
+4. **状态恢复对 4 个 autoRun 工具会先按默认输入算一遍、再按存档算一遍**：首次建 UI 改为
+   `initPage(null, runAuto = false)`，自动计算挪到 `onAttachedToWindow` 的 post 任务，
+   `onRestoreInstanceState` 触发时取消该任务并按存档重建后只算一次。
+5. **MCP `Semaphore(32)` 只约束读请求阶段，工具池队列仍无界**：新增 `pendingGate`（`MAX_PENDING_REQUESTS=64`）
+   覆盖「排队 + 执行」整个生命周期，超限直接回 503。
+6. **`ToolParityBatch9eTest` 在 golden 缺失时静默通过**：三条 `?: return` 改 `?: error(...)`。
+低：
+7. **`Batch91Test` 断言的是注释文本**：改为断言真实代码 `rejectDegenerateLine(v[0], v[1])`；
+   状态保存相关断言同步到新的 View 机制。
+8. **二分法精度不再接受科学计数法**：已由批次 91 的纯 Kotlin `parseTolerance` 解决（`toDoubleOrNull` 接受 `1e-6`）。
+9. **`parseNumber` 把引擎错误吞成「不是有效数字」**：只捕获 `NumberFormatException` 映射为语法错误，
+   引擎异常原样透传；统计图表不再用 `runCatching` 吞掉引擎错误。
+10. **MCP `integrate` 只给一个积分限时静默按不定积分算**：补 `lower` / `upper` 必须同时提供或都不提供的参数校验。
+
+### 测试
+- `Batch91Test` 状态保存断言改写为「不得新增插件 API 类型 + View 状态机制」；对称变换断言改锁真实代码。
+- `Ocr2HighFixesTest` 的精度文案断言同步到批次 91 的新文案。
 
 ## 2026-12-29 · 批次 90：review 第 1 轮（7 条缺陷）
 

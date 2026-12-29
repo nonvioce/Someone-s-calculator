@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 批次 92：插件工具页 View 的稳定 id。Android 框架按 id 匹配保存 / 恢复 View 状态，
+         插件只需重写 onSaveInstanceState / onRestoreInstanceState，不需要任何新插件 API。 -->
+    <item name="plugin_tool_host_view" type="id" />
+</resources>

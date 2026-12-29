@@ -148,11 +148,11 @@ class Ocr2HighFixesTest {
             expectInputError { computeBisectionRows(listOf("x", "1", "2", "0.0001", "100001")) },
         )
         assertEquals(
-            "精度 tolerance 必须大于 0",
+            "精度 tolerance 必须是大于 0 的数（可填分数如 1/2 或小数），现在是「0」",
             expectInputError { computeBisectionRows(listOf("x", "1", "2", "0", "100")) },
         )
         assertEquals(
-            "精度 tolerance 必须大于 0",
+            "精度 tolerance 必须是大于 0 的数（可填分数如 1/2 或小数），现在是「abc」",
             expectInputError { computeBisectionRows(listOf("x", "1", "2", "abc", "100")) },
         )
         assertEquals(

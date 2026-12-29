@@ -56,22 +56,30 @@ class Batch91Test {
     // ---------------------------------------------------------------- 缺陷 3：工具页状态保存 / 恢复
 
     @Test
-    fun toolPageStateIsSavedAndRestoredThroughOptionalInterface() {
+    fun toolPageStateUsesAndroidViewStateWithoutNewPluginApi() {
+        // 批次 92：曾用「新增可选接口 PluginStatefulView」实现状态保存，但新接口会被 R8 改名、
+        // 且旧宿主加载新插件会 NoClassDefFoundError。改为纯 Android View 状态机制，插件 API 零改动。
         val api = apiSource()
-        assertTrue("插件 API 必须有可选状态接口", api.contains("interface PluginStatefulView"))
-        assertTrue("保存方法", api.contains("fun savePluginState("))
-        assertTrue("恢复方法", api.contains("fun restorePluginState("))
-        assertTrue("不得改动已有 PluginToolPage 签名", api.contains("val factory: (Context) -> View"))
+        assertFalse("不得新增插件 API 类型", api.contains("PluginStatefulView"))
+        assertTrue("PluginToolPage 签名不变", api.contains("val factory: (Context) -> View"))
 
         val host = mainSource("PluginToolHostActivity.kt")
-        assertTrue("宿主创建后要恢复", host.contains("restorePluginState(savedInstanceState)"))
-        assertTrue("宿主 onSaveInstanceState 要保存", host.contains("savePluginState(outState)"))
-        assertTrue("宿主要持有 View 引用", host.contains("private var pluginView: View?"))
+        assertTrue("宿主给插件 View 稳定 id", host.contains("created.id = R.id.plugin_tool_host_view"))
+        assertFalse("宿主不再持有插件 View 引用", host.contains("private var pluginView:"))
+
+        val ids = read(
+            "src/main/res/values/ids.xml",
+            "app/src/main/res/values/ids.xml",
+            "native/app/src/main/res/values/ids.xml",
+        )
+        assertTrue("必须有稳定 id 资源", ids.contains("plugin_tool_host_view"))
 
         val page = moduleSource("plugin-math-tools", "ToolsActivity.kt")
-        assertTrue("工具页实现接口", page.contains("PluginStatefulView"))
-        assertTrue("恢复时重建页面", page.contains("override fun restorePluginState("))
-        assertTrue("保存复用已有 saveState", page.contains("override fun savePluginState(outState: Bundle) = saveState(outState)"))
+        assertTrue("工具页保存状态", page.contains("override fun onSaveInstanceState()"))
+        assertTrue("工具页恢复状态", page.contains("override fun onRestoreInstanceState("))
+        assertTrue("保存复用已有 saveState", page.contains("saveState(bundle)"))
+        assertTrue("恢复时重建页面", page.contains("initPage(state.bundle, runAuto = true)"))
+        assertTrue("首次建 UI 不自动计算，避免双重求值", page.contains("initPage(null, runAuto = false)"))
     }
 
     // ---------------------------------------------------------------- 缺陷 2 / 4 / 5 / 6：工具页面层校验
@@ -85,7 +93,10 @@ class Batch91Test {
         val logic = moduleSource("plugin-math-tools", "tools/ToolPageLogic.kt")
         assertTrue("二分法精度要支持分数", logic.contains("parseTolerance(tolRaw)"))
         assertTrue("精度错误文案要说明可填分数", logic.contains("可填分数如 1/2 或小数"))
-        assertTrue("对称变换 mode 1 要补退化直线校验", logic.contains("mode 0/2 已有退化直线校验"))
+        assertTrue(
+            "对称变换 mode 1 要补退化直线校验（断言真实代码而非注释）",
+            logic.contains("rejectDegenerateLine(v[0], v[1])"),
+        )
 
         val cores = moduleSource("plugin-math-tools", "tools/ToolCores.kt")
         assertTrue("统计图表数值要支持分数", cores.contains("parseNumber(raw, \"数值\")"))

@@ -145,7 +145,8 @@ class ToolParityBatch9eTest {
 
     @Test
     fun convolutionRowsAlignWithGoldenPerTerm() {
-        val golden = goldenOrNull() ?: return
+        // 批次 92：缺 golden 时必须红，不能静默通过（原先 ?: return 让三条对齐用例变假绿）。
+        val golden = goldenOrNull() ?: error("缺少 parity golden（parity.golden），无法做与 Dart 的逐项对齐")
         val cases = golden.getJSONObject("tools").getJSONArray("convolution")
         var checked = 0
         for (i in 0 until cases.length()) {
@@ -207,7 +208,8 @@ class ToolParityBatch9eTest {
 
     @Test
     fun groupAllocationRowsAlignWithGolden() {
-        val golden = goldenOrNull() ?: return
+        // 批次 92：缺 golden 时必须红，不能静默通过（原先 ?: return 让三条对齐用例变假绿）。
+        val golden = goldenOrNull() ?: error("缺少 parity golden（parity.golden），无法做与 Dart 的逐项对齐")
         val cases = golden.getJSONObject("tools").getJSONArray("groupAllocation")
         var checked = 0
         for (i in 0 until cases.length()) {
@@ -251,7 +253,8 @@ class ToolParityBatch9eTest {
 
     @Test
     fun cycleColoringRowsAlignWithGolden() {
-        val golden = goldenOrNull() ?: return
+        // 批次 92：缺 golden 时必须红，不能静默通过（原先 ?: return 让三条对齐用例变假绿）。
+        val golden = goldenOrNull() ?: error("缺少 parity golden（parity.golden），无法做与 Dart 的逐项对齐")
         val cases = golden.getJSONObject("tools").getJSONArray("cycleColoring")
         var checked = 0
         for (i in 0 until cases.length()) {

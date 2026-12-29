@@ -293,8 +293,8 @@ class PluginManager(
         val result = loadPluginResult(plugin, context)
         synchronized(lock) {
             if (loadTokens[id] != token) {
-                // 加载期间被禁用 / 卸载 / 重新加载：丢弃本次结果，且不留任何注册。
-                unregisterLocked(id)
+                // 批次 92：只丢弃本次结果，不注销——失效方（禁用/卸载）已经自己注销过，
+                // 这里再注销会把「更新的那次加载刚注册好的」结果抹掉。
                 return@synchronized
             }
             if (!stateStore.isEnabled(id) || !File(pluginsDir, id).isDirectory) {

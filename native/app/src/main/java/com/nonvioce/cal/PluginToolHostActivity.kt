@@ -28,9 +28,6 @@ class PluginToolHostActivity : AppCompatActivity() {
     private var palette: ThemePalette? = null
     private var appTheme = AppTheme.DEFAULT
 
-    /** 批次 91：插件工具页实例，供 onSaveInstanceState 写状态。 */
-    private var pluginView: View? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         appTheme = AppSettings.theme(this)
         AppThemes.apply(this, appTheme)
@@ -88,10 +85,9 @@ class PluginToolHostActivity : AppCompatActivity() {
         } else {
             try {
                 val created = page.factory(this)
-                pluginView = created
-                // 批次 91：可选状态恢复（老插件不实现该接口时为空操作）。
-                (created as? com.nonvioce.cal.plugin.PluginStatefulView)
-                    ?.restorePluginState(savedInstanceState)
+                // 批次 92：给插件 View 一个稳定 id，Android 框架就会自动保存 / 恢复它的
+                // onSaveInstanceState 状态——不需要任何新的插件 API 类型（避免 R8 改名与旧宿主不兼容）。
+                created.id = R.id.plugin_tool_host_view
                 contentHost.addView(
                     created,
                     FrameLayout.LayoutParams(
@@ -119,12 +115,6 @@ class PluginToolHostActivity : AppCompatActivity() {
             insets
         }
         WindowAppearance.applySystemBars(this, AppThemes.prefersLightSystemBars(this))
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        // 批次 91：把插件页状态存进 Activity 的 Bundle，重建时原样恢复。
-        (pluginView as? com.nonvioce.cal.plugin.PluginStatefulView)?.savePluginState(outState)
     }
 
     private fun messageView(text: String): TextView = TextView(this).apply {

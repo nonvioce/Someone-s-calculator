@@ -5,6 +5,9 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Parcel
+import android.os.Parcelable
+import android.view.View
 import android.text.InputFilter
 import android.text.InputType
 import android.text.method.DigitsKeyListener
@@ -51,7 +54,6 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.parametricEquationText
-import com.nonvioce.cal.plugin.PluginStatefulView
 import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.requireAnyPlotted
@@ -81,7 +83,7 @@ private class MathDigitsKeyListener : DigitsKeyListener() {
 class MathToolsPageView(
     private val hostContext: Context,
     private val requestedToolName: String?,
-) : LinearLayout(hostContext), PluginStatefulView {
+) : LinearLayout(hostContext) {
 
     private var eInk = false
     /** 批次 79：近似位数跟宿主设置（默认 10）；旧宿主/单测回退 10。 */
@@ -558,10 +560,26 @@ class MathToolsPageView(
 
     init {
         orientation = LinearLayout.VERTICAL
-        initPage()
+        // 批次 92：首次建 UI 不自动计算；等框架的 onRestoreInstanceState（若有存档）重建后再算一次，
+        // 避免「先按默认输入算一遍、再按存档算一遍」的双重求值。
+        initPage(null, runAuto = false)
     }
 
-    private fun initPage(savedInstanceState: Bundle? = null) {
+    /** 首次自动计算（无存档时由 onAttachedToWindow 触发；有存档时由 onRestoreInstanceState 接管）。 */
+    private val autoRunTask = Runnable { if (!stateRestored && autoRuns(currentTool)) run() }
+    private var stateRestored = false
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post(autoRunTask)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(autoRunTask)
+        super.onDetachedFromWindow()
+    }
+
+    private fun initPage(savedInstanceState: Bundle? = null, runAuto: Boolean = true) {
         // 批次 79（API 2）：跟随宿主设置（近似位数默认 10、E-Ink 主题）；旧宿主保底。
         approxDigits = (PluginEval.host?.approxDigits() ?: 10).coerceIn(0, 15)
         eInk = PluginEval.host?.isEInk() ?: false
@@ -716,18 +734,53 @@ class MathToolsPageView(
             fields.getOrNull(i)?.setText(text)
         }
         // 默认带输入的 autoRun 工具（恢复完输入再跑，避免算出空默认值）。
-        if (autoRuns(currentTool)) run()
+        if (runAuto && autoRuns(currentTool)) run()
     }
 
-    // ------------------------------------------------------------------ 宿主状态保存（批次 91）
+    // ------------------------------------------------------------------ 状态保存（批次 92：View 自带机制）
 
-    override fun savePluginState(outState: Bundle) = saveState(outState)
+    private class PageSavedState : View.BaseSavedState {
+        val bundle: Bundle
 
-    override fun restorePluginState(savedState: Bundle?) {
-        if (savedState == null) return
-        // init 里已经用 null 建过一版 UI；先清空再按存档重建（initPage 自身对字段容器是可重入的）。
+        constructor(superState: Parcelable?, bundle: Bundle) : super(superState) {
+            this.bundle = bundle
+        }
+
+        constructor(source: Parcel) : super(source) {
+            bundle = source.readBundle(javaClass.classLoader) ?: Bundle()
+        }
+
+        override fun writeToParcel(out: Parcel, flags: Int) {
+            super.writeToParcel(out, flags)
+            out.writeBundle(bundle)
+        }
+
+        companion object {
+            @JvmField
+            val CREATOR: Parcelable.Creator<PageSavedState> = object : Parcelable.Creator<PageSavedState> {
+                override fun createFromParcel(source: Parcel): PageSavedState = PageSavedState(source)
+                override fun newArray(size: Int): Array<PageSavedState?> = arrayOfNulls(size)
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(): Parcelable {
+        val bundle = Bundle()
+        saveState(bundle)
+        return PageSavedState(super.onSaveInstanceState(), bundle)
+    }
+
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        if (state !is PageSavedState) {
+            super.onRestoreInstanceState(state)
+            return
+        }
+        super.onRestoreInstanceState(state.superState)
+        stateRestored = true
+        removeCallbacks(autoRunTask)
+        // init 里已经用 null 建过一版 UI；先清空再按存档重建（initPage 对字段容器是可重入的）。
         root.removeAllViews()
-        initPage(savedState)
+        initPage(state.bundle, runAuto = true)
     }
 
     fun saveState(outState: Bundle) {
