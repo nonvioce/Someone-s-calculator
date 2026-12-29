@@ -2114,6 +2114,26 @@
 - `Batch91Test` 状态保存断言改写为「不得新增插件 API 类型 + View 状态机制」；对称变换断言改锁真实代码。
 - `Ocr2HighFixesTest` 的精度文案断言同步到批次 91 的新文案。
 
+### 测试 / CI 证据（三轮汇总）
+- 第 1 轮（批次 90）：首次 run **52527693640**（`53db32e`）红——`Batch90Test` 正则里有 Kotlin 不支持的 `\(` 转义；
+  修完又有 run **52528932113** 红——`Batch89Test` 仍断言旧的 `loadPluginLocked(fresh, context)`；
+  最终 run **52530000350**（`db6d3d8`）全绿。
+- 第 2 轮（批次 91）：run **52530498960**（`9e4ca5c`）红——二分法精度改 `requireFraction` 后多打一次宿主，
+  打乱 `MathToolsPluginTest` 的 FakeHost 桩；改纯 Kotlin `parseTolerance` 后 run **52531688785**（`82235aa`）红——
+  `Ocr2HighFixesTest` 仍断言旧文案；文案同步后随批次 92 一起验证。
+  同批触发的 `giac-verify.yml` run **52530499251** 在去掉 `continue-on-error` 后仍 success。
+- 第 3 轮（批次 92）：run **52533261298**（`21d6738`）红——`ToolsActivity` 重复定义 `onDetachedFromWindow`；
+  run **52534123364** / **52534891077** 红——MCP `integrate` 单限用例与 `toolCall` 辅助函数的「不应有协议错误」断言冲突；
+  最终 run **52535651942**（`5705882`）全绿：app 单测 **tests=496 failures=0**、插件单测 **plugin_tests=48 failures=0**、
+  release APK **8,687,930 字节**、badging versionCode **2042** / versionName **2.1.0**。
+
+### 遗留
+- 三轮的修复都还没发版：`native/version.properties` 仍是 `2.1.0` / build 42，插件仍标 `math-tools 1.1.4` /
+  `mcp-server 1.0.1`——**源码与已发布 zip 已经不同**，再发必须先升版本号（否则同版本号不同 sha256，
+  索引与「已是最新」判断会失效）。
+- arm64 真机仍未冒烟；`PluginToolHostActivity` 冷启动时 `ensureLoadedBlocking` 可能在主线程等插件加载完成（ANR 风险未实测）。
+- `PluginStatefulView` 方案已废弃（改用 View 状态机制），若将来仍要跨宿主传状态，需先升 `PLUGIN_API_VERSION` 并同步插件 `apiVersion`。
+
 ## 2026-12-29 · 批次 90：review 第 1 轮（7 条缺陷）
 
 ### 缺陷与修法
