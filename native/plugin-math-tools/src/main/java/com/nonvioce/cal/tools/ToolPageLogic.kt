@@ -613,6 +613,18 @@ private fun purgeBisectionPrograms() {
     try { GiacMath.eval("purge($BISECTION_RUN)") } catch (_: Exception) {}
 }
 
+/** 解析精度：支持小数与 `a/b` 分数；不合法或分母为 0 返回 null。 */
+private fun parseTolerance(raw: String): Double? {
+    val t = raw.trim()
+    if (t.isEmpty()) return null
+    val slash = t.indexOf('/')
+    if (slash < 0) return t.toDoubleOrNull()
+    val num = t.substring(0, slash).trim().toDoubleOrNull() ?: return null
+    val den = t.substring(slash + 1).trim().toDoubleOrNull() ?: return null
+    if (den == 0.0) return null
+    return num / den
+}
+
 fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     val f = inputs.getOrElse(0) { "" }.trim()
     val aRaw0 = inputs.getOrElse(1) { "" }.trim()
@@ -626,8 +638,8 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     if (maxIter == null || maxIter <= 0) throw ToolInputException("最大迭代次数必须是正整数")
     if (maxIter > 100000) throw ToolInputException("最大迭代次数过大（上限 100000）")
     // 批次 91：页面说明承诺精度可填分数（如 1/2），原先只认小数还给出误导文案。
-    val tolTok = runCatching { GiacMath.requireFraction(tolRaw, "精度 tolerance") }.getOrNull()
-    val tol = tolTok?.let { GiacMath.eval("evalf(($it), 15)").trim().toDoubleOrNull() }
+    // 纯 Kotlin 解析，不额外打宿主（避免为一次校验占用唯一 Giac 线程）。
+    val tol = parseTolerance(tolRaw)
     if (tol == null || !tol.isFinite() || tol <= 0.0) {
         throw ToolInputException("精度 tolerance 必须是大于 0 的数（可填分数如 1/2 或小数），现在是「$tolRaw」")
     }

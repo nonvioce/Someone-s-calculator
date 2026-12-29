@@ -83,7 +83,7 @@ class Batch91Test {
         assertTrue("直方图频率必须非负", pages.contains("各组频率必须是非负数"))
 
         val logic = moduleSource("plugin-math-tools", "tools/ToolPageLogic.kt")
-        assertTrue("二分法精度要支持分数", logic.contains("requireFraction(tolRaw"))
+        assertTrue("二分法精度要支持分数", logic.contains("parseTolerance(tolRaw)"))
         assertTrue("精度错误文案要说明可填分数", logic.contains("可填分数如 1/2 或小数"))
         assertTrue("对称变换 mode 1 要补退化直线校验", logic.contains("mode 0/2 已有退化直线校验"))
 
