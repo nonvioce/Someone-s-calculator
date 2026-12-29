@@ -125,7 +125,7 @@ class Batch89Test {
     @Test
     fun pluginInstallLoadsImmediatelyAndLoadIsIdempotent() {
         val manager = mainSource("plugin/PluginManager.kt")
-        assertTrue("安装后立即加载", manager.contains("loadPluginLocked(fresh, context)"))
+        assertTrue("安装后立即加载", manager.contains("loadPlugin(fresh, context)"))
         assertTrue("幂等加载入口", manager.contains("fun ensureLoadedBlocking("))
         assertTrue(
             "loadOnStartup 不再每次全量重载",
