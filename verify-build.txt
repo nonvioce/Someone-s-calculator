@@ -1,0 +1,14 @@
+[giac] toolchain: clang++=/usr/bin/clang++ g++=/usr/bin/g++ ld.lld=none
+[giac] 镜像里没有 ld.lld：两组统一用 g++（控制组 -Oz / 实验组 -Oz -flto=auto）
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] compiling 51 sources with g++ extra=[-flto=auto] jobs=4
+[giac] compile_seconds=44 cxx=g++
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/input_parser.h:51:8: warning: type ‘giac::yytokentype’ violates the C++ One Definition Rule [-Wodr]
+   51 |   enum yytokentype
+      |        ^
+y.tab.c:193:8: note: an enum with different value name is defined in another translation unit
+/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6/src/giac/headers/input_parser.h:53:5: note: name ‘YYEMPTY’ differs from name ‘T_NUMBER’ defined in another translation unit
+   53 |     YYEMPTY = -2,
+      |     ^
+y.tab.c:195:5: note: mismatching definition
+[giac] variant=lto cxx=g++ extra=[-flto=auto] host_bytes=13972440 link_seconds=83 total_seconds=127
