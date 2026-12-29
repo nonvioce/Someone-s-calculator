@@ -110,7 +110,7 @@ class Batch89Test {
         val engine = mainSource("SymjaEngine.kt")
         assertTrue("必须有独立看门狗线程", engine.contains("giac-watchdog"))
         assertTrue("求值必须提交到共享内核", engine.contains("SymjaEvalPool.submitKernel"))
-        assertTrue("超时必须标记内核卡死", engine.contains("SymjaEvalPool.markStuck()"))
+        assertTrue("超时必须标记内核卡死", engine.contains("SymjaEvalPool.markStuckIfRunning("))
         assertFalse("不得再自建求值 worker", engine.contains("Executors.newSingleThreadExecutor"))
 
         val pool = mainSource("tools/SymjaEvalPool.kt")

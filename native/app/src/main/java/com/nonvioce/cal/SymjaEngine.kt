@@ -26,11 +26,14 @@ object SymjaEngine {
     private const val TAG = "SymjaEngine"
     private const val TIMEOUT_MS = 15_000L
     private const val PREVIEW_TIMEOUT_MS = 3_000L
-    private const val IMPORT_TIMEOUT_MS = 5_000L
+    private const val IMPORT_TIMEOUT_MS = 10_000L
     private const val MAX_SESSION_CHARS = 1_000_000
     private const val TEX_MAX_TEXT = 2000
     private const val APPROX_DIGITS = AppSettings.DEFAULT_APPROX_DIGITS
 
+    // 批次 90：求值/清变量/读变量/导入导出全部改走 SymjaEvalPool.submitKernel，
+    // 这里只保留门面引用（Batch32Test 的源码契约断言依赖它）。
+    @Suppress("unused")
     private val worker: ExecutorService get() = SymjaEvalPool.kernelExecutor
     private val integerLiteral = Regex("^-?\\d+$")
     @Volatile
@@ -68,19 +71,32 @@ object SymjaEngine {
             if (preview && token != previewToken.get()) return@submitKernel null
             Thread.interrupted()
             try {
-                evaluateBlocking(expr, approximate, preview, approxDigits, timeoutMs)
+                evaluateBlocking(expr, approximate, preview, approxDigits)
             } catch (t: Throwable) {
                 failure(t)
             }
         }
         // 批次 89：超时由独立看门狗线程兜底，回调不再依赖内核线程跑完（否则慢表达式会永久占住 worker）。
+        // 批次 90：排队等待与实际执行分开计时——先等任务真正开始，再按「开始时刻 + timeoutMs」算剩余预算，
+        // 否则排在长求值后面的请求会被误报超时并吞掉真实结果。
         watchdog.execute {
             val result: Result = try {
+                if (!task.startedLatch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+                    task.future.cancel(true)
+                    // 取消与开始可能竞态：真已经开始执行就要标记卡死，否则它会无人看管地占住内核。
+                    SymjaEvalPool.markStuckIfRunning(task)
+                    return@execute invokeCallback(
+                        callback,
+                        Result(ok = false, error = "求值内核忙：排队等待超过 ${timeoutMs}ms，请稍后重试"),
+                    )
+                }
+                val elapsedMs = (System.nanoTime() - task.startedAtNanos.get()) / 1_000_000L
+                val remainingMs = (timeoutMs - elapsedMs).coerceAtLeast(1L)
                 // 过期预览在任务里已返回 null，直接丢弃。
-                task.future.get(timeoutMs, TimeUnit.MILLISECONDS) ?: return@execute
+                task.future.get(remainingMs, TimeUnit.MILLISECONDS) ?: return@execute
             } catch (e: TimeoutException) {
                 task.future.cancel(true)
-                if (task.started.get()) SymjaEvalPool.markStuck()
+                SymjaEvalPool.markStuckIfRunning(task)
                 Result(
                     ok = false,
                     error = "求值超时（${timeoutMs}ms）；内核仍在收尾，可稍后重试或在控制台执行 reset",
@@ -106,7 +122,6 @@ object SymjaEngine {
         approximate: Boolean,
         preview: Boolean,
         approxDigits: Int = APPROX_DIGITS,
-        timeoutMs: Long = TIMEOUT_MS,
     ): Result {
         val prepared = SymjaScientific.normalize(
             SymjaMode.substituteAns(expr, lastOutput),
@@ -177,7 +192,8 @@ object SymjaEngine {
 
     fun clearVariableAsync(name: String, callback: (Result) -> Unit) {
         previewToken.incrementAndGet()
-        worker.execute {
+        // 批次 90：走 submitKernel，任务结束即自动解除内核卡死标记（恢复路径不被门禁拦住）。
+        SymjaEvalPool.submitKernel {
             Thread.interrupted()
             val result = try {
                 GiacCore.clearVariable(name)
@@ -191,7 +207,8 @@ object SymjaEngine {
 
     fun clearAllAsync(callback: (Result) -> Unit) {
         previewToken.incrementAndGet()
-        worker.execute {
+        // 批次 90：控制台 reset 走 submitKernel，执行完自动清掉 kernelStuck（此前 reset 清不了解除状态）。
+        SymjaEvalPool.submitKernel {
             Thread.interrupted()
             val result = try {
                 GiacCore.clearAll()
@@ -205,7 +222,7 @@ object SymjaEngine {
     }
 
     fun variablesAsync(callback: (List<Pair<String, String>>) -> Unit) {
-        worker.execute {
+        SymjaEvalPool.submitKernel {
             Thread.interrupted()
             val out = try {
                 GiacCore.variables()
@@ -234,14 +251,14 @@ object SymjaEngine {
         return try {
             task.future.get(timeoutMs + 5_000, TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
-            if (t is TimeoutException && task.started.get()) SymjaEvalPool.markStuck()
+            if (t is TimeoutException) SymjaEvalPool.markStuckIfRunning(task)
             "Error: " + t.javaClass.simpleName
         }
     }
 
     fun variablesSync(): String {
         if (SymjaEvalPool.kernelStuck) return "Error: " + SymjaEvalPool.STUCK_MESSAGE
-        val f = worker.submit<String> {
+        val task = SymjaEvalPool.submitKernel {
             Thread.interrupted()
             try {
                 GiacCore.variables().joinToString("\n") { (n, v) -> "$n = $v" }
@@ -250,8 +267,9 @@ object SymjaEngine {
             }
         }
         return try {
-            f.get(10, TimeUnit.SECONDS)
+            task.future.get(10, TimeUnit.SECONDS)
         } catch (t: Throwable) {
+            if (t is TimeoutException) SymjaEvalPool.markStuckIfRunning(task)
             "Error: " + t.javaClass.simpleName
         }
     }
@@ -285,7 +303,7 @@ object SymjaEngine {
             out
         } catch (t: Throwable) {
             task.future.cancel(false)
-            if (t is TimeoutException && task.started.get()) SymjaEvalPool.markStuck()
+            if (t is TimeoutException) SymjaEvalPool.markStuckIfRunning(task)
             Log.w(TAG, "等待会话定义导出超时", t)
             null
         }
@@ -294,8 +312,8 @@ object SymjaEngine {
     fun importDefsSync(defs: List<String>): Pair<Int, List<String>> {
         if (defs.isEmpty()) return 0 to emptyList()
         if (SymjaEvalPool.kernelStuck) return 0 to defs.map { "$it  ⟵ ${SymjaEvalPool.STUCK_MESSAGE}" }
-        val future = try {
-            worker.submit<Pair<Int, List<String>>> {
+        val task = try {
+            SymjaEvalPool.submitKernel {
                 Thread.interrupted()
                 GiacCore.importDefs(defs)
             }
@@ -304,9 +322,11 @@ object SymjaEngine {
             return 0 to defs.map { "$it  ⟵ ${t.javaClass.simpleName}" }
         }
         return try {
-            future.get()
+            // 批次 90：原先是无超时 get()，启动线程会在这里永久挂死（历史与 defs 都不再初始化）。
+            task.future.get(IMPORT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
-            future.cancel(false)
+            task.future.cancel(false)
+            if (t is TimeoutException) SymjaEvalPool.markStuckIfRunning(task)
             Log.w(TAG, "等待会话定义恢复失败", t)
             0 to defs.map { "$it  ⟵ ${t.javaClass.simpleName}" }
         }

@@ -191,10 +191,16 @@ object PluginInstaller {
                 if (!staging.renameTo(target)) {
                     if (movedOld) {
                         target.deleteRecursively()
-                        backup.renameTo(target)
+                        if (!backup.renameTo(target)) {
+                            // 批次 90：回滚失败必须把备份位置告诉用户，否则插件等于凭空消失。
+                            throw PluginInstallException(
+                                "无法写入插件目录：${manifest.id}；旧版本已备份在 ${backup.absolutePath}，请手动恢复",
+                            )
+                        }
                     }
                     throw PluginInstallException("无法写入插件目录：${manifest.id}")
                 }
+                // 旧目录删不掉不影响新插件可用；残留交给 recoverBackups 下次启动清理。
                 if (movedOld) backup.deleteRecursively()
                 return manifest
             }
@@ -231,6 +237,31 @@ object PluginInstaller {
             if (dexFile.canWrite()) dexFile.setReadOnly()
         }
         return !dexFile.canWrite()
+    }
+
+    private val BACKUP_DIR_NAME = Regex("^\\.backup-(.+)-(\\d+)$")
+
+    /**
+     * 启动时收拾 `.backup-<id>-<nano>` 残留（批次 90）：
+     * 目标目录缺失说明上次升级中途失败 → 回滚；否则只是清理垃圾。
+     * 返回处理成功的目录名，便于诊断。
+     */
+    fun recoverBackups(pluginsDir: File): List<String> {
+        val dirs = pluginsDir.listFiles()
+            ?.filter { it.isDirectory && BACKUP_DIR_NAME.matches(it.name) }
+            ?: return emptyList()
+        val handled = ArrayList<String>()
+        for (dir in dirs) {
+            val id = BACKUP_DIR_NAME.matchEntire(dir.name)?.groupValues?.get(1) ?: continue
+            val target = File(pluginsDir, id)
+            val ok = if (!target.exists() && PluginManifest.isValidId(id)) {
+                dir.renameTo(target)
+            } else {
+                dir.deleteRecursively()
+            }
+            if (ok) handled.add(dir.name)
+        }
+        return handled
     }
 
     /** 删除插件目录（id 必须合法，防止路径穿越）。 */

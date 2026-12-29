@@ -52,9 +52,13 @@ object GiacCore {
         PURGE_VARS.matchEntire(raw)?.let { m ->
             val names = m.groupValues[1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
             if (names.isNotEmpty() && names.all { IDENT.matches(it) }) {
-                val out = nativeEval(raw)
-                for (n in names) forgetDef(n)
-                return out
+                // 批次 90：无论 Giac 是否报错都要清会话定义表——未定义符号的 purge 可能返回 ERROR，
+                // 若只在成功时清理，插件内部辅助函数会残留并被导出回灌。
+                try {
+                    return nativeEval(raw)
+                } finally {
+                    for (n in names) forgetDef(n)
+                }
             }
         }
         FUNC_DEF.matchEntire(raw)?.let { m ->

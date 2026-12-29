@@ -11,6 +11,7 @@ import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -221,6 +222,12 @@ class McpHttpServer(
     @Volatile private var workers: ExecutorService? = null
     @Volatile private var readers: ExecutorService? = null
 
+    /**
+     * 批次 90：并发连接闸门。reader 池是无界 cached pool，每条连接在鉴权之前就要占一个线程
+     * 阻塞读请求头；开启局域网后任意主机都能靠海量空连接把线程/内存耗尽。超过上限直接关连接。
+     */
+    private val connectionGate = Semaphore(MAX_READER_CONNECTIONS)
+
     /** 当前实际绑定的本地地址（未启动时为 null），供诊断 / 单测确认只绑回环。 */
     val boundAddress: InetAddress? get() = serverSocket?.inetAddress
 
@@ -262,9 +269,21 @@ class McpHttpServer(
                     }
                     continue
                 }
+                if (!connectionGate.tryAcquire()) {
+                    // 超过并发上限：直接关连接，不给线程，也不排队。
+                    runCatching { client.close() }
+                    continue
+                }
                 try {
-                    readerPool.execute { readClient(client, pool) }
+                    readerPool.execute {
+                        try {
+                            readClient(client, pool)
+                        } finally {
+                            connectionGate.release()
+                        }
+                    }
                 } catch (_: Throwable) {
+                    connectionGate.release()
                     runCatching { client.close() }
                 }
             }
@@ -290,7 +309,7 @@ class McpHttpServer(
     /** 连接读取阶段：解析请求后把 /health 就地处理，其余请求交给 4 线程工具池。 */
     private fun readClient(socket: Socket, pool: ExecutorService) {
         try {
-            socket.soTimeout = 15_000
+            socket.soTimeout = HEADER_READ_TIMEOUT_MS
             val input = BufferedInputStream(socket.getInputStream())
             val output = socket.getOutputStream()
             val request = try {
@@ -380,6 +399,12 @@ class McpHttpServer(
 
     companion object {
         /** 默认只绑回环，拒绝来自其他网卡 / 局域网的连接。 */
+        /** 批次 90：同时最多处理多少条连接（含尚未鉴权的空连接）。 */
+        const val MAX_READER_CONNECTIONS = 32
+
+        /** 批次 90：读请求头的超时（原 15s）；鉴权前就阻塞，缩短以降低空连接占用。 */
+        const val HEADER_READ_TIMEOUT_MS = 5_000
+
         const val LOOPBACK_HOST = "127.0.0.1"
         /** 仅在用户显式开启「允许局域网访问」时使用。 */
         const val WILDCARD_HOST = "0.0.0.0"

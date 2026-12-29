@@ -114,7 +114,7 @@ class PluginManager(
         val context = appContext
         if (context != null) {
             val fresh = InstalledPlugin(manifest, dir, enabled = true, error = null, loaded = false)
-            synchronized(lock) { loadPluginLocked(fresh, context) }
+            loadPlugin(fresh, context)
         }
         return InstalledPlugin(
             manifest = manifest,
@@ -154,7 +154,7 @@ class PluginManager(
             stateStore.setError(id, null)
             val context = appContext
             if (context != null) {
-                synchronized(lock) { loadPluginLocked(installed, context) }
+                loadPlugin(installed, context)
             }
         }
         return true
@@ -180,6 +180,8 @@ class PluginManager(
         evaluator: (String) -> String,
     ) {
         val appContext = context.applicationContext ?: context
+        // 批次 90：先把上次升级失败留下的 .backup-* 收拾掉（目标缺失则回滚）。
+        runCatching { PluginInstaller.recoverBackups(pluginsDir) }
         synchronized(lock) {
             this.appContext = appContext
             this.dexCacheRoot = dexCacheDir
@@ -232,11 +234,14 @@ class PluginManager(
         }
     }
 
-    private fun loadPluginLocked(plugin: InstalledPlugin, context: Context) {
-        val id = plugin.manifest.id
+    /** 读 dex + 建类加载器 + 跑插件 onCreate（批次 90：重 I/O，调用方应尽量放在锁外）。 */
+    private fun loadPluginResult(plugin: InstalledPlugin, context: Context): PluginLoadResult {
         val cacheRoot = dexCacheRoot ?: File(context.codeCacheDir, "plugin_dex")
         val eval: (String) -> String = { expr -> evaluator?.invoke(expr) ?: "" }
-        val result = PluginLoader.load(plugin.dir, plugin.manifest, context, cacheRoot, eval)
+        return PluginLoader.load(plugin.dir, plugin.manifest, context, cacheRoot, eval)
+    }
+
+    private fun applyLoadResultLocked(id: String, result: PluginLoadResult) {
         when (result) {
             is PluginLoadResult.Ok -> {
                 registerLocked(id, result.host)
@@ -249,6 +254,19 @@ class PluginManager(
                 stateStore.setError(id, result.message)
             }
         }
+    }
+
+    private fun loadPluginLocked(plugin: InstalledPlugin, context: Context) {
+        applyLoadResultLocked(plugin.manifest.id, loadPluginResult(plugin, context))
+    }
+
+    /**
+     * 锁外完成 dex 读取与插件初始化，只在锁内更新注册表（批次 90）。
+     * 安装 / 重新启用走这条路径，避免在全局锁里做重 I/O 阻塞 UI 线程上的主题与命令查询。
+     */
+    private fun loadPlugin(plugin: InstalledPlugin, context: Context) {
+        val result = loadPluginResult(plugin, context)
+        synchronized(lock) { applyLoadResultLocked(plugin.manifest.id, result) }
     }
 
     private fun registerLocked(pluginId: String, host: PluginHostImpl) {

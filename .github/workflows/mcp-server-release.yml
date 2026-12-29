@@ -159,7 +159,7 @@ jobs:
           - SHA-256：\`${SHA256}\`
           - 索引：\`https://raw.githubusercontent.com/${REPO}/main/plugins/index.json\`
           - 安装：App → 插件管理 → 官方插件库 / 本地导入 zip；需 App ≥ manifest.minAppVersion（2.1.0）。
-          - 安装后在「插件工具 → MCP 服务器」启停；默认端口 8734，连接地址形如 http://<本机 IP>:8734/mcp。
+          - 安装后在「插件工具 → MCP 服务器」启停；默认端口 8734，默认只监听回环 http://127.0.0.1:8734/mcp，所有请求需带启动时生成的访问令牌（Authorization: Bearer）；需要局域网访问时打开页面上的「允许局域网访问」开关。
 
           本次 Release 由 GitHub Actions（mcp-server-release.yml）自动构建。
           EOF

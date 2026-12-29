@@ -83,6 +83,14 @@ object PlotSampler {
                 start = end
                 continue
             }
+            // 批次 90：宿主失败/超时/内核卡死时返回的是 "Error: ..." 文本而不是抛异常，
+            // 此前会被当成「解析失败」退化成逐点求值，既静默全 NaN 又在唯一内核线程上二次堆积。
+            if (isHostError(raw)) {
+                onError(IllegalStateException(raw.trim().removePrefix("Error:").trim()))
+                out.addAll(List(srcs.size) { Double.NaN })
+                start = end
+                continue
+            }
             val elements = parseBatchElements(raw)
             if (elements != null && elements.size == srcs.size) {
                 out.addAll(elements.map { toDoubleOrNaN(it) })
@@ -100,11 +108,20 @@ object PlotSampler {
     private fun evaluatePoint(src: String, onError: (Exception) -> Unit): Double =
         try {
             val raw = PluginEval.evaluateWithTimeout("evalf($src, 15)", timeoutMs)
-            toDoubleOrNaN(raw)
+            if (isHostError(raw)) {
+                onError(IllegalStateException(raw.trim().removePrefix("Error:").trim()))
+                Double.NaN
+            } else {
+                toDoubleOrNaN(raw)
+            }
         } catch (e: Exception) {
             onError(e)
             Double.NaN
         }
+
+    /** 宿主求值门面失败时返回的文本前缀（不抛异常），需要按错误处理而不是当数值解析。 */
+    private fun isHostError(raw: String?): Boolean =
+        raw?.trimStart()?.startsWith("Error:") == true
 
     /**
      * 解析 Giac 返回的批量结果（`[...]` / `list[...]`；`{...}` 是集合不是列表）。

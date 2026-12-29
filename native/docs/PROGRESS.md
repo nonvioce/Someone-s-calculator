@@ -2048,3 +2048,40 @@
 - arm64 库仍无法在 CI 上跑功能测试：宿主 x86_64 探针只覆盖求值路径，不覆盖真机加载 / 压缩库解压路径。
 - MCP「默认只绑回环 + 强制令牌」是行为变更：局域网使用要显式打开开关，旧客户端需改成带令牌请求。
 - 求值超时只能做「看门狗 + 中毒标记」：native 调用不可安全中断，卡死期间要等它自己返回或重启 App。
+
+## 2026-12-29 · 批次 90：review 第 1 轮（7 条缺陷）
+
+### 缺陷与修法
+高：
+1. **`kernelStuck` 置位竞态导致永久误判卡死**（`SymjaEngine` / `SymjaEvalPool`）：原先 `cancel(true)` 后只看 `started` 就置位，
+   任务刚好跑完也会被永久标记，且唯一清除点是 `submitKernel` 的 finally——而所有入口都被门禁拦住，
+   控制台 `reset` 走的 `worker.execute` 又清不了标记。改为 `KernelTask` 增加 `finished`，
+   置位改走 `markStuckIfRunning`（与任务 finally 共用 `synchronized(task)`，只有「真进了 native 且尚未结束」才标记）；
+   `clearVariableAsync` / `clearAllAsync` / `variablesAsync` 全部改走 `submitKernel`，恢复动作执行完自动解除卡死。
+中：
+2. **超时从提交时刻起算，排队等待被计入**（`SymjaEngine.evaluateAsync`）：改为先 `startedLatch.await` 等任务真正开始，
+   再按「开始时刻 + timeoutMs」算剩余预算；排队超时有独立提示，不再误报求值超时。
+3. **MCP HTTP 读线程池无界**（`McpHttp`）：reader 是 cached pool 且每条连接在鉴权前就阻塞读请求头，
+   开局域网后可被海量空连接耗尽。新增 `Semaphore(MAX_READER_CONNECTIONS=32)` 并发闸门（超限直接关连接），
+   请求头读超时从 15s 收紧到 5s。
+4. **三条内核路径绕过 `submitKernel`**（`clearVariableAsync` / `clearAllAsync` / `variablesAsync` / `importDefsSync`）：
+   既无统一超时也不参与卡死标记维护，且 `importDefsSync` 是无超时 `get()`，启动线程会永久挂死。
+   全部改走 `submitKernel`；`variablesSync` / `importDefsSync` 补超时（导入 10s）并在超时时标记卡死。
+5. **绘图把宿主 `"Error: ..."` 当解析失败退化逐点**（`PlotSampler`）：宿主失败/超时/卡死返回的是文本不是异常，
+   此前会静默全 NaN 且在唯一内核线程上二次堆积。新增 `isHostError`，批量与逐点路径都按错误处理。
+低：
+6. **插件升级备份/回滚不可靠**（`PluginInstaller`）：回滚 `renameTo` 失败被忽略，插件会凭空消失。
+   回滚失败改为抛出并给出备份绝对路径；新增 `recoverBackups(pluginsDir)`（目标缺失则回滚，否则清理残留），
+   `PluginManager.loadEnabledPlugins` 启动时调用。
+7. **`install()` 在全局锁内做 dex 读取与插件初始化**（`PluginManager`）：阻塞 UI 线程上的主题/命令/工具页查询。
+   拆出 `loadPluginResult`（锁外 I/O）+ `applyLoadResultLocked`（锁内只更新注册表），
+   安装与重新启用改走锁外的 `loadPlugin`。
+
+### 顺带修的待确认项
+- `GiacCore` 的 `purge(...)` 清理改放 `finally`：未定义符号 purge 可能返回 ERROR，此前只在成功时才清会话定义表。
+- `mcp-server-release.yml` 的 Release 说明改为「默认只监听回环 + 需带访问令牌」。
+
+### 测试
+- 新增 `Batch90Test`（10 条：卡死标记竞态、正常求值不留标记、排队/执行分开计时、内核旁路清零、
+  MCP 连接闸门、绘图宿主错误、备份回滚与启动恢复（含 `recoverBackups` 真跑）、锁外加载、purge finally）。
+- `Batch89Test` 的卡死标记断言同步到 `markStuckIfRunning`。
