@@ -40,14 +40,12 @@ jobs:
             giac-e6a23b0-${{ runner.os }}-
 
       - name: 构建宿主库（控制组：无 LTO）
-        continue-on-error: true
         run: |
           set +e
           bash .github/workflows/giac-verify.sh no-lto 2>&1 | tee verify-build.txt
           exit ${PIPESTATUS[0]}
 
       - name: JNI 探针跑真 Giac
-        continue-on-error: true
         run: |
           set +e
           bash .github/workflows/giac-probe.sh "$PWD/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so" 2>&1 | tee verify-probe.txt
@@ -91,14 +89,12 @@ jobs:
             giac-e6a23b0-${{ runner.os }}-
 
       - name: 构建宿主库（实验组：开 LTO）
-        continue-on-error: true
         run: |
           set +e
           bash .github/workflows/giac-verify.sh lto 2>&1 | tee verify-build.txt
           exit ${PIPESTATUS[0]}
 
       - name: JNI 探针跑真 Giac
-        continue-on-error: true
         run: |
           set +e
           bash .github/workflows/giac-probe.sh "$PWD/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so" 2>&1 | tee verify-probe.txt

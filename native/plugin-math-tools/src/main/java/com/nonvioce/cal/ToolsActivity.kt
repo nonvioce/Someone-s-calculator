@@ -51,6 +51,7 @@ import com.nonvioce.cal.tools.computeVectorNormalRows
 import com.nonvioce.cal.tools.functionPlotFailureRows
 import com.nonvioce.cal.tools.GiacMath
 import com.nonvioce.cal.tools.parametricEquationText
+import com.nonvioce.cal.plugin.PluginStatefulView
 import com.nonvioce.cal.tools.parseNumber
 import com.nonvioce.cal.tools.PluginEval
 import com.nonvioce.cal.tools.requireAnyPlotted
@@ -80,7 +81,7 @@ private class MathDigitsKeyListener : DigitsKeyListener() {
 class MathToolsPageView(
     private val hostContext: Context,
     private val requestedToolName: String?,
-) : LinearLayout(hostContext) {
+) : LinearLayout(hostContext), PluginStatefulView {
 
     private var eInk = false
     /** 批次 79：近似位数跟宿主设置（默认 10）；旧宿主/单测回退 10。 */
@@ -716,6 +717,17 @@ class MathToolsPageView(
         }
         // 默认带输入的 autoRun 工具（恢复完输入再跑，避免算出空默认值）。
         if (autoRuns(currentTool)) run()
+    }
+
+    // ------------------------------------------------------------------ 宿主状态保存（批次 91）
+
+    override fun savePluginState(outState: Bundle) = saveState(outState)
+
+    override fun restorePluginState(savedState: Bundle?) {
+        if (savedState == null) return
+        // init 里已经用 null 建过一版 UI；先清空再按存档重建（initPage 自身对字段容器是可重入的）。
+        root.removeAllViews()
+        initPage(savedState)
     }
 
     fun saveState(outState: Bundle) {

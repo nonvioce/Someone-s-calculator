@@ -2049,6 +2049,39 @@
 - MCP「默认只绑回环 + 强制令牌」是行为变更：局域网使用要显式打开开关，旧客户端需改成带令牌请求。
 - 求值超时只能做「看门狗 + 中毒标记」：native 调用不可安全中断，卡死期间要等它自己返回或重启 App。
 
+## 2026-12-29 · 批次 91：review 第 2 轮（8 条缺陷）
+
+### 缺陷与修法
+中：
+1. **批次 90 回归：`loadPlugin` 锁外加载与禁用 / 卸载 / 并发加载竞态**（`PluginManager`）：
+   锁外加载期间用户可能关掉开关或卸载，在途结果仍会把已禁用 / 已卸载插件注册回来。
+   新增每插件加载代号（`loadTokens` / `loadTokenSeq`）：加载前 `nextLoadTokenLocked`，禁用 / 卸载 / 覆盖安装
+   推进代号（`invalidateLoadLocked`），apply 时代号不一致就丢弃并注销；同时核对 `stateStore.isEnabled(id)`
+   与插件目录是否还在。卸载改为「先失效代号再删目录」。
+2. **直方图页面层缺少不变量校验**（`ToolPages.computeHistogramRows`）：组距 `d<=0` 会得到反向 edges、
+   零宽柱与无意义统计量，负频率会得到负概率。页面层补 `d>0` 与频率非负校验（核心层 `ToolCores` 早有，页面层漏了）。
+3. **工具页状态保存 / 恢复全是死代码**（`ToolsActivity.saveState` 无调用方、`initPage` 永远收到 null）：
+   进程回收或配置变更重建后 17 个工具的输入全部回退。新增**可选**接口 `PluginStatefulView`
+   （`plugin-api`，新增接口不改 `PluginToolPage`，宿主用 `is` 判断，老插件不受影响）；
+   `PluginToolHostActivity` 在 `onSaveInstanceState` 保存、创建 View 后恢复；`MathToolsPageView` 实现该接口。
+低：
+4. **二分法精度拒绝分数但页面说明承诺支持**（`ToolPageLogic.computeBisectionRows`）：改用
+   `GiacMath.requireFraction` 解析并给出准确文案。
+5. **对称变换 mode 1 缺「A、B 不能同时为 0」校验**（`ToolPageLogic`）：补 `rejectDegenerateLine(v[0], v[1])`。
+6. **统计图表数值不接受分数**（`ToolCores.computeStatisticalCharts`）：改走 `parseNumber`（支持 `1/2`）。
+7. **`Batch90Test` 假通过**：6 条只有源码字符串断言。补行为级用例——`onKernel` 成功不留标记、
+   真超时标记卡死且调用返回后自动解除；插件侧补「宿主返回 `Error: ...` 文本」的 FakeHost 行为测试；
+   真引擎用例加与 `GiacProbeTest` 同口径的平台守卫（避免各平台红绿不一致）。
+8. **`giac-verify.yml` 构建 / 探针 `continue-on-error: true`**：失败也是绿。去掉两处（保留「回传结果」）。
+
+### 顺带修的待确认项
+- `PluginInstaller` 备份名时间戳改 `kotlin.math.abs(System.nanoTime())`：`nanoTime` 为负时
+  `recoverBackups` 的正则会把 id 解析错并删掉唯一备份。
+
+### 测试
+- 新增 `Batch91Test`（6 条：加载代号失效、状态保存/恢复链路、工具页面层校验、备份名、giac-verify 失败变红）。
+- `Batch90Test` 补 2 条行为级用例 + 平台守卫；`MathToolsPluginTest` 补宿主错误文本行为测试。
+
 ## 2026-12-29 · 批次 90：review 第 1 轮（7 条缺陷）
 
 ### 缺陷与修法

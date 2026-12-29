@@ -113,6 +113,20 @@ interface PluginHost {
     fun registerTheme(theme: PluginTheme)
 }
 
+/**
+ * 插件工具页**可选**实现的状态保存接口（批次 91）。
+ *
+ * 宿主在 [com.nonvioce.cal.PluginToolHostActivity] 里用 `is` 判断后调用，
+ * 老插件不实现也不会受影响（不会破坏 API 3 的二进制兼容）。
+ */
+interface PluginStatefulView {
+    /** 把当前页面状态写进 [outState]（宿主在 onSaveInstanceState 调用）。 */
+    fun savePluginState(outState: android.os.Bundle)
+
+    /** 用 [savedState] 恢复页面状态；null 表示无存档（宿主在 onCreate 创建 View 后调用）。 */
+    fun restorePluginState(savedState: android.os.Bundle?)
+}
+
 /** 宿主侧已注册的工具页描述。 */
 data class PluginToolPage(
     val pluginId: String,

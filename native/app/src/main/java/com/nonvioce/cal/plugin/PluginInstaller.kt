@@ -180,7 +180,7 @@ object PluginInstaller {
                 val target = File(pluginsDir, manifest.id)
                 // 批次 89：升级替换改成「先挪走旧目录 → 换上新的 → 成功后再删旧」，
                 // 中途失败可回滚；旧实现先删后改名，rename 一失败插件就整个消失。
-                val backup = File(pluginsDir, ".backup-${manifest.id}-${System.nanoTime()}")
+                val backup = File(pluginsDir, ".backup-${manifest.id}-${kotlin.math.abs(System.nanoTime())}")
                 var movedOld = false
                 if (target.exists()) {
                     if (!target.renameTo(backup)) {

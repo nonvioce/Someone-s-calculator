@@ -431,7 +431,8 @@ fun computeStatisticalCharts(
         val raw = row.getOrNull(1)?.trim() ?: ""
         if (label.isEmpty() && raw.isEmpty()) continue
         if (raw.isEmpty()) throw ToolInputException("第 ${i + 1} 行的数值不能为空")
-        val v = raw.toDoubleOrNull()
+        // 批次 91：与其它工具一致支持分数（1/2、3/4），原先只认纯小数。
+        val v = runCatching { parseNumber(raw, "数值") }.getOrNull()
         if (v == null || !v.isFinite()) {
             throw ToolInputException("第 ${i + 1} 行的「$raw」不是有效数字")
         }

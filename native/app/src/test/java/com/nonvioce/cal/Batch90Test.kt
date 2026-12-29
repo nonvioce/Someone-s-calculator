@@ -47,10 +47,65 @@ class Batch90Test {
 
     @Test
     fun normalEvaluationLeavesKernelHealthy() {
+        // 与 GiacProbeTest 同口径：只在有 host .so 的 linux x86_64 上跑，避免其它平台红绿不一致。
+        val os = System.getProperty("os.name").lowercase()
+        val arch = System.getProperty("os.arch").lowercase()
+        org.junit.Assume.assumeTrue(
+            "Giac host 库只在 linux x86_64 上可用：$os/$arch",
+            os.contains("linux") && (arch == "amd64" || arch == "x86_64") &&
+                File("src/test/resources/native/linux-x86_64/libgiac_jni.so").isFile,
+        )
         assertEquals("2", SymjaEvalPool.evaluate("1+1").trim())
         assertFalse("正常求值不应留下卡死标记", SymjaEvalPool.kernelStuck)
         assertEquals("2", SymjaEngine.evaluateSync("1+1").trim())
         assertFalse("同步入口也不应留下卡死标记", SymjaEvalPool.kernelStuck)
+    }
+
+    /** 行为级：成功返回的内核调用不得留下卡死标记（不需要 Giac）。 */
+    @Test
+    fun successfulKernelCallLeavesNoStuckMark() {
+        assertEquals(7, SymjaEvalPool.onKernel(5_000) { 7 })
+        assertFalse("成功调用不应标记卡死", SymjaEvalPool.kernelStuck)
+    }
+
+    /** 行为级：真正超时且调用仍在跑时标记卡死，调用返回后自动解除（不需要 Giac）。 */
+    @Test
+    fun timeoutMarksStuckUntilTheCallReturns() {
+        val released = java.util.concurrent.atomic.AtomicBoolean(false)
+        val started = java.util.concurrent.CountDownLatch(1)
+        val caller = Thread {
+            runCatching {
+                SymjaEvalPool.onKernel(300) {
+                    started.countDown()
+                    // 忽略中断：模拟卡在 native 里、不可安全中断的调用。
+                    while (!released.get()) {
+                        try {
+                            Thread.sleep(20)
+                        } catch (_: InterruptedException) {
+                        }
+                    }
+                    1
+                }
+            }
+        }
+        caller.isDaemon = true
+        caller.start()
+        try {
+            assertTrue("任务应开始执行", started.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            caller.join(10_000)
+            assertTrue("超时且调用仍在跑时应标记卡死", SymjaEvalPool.kernelStuck)
+        } finally {
+            released.set(true)
+        }
+        var cleared = false
+        for (i in 0 until 100) {
+            if (!SymjaEvalPool.kernelStuck) {
+                cleared = true
+                break
+            }
+            Thread.sleep(50)
+        }
+        assertTrue("调用返回后应自动清掉卡死标记", cleared)
     }
 
     // ---------------------------------------------------------------- 缺陷 2：排队与执行分开计时

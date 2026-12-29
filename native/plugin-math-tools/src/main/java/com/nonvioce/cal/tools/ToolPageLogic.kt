@@ -397,6 +397,8 @@ fun computeSymmetryRows(
     }
 
     if (mode == 1) {
+        // 批次 91：mode 0/2 已有退化直线校验，mode 1 漏了（A=B=0 时输出无意义的「-1 = 0」）。
+        rejectDegenerateLine(v[0], v[1])
         val A = exactInput(v[0], "直线 A")
         val B = exactInput(v[1], "直线 B")
         val C = exactInput(v[2], "直线 C")
@@ -623,9 +625,11 @@ fun computeBisectionRows(inputs: List<String>): List<ToolRow> {
     val maxIter = maxIterRaw.toIntOrNull()
     if (maxIter == null || maxIter <= 0) throw ToolInputException("最大迭代次数必须是正整数")
     if (maxIter > 100000) throw ToolInputException("最大迭代次数过大（上限 100000）")
-    val tol = tolRaw.toDoubleOrNull()
+    // 批次 91：页面说明承诺精度可填分数（如 1/2），原先只认小数还给出误导文案。
+    val tolTok = runCatching { GiacMath.requireFraction(tolRaw, "精度 tolerance") }.getOrNull()
+    val tol = tolTok?.let { GiacMath.eval("evalf(($it), 15)").trim().toDoubleOrNull() }
     if (tol == null || !tol.isFinite() || tol <= 0.0) {
-        throw ToolInputException("精度 tolerance 必须大于 0")
+        throw ToolInputException("精度 tolerance 必须是大于 0 的数（可填分数如 1/2 或小数），现在是「$tolRaw」")
     }
 
     val aRaw = GiacMath.requireFraction(aRaw0, "区间左端点 a")

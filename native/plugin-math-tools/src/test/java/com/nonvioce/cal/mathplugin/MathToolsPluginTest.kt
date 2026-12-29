@@ -439,6 +439,30 @@ class MathToolsPluginTest {
     }
 
     @Test
+    fun plotSamplerTreatsHostErrorTextAsFailureWithoutPointwiseFlood() {
+        val exprs = mutableListOf<String>()
+        val host = FakeHost { expr ->
+            exprs.add(expr)
+            "Error: 求值内核仍在执行上一次超时的表达式"
+        }
+        val previous = PluginEval.host
+        PluginEval.host = host
+        try {
+            val err = runCatching {
+                PlotSampler.sampleAt("x^2", "x", listOf(0.0, 0.5, 1.0))
+            }.exceptionOrNull()
+            assertTrue("宿主错误文本应按失败处理：$err", err is ToolInputException)
+            assertEquals(
+                "采样失败：求值内核仍在执行上一次超时的表达式",
+                err?.message,
+            )
+            assertEquals("宿主错误文本不得退化为逐点轰炸", 1, exprs.size)
+        } finally {
+            PluginEval.host = previous
+        }
+    }
+
+    @Test
     fun bisectionDoesNotLeaveLegacyHelpersInUserSession() {
         val calls = mutableListOf<String>()
         val fn = "pua_legacy_bis_f_66"

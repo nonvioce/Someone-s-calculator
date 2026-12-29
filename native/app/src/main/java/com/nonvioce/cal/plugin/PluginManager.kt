@@ -77,6 +77,11 @@ class PluginManager(
     @Volatile private var loadedOnce = false
     @Volatile private var loading = false
 
+    // 批次 91：锁外加载后，禁用 / 卸载 / 重新加载都可能与在途结果交错。
+    // 每个插件记一个「最近一次加载请求」的代号，失效方推进代号，apply 时不一致就丢弃结果。
+    private val loadTokens = HashMap<String, Long>()
+    private var loadTokenSeq = 0L
+
     /** 扫描已安装插件（忽略 `.` 开头的暂存目录与 manifest 损坏的目录）。 */
     fun listInstalled(): List<InstalledPlugin> {
         val dirs = pluginsDir.listFiles()
@@ -109,7 +114,10 @@ class PluginManager(
         stateStore.setEnabled(manifest.id, true)
         stateStore.setError(manifest.id, null)
         val dir = File(pluginsDir, manifest.id)
-        synchronized(lock) { unregisterLocked(manifest.id) }
+        synchronized(lock) {
+            invalidateLoadLocked(manifest.id)
+            unregisterLocked(manifest.id)
+        }
         // 批次 89：装完立即加载（原先要等下次进插件页 / 重启才注册，装完看不到工具页与命令）。
         val context = appContext
         if (context != null) {
@@ -146,6 +154,7 @@ class PluginManager(
         stateStore.setEnabled(id, enabled)
         if (!enabled) {
             synchronized(lock) {
+                invalidateLoadLocked(id)
                 unregisterLocked(id)
                 loadedIds.remove(id)
             }
@@ -163,6 +172,8 @@ class PluginManager(
     /** 卸载插件：删除目录、清理持久化状态并注销运行时注册。 */
     fun uninstall(id: String): Boolean {
         if (!PluginManifest.isValidId(id)) return false
+        // 先让在途加载作废，再删目录：否则删除前完成的加载会把已卸载插件注册回来。
+        synchronized(lock) { invalidateLoadLocked(id) }
         val deleted = PluginInstaller.uninstall(pluginsDir, id)
         if (!deleted) return false
         synchronized(lock) { unregisterLocked(id) }
@@ -264,9 +275,36 @@ class PluginManager(
      * 锁外完成 dex 读取与插件初始化，只在锁内更新注册表（批次 90）。
      * 安装 / 重新启用走这条路径，避免在全局锁里做重 I/O 阻塞 UI 线程上的主题与命令查询。
      */
+    private fun nextLoadTokenLocked(id: String): Long {
+        loadTokenSeq += 1
+        loadTokens[id] = loadTokenSeq
+        return loadTokenSeq
+    }
+
+    /** 让该插件所有在途加载的结果作废（禁用 / 卸载 / 覆盖安装时调用）。 */
+    private fun invalidateLoadLocked(id: String) {
+        loadTokenSeq += 1
+        loadTokens[id] = loadTokenSeq
+    }
+
     private fun loadPlugin(plugin: InstalledPlugin, context: Context) {
+        val id = plugin.manifest.id
+        val token = synchronized(lock) { nextLoadTokenLocked(id) }
         val result = loadPluginResult(plugin, context)
-        synchronized(lock) { applyLoadResultLocked(plugin.manifest.id, result) }
+        synchronized(lock) {
+            if (loadTokens[id] != token) {
+                // 加载期间被禁用 / 卸载 / 重新加载：丢弃本次结果，且不留任何注册。
+                unregisterLocked(id)
+                return@synchronized
+            }
+            if (!stateStore.isEnabled(id) || !File(pluginsDir, id).isDirectory) {
+                // 状态与磁盘已经不一致（并发禁用 / 卸载）：宁可注销也不要注册一个不该存在的插件。
+                unregisterLocked(id)
+                stateStore.setError(id, null)
+                return@synchronized
+            }
+            applyLoadResultLocked(id, result)
+        }
     }
 
     private fun registerLocked(pluginId: String, host: PluginHostImpl) {

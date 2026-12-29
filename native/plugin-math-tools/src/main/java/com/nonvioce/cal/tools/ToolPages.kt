@@ -111,15 +111,24 @@ fun computeHistogramRows(inputs: List<String>, digits: Int): HistogramPageResult
 
     val a = GiacMath.requireFraction(aRaw, "左端点 a")
     val d = GiacMath.requireFraction(dRaw, "组距 d")
+    val dExpr = GiacMath.exactOf(GiacMath.exactLit(d))
+    // 批次 91：页面层补齐核心层已有的不变量——组距必须 > 0，否则 edges 反向、柱子零宽、统计量无意义。
+    if (!giacBool("($dExpr)>0")) {
+        throw ToolInputException("组距 d 必须大于 0，现在是「$dRaw」")
+    }
     val f = fTokens.map { tok ->
         val t = tok.trim()
         if (!Regex("^[+-]?\\s*(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s*/\\s*[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))?$").matches(t)) {
             throw ToolInputException("各组频率不是有效数字：$tok")
         }
-        GiacMath.exactOf(GiacMath.exactLit(t))
+        val exact = GiacMath.exactOf(GiacMath.exactLit(t))
+        // 批次 91：频率必须非负（负频率会得到负概率与反向柱）。
+        if (giacBool("($exact)<0")) {
+            throw ToolInputException("各组频率必须是非负数：$tok")
+        }
+        exact
     }
     val aExpr = GiacMath.exactOf(GiacMath.exactLit(a))
-    val dExpr = GiacMath.exactOf(GiacMath.exactLit(d))
 
     val sum = GiacMath.exactOf(sumExpr(f))
     if (sum != "1") {
