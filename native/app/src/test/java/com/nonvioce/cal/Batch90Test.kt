@@ -61,10 +61,8 @@ class Batch90Test {
         assertTrue("必须先等任务真正开始", engine.contains("task.startedLatch.await("))
         assertTrue("剩余预算按开始时刻算", engine.contains("task.startedAtNanos.get()"))
         assertTrue("排队超时要单独提示", engine.contains("排队等待超过"))
-        assertFalse(
-            "evaluateBlocking 不应再留未使用的 timeoutMs 形参",
-            Regex("private fun evaluateBlocking\([^)]*timeoutMs").containsMatchIn(engine),
-        )
+        val decl = engine.substringAfter("private fun evaluateBlocking(").substringBefore("): Result")
+        assertFalse("evaluateBlocking 不应再留未使用的 timeoutMs 形参", decl.contains("timeoutMs"))
     }
 
     // ---------------------------------------------------------------- 缺陷 4：内核旁路补超时 + 恢复路径
