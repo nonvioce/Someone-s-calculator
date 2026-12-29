@@ -375,7 +375,9 @@ class McpPluginTest {
             "integrate",
             JSONObject().put("expression", "x^2").put("variable", "x").put("lower", "0"),
         )
-        assertEquals("只给下界按不定积分处理", "R[integrate(x^2, x)]", toolText(half))
+        // 批次 92：只给一个限不再静默按不定积分算（AI 客户端容易把结果误当定积分），改为参数错误。
+        assertTrue("只给一个限应返回协议错误：$half", half.has("error"))
+        assertEquals(-32602, half.getJSONObject("error").getInt("code"))
 
         val solve = toolCall(api, "solve", JSONObject().put("equation", "x^2-5*x+6=0").put("variable", "x"))
         assertEquals("R[solve(x^2-5*x+6=0, x)]", toolText(solve))
