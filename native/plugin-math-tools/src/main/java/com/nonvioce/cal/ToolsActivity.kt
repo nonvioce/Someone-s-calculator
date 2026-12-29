@@ -574,11 +574,6 @@ class MathToolsPageView(
         post(autoRunTask)
     }
 
-    override fun onDetachedFromWindow() {
-        removeCallbacks(autoRunTask)
-        super.onDetachedFromWindow()
-    }
-
     private fun initPage(savedInstanceState: Bundle? = null, runAuto: Boolean = true) {
         // 批次 79（API 2）：跟随宿主设置（近似位数默认 10、E-Ink 主题）；旧宿主保底。
         approxDigits = (PluginEval.host?.approxDigits() ?: 10).coerceIn(0, 15)
@@ -1815,6 +1810,7 @@ class MathToolsPageView(
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(autoRunTask)
         taskRunner.close()
         super.onDetachedFromWindow()
     }
