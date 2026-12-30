@@ -16,7 +16,7 @@ import java.io.File
 /**
  * 批次 77：真 ART 上加载官方插件 zip 的端到端测试。
  *
- *  · androidTest assets 里的 `math-tools-1.1.4.zip` 由 CI 用
+ *  · androidTest assets 里的 `math-tools-1.1.5.zip` 由 CI 用
  *    `:plugin-math-tools:packagePluginZip` 现场生成并拷入；
  *  · 走真实 `PluginInstaller.install`（文件只读化）→ `PluginLoader.load`
  *    （API 26+ InMemoryDexClassLoader）→ `MathToolsPlugin.onCreate` 注册 17 个工具页；
@@ -43,7 +43,7 @@ class PluginLoaderInstrumentedTest {
     }
 
     private fun copyPluginZip(targetContext: Context, workDir: File): File =
-        copyAssetZip(workDir, "math-tools-1.1.4.zip")
+        copyAssetZip(workDir, "math-tools-1.1.5.zip")
 
     private fun copyAssetZip(workDir: File, assetName: String): File {
         val testContext = InstrumentationRegistry.getInstrumentation().context
@@ -65,7 +65,7 @@ class PluginLoaderInstrumentedTest {
 
             val installed = manager.install(zip)
             assertEquals("math-tools", installed.manifest.id)
-            assertEquals("1.1.4", installed.manifest.version)
+            assertEquals("1.1.5", installed.manifest.version)
             assertEquals("apiVersion 2（批次 79 公式渲染 API）", 2, installed.manifest.apiVersion)
             assertEquals("com.nonvioce.cal.mathplugin.MathToolsPlugin", installed.manifest.entry)
             val dexFile = File(installed.dir, "classes.dex")
@@ -144,14 +144,14 @@ class PluginLoaderInstrumentedTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val workDir = File(context.cacheDir, "mcp-e2e-${System.nanoTime()}").apply { mkdirs() }
         try {
-            val zip = copyAssetZip(workDir, "mcp-server-1.0.1.zip")
+            val zip = copyAssetZip(workDir, "mcp-server-1.0.2.zip")
             val pluginsDir = File(workDir, "plugins")
             val manager = PluginManager(pluginsDir, MemoryStateStore())
 
             val installed = manager.install(zip)
             assertEquals("mcp-server", installed.manifest.id)
             assertEquals("MCP 服务器", installed.manifest.name)
-            assertEquals("1.0.1", installed.manifest.version)
+            assertEquals("1.0.2", installed.manifest.version)
             assertEquals("apiVersion 3（插件 API 3）", 3, installed.manifest.apiVersion)
             assertEquals("2.1.0", installed.manifest.minAppVersion)
             assertEquals("com.nonvioce.cal.mcpplugin.McpServerPlugin", installed.manifest.entry)

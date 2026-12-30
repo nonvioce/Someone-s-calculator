@@ -476,7 +476,7 @@ class McpApi(
 
     companion object {
         const val SERVER_NAME = "cal-mcp"
-        const val SERVER_VERSION = "1.0.1"
+        const val SERVER_VERSION = "1.0.2"
         const val DEFAULT_PROTOCOL_VERSION = "2025-03-26"
         const val CONTROL_STOP_PATH = "/__control/stop"
         private const val HISTORY_LIMIT = 100

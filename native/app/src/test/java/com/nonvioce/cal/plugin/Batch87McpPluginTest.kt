@@ -37,7 +37,7 @@ class Batch87McpPluginTest {
         val manifest = PluginManifest.parse(manifestText)
         assertEquals("mcp-server", manifest.id)
         assertEquals("MCP 服务器", manifest.name)
-        assertEquals("1.0.1", manifest.version)
+        assertEquals("1.0.2", manifest.version)
         assertEquals("插件是纯插件：仍按 API 3 编译", 3, manifest.apiVersion)
         assertEquals("2.1.0", manifest.minAppVersion)
         assertEquals("com.nonvioce.cal.mcpplugin.McpServerPlugin", manifest.entry)
@@ -45,7 +45,7 @@ class Batch87McpPluginTest {
         assertTrue(manifest.toString().isNotBlank())
         assertTrue(
             "插件打包版本号与 manifest 同步",
-            repoFile("native/plugin-mcp-server/build.gradle.kts").contains("val pluginVersion = \"1.0.1\""),
+            repoFile("native/plugin-mcp-server/build.gradle.kts").contains("val pluginVersion = \"1.0.2\""),
         )
         val gradle = repoFile("native/plugin-mcp-server/build.gradle.kts")
         assertTrue("产物 mcp-server-<version>.zip", gradle.contains("mcp-server-\$pluginVersion.zip"))
@@ -121,7 +121,7 @@ class Batch87McpPluginTest {
     fun mcpProtocolLayerContracts() {
         val api = pluginFile("McpApi.kt")
         assertTrue(api.contains("const val SERVER_NAME = \"cal-mcp\""))
-        assertTrue(api.contains("const val SERVER_VERSION = \"1.0.1\""))
+        assertTrue(api.contains("const val SERVER_VERSION = \"1.0.2\""))
         assertTrue(api.contains("const val DEFAULT_PROTOCOL_VERSION = \"2025-03-26\""))
         assertTrue(api.contains("\"2024-11-05\", \"2025-03-26\", \"2025-06-18\""))
         for (method in listOf("initialize", "ping", "tools/list", "tools/call", "resources/list", "resources/read")) {
@@ -232,10 +232,10 @@ class Batch87McpPluginTest {
         val ci = repoFile(".github/workflows/native-ci.yml")
         assertTrue(ci.contains(":plugin-mcp-server:testDebugUnitTest"))
         assertTrue(ci.contains(":plugin-mcp-server:packagePluginZip"))
-        assertTrue(ci.contains("native/plugin-mcp-server/build/dist/mcp-server-1.0.1.zip"))
+        assertTrue(ci.contains("native/plugin-mcp-server/build/dist/mcp-server-1.0.2.zip"))
         assertTrue(ci.contains("native-plugin-mcp-server-"))
         assertTrue(ci.contains("native/plugin-mcp-server/build/reports/tests/testDebugUnitTest/**"))
-        assertTrue("androidTest 也要装入 mcp-server-1.0.1.zip", ci.contains("native/app/src/androidTest/assets/mcp-server-1.0.1.zip"))
+        assertTrue("androidTest 也要装入 mcp-server-1.0.2.zip", ci.contains("native/app/src/androidTest/assets/mcp-server-1.0.2.zip"))
         val release = repoFile(".github/workflows/mcp-server-release.yml")
         assertTrue(release.contains("plugin-mcp-server-v*"))
         assertTrue(release.contains(":plugin-mcp-server:testDebugUnitTest") && release.contains(":plugin-mcp-server:packagePluginZip"))

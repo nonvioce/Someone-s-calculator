@@ -9,7 +9,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val pluginVersion = "1.1.4"
+val pluginVersion = "1.1.5"
 
 android {
     namespace = "com.nonvioce.cal.mathplugin"

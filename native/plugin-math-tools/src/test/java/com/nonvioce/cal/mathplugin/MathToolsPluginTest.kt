@@ -115,7 +115,7 @@ class MathToolsPluginTest {
         val manifest = File("src/main/assets/manifest.json").readText(Charsets.UTF_8)
         assertTrue(manifest.contains("\"id\": \"math-tools\""))
         assertTrue(manifest.contains("\"name\": \"高中数学工具\""))
-        assertTrue(manifest.contains("\"version\": \"1.1.4\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.5\""))
         assertTrue(manifest.contains("\"apiVersion\": 2"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.0.0-beta.6\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.mathplugin.MathToolsPlugin\""))
@@ -124,7 +124,7 @@ class MathToolsPluginTest {
         assertTrue(
             "插件打包版本号与 manifest 同步",
             File("build.gradle.kts").readText(Charsets.UTF_8)
-                .contains("val pluginVersion = \"1.1.4\""),
+                .contains("val pluginVersion = \"1.1.5\""),
         )
     }
 
