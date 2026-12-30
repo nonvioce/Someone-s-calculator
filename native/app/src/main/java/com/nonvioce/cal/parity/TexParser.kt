@@ -45,10 +45,26 @@ class TexParser(private val src: String) {
         while (i < src.length && src[i].isWhitespace()) i++
     }
 
+    /** 当前所在分组的结束符（批次 94）：大运算符 / \left 的 body 要用它，否则组内的 `}` 会被当成错配。 */
+    private var currentStop: Char? = null
+
+    /** 已打开的 \left 层数（批次 94）：组内的 \left…\right 仍要在 \right 处收尾。 */
+    private var leftDepth = 0
+
     private fun parseSeq(stop: Char?): TexSeq {
+        val saved = currentStop
+        currentStop = stop
+        try {
+            return parseSeqInner(stop)
+        } finally {
+            currentStop = saved
+        }
+    }
+
+    private fun parseSeqInner(stop: Char?): TexSeq {
         val out = TexSeq()
         while (i < src.length) {
-            if (stop == null && lookingAtRight()) return out
+            if ((stop == null || leftDepth > 0) && lookingAtRight()) return out
             val c = src[i]
             if (stop != null && c == stop) {
                 i++
@@ -246,8 +262,8 @@ class TexParser(private val src: String) {
             }
             break
         }
-        // 大运算符的被作用对象 = 本组剩余内容。
-        val body = parseSeq(null)
+        // 大运算符的被作用对象 = 本组剩余内容（批次 94：沿用外层分组的结束符，不再在组内 `}` 处抛错）。
+        val body = parseSeq(currentStop)
         return TexBigOp(kind, lower, upper, body)
     }
 
@@ -259,7 +275,12 @@ class TexParser(private val src: String) {
     private fun parseLeft(out: TexSeq) {
         skipSpaces()
         val open = parseDelimiter()
-        val body = parseSeq(null)
+        leftDepth++
+        val body = try {
+            parseSeq(currentStop)
+        } finally {
+            leftDepth--
+        }
         val close = if (lookingAtRight()) {
             i += 6
             parseDelimiter()

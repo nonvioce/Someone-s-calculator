@@ -207,6 +207,12 @@ object SymjaEngine {
 
     fun clearAllAsync(callback: (Result) -> Unit) {
         previewToken.incrementAndGet()
+        // 批次 94：内核卡死时 reset 只能排在卡住的那次调用后面（native 不可安全中断），
+        // 此时立刻回调失败，别让控制台显示「已清空」而实际什么都没清。
+        if (SymjaEvalPool.kernelStuck) {
+            invokeCallback(callback, Result(ok = false, error = SymjaEvalPool.STUCK_MESSAGE))
+            return
+        }
         // 批次 90：控制台 reset 走 submitKernel，执行完自动清掉 kernelStuck（此前 reset 清不了解除状态）。
         SymjaEvalPool.submitKernel {
             Thread.interrupted()

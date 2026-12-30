@@ -112,9 +112,13 @@ object GiacCore {
     }
 
     fun clearVariable(name: String): Unit {
-        val out = GiacNative.nativeClearVar(name)
-        if (out.startsWith("ERROR:")) throw GiacException(out.removePrefix("ERROR:").trim())
-        forgetDef(name)
+        try {
+            val out = GiacNative.nativeClearVar(name)
+            if (out.startsWith("ERROR:")) throw GiacException(out.removePrefix("ERROR:").trim())
+        } finally {
+            // 批次 94：无论 JNI 是否报错都要清会话定义表——失败的删除若残留，会被导出并在下次启动回灌。
+            forgetDef(name)
+        }
     }
 
     fun clearAll() {

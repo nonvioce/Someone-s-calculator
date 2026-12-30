@@ -35,7 +35,7 @@ object SymjaEvalPool {
     const val DEFAULT_TIMEOUT_MS = 15_000L
 
     /** 内核仍卡在上一次超时求值里时的统一提示。 */
-    const val STUCK_MESSAGE = "求值内核仍在执行上一次超时的表达式，请稍后重试，或在控制台执行 reset 重置"
+    const val STUCK_MESSAGE = "求值内核仍在执行上一次超时的表达式；它返回后会自动恢复，期间无法求值或重置"
 
     @Volatile
     private var workerThread: Thread? = null
@@ -99,8 +99,18 @@ object SymjaEvalPool {
     internal fun resetKernelEvaluator() {
         if (onWorker()) {
             GiacNative.nativeReset()
-        } else {
-            worker.submit { GiacNative.nativeReset() }.get()
+            return
+        }
+        // 批次 94：原先是无超时 get()，内核卡死时调用线程会永久阻塞（主线程调用即 ANR）。
+        val task = submitKernel { GiacNative.nativeReset() }
+        try {
+            task.future.get(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (e: TimeoutException) {
+            task.future.cancel(true)
+            markStuckIfRunning(task)
+            throw SymjaEvalTimeoutException("重置内核超时（${DEFAULT_TIMEOUT_MS}ms）")
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
         }
     }
 

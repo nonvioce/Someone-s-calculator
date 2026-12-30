@@ -22,8 +22,19 @@ class CoalescingTaskRunner(
         start()
     }
 
-    /** 批次 93：close 之后线程已退出，重新 attach 时需要重建线程（否则 submit 会被静默丢弃）。 */
+    /**
+     * 批次 93：close 之后线程已退出，重新 attach 时需要重建线程（否则 submit 会被静默丢弃）。
+     * 批次 94：必须等旧线程真正退出再重建——若先把 closed 改回 false，旧线程会回到 wait 而不退出，
+     * 与新线程并存（两个 worker + isBusy 撒谎）。
+     */
     fun reopen() {
+        val old: Thread
+        synchronized(lock) {
+            if (!closed) return
+            old = thread
+        }
+        old.interrupt()
+        runCatching { old.join(1000) }
         synchronized(lock) {
             if (!closed) return
             closed = false

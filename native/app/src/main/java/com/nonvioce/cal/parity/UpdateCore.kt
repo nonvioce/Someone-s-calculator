@@ -197,6 +197,8 @@ object UpdateCore {
         if (s.isNotEmpty() && (s[0] == 'v' || s[0] == 'V')) {
             s = s.substring(1)
         }
+        // 批次 94：debug 变体的构建后缀不参与版本比较，否则同号 release 会被判为「发现新版本」。
+        if (s.endsWith("-debug")) s = s.removeSuffix("-debug")
         val plus = s.indexOf('+')
         if (plus >= 0) s = s.substring(0, plus)
         var pre: List<String>? = null

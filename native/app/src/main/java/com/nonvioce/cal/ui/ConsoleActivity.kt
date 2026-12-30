@@ -721,11 +721,18 @@ class ConsoleActivity : AppCompatActivity() {
 
             ConsoleOp.CLEAR_VARIABLE -> {
                 val name = plan.varName.orEmpty()
-                SymjaEngine.clearVariableAsync(name) {
+                SymjaEngine.clearVariableAsync(name) { result ->
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
-                        appendEntry(UiEntry(raw, text = plan.text))
-                        historyStore?.record(raw, plan.text, 0)
+                        // 批次 94：原先忽略 Result，删除失败也报「已删除」。
+                        if (result.ok) {
+                            appendEntry(UiEntry(raw, text = plan.text))
+                            historyStore?.record(raw, plan.text, 0)
+                        } else {
+                            val err = result.error ?: "删除失败"
+                            appendEntry(UiEntry(raw, error = err))
+                            historyStore?.record(raw, null, 0)
+                        }
                         persistHistory()
                         renderOutput()
                     }
@@ -733,16 +740,21 @@ class ConsoleActivity : AppCompatActivity() {
             }
 
             ConsoleOp.RESET -> {
-                SymjaEngine.clearAllAsync { }
                 typed.clear()
                 recall = -1
                 historyStore?.clearHistory()
-                persistHistory()
                 entries.clear()
-                appendEntry(UiEntry(raw, text = plan.text))
-                historyStore?.record(raw, plan.text, 0)
-                persistHistory()
-                renderOutput()
+                // 批次 94：等真正重置完再给结论（原先立刻显示「已清空」，内核卡死时实际什么都没清）。
+                SymjaEngine.clearAllAsync { result ->
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        val text = if (result.ok) plan.text else (result.error ?: "重置失败")
+                        appendEntry(UiEntry(raw, text = text))
+                        historyStore?.record(raw, text, 0)
+                        persistHistory()
+                        renderOutput()
+                    }
+                }
             }
 
             ConsoleOp.HISTORY -> {

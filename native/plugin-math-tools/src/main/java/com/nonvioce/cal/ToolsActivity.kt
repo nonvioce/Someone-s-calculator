@@ -581,7 +581,6 @@ class MathToolsPageView(
         // 批次 93：detach 时 taskRunner 已 close（线程退出），重新 attach 必须重开，
         // 否则「计算」会永久卡在「计算中…」；同时复位状态标记，让自动计算能再次触发。
         taskRunner.reopen()
-        stateRestored = false
         post(autoRunTask)
     }
 
@@ -751,6 +750,9 @@ class MathToolsPageView(
     // 宿主 classloader 找不到该类 → BadParcelableException，宿主页直接崩。
     // Bundle 在 boot classloader 且只装基本类型，可安全跨进程。
     override fun onSaveInstanceState(): Parcelable {
+        // 批次 94：必须调 super——框架靠 View.onSaveInstanceState 置 PFLAG_SAVE_STATE_CALLED，
+        // 不调会在 dispatchSaveInstanceState 里抛 IllegalStateException（工具页在屏时按 Home 即崩）。
+        super.onSaveInstanceState()
         val bundle = Bundle()
         saveState(bundle)
         return bundle
@@ -761,6 +763,8 @@ class MathToolsPageView(
             super.onRestoreInstanceState(state)
             return
         }
+        // 批次 94：必须调 super（传 null）——传 Bundle 会抛 IllegalArgumentException（View 只收 AbsSavedState）。
+        super.onRestoreInstanceState(null)
         stateRestored = true
         removeCallbacks(autoRunTask)
         // init 里已经用 null 建过一版 UI；先清空再按存档重建（initPage 对字段容器是可重入的）。
@@ -1801,6 +1805,9 @@ class MathToolsPageView(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(autoRunTask)
+        // 批次 94：复位挪到 detach——onRestoreInstanceState 之后紧跟 attach，
+        // 在 attach 里复位会让带存档的恢复路径必然再算一遍。
+        stateRestored = false
         taskRunner.close()
         super.onDetachedFromWindow()
     }

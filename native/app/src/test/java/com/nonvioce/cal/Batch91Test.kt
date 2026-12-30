@@ -84,6 +84,14 @@ class Batch91Test {
             page.contains("private class PageSavedState"),
         )
         assertTrue("保存直接返回 Bundle", page.contains("return bundle"))
+        assertTrue(
+            "保存必须调 super（框架靠它置 PFLAG_SAVE_STATE_CALLED，否则离开 App 即崩）",
+            page.contains("super.onSaveInstanceState()"),
+        )
+        assertTrue(
+            "恢复必须调 super（传 null）",
+            page.contains("super.onRestoreInstanceState(null)"),
+        )
         assertTrue("首次建 UI 不自动计算，避免双重求值", page.contains("initPage(null, runAuto = false)"))
     }
 

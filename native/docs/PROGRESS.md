@@ -2199,4 +2199,34 @@
    `McpPluginTest` 补显式 JSON `null` 的用例。
 
 ### 测试
-- `Batch91Test` 状态断言同步到纯 Bundle 方案；`McpPluginTest` 补 JSON null 用例。
+
+## 2026-12-30 · 批次 94：review 第 5 轮（9 条缺陷）
+
+### 缺陷与修法
+高：
+1. **工具页 `onSaveInstanceState` / `onRestoreInstanceState` 未调 `super`，宿主保存状态即抛 `IllegalStateException`**
+   （批次 93 引入）：框架在 `dispatchSaveInstanceState` 后检查 `PFLAG_SAVE_STATE_CALLED`，
+   只有 `View.onSaveInstanceState()` 会置位；工具页在屏时按 Home / 切后台 / 锁屏 / 进程回收即崩。
+   保存侧补 `super.onSaveInstanceState()`（丢弃返回值）；恢复侧补 `super.onRestoreInstanceState(null)`
+   （不能传 `Bundle`，`View` 只接受 `AbsSavedState`）。
+中：
+2. **`onAttachedToWindow` 复位 `stateRestored` 导致带存档恢复必然重复求值**：复位挪到 `onDetachedFromWindow`，
+   恢复标记由 `onRestoreInstanceState` 独占设置。
+3. **内核卡死时控制台 `reset` 无法解除卡死却立即显示「已清空全部变量与历史」**：
+   `clearAllAsync` 在 `kernelStuck` 时立刻回调失败（不再排队假装成功）；控制台 `reset` 改为等回调再给结论；
+   `STUCK_MESSAGE` 改为「它返回后会自动恢复，期间无法求值或重置」。
+4. **控制台 `del <变量>` 丢弃 `Result`，失败也报「已删除」，且 `GiacCore.clearVariable` 失败时
+   会话定义表残留（之后被导出并在下次启动回灌）**：回调按 `result.ok` 分支；`forgetDef` 移入 `finally`。
+低：
+5. **`CoalescingTaskRunner.reopen()` 与 `close()` 可竞态出两个 worker**：`reopen` 改为先 `interrupt` + `join`
+   等旧线程真正退出（期间保持 `closed=true`），再重建。
+6. **`TexParser` 在大运算符或 `\left` 出现在 `{…}` 组内时误抛异常，整条公式退回纯文本**：
+   新增 `currentStop` / `leftDepth`，`parseBigOp` / `parseLeft` 的 body 沿用外层分组结束符。
+7. **debug 包版本号带 `-debug` 后缀，检查更新会对同号 release 永远报「发现新版本」**：
+   `UpdateCore.parseVersion` 忽略 `-debug` 构建后缀。
+8. **`SymjaEvalPool.resetKernelEvaluator()` 非 worker 分支是无超时 `.get()`**：补超时并按需标记卡死。
+9. **`Batch91Test` 用源码子串断言锁定了 #1 的错误写法**：补 `super.onSaveInstanceState()` /
+   `super.onRestoreInstanceState(null)` 断言。
+
+### 测试
+- `Batch91Test` 补 super 调用断言。
