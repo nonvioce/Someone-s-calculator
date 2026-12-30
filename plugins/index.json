@@ -23,12 +23,12 @@
     {
       "id": "mcp-server",
       "name": "MCP 服务器",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "把计算引擎开放给 AI 客户端：本地 HTTP MCP 服务器，提供求值、微积分、解方程等只读工具",
       "minAppVersion": "2.1.0",
-      "sha256": "c756e5a6124d82382beb4937a9be328825ca8628cf4dd3d2869915bf86ad0c9b",
-      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-mcp-server-v1.0.1/mcp-server-1.0.1.zip",
-      "sizeBytes": 41559
+      "sha256": "ec0297690ad7ad96d0d3e85ac0f39468ed83cdd38c70669fd9b878735afe8cdb",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-mcp-server-v1.0.2/mcp-server-1.0.2.zip",
+      "sizeBytes": 42004
     }
   ]
 }
