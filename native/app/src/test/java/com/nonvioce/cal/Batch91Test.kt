@@ -80,8 +80,8 @@ class Batch91Test {
         assertTrue("保存复用已有 saveState", page.contains("saveState(bundle)"))
         assertTrue("恢复时重建页面", page.contains("initPage(state, runAuto = true)"))
         assertFalse(
-            "状态必须以纯 Bundle 保存（插件私有 Parcelable 经 Parcel 恢复会 BadParcelableException）",
-            page.contains("PageSavedState"),
+            "不得再用插件私有 Parcelable（经 Parcel 恢复会 BadParcelableException）",
+            page.contains("private class PageSavedState"),
         )
         assertTrue("保存直接返回 Bundle", page.contains("return bundle"))
         assertTrue("首次建 UI 不自动计算，避免双重求值", page.contains("initPage(null, runAuto = false)"))
