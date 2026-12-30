@@ -2165,9 +2165,8 @@
   release APK **8,687,930 字节**、badging versionCode **2042** / versionName **2.1.0**。
 
 ### 遗留
-- 三轮的修复都还没发版：`native/version.properties` 仍是 `2.1.0` / build 42，插件仍标 `math-tools 1.1.4` /
-  `mcp-server 1.0.1`——**源码与已发布 zip 已经不同**，再发必须先升版本号（否则同版本号不同 sha256，
-  索引与「已是最新」判断会失效）。
+- （已过期，批次 96 已发版）这三轮的修复当时还没发版，源码与已发布 zip 已经不同；
+  批次 96 升版本号后发布为 **v2.1.1 / math-tools 1.1.5 / mcp-server 1.0.2**。
 - arm64 真机仍未冒烟；`PluginToolHostActivity` 冷启动时 `ensureLoadedBlocking` 可能在主线程等插件加载完成（ANR 风险未实测）。
 - `PluginStatefulView` 方案已废弃（改用 View 状态机制），若将来仍要跨宿主传状态，需先升 `PLUGIN_API_VERSION` 并同步插件 `apiVersion`。
 
@@ -2251,3 +2250,43 @@
 
 ### 测试
 - 新增 `Batch95Test`（2 条：全量重载推进代号的源码契约 + `SymjaMode` 科学计数法的行为级断言）。
+
+## 2026-12-30 · 批次 96：第 4–6 轮修复发版（v2.1.1）
+
+### 版本
+- `native/version.properties` → `versionName=2.1.1` / `buildNumber=43`（versionCode **2043**）。
+- 插件：`math-tools` 1.1.4 → **1.1.5**、`mcp-server` 1.0.1 → **1.0.2**（`eink-theme` 1.0.0 无改动）。
+- 同步：manifest / `build.gradle.kts` / `SERVER_VERSION` / native-ci 产物路径 / 两个插件发布工作流默认 tag /
+  宿主与插件单测断言 / androidTest 资产名 / `PLUGIN-API.md` / `native/README`。
+
+### 发版前 CI
+- Native CI run **52668090541**（`e11831f` @ main）全绿：app 单测 **tests=498 failures=0**、
+  插件单测 **plugin_tests=48 failures=0**、release APK **8,688,166 字节**、
+  badging versionCode **2043** / versionName **2.1.1**、签名 `signer_sha256=50fb4b76…a64c55` match=true。
+
+### Release
+- 正式版 run **52668783410**（tag `v2.1.1` @ `e11831f`）success：
+  https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.1.1
+  （draft=false，**prerelease=false**，占 Latest）；资产 `app-arm64-v8a-release.apk` **8,688,166 字节**，
+  sha256 `d80e2165f4fd30e288b071e42760b6d770030731e1b30364197da6b817f49f40`。
+- 插件 run **52669590695**（tag `plugin-math-tools-v1.1.5`）success：
+  https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-math-tools-v1.1.5 ，
+  资产 `math-tools-1.1.5.zip` **137,242 字节**，sha256 `ddde2ef36a56af65a7144540b783dab135fb63e486ceaac8bee941226d49ddf5`。
+- 插件 run **52670066756**（tag `plugin-mcp-server-v1.0.2`）success：
+  https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-mcp-server-v1.0.2 ，
+  资产 `mcp-server-1.0.2.zip` **42,004 字节**，sha256 `ec0297690ad7ad96d0d3e85ac0f39468ed83cdd38c70669fd9b878735afe8cdb`。
+- main 的 `plugins/index.json` 已由两个 workflow 更新（`35f1f1b` / `362ba36`）：
+  math-tools 1.1.5（137,242）、mcp-server 1.0.2（42,004）、eink-theme 1.0.0（2,153）。
+
+### 本轮三轮 review 汇总
+- 第 4 轮（批次 93）7 条：1 高 / 3 中 / 3 低。
+- 第 5 轮（批次 94）9 条：1 高 / 3 中 / 5 低。
+- 第 6 轮（批次 95，维护者自查，不派子代理）2 条：1 中 / 1 低。
+- 合计 **18 条**，全部已修并通过 CI。
+
+### 遗留
+- arm64 真机仍未冒烟；`PluginToolHostActivity` 冷启动时 `ensureLoadedBlocking` 可能在主线程等插件加载完成（ANR 风险未实测）。
+- 第 4/5 轮的「待确认」项里，框架行为类结论（View 状态保存、Spinner 恢复回调时序）依据 AOSP 规则静态推导，
+  建议在有设备环境用「不保留活动」实测一次。
+- `check_plugin_runtime.py` 的 `REQUIRED` 列表仍来自 math-tools 1.1.0；本轮插件未新增非框架外部引用，
+  但下次升级插件前应重新生成该列表。
