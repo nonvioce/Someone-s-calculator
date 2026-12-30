@@ -201,6 +201,9 @@ class PluginManager(
             // loadedOnce 在加载结束后才置位，其它线程的 ensureLoaded() 会阻塞在锁上等加载完成。
             loading = true
             try {
+                // 批次 95：全量重载要让所有在途的单插件加载（install / setEnabled）结果作废，
+                // 否则它们会在重载清空注册表之后 apply，覆盖新状态并重复调用插件 onCreate。
+                for (plugin in listInstalled()) invalidateLoadLocked(plugin.manifest.id)
                 pages.clear()
                 commands.clear()
                 themes.clear()

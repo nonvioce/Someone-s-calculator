@@ -112,6 +112,13 @@ object SymjaMode {
 
     private val FORBIDDEN_IN_APPROX = Regex("[{}\\[\\],;=<>!_|]")
     private val IDENTIFIER = Regex("[A-Za-z][A-Za-z0-9]*")
+
+    /**
+     * 批次 95：科学计数法的指数段（`1e5` / `1.5e-10`）会被 IDENTIFIER 当成标识符——
+     * `1e5` 抽出 "e5" 不在白名单 → 判为不可近似，而 `1.5e-10` 抽出 "e" 却在白名单 → 可近似，
+     * 同一个东西两种结论。提取标识符前先把指数段抹掉。
+     */
+    private val SCIENTIFIC = Regex("(?<![A-Za-z0-9_.])(?:\\d+(?:\\.\\d+)?|\\.\\d+)[eE][+-]?\\d+")
     private val ALLOWED_IDENTIFIERS = setOf(
         "pi", "e", "i", "infinity",
         "sin", "cos", "tan", "cot", "sec", "csc",
@@ -136,7 +143,7 @@ object SymjaMode {
         val t = text.trim()
         if (t.isEmpty()) return false
         if (FORBIDDEN_IN_APPROX.containsMatchIn(t)) return false
-        val identifiers = IDENTIFIER.findAll(t).map { it.value }.toList()
+        val identifiers = IDENTIFIER.findAll(SCIENTIFIC.replace(t, "")).map { it.value }.toList()
         if (identifiers.any { it !in ALLOWED_IDENTIFIERS }) return false
         return HAS_DIGIT.containsMatchIn(t) ||
             identifiers.any { it == "pi" || it == "e" || it == "i" }

@@ -2230,3 +2230,24 @@
 
 ### 测试
 - `Batch91Test` 补 super 调用断言。
+
+## 2026-12-30 · 批次 95：review 第 6 轮（维护者自查，2 条缺陷）
+
+> 本轮按维护者要求**不派子代理**，由主会话自行阅读代码、自行找缺陷、自行修复。
+> 重点复核批次 94 自身改动 + 前五轮始终未覆盖的区域（`parity/` 小文件、`MathLayout` 命中测试、
+> `SolutionRules`、`McpServerRuntime` 启停、危险模式扫描）。批次 94 未发现回归。
+
+### 缺陷与修法
+中：
+1. **`PluginManager.loadEnabledPlugins` 全量重载不推进加载代号**（`PluginManager`）：批次 91 给
+   `install` / `setEnabled` 的锁外加载加了代号失效，但全量重载这条路径没有推进代号——在途的单插件加载
+   会在重载清空注册表之后 apply，覆盖新状态并重复调用插件 `onCreate`（旧 host 实例泄漏）。
+   修法：重载清空注册表前先对所有已安装插件 `invalidateLoadLocked`。
+低：
+2. **`SymjaMode.isApproximableResultText` 把科学计数法的指数段当成标识符**（`SymjaMode`）：
+   `1e5` 抽出 `"e5"` 不在白名单 → 判为不可近似，而 `1.5e-10` 抽出 `"e"` 在白名单 → 可近似，
+   同一类结果两种结论（开「近似」时 `1e5` 拿不到近似值）。修法：提取标识符前先抹掉指数段，
+   并确认 `2x` 这类自由变量仍被拒绝。
+
+### 测试
+- 新增 `Batch95Test`（2 条：全量重载推进代号的源码契约 + `SymjaMode` 科学计数法的行为级断言）。
