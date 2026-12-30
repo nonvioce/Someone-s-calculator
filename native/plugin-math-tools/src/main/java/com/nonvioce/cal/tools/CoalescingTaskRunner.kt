@@ -8,7 +8,7 @@ package com.nonvioce.cal.tools
  * 求值池兜底），生命周期结束时由 [close] 回收。
  */
 class CoalescingTaskRunner(
-    name: String,
+    private val name: String,
 ) : AutoCloseable {
     private val lock = Object()
     private var pending: Runnable? = null
