@@ -15,9 +15,22 @@ class CoalescingTaskRunner(
     private var running = false
     private var closed = false
 
-    private val thread = Thread({ loop() }, name).apply {
+    private var thread: Thread = newThread()
+
+    private fun newThread(): Thread = Thread({ loop() }, name).apply {
         isDaemon = true
         start()
+    }
+
+    /** 批次 93：close 之后线程已退出，重新 attach 时需要重建线程（否则 submit 会被静默丢弃）。 */
+    fun reopen() {
+        synchronized(lock) {
+            if (!closed) return
+            closed = false
+            pending = null
+            running = false
+            thread = newThread()
+        }
     }
 
     /** 提交新任务；若已有排队未开始的任务，用新任务替换它。 */

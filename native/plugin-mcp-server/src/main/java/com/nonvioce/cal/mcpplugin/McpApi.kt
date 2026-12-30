@@ -442,8 +442,10 @@ class McpApi(
         "integrate" -> {
             val expr = requiredString(args, "expression")
             val variable = requiredString(args, "variable")
-            val lower = args.optString("lower", "").trim()
-            val upper = args.optString("upper", "").trim()
+            // 批次 93：Android 的 optString 对 JSONObject.NULL 返回字符串 "null"（JVM org.json 才返回 fallback），
+            // 显式 null 的可选参数必须先 isNull 判掉，否则会拼出 integrate(..., null, null)。
+            val lower = if (args.isNull("lower")) "" else args.optString("lower", "").trim()
+            val upper = if (args.isNull("upper")) "" else args.optString("upper", "").trim()
             // 批次 92：只给一个限会静默按不定积分算，AI 客户端容易误当定积分结果。
             if (lower.isNotEmpty() != upper.isNotEmpty()) {
                 throw RpcException(-32602, "lower 和 upper 必须同时提供（定积分）或都不提供（不定积分）")

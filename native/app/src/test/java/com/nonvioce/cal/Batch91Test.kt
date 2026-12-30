@@ -78,7 +78,12 @@ class Batch91Test {
         assertTrue("工具页保存状态", page.contains("override fun onSaveInstanceState()"))
         assertTrue("工具页恢复状态", page.contains("override fun onRestoreInstanceState("))
         assertTrue("保存复用已有 saveState", page.contains("saveState(bundle)"))
-        assertTrue("恢复时重建页面", page.contains("initPage(state.bundle, runAuto = true)"))
+        assertTrue("恢复时重建页面", page.contains("initPage(state, runAuto = true)"))
+        assertFalse(
+            "状态必须以纯 Bundle 保存（插件私有 Parcelable 经 Parcel 恢复会 BadParcelableException）",
+            page.contains("PageSavedState"),
+        )
+        assertTrue("保存直接返回 Bundle", page.contains("return bundle"))
         assertTrue("首次建 UI 不自动计算，避免双重求值", page.contains("initPage(null, runAuto = false)"))
     }
 

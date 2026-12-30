@@ -466,6 +466,10 @@ class ExprDoc {
         get() {
             fun walk(seq: Seq): String? {
                 for (node in seq.children) {
+                    // 批次 93：limit 没有上下限之分，清空极限值槽时原来会把字面量 Null 送进 Giac。
+                    if (node is BigOp && bigOpKind(node.kind) == "limit" && node.lower.children.isEmpty()) {
+                        return "limit 的极限值还没填"
+                    }
                     if (node is BigOp && node.needsUpper &&
                         node.lower.children.isEmpty() != node.upper.children.isEmpty()
                     ) {

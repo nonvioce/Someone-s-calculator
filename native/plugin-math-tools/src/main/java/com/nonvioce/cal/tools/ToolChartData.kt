@@ -134,14 +134,18 @@ object ToolChartData {
         })
         val b = "(($sxy)/($sxx))"
         val a = "(($my)-($b)*($mx))"
-        val minTok = xT.minByOrNull { it.toDoubleOrNull() ?: 0.0 } ?: "0"
-        val maxTok = xT.maxByOrNull { it.toDoubleOrNull() ?: 0.0 } ?: "0"
+        // 批次 93：端点改用已算好的数值 xVals 定位，不再对 raw token 做 toDoubleOrNull/toDouble
+        // （分数 token 如 "1/2" 会抛 NumberFormatException，图表被上层 runCatching 静默吞掉）。
+        val minIdx = xVals.indices.minByOrNull { xVals[it] } ?: 0
+        val maxIdx = xVals.indices.maxByOrNull { xVals[it] } ?: 0
+        val minTok = xT.getOrElse(minIdx) { "0" }
+        val maxTok = xT.getOrElse(maxIdx) { "0" }
         val lineRaw = GiacMath.parseList(
             GiacMath.eval("evalf([($a)+($b)*($minTok), ($a)+($b)*($maxTok)], ${digits + 10})"),
         )
         val lineY = toDoubles(lineRaw)
-        val minX = minTok.toDouble()
-        val maxX = maxTok.toDouble()
+        val minX = xVals.getOrElse(minIdx) { 0.0 }
+        val maxX = xVals.getOrElse(maxIdx) { 0.0 }
         val line = listOf(
             minX to lineY[0],
             maxX to lineY[1],

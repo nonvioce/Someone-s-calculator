@@ -378,6 +378,30 @@ class McpPluginTest {
         assertTrue("只给一个限应返回协议错误：$half", half.has("error"))
         assertEquals(-32602, half.getJSONObject("error").getInt("code"))
 
+        // 批次 93：显式 JSON null 不能被当成字符串 "null"（Android 的 optString 对 NULL 返回 "null"）。
+        val nullLower = call(
+            api,
+            1,
+            "tools/call",
+            JSONObject().put("name", "integrate")
+                .put("arguments", JSONObject().put("expression", "x^2").put("variable", "x").put("lower", JSONObject.NULL)),
+        )
+        assertFalse("显式 null 的下界应按不定积分处理：$nullLower", nullLower.has("error"))
+        assertEquals("R[integrate(x^2, x)]", toolText(nullLower.getJSONObject("result")))
+
+        val oneNull = call(
+            api,
+            1,
+            "tools/call",
+            JSONObject().put("name", "integrate")
+                .put(
+                    "arguments",
+                    JSONObject().put("expression", "x^2").put("variable", "x")
+                        .put("lower", "0").put("upper", JSONObject.NULL),
+                ),
+        )
+        assertTrue("一值一 null 应报参数错误：$oneNull", oneNull.has("error"))
+
         val solve = toolCall(api, "solve", JSONObject().put("equation", "x^2-5*x+6=0").put("variable", "x"))
         assertEquals("R[solve(x^2-5*x+6=0, x)]", toolText(solve))
 

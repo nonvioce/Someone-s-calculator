@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
-import android.os.Parcel
 import android.os.Parcelable
 import android.view.View
 import android.text.InputFilter
@@ -268,16 +267,15 @@ class MathToolsPageView(
             val rows = computeRegressionRows(f, approxDigits)
             val xList = "{" + xTokens.joinToString(", ") + "}"
             val yList = "{" + yTokens.joinToString(", ") + "}"
-            val chart = runCatching {
-                ToolChartData.regressionChartData(xList, yList, approxDigits)?.let { data ->
-                    ChartSpec(
-                        kind = ChartKind.SCATTER,
-                        points = data.points,
-                        line = data.line,
-                        showRegressionLine = regressionShowLine,
-                    )
-                }
-            }.getOrNull()
+            // 批次 93：不再用 runCatching 静默吞掉图表异常（原先分数输入会静默丢图且无任何提示）。
+            val chart = ToolChartData.regressionChartData(xList, yList, approxDigits)?.let { data ->
+                ChartSpec(
+                    kind = ChartKind.SCATTER,
+                    points = data.points,
+                    line = data.line,
+                    showRegressionLine = regressionShowLine,
+                )
+            }
             ToolUiResult(
                 rows,
                 chart,
@@ -380,8 +378,17 @@ class MathToolsPageView(
             }
             if (f[1].isBlank()) throw ToolInputException("请填写成功概率 p")
             val pRaw = f[1].trim()
-            val pVal = runCatching { parseNumber(pRaw, "成功概率 p") }.getOrNull()
-            if (pVal == null || pVal < 0.0 || pVal > 1.0) {
+            // 批次 93：与统计图表同口径——引擎错误（超时/内核卡死）原样透传，只有语法错误才报范围提示。
+            val pVal = try {
+                parseNumber(pRaw, "成功概率 p")
+            } catch (e: ToolInputException) {
+                throw if (e.message?.startsWith("「成功概率 p」") == true) {
+                    ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
+                } else {
+                    e
+                }
+            }
+            if (pVal < 0.0 || pVal > 1.0) {
                 throw ToolInputException("成功概率 p 必须在 0 到 1 之间，现在是「$pRaw」")
             }
             val result = computeBinomialRows(f, approxDigits)
@@ -571,6 +578,10 @@ class MathToolsPageView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // 批次 93：detach 时 taskRunner 已 close（线程退出），重新 attach 必须重开，
+        // 否则「计算」会永久卡在「计算中…」；同时复位状态标记，让自动计算能再次触发。
+        taskRunner.reopen()
+        stateRestored = false
         post(autoRunTask)
     }
 
@@ -734,48 +745,27 @@ class MathToolsPageView(
 
     // ------------------------------------------------------------------ 状态保存（批次 92：View 自带机制）
 
-    private class PageSavedState : View.BaseSavedState {
-        val bundle: Bundle
-
-        constructor(superState: Parcelable?, bundle: Bundle) : super(superState) {
-            this.bundle = bundle
-        }
-
-        constructor(source: Parcel) : super(source) {
-            bundle = source.readBundle(javaClass.classLoader) ?: Bundle()
-        }
-
-        override fun writeToParcel(out: Parcel, flags: Int) {
-            super.writeToParcel(out, flags)
-            out.writeBundle(bundle)
-        }
-
-        companion object {
-            @JvmField
-            val CREATOR: Parcelable.Creator<PageSavedState> = object : Parcelable.Creator<PageSavedState> {
-                override fun createFromParcel(source: Parcel): PageSavedState = PageSavedState(source)
-                override fun newArray(size: Int): Array<PageSavedState?> = arrayOfNulls(size)
-            }
-        }
-    }
-
+    // 批次 93：状态必须以**纯 Bundle** 存进框架的 view hierarchy。
+    // 早先用的插件私有 Parcelable（PageSavedState）会把插件 dex 里的类名写进 Parcel，
+    // 状态一旦经 system_server 往返（不保留活动 / 进程被回收后返回 / 系统重建），
+    // 宿主 classloader 找不到该类 → BadParcelableException，宿主页直接崩。
+    // Bundle 在 boot classloader 且只装基本类型，可安全跨进程。
     override fun onSaveInstanceState(): Parcelable {
         val bundle = Bundle()
         saveState(bundle)
-        return PageSavedState(super.onSaveInstanceState(), bundle)
+        return bundle
     }
 
     override fun onRestoreInstanceState(state: Parcelable?) {
-        if (state !is PageSavedState) {
+        if (state !is Bundle) {
             super.onRestoreInstanceState(state)
             return
         }
-        super.onRestoreInstanceState(state.superState)
         stateRestored = true
         removeCallbacks(autoRunTask)
         // init 里已经用 null 建过一版 UI；先清空再按存档重建（initPage 对字段容器是可重入的）。
         root.removeAllViews()
-        initPage(state.bundle, runAuto = true)
+        initPage(state, runAuto = true)
     }
 
     fun saveState(outState: Bundle) {
