@@ -224,13 +224,8 @@ class PluginManager(
         evaluator: (String) -> String,
     ) {
         if (!pluginsEnabled) {
-            synchronized(lock) {
-                pages.clear()
-                commands.clear()
-                themes.clear()
-                loadedIds.clear()
-                loadedOnce = true
-            }
+            // fdroid 版装不了也加载不了插件，注册表恒为空，只需标记「已加载过」免得反复重试。
+            synchronized(lock) { loadedOnce = true }
             return
         }
         val appContext = context.applicationContext ?: context
