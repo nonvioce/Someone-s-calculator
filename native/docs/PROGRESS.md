@@ -2315,4 +2315,22 @@
   清单不含任何存储权限。
 
 ### 遗留
-- 本功能**尚未发版**（v2.1.1 已发布，本批次在其之后）。
+- （已过期，批次 98 已发版）本功能当时尚未发版；批次 98 升版本号后发布为 **v2.1.2**。
+
+## 2026-12-31 · 批次 98：本地 zip 导入发版（v2.1.2）
+
+### 版本
+- `native/version.properties` → `versionName=2.1.2` / `buildNumber=44`（versionCode **2044**）。
+- 插件模块自 `math-tools 1.1.5` / `mcp-server 1.0.2` 发布后**零改动**（`git diff e11831f..HEAD -- native/plugin-*` 为空），
+  因此本次只发 app，**未重发插件**，索引保持不变。
+
+### 发版前 CI
+- Native CI run **52875892570**（`ee91f45` @ main）全绿：app 单测 **tests=502 failures=0**、
+  插件单测 **plugin_tests=48 failures=0**、badging versionCode **2044** / versionName **2.1.2**、
+  签名 `signer_sha256=50fb4b76…a64c55` match=true。
+
+### Release
+- 正式版 run **52876636725**（tag `v2.1.2` @ `ee91f45`）success：
+  https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.1.2
+  （draft=false，**prerelease=false**，占 Latest）；资产 `app-arm64-v8a-release.apk` **8,689,770 字节**，
+  sha256 `396b6ba27efb0ee490857f93c5d2cf629b92021df55c95d4cede270c29f61d57`。
