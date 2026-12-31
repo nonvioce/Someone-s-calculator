@@ -2288,5 +2288,31 @@
 - arm64 真机仍未冒烟；`PluginToolHostActivity` 冷启动时 `ensureLoadedBlocking` 可能在主线程等插件加载完成（ANR 风险未实测）。
 - 第 4/5 轮的「待确认」项里，框架行为类结论（View 状态保存、Spinner 恢复回调时序）依据 AOSP 规则静态推导，
   建议在有设备环境用「不保留活动」实测一次。
-- `check_plugin_runtime.py` 的 `REQUIRED` 列表仍来自 math-tools 1.1.0；本轮插件未新增非框架外部引用，
-  但下次升级插件前应重新生成该列表。
+
+## 2026-12-31 · 批次 97：插件管理页「导入本地 zip」（SAF 最小权限）
+
+### 需求
+插件管理页原先只能从官方插件库（索引 URL）安装，没有导入本地包的入口。
+
+### 实现
+- `PluginInstaller.copyStreamTo(input, dest, maxBytes)`：限长流拷贝，超限或失败时删除半成品。
+- `PluginManager.installFromStream(input)`：临时包写进插件目录（`.import-*`，扫描会跳过），安装结束即删；
+  包体合法性仍由 `PluginInstaller.install` 统一校验（zip 结构 / `manifest.json` / `classes.dex` / 路径穿越）。
+- `PluginManagerActivity`：已安装插件区块下新增「选择文件…」入口。
+
+### 最小权限
+- 走 SAF 的 `ActivityResultContracts.OpenDocument`（`ACTION_OPEN_DOCUMENT`），由**系统文件选择器**选文件；
+  App 只拿到「被选中的那一个 URI」的**只读、一次性**授权。
+- **不申请** `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` /
+  `READ_MEDIA_*`（清单未新增任何权限），也**不调用** `takePersistableUriPermission`（不需要持久化）。
+- MIME 过滤不是权限边界：不少文件提供方把 `.zip` 报成 `application/octet-stream` 甚至不报，
+  所以选择器不过滤；真正的边界是「单个 URI 只读授权」+ 安装时对包体的校验。
+- 导入前弹来源确认：本地包没有索引提供的 sha256，会跳过整包校验，提示第三方插件与宿主同权限。
+
+### 测试
+- 新增 `Batch97Test`（5 条）：限长拷贝与超限清理、流式安装与临时包清理、非插件包被拒、
+  源码契约（OpenDocument / registerForActivityResult / 只读 openInputStream / 无持久化授权 / 无存储权限）、
+  清单不含任何存储权限。
+
+### 遗留
+- 本功能**尚未发版**（v2.1.1 已发布，本批次在其之后）。

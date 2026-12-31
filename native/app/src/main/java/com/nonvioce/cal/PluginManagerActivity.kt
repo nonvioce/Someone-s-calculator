@@ -3,7 +3,9 @@ package com.nonvioce.cal
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -12,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -54,6 +57,19 @@ class PluginManagerActivity : AppCompatActivity() {
     private var fetchingRegistry = false
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    /**
+     * 批次 97：本地 zip 导入。
+     *
+     * 走 SAF 的 [ActivityResultContracts.OpenDocument]（ACTION_OPEN_DOCUMENT）：由**系统文件选择器**
+     * 选出文件，App 只拿到「被选中的那一个 URI」的**只读、一次性**授权——不需要申请
+     * READ_EXTERNAL_STORAGE / MANAGE_EXTERNAL_STORAGE，也不需要 takePersistableUriPermission。
+     * MIME 过滤不是权限边界（不少文件提供方把 .zip 报成 octet-stream 或不报），所以这里不过滤，
+     * 真正的边界是「单个 URI 只读授权」+ 安装时对 zip 结构 / manifest / dex 的校验。
+     */
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) confirmImport(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         appTheme = AppSettings.theme(this)
@@ -150,6 +166,43 @@ class PluginManagerActivity : AppCompatActivity() {
         installedHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(
             installedHost,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        // 批次 97：本地 zip 导入入口（SAF，不申请任何存储权限）。
+        val importRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        importRow.addView(
+            TextView(this).apply {
+                text = "从本地导入插件包（zip）：由系统文件选择器选取，只读、不申请存储权限"
+                textSize = 12f
+                setTextColor(secondaryText())
+            },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply { weight = 1f },
+        )
+        val importButton = MaterialButton(this).apply {
+            text = "选择文件…"
+            setAllCaps(false)
+            cornerRadius = dp(20)
+            minWidth = 0
+            setOnClickListener { importLauncher.launch(arrayOf("*/*")) }
+        }
+        styleTonalButton(importButton)
+        importRow.addView(
+            importButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { leftMargin = dp(8) },
+        )
+        body.addView(
+            importRow,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -486,6 +539,58 @@ class PluginManagerActivity : AppCompatActivity() {
             .setNegativeButton("取消", null)
             .setPositiveButton("安装") { _, _ -> installPlugin(entry) }
             .show()
+    }
+
+    // ------------------------------------------------------------------ 本地 zip 导入（批次 97）
+
+    private fun displayNameOf(uri: Uri): String {
+        val fromProvider = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+                }
+        }.getOrNull()
+        return fromProvider?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment ?: "（未知文件）"
+    }
+
+    private fun confirmImport(uri: Uri) {
+        val name = displayNameOf(uri)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("导入本地插件包？")
+            .setMessage(
+                "文件：$name\n\n本地包没有索引提供的 sha256，安装时会跳过整包校验。" +
+                    "第三方插件拥有与宿主相同的运行权限，请确认来源可信。",
+            )
+            .setNegativeButton("取消", null)
+            .setPositiveButton("导入") { _, _ -> importFromUri(uri, name) }
+            .show()
+    }
+
+    private fun importFromUri(uri: Uri, name: String) {
+        registryStatus.text = "正在导入 $name…"
+        registryStatus.setTextColor(secondaryText())
+        executor.execute {
+            val outcome = runCatching {
+                // 只读打开；授权随本次选择结束即失效，不申请持久化授权。
+                contentResolver.openInputStream(uri)?.use { input -> manager.installFromStream(input) }
+                    ?: throw IllegalStateException("无法打开所选文件")
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                outcome.onSuccess { installed ->
+                    registryStatus.text = "已导入 ${installed.manifest.name} v${installed.manifest.version}"
+                    registryStatus.setTextColor(secondaryText())
+                    Toast.makeText(this, "已导入 ${installed.manifest.name}", Toast.LENGTH_SHORT).show()
+                }.onFailure { error ->
+                    val message = error.message ?: error.javaClass.simpleName
+                    registryStatus.text = "导入失败：$message"
+                    registryStatus.setTextColor(errorText())
+                    Toast.makeText(this, "导入失败：$message", Toast.LENGTH_LONG).show()
+                }
+                refreshInstalled()
+            }
+        }
     }
 
     private fun installPlugin(entry: RegistryPlugin) {

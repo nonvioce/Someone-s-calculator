@@ -133,6 +133,23 @@ class PluginManager(
         )
     }
 
+    /**
+     * 从输入流安装（批次 97：本地 zip 导入）。
+     * 临时包写进插件目录（`.import-*`，扫描时会跳过），安装结束即删。
+     */
+    fun installFromStream(input: java.io.InputStream): InstalledPlugin {
+        if (!pluginsDir.exists() && !pluginsDir.mkdirs()) {
+            throw PluginInstallException("无法创建插件目录")
+        }
+        val tmp = File(pluginsDir, ".import-${System.nanoTime()}.zip")
+        try {
+            PluginInstaller.copyStreamTo(input, tmp)
+            return install(tmp, expectedSha256 = null)
+        } finally {
+            tmp.delete()
+        }
+    }
+
     /** 下载 URL 指向的插件 zip 并安装；临时包在完成后删除。 */
     fun installFromUrl(url: String, expectedSha256: String? = null): InstalledPlugin {
         if (!pluginsDir.exists() && !pluginsDir.mkdirs()) {

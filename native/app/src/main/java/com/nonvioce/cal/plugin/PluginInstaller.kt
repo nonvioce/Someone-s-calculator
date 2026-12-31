@@ -264,6 +264,39 @@ object PluginInstaller {
         return handled
     }
 
+    /**
+     * 把 [input] 限长拷到 [dest]（批次 97：本地 zip 导入用）。
+     *
+     * 这里只管「别把磁盘撑爆」；包体是否合法（zip 结构 / manifest.json / classes.dex / 路径穿越）
+     * 仍由 [install] 统一校验，所以调用方不需要额外判断后缀。失败时删除半成品。
+     */
+    fun copyStreamTo(input: java.io.InputStream, dest: File, maxBytes: Long = MAX_DOWNLOAD_BYTES) {
+        dest.parentFile?.let { if (!it.exists()) it.mkdirs() }
+        var total = 0L
+        try {
+            input.use { src ->
+                dest.outputStream().use { output ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = src.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > maxBytes) {
+                            throw PluginInstallException("插件包过大（上限 $maxBytes 字节）")
+                        }
+                        output.write(buf, 0, n)
+                    }
+                }
+            }
+        } catch (e: PluginInstallException) {
+            dest.delete()
+            throw e
+        } catch (e: Exception) {
+            dest.delete()
+            throw PluginInstallException("读取插件包失败：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
     /** 删除插件目录（id 必须合法，防止路径穿越）。 */
     fun uninstall(pluginsDir: File, id: String): Boolean {
         if (!PluginManifest.isValidId(id)) return false
