@@ -358,6 +358,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun buildUpdateSection() {
+        // 批次 99：F-Droid 自己负责更新，F-Droid 版不提供自更新入口。
+        if (BuildConfig.FDROID) return
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -480,6 +482,7 @@ class SettingsActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 检查更新（仅手动）
 
     private fun checkUpdate() {
+        if (BuildConfig.FDROID) return
         if (checking) return
         checking = true
         lastResult = null

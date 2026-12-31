@@ -357,6 +357,8 @@ class Batch77PluginTest {
 
     @Test
     fun managerScansOnlyValidPluginDirectories() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = tempDir()
         try {
             val pluginsDir = File(root, "plugins")
@@ -384,6 +386,8 @@ class Batch77PluginTest {
 
     @Test
     fun managerDisableAndReenableClearErrorsAndRejectBadUrls() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = tempDir()
         try {
             val pluginsDir = File(root, "plugins")

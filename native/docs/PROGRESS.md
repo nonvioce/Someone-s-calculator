@@ -2284,8 +2284,42 @@
 - 第 6 轮（批次 95，维护者自查，不派子代理）2 条：1 中 / 1 低。
 - 合计 **18 条**，全部已修并通过 CI。
 
+
+## 2026-12-31 · 批次 99：新增 `fdroid` flavor（F-Droid 版）
+
+### 背景
+F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进制文件（例如非自由插件、自动更新等）」。
+本 app 的插件是下载后交给 `InMemoryDexClassLoader` 执行的 dex，另有内置「检查更新」引导下载 APK——
+两者都会卡住官方仓库审查。
+
+### 构建
+- `native/app/build.gradle.kts`：`flavorDimensions += "distribution"`，两个 flavor
+  `full`（现有行为）与 `fdroid`，各带 `buildConfigField("boolean", "FDROID", …)`。
+- 变体名因此变化：`:app:testFullDebugUnitTest` / `:app:assembleFullDebug` / `:app:assembleFullRelease` /
+  `:app:connectedFullDebugAndroidTest`；产物与 R8 mapping 路径变为 `outputs/apk/full/…`、
+  `outputs/mapping/full/release/mapping.txt`。两个工作流已同步。
+
+### fdroid 版关掉什么
+- **插件**：`PluginManager.pluginsEnabled` 守卫——`listInstalled()` 返回空；`install` /
+  `installFromStream` / `installFromUrl` 抛 `PluginInstallException`；`setEnabled` / `uninstall` 返回 false；
+  `loadEnabledPlugins` / `ensureLoaded` / `ensureLoadedBlocking` 不加载。**连本地导入也不提供**
+  （本地导入同样是在执行非 F-Droid 构建的代码）。
+- **官方插件库**：插件管理页不建导入入口与官方库区块，也不拉索引。
+- **自更新**：设置页不建「检查更新」；`UpdateClient.fetchReleases()` 兜底直接抛 `IOException`。
+- **启动**：不起插件加载线程；已注册工具页显示「F-Droid 版不含插件功能」。
+
+### 测试
+- `src/testFdroid/java/…/FdroidFlavorTest.kt`（**只在 fdroid 变体运行**）：行为级断言
+  三条安装路径都被拒、注册表为空、更新检查不联网。
+- `src/test/java/…/Batch99Test.kt`（两个变体都跑）：flavor 声明与各处守卫的源码契约。
+- 6 个依赖插件安装的共享用例（`PluginSystemTest` 3 个、`Batch77PluginTest` 2 个、`Batch97Test` 1 个）
+  在 fdroid 变体下 `assumeFalse` 跳过。
+- CI 新增 `:app:testFdroidDebugUnitTest` / `:app:assembleFdroidDebug` / `:app:assembleFdroidRelease`，
+  保证 fdroid 版真的能构建、守卫真的生效。
+
 ### 遗留
-- arm64 真机仍未冒烟；`PluginToolHostActivity` 冷启动时 `ensureLoadedBlocking` 可能在主线程等插件加载完成（ANR 风险未实测）。
+- 尚未提交 F-Droid（还差 `fdroiddata` 的 metadata YAML，以及把 Giac 交叉编译翻译成 `srclibs` + `build` 步骤）。
+- `native/` 下仍没有 Gradle wrapper，提交前建议补一个并固定版本。
 - 第 4/5 轮的「待确认」项里，框架行为类结论（View 状态保存、Spinner 恢复回调时序）依据 AOSP 规则静态推导，
   建议在有设备环境用「不保留活动」实测一次。
 

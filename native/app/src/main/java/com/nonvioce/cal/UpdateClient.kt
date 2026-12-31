@@ -24,6 +24,8 @@ object UpdateClient {
 
     @Throws(IOException::class)
     fun fetchReleases(): Reply {
+        // 批次 99：F-Droid 版没有自更新，任何路径都不该联网查更新。
+        if (BuildConfig.FDROID) throw IOException("F-Droid 版不含更新检查")
         val connection = (URL(com.nonvioce.cal.parity.UpdateCore.RELEASES_URI)
             .openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"

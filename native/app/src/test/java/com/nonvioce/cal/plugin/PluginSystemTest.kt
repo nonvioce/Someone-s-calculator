@@ -365,6 +365,8 @@ class PluginSystemTest {
 
     @Test
     fun managerPersistsEnableDisableAndUninstall() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = tempDir()
         try {
             val pluginsDir = File(root, "plugins")
@@ -399,6 +401,8 @@ class PluginSystemTest {
 
     @Test
     fun managerRecordsAndClearsLoadError() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = tempDir()
         try {
             val pluginsDir = File(root, "plugins")
@@ -424,6 +428,8 @@ class PluginSystemTest {
 
     @Test
     fun managerInstallUpdateReplacesOldFiles() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = tempDir()
         try {
             val pluginsDir = File(root, "plugins")

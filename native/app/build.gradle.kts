@@ -53,6 +53,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // 批次 99：按分发渠道拆两个版本。
+    //  · full  —— GitHub Releases 等渠道：插件下载 / 本地导入 / 检查更新全开；
+    //  · fdroid —— F-Droid 官方仓库：不下载也不执行任何外部代码，无自更新。
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("full") {
+            dimension = "distribution"
+            buildConfigField("boolean", "FDROID", "false")
+        }
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("boolean", "FDROID", "true")
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

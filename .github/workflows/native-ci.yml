@@ -250,14 +250,16 @@ jobs:
           gradle --no-daemon -p native --no-build-cache --rerun-tasks \
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
-            :app:testDebugUnitTest \
+            :app:testFullDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
             :plugin-math-tools:packagePluginZip \
             :plugin-eink-theme:testDebugUnitTest \
             :plugin-eink-theme:packagePluginZip \
             :plugin-mcp-server:testDebugUnitTest \
             :plugin-mcp-server:packagePluginZip \
-            :app:assembleDebug \
+            :app:testFdroidDebugUnitTest \
+            :app:assembleFullDebug \
+            :app:assembleFdroidDebug \
             --stacktrace 2>&1 | tee native-build.log
           exit ${PIPESTATUS[0]}
 
@@ -349,7 +351,7 @@ jobs:
           EXPECTED_VERSION_CODE: ${{ steps.version.outputs.version_code }}
           EXPECTED_VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
-          apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/debug -name '*.apk' | head -n 1)
           echo "apk=$apk"
           test -n "$apk"
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -n 1)
@@ -376,7 +378,7 @@ jobs:
       - name: 记录 APK 体积（压缩后条目分解）
         if: always()
         run: |
-          apk=$(find native/app/build/outputs/apk/debug -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/debug -name '*.apk' | head -n 1)
           if [ -n "$apk" ]; then
             python3 -I - "$apk" > apk-size.txt <<'PY'
           import collections
@@ -421,7 +423,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: native-debug-apk-${{ github.sha }}
-          path: native/app/build/outputs/apk/debug/*.apk
+          path: native/app/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
 
       - name: 上传单测与体积报告
@@ -434,8 +436,8 @@ jobs:
             native-env.txt
             sdkmanager.log
             parity/golden.log
-            native/app/build/reports/tests/testDebugUnitTest/**
-            native/app/build/test-results/testDebugUnitTest/**
+            native/app/build/reports/tests/testFullDebugUnitTest/**
+            native/app/build/test-results/testFullDebugUnitTest/**
             native/plugin-math-tools/build/reports/tests/testDebugUnitTest/**
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
             native/plugin-eink-theme/build/reports/tests/testDebugUnitTest/**
@@ -518,7 +520,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: 模拟器上跑真 ART 插件加载测试（connectedDebugAndroidTest）
+      - name: 模拟器上跑真 ART 插件加载测试（connectedFullDebugAndroidTest）
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -528,7 +530,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none -memory 2048
           script: |
-            bash -c 'set -o pipefail; gradle --no-daemon -p native --no-build-cache --rerun-tasks :app:connectedDebugAndroidTest 2>&1 | tee android-test.log'
+            bash -c 'set -o pipefail; gradle --no-daemon -p native --no-build-cache --rerun-tasks :app:connectedFullDebugAndroidTest 2>&1 | tee android-test.log'
 
       - name: 上传 androidTest 日志与报告
         if: always()
@@ -725,11 +727,12 @@ jobs:
             -PenableR8=true \
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
-            :app:testDebugUnitTest \
+            :app:testFullDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
             :plugin-eink-theme:testDebugUnitTest \
             :plugin-mcp-server:testDebugUnitTest \
-            :app:assembleRelease \
+            :app:assembleFullRelease \
+            :app:assembleFdroidRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
 
@@ -750,7 +753,7 @@ jobs:
           import glob
           import xml.etree.ElementTree as ET
           tests = failures = errors = skipped = 0
-          for path in glob.glob('native/app/build/test-results/testDebugUnitTest/TEST-*.xml'):
+          for path in glob.glob('native/app/build/test-results/testFullDebugUnitTest/TEST-*.xml'):
               root = ET.parse(path).getroot()
               tests += int(root.get('tests', 0))
               failures += int(root.get('failures', 0))
@@ -763,7 +766,7 @@ jobs:
       - name: 确认 R8 生效（mapping.txt）
         run: |
           set -euo pipefail
-          mapping="native/app/build/outputs/mapping/release/mapping.txt"
+          mapping="native/app/build/outputs/mapping/full/release/mapping.txt"
           test -s "$mapping"
           bytes=$(wc -c < "$mapping")
           echo "mapping=$mapping bytes=$bytes"
@@ -772,14 +775,14 @@ jobs:
       - name: 校验插件运行时类名未被 R8 重打包（批次 75）
         run: |
           set -euo pipefail
-          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/release -name '*.apk' | head -n 1)
           test -n "$apk"
           python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
 
       - name: 体积报告（只输出数字，超限不卡红；批次 59）
         run: |
           set +e
-          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/release -name '*.apk' | head -n 1)
           if [ -z "$apk" ]; then
             {
               echo "apk=missing"
@@ -902,7 +905,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: native-release-apk-${{ github.sha }}
-          path: native/app/build/outputs/apk/release/*.apk
+          path: native/app/build/outputs/apk/full/release/*.apk
           if-no-files-found: ignore
 
       - name: 上传 release 报告
@@ -926,9 +929,9 @@ jobs:
             ndk-info.txt
             giac-android-build.log
             giac-host-build.log
-            native/app/build/reports/tests/testDebugUnitTest/**
-            native/app/build/test-results/testDebugUnitTest/**
-            native/app/build/outputs/mapping/release/mapping.txt
+            native/app/build/reports/tests/testFullDebugUnitTest/**
+            native/app/build/test-results/testFullDebugUnitTest/**
+            native/app/build/outputs/mapping/full/release/mapping.txt
           if-no-files-found: ignore
 
   # release 成功后把签名 APK + 体积表 + badging + README 推到独立分支 native-release。
@@ -1217,7 +1220,7 @@ jobs:
             native/plugin-math-tools/build/dist/math-tools-1.1.5.zip \
             native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
             native/plugin-mcp-server/build/dist/mcp-server-1.0.2.zip \
-            release-report/native/app/build/outputs/mapping/release/mapping.txt parity/build/golden.json; do
+            release-report/native/app/build/outputs/mapping/full/release/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done
           git status --short | head -n 30

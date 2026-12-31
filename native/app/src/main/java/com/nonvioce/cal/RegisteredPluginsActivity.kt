@@ -176,7 +176,13 @@ class RegisteredPluginsActivity : AppCompatActivity() {
         commandsHost.removeAllViews()
         if (pages.isEmpty() && commands.isEmpty()) {
             toolsHost.addView(
-                hintView("尚未注册任何工具页或控制台命令。\n请前往「设置 → 插件管理」安装并启用插件。"),
+                hintView(
+                    if (BuildConfig.FDROID) {
+                        "F-Droid 版不含插件功能。"
+                    } else {
+                        "尚未注册任何工具页或控制台命令。\n请前往「设置 → 插件管理」安装并启用插件。"
+                    },
+                ),
             )
             commandsHost.addView(hintView("安装并启用插件后，其注册的控制台命令会显示在这里。"))
             return

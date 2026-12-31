@@ -172,6 +172,12 @@ class PluginManagerActivity : AppCompatActivity() {
             ),
         )
 
+        // 批次 99：F-Droid 版整体不含插件功能——不建导入入口、不建官方插件库区块。
+        if (BuildConfig.FDROID) {
+            body.addView(hintView("F-Droid 版不含插件功能：既不下载也不执行任何外部代码。"))
+            return
+        }
+
         // 批次 97：本地 zip 导入入口（SAF，不申请任何存储权限）。
         val importRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -425,6 +431,7 @@ class PluginManagerActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ 官方插件库
 
     private fun fetchRegistry() {
+        if (BuildConfig.FDROID) return
         if (fetchingRegistry) return
         fetchingRegistry = true
         registryStatus.text = "正在读取官方插件库…"

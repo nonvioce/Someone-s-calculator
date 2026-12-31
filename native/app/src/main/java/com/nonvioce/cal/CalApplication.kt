@@ -16,6 +16,8 @@ class CalApplication : Application() {
         super.onCreate()
         DynamicColors.applyToActivitiesIfAvailable(this)
         val appContext = applicationContext
+        // 批次 99：F-Droid 版不含插件，不必起加载线程。
+        if (BuildConfig.FDROID) return
         Thread({
             runCatching { PluginManager.loadOnStartup(appContext) }
         }, "plugin-load").start()

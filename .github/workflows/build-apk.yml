@@ -214,22 +214,22 @@ jobs:
             -PenableR8=true \
             -PbuildNumber=${{ steps.version.outputs.build_number }} \
             -PversionName=${{ steps.version.outputs.version_name }} \
-            :app:testDebugUnitTest \
+            :app:testFullDebugUnitTest \
             :plugin-math-tools:testDebugUnitTest \
-            :app:assembleRelease \
+            :app:assembleFullRelease \
             --stacktrace 2>&1 | tee release-build.log
           exit ${PIPESTATUS[0]}
 
       - name: 确认 R8 生效（mapping.txt）
         run: |
           set -euo pipefail
-          test -s native/app/build/outputs/mapping/release/mapping.txt
-          wc -c native/app/build/outputs/mapping/release/mapping.txt
+          test -s native/app/build/outputs/mapping/full/release/mapping.txt
+          wc -c native/app/build/outputs/mapping/full/release/mapping.txt
 
       - name: 校验插件运行时类名未被 R8 重打包（批次 75）
         run: |
           set -euo pipefail
-          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/release -name '*.apk' | head -n 1)
           test -n "$apk"
           python3 -I native/scripts/check_plugin_runtime.py "$apk" | tee plugin-runtime-check.txt
 
@@ -239,7 +239,7 @@ jobs:
       - name: 体积报告（6,750,000 字节，report-only）
         run: |
           set +e
-          apk=$(find native/app/build/outputs/apk/release -name '*.apk' | head -n 1)
+          apk=$(find native/app/build/outputs/apk/full/release -name '*.apk' | head -n 1)
           if [ -z "$apk" ]; then
             echo "release APK 不存在"
             exit 1
@@ -376,8 +376,8 @@ jobs:
             giac-host-build.log
             ndk-setup.log
             ndk-info.txt
-            native/app/build/outputs/mapping/release/mapping.txt
-            native/app/build/test-results/testDebugUnitTest/**
+            native/app/build/outputs/mapping/full/release/mapping.txt
+            native/app/build/test-results/testFullDebugUnitTest/**
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
           if-no-files-found: ignore
 

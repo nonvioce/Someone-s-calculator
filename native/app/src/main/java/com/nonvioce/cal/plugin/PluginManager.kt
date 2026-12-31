@@ -2,6 +2,7 @@ package com.nonvioce.cal.plugin
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.nonvioce.cal.BuildConfig
 import com.nonvioce.cal.SymjaEngine
 import java.io.File
 
@@ -65,6 +66,15 @@ class PluginManager(
     private val stateStore: PluginStateStore,
 ) {
     private val lock = Any()
+
+    /**
+     * 批次 99：F-Droid 版不安装、不加载任何插件。
+     *
+     * F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进制文件」，
+     * 而插件正是下载后交给 InMemoryDexClassLoader 执行的 dex；本地导入同样是在执行
+     * 非 F-Droid 构建的代码。所以该版本把插件能力整体关掉，而不是只关下载入口。
+     */
+    private val pluginsEnabled: Boolean get() = !BuildConfig.FDROID
     private val pages = linkedMapOf<Pair<String, String>, PluginToolPage>()
     // 批次 89：同名命令保留全部候选（按插件 id 排序），卸载/禁用后自动落到下一个。
     private val commands = linkedMapOf<String, MutableList<PluginConsoleCommand>>()
@@ -84,6 +94,7 @@ class PluginManager(
 
     /** 扫描已安装插件（忽略 `.` 开头的暂存目录与 manifest 损坏的目录）。 */
     fun listInstalled(): List<InstalledPlugin> {
+        if (!pluginsEnabled) return emptyList()
         val dirs = pluginsDir.listFiles()
             ?.filter { it.isDirectory && !it.name.startsWith(".") }
             ?.sortedBy { it.name }
@@ -110,6 +121,7 @@ class PluginManager(
 
     /** 安装/更新本地 zip，成功后默认启用并清空错误。 */
     fun install(zipFile: File, expectedSha256: String? = null): InstalledPlugin {
+        if (!pluginsEnabled) throw PluginInstallException("F-Droid 版不支持安装插件")
         val manifest = PluginInstaller.install(zipFile, pluginsDir, expectedSha256)
         stateStore.setEnabled(manifest.id, true)
         stateStore.setError(manifest.id, null)
@@ -138,6 +150,7 @@ class PluginManager(
      * 临时包写进插件目录（`.import-*`，扫描时会跳过），安装结束即删。
      */
     fun installFromStream(input: java.io.InputStream): InstalledPlugin {
+        if (!pluginsEnabled) throw PluginInstallException("F-Droid 版不支持安装插件")
         if (!pluginsDir.exists() && !pluginsDir.mkdirs()) {
             throw PluginInstallException("无法创建插件目录")
         }
@@ -152,6 +165,7 @@ class PluginManager(
 
     /** 下载 URL 指向的插件 zip 并安装；临时包在完成后删除。 */
     fun installFromUrl(url: String, expectedSha256: String? = null): InstalledPlugin {
+        if (!pluginsEnabled) throw PluginInstallException("F-Droid 版不支持安装插件")
         if (!pluginsDir.exists() && !pluginsDir.mkdirs()) {
             throw PluginInstallException("无法创建插件目录")
         }
@@ -166,6 +180,7 @@ class PluginManager(
 
     /** 启用/禁用插件；禁用立即注销其工具页与控制台命令。未安装返回 false。 */
     fun setEnabled(id: String, enabled: Boolean): Boolean {
+        if (!pluginsEnabled) return false
         if (!PluginManifest.isValidId(id)) return false
         val installed = listInstalled().firstOrNull { it.manifest.id == id } ?: return false
         stateStore.setEnabled(id, enabled)
@@ -188,6 +203,7 @@ class PluginManager(
 
     /** 卸载插件：删除目录、清理持久化状态并注销运行时注册。 */
     fun uninstall(id: String): Boolean {
+        if (!pluginsEnabled) return false
         if (!PluginManifest.isValidId(id)) return false
         // 先让在途加载作废，再删目录：否则删除前完成的加载会把已卸载插件注册回来。
         synchronized(lock) { invalidateLoadLocked(id) }
@@ -207,6 +223,16 @@ class PluginManager(
         dexCacheDir: File,
         evaluator: (String) -> String,
     ) {
+        if (!pluginsEnabled) {
+            synchronized(lock) {
+                pages.clear()
+                commands.clear()
+                themes.clear()
+                loadedIds.clear()
+                loadedOnce = true
+            }
+            return
+        }
         val appContext = context.applicationContext ?: context
         // 批次 90：先把上次升级失败留下的 .backup-* 收拾掉（目标缺失则回滚）。
         runCatching { PluginInstaller.recoverBackups(pluginsDir) }
@@ -241,7 +267,7 @@ class PluginManager(
      * 主题解析等只读场景用：冷启动后台线程尚未加载完时，界面也要能立即看到当前主题。
      */
     fun ensureLoaded() {
-        if (loadedOnce || loading) return
+        if (!pluginsEnabled || loadedOnce || loading) return
         synchronized(lock) {
             if (loadedOnce || loading) return
             val context = appContext ?: return
@@ -256,6 +282,7 @@ class PluginManager(
      * （加载全程持有 lock）。进入插件页 / 宿主代理页用它替代每次全量重载。
      */
     fun ensureLoadedBlocking(context: Context? = null) {
+        if (!pluginsEnabled) return
         synchronized(lock) {
             if (loadedOnce || loading) return
             val ctx = context?.let { it.applicationContext ?: it } ?: appContext ?: return

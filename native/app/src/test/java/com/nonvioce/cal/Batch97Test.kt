@@ -88,6 +88,8 @@ class Batch97Test {
 
     @Test
     fun installFromStreamInstallsAndCleansUpTempFile() {
+        // 批次 99：F-Droid 版不含插件能力，这些用例只在 full 变体下有意义。
+        org.junit.Assume.assumeFalse("F-Droid 版不含插件", com.nonvioce.cal.BuildConfig.FDROID)
         val root = Files.createTempDirectory("batch97-install").toFile()
         try {
             val pluginsDir = File(root, "plugins")
