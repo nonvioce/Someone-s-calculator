@@ -110,8 +110,8 @@ class Batch82PluginTest {
                 .contains("val pluginVersion = \"1.1.5\""),
         )
         val props = repoFile("native/version.properties")
-        assertTrue(props.contains("versionName=2.1.1"))
-        assertTrue(props.contains("buildNumber=43"))
+        assertTrue(props.contains("versionName=2.1.2"))
+        assertTrue(props.contains("buildNumber=44"))
         val loader = repoFile("native/app/src/main/java/com/nonvioce/cal/plugin/PluginLoader.kt")
         assertTrue(loader.contains("manifest.apiVersion > PLUGIN_API_VERSION"))
         assertFalse("加载层不按 minAppVersion 字符串门控", loader.contains("minAppVersion"))

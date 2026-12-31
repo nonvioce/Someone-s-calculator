@@ -47,8 +47,8 @@ class Batch89Test {
     @Test
     fun versionIsFormalRelease() {
         val props = versionProps()
-        assertTrue("正式版 versionName", props.contains("versionName=2.1.1"))
-        assertTrue("正式版 buildNumber", props.contains("buildNumber=43"))
+        assertTrue("正式版 versionName", props.contains("versionName=2.1.2"))
+        assertTrue("正式版 buildNumber", props.contains("buildNumber=44"))
     }
 
     // ---------------------------------------------------------------- 缺陷 1：':=' 进会话定义
