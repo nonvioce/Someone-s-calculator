@@ -139,9 +139,12 @@ class Batch97Test {
         assertTrue("只读打开 URI", page.contains("contentResolver.openInputStream(uri)"))
         assertTrue("走流式安装", page.contains("manager.installFromStream(input)"))
         assertTrue("导入前要有来源确认", page.contains("本地包没有索引提供的 sha256"))
-        assertFalse("不得申请持久化 URI 授权", page.contains("takePersistableUriPermission"))
-        assertFalse("不得申请读存储权限", page.contains("READ_EXTERNAL_STORAGE"))
-        assertFalse("不得申请全部文件访问", page.contains("MANAGE_EXTERNAL_STORAGE"))
+        // 断言「调用」而不是「字面出现」：源码注释里会说明为什么不申请这些权限。
+        assertFalse("不得调用持久化 URI 授权", page.contains("takePersistableUriPermission("))
+        assertFalse(
+            "页面不得请求运行时权限",
+            page.contains("requestPermissions(") || page.contains("android.permission."),
+        )
 
         val manifest = read(
             "src/main/AndroidManifest.xml",
