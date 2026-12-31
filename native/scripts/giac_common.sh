@@ -20,11 +20,20 @@ GIAC_BUILD_SIG="$(cat "${SCRIPT_DIR}/giac_common.sh" \
     "${SCRIPT_DIR}/build_giac_host.sh" \
     "${GIAC_JNI_SRC}" | sha256sum | cut -c1-12)"
 GIAC_CACHE_DIR="${GIAC_CACHE_DIR:-${HOME}/.cache/giac-probe}"
-GIAC_SRC_DIR="${GIAC_CACHE_DIR}/src/giac-${GIAC_COMMIT}"
+GIAC_SRC_DIR="${GIAC_SRC_DIR:-${GIAC_CACHE_DIR}/src/giac-${GIAC_COMMIT}}"
 
 log() { echo "[giac] $*"; }
 
 ensure_giac_source() {
+    # 批次 100：F-Droid 构建机离线，Giac 源码由 srclib 提供（GIAC_OFFLINE=1 + GIAC_SRC_DIR）。
+    # 此时跳过 tarball 下载与 sha256 校验，只核对源码树是否完整。
+    if [ "${GIAC_OFFLINE:-0}" = "1" ]; then
+        test -f "${GIAC_SRC_DIR}/src/giac/headers/giac.h"
+        test -f "${GIAC_SRC_DIR}/src/jni/prebuilt/android/aarch64/libgmp.a"
+        test -f "${GIAC_SRC_DIR}/src/jni/prebuilt/android/aarch64/libmpfr.a"
+        log "offline source=${GIAC_SRC_DIR} commit=${GIAC_COMMIT}"
+        return 0
+    fi
     local dl_dir="${GIAC_CACHE_DIR}/downloads"
     local tarball="${dl_dir}/${GIAC_TARBALL}"
     mkdir -p "${dl_dir}" "${GIAC_CACHE_DIR}/src"

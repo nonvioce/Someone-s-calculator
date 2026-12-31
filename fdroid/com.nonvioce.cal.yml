@@ -1,0 +1,61 @@
+# F-Droid 官方仓库申请用 metadata（提交时放到 fdroiddata 的 metadata/com.nonvioce.cal.yml）。
+# 仓库内这份是模板：提交前必须先跑 fdroid lint 与 fdroid build 验证（见 fdroid/README.md）。
+
+Categories:
+  - Science & Education
+
+License: GPL-3.0-or-later
+
+AuthorName: nonvioce
+Name: Someone's Calculator
+Summary: Symbolic calculator powered by the Giac CAS
+
+Description: |
+  一个运行在 Android 上的符号计算计算器：原生 Kotlin 界面，数学运算交给通过 JNI 集成的
+  Giac 计算机代数系统。输入不是一串文本，而是一棵结构化表达式树——分数竖排、指数上标、
+  积分与求和的上下限各就各位。
+
+  功能：
+  * 结构化 2D 输入与自然书写显示（diff 显示为 df/dx、integrate 显示为 ∫ f dx、sqrt 显示为根号）
+  * 123 个 Giac 函数 + 4 个常量，可按名称或中文说明检索
+  * 精确 / 近似一键切换，输入时实时预览
+  * 控制台（REPL）：历史上下翻、变量列表、会话定义导入 / 导出
+  * 主题：内置「默认（浅色 MD3）」「樱花」
+
+  本 F-Droid 版本不含插件功能（不下载也不执行任何外部代码），也不含自更新。
+
+  A symbolic calculator for Android: native Kotlin UI on top of the Giac computer algebra
+  system via JNI. Structured 2D input, exact/approximate toggle, REPL console.
+  This F-Droid build contains no plugin system and no self-updater.
+
+SourceCode: https://github.com/nonvioce/Someone-s-calculator
+IssueTracker: https://github.com/nonvioce/Someone-s-calculator/issues
+Changelog: https://github.com/nonvioce/Someone-s-calculator/releases
+WebSite: https://github.com/nonvioce/Someone-s-calculator
+
+RepoType: git
+Repo: https://github.com/nonvioce/Someone-s-calculator
+
+Builds:
+  - versionName: 2.1.2
+    versionCode: 2044
+    commit: v2.1.2
+    gradle:
+      - fdroid
+    srclibs:
+      - giac
+    # 构建机离线：Giac 源码走 srclib，跳过脚本里的 tarball 下载与 sha256 校验。
+    # NDK 不写死版本——build_giac_android.sh 在 $ANDROID_HOME/ndk 下找不到指定版本时
+    # 会回退到已安装的最新版，避免绑定一个构建机上不存在的 NDK 目录。
+    prebuild: |
+      set -eu
+      export GIAC_OFFLINE=1
+      export GIAC_SRC_DIR="$PWD/srclib/giac"
+      bash native/scripts/build_giac_android.sh
+
+# versionCode = 2000 + buildNumber（build.gradle.kts），tag 里没有这个数，
+# 所以不能让机器人自动推导，每次发版手工补一条 Builds 记录。
+UpdateCheckMode: Tags
+AutoUpdateMode: None
+CurrentVersion: 2.1.2
+CurrentVersionCode: 2044

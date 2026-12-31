@@ -1,0 +1,6 @@
+# F-Droid srclib：Giac 上游源码（与 native/scripts/giac_common.sh 的 GIAC_COMMIT 一致）。
+# 提交时放进 fdroiddata 的 srclibs/giac.yml。
+RepoType: git
+Repo: https://github.com/geogebra/giac
+Subdir: giac
+Revision: e6a23b066e3469e3b67e7288758dad65c84531f6
