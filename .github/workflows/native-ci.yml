@@ -766,7 +766,8 @@ jobs:
       - name: 确认 R8 生效（mapping.txt）
         run: |
           set -euo pipefail
-          mapping="native/app/build/outputs/mapping/full/release/mapping.txt"
+          # 批次 99：加 flavor 后 mapping 目录层级由 AGP 决定，这里按文件名找，不写死路径。
+          mapping=$(find native/app/build/outputs/mapping -name mapping.txt | head -n 1)
           test -s "$mapping"
           bytes=$(wc -c < "$mapping")
           echo "mapping=$mapping bytes=$bytes"
@@ -931,7 +932,7 @@ jobs:
             giac-host-build.log
             native/app/build/reports/tests/testFullDebugUnitTest/**
             native/app/build/test-results/testFullDebugUnitTest/**
-            native/app/build/outputs/mapping/full/release/mapping.txt
+            native/app/build/outputs/mapping/**/mapping.txt
           if-no-files-found: ignore
 
   # release 成功后把签名 APK + 体积表 + badging + README 推到独立分支 native-release。
@@ -1220,7 +1221,7 @@ jobs:
             native/plugin-math-tools/build/dist/math-tools-1.1.5.zip \
             native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip \
             native/plugin-mcp-server/build/dist/mcp-server-1.0.2.zip \
-            release-report/native/app/build/outputs/mapping/full/release/mapping.txt parity/build/golden.json; do
+            release-report/native/app/build/outputs/mapping/*/mapping.txt parity/build/golden.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done
           git status --short | head -n 30

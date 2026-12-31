@@ -223,8 +223,9 @@ jobs:
       - name: 确认 R8 生效（mapping.txt）
         run: |
           set -euo pipefail
-          test -s native/app/build/outputs/mapping/full/release/mapping.txt
-          wc -c native/app/build/outputs/mapping/full/release/mapping.txt
+          mapping=$(find native/app/build/outputs/mapping -name mapping.txt | head -n 1)
+          test -s "$mapping"
+          wc -c "$mapping"
 
       - name: 校验插件运行时类名未被 R8 重打包（批次 75）
         run: |
@@ -376,7 +377,7 @@ jobs:
             giac-host-build.log
             ndk-setup.log
             ndk-info.txt
-            native/app/build/outputs/mapping/full/release/mapping.txt
+            native/app/build/outputs/mapping/**/mapping.txt
             native/app/build/test-results/testFullDebugUnitTest/**
             native/plugin-math-tools/build/test-results/testDebugUnitTest/**
           if-no-files-found: ignore
