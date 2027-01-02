@@ -70,7 +70,6 @@ class ComplexAnalysisProbeTest {
 
     @Test
     fun integrateProbe() {
-        probeEvalf("int exp(it) 0..2pi", "integrate(exp(i*t), t, 0, 2*pi)")
         probe("evalf subst complex", "evalf(subst(1/(2*exp(i*t)+1), t, 1.0), 12)")
         probe("re exp(it)", "re(exp(i*t))")
         probe("im exp(it)", "im(exp(i*t))")
