@@ -2404,3 +2404,41 @@ F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进
 ### 遗留
 - 本批不发插件 Release / tag / index，计划批次 102 发布。
 - 需在批次 102 前补跑完整 CI（确认 app 单测 + 探针输出）并回填最终证据。
+
+## 2027-01-02 · 批次 102：复变插件收口（真 Giac 探针 + CI 全绿 + Release 1.0.0）
+
+### 真 Giac 探针实测（host linux-x86_64，run 53242796622）
+- `residue(1/(z^2+1), z, i)` → `1/(2*i)`（`evalf` → `-0.5*i`）；`residue(exp(z)/z^5, z, 0)` → `1/24`；
+  `residue(1/(z-1)^2, z, 1)` → `0`；`residue(sin(z)/z, z, 0)` → `0`（0 点解析，`limit` = 1）。
+  其余：`residue(1/(z^2+1), z, -i)` → `1/(-2*i)`；`residue(exp(z)/(z-1), z, 1)` → `exp(1)`。
+- **`solve(z^2+1=0, z)` → `[]`（host 默认 `solve` 只给实根）**；`cSolve(z^2+1=0, z)` → `list[i,-i]`、
+  `cSolve(z^2+2*z+5=0, z)` → `list[-1+2*i,-1-2*i]`、`cZeros(z^2+1, z)` → `[-i,i]`；`proots([1,0,1])` 未求值。
+- `denom(1/(z^2+1))` → `z^2+1`；`denom(exp(z)/z^5)` → `z^5`；`denom(tan(z))` → `1`、`numer(tan(z))` → `tan(z)`
+  （超越函数检测不出，留数定理路径回退数值 Simpson）。
+- `limit((z-i)/(z^2+1), z, i)` → `1/(2*i)`；`limit((1/(z^2+1)), z, i)` → `infinity`；`limit(exp(z)/z^5, z, 0)` → `infinity`；
+  `limit((z-0)^5*(exp(z)/z^5), z, 0)` → `1`。
+- 留数定理：`2*pi*i*(residue(1/(z^2+1),z,i)+residue(...,-i))` → `0`（|z|=2，两极点留数抵消）；
+  `evalf(2*pi*i*sum(residue(1/(z^2+1), z, k*i), k=1..1), 12)` → `3.14159265359`（|z-i|=1 → π）。
+- Simpson 展开式 n=16：|z|=2 → `-0.104636054940259e-14+0.697573699601726e-15*i`（≈0）；
+  |z-i|=1 → `3.13754991336773`（n=64 更接近 π）。
+
+### 修复
+- `solveComplexRoots` 改走 `cSolve`（`cZeros` → `solve` 回退）并去重；`sin(z)/z @ 0` 真值断言改为留数 0；
+  奇点阶数检测扩到 8 阶（`exp(z)/z^5` → 5 阶极点）。
+- `numericIntegral` 的 Simpson 由带符号 `k` 的 `sum(subst(...))` 改为逐节点 `evalf(subst(...))` 展开加权求和。
+- 探针 `ComplexAnalysisProbeTest` 改为每表达式独立子 JVM + 6s 超时（`ComplexProbeChild`）；
+  native/release CI 的 Gradle 步骤加 shell 超时，卡死也能让 `if: always()` 回传日志。
+- 新增 `.github/workflows/complex-analysis-release.yml`；README / PLUGIN-API / PLUGIN-COMPLEX-ANALYSIS 补条目与实测记录。
+
+### CI 与发布
+- Native CI run **53242796622**（`9f877c6`）**全绿**：native success、release success、android-instrumented success、
+  plugin_tests=63 failures=0、app 单测 516 条全过（Batch101ComplexPluginTest 7 条 + ComplexAnalysisProbeTest 4 条）；
+  调试日志分支 `native-debug-53242796622`，成功报告分支 `native-success-53242796622`。
+- Release workflow run **53243410227** success（tag `plugin-complex-analysis-v1.0.0`）：
+  Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-complex-analysis-v1.0.0 ，
+  资产 `complex-analysis-1.0.0.zip` **42,712 字节**，sha256 `02c2118969fa1e2b8c2cacdfb57ee36457b8782f82e0e64f9db462a8e9ae456d`；
+  主分支 `plugins/index.json` 已加 `complex-analysis` 条目（commit `e537c80`，sha256/字节与资产一致）。
+
+### 遗留
+- `denom`/`numer` 对超越函数（`tan` 等）不可靠，极点/零点图会漏检；数值积分固定 64 段 Simpson 精度有限。
+- 绘图交互（缩放/平移/点击）暂未实现；`proots` 在 host Giac 不可用。

@@ -50,17 +50,56 @@
 - 使用插件自带 Canvas 视图 `ComplexPlaneView`，不依赖宿主已删的绘图类，也不跨模块引用
   math-tools 的 `PlotView`；E-Ink 主题下白底黑线灰阶，主题色取宿主语义色。
 
-## Giac 能力与限制
+## Giac 探针实测（host linux-x86_64，批次 102）
 
-- `residue(expr, z, point)` 可用：返回精确表达式（如 `-i/2`、`1/24`、`0`、`1`），
-  近似值由 `evalf(residue(...), digits)` 得到。
-- 极点/零点：`denom` / `numer` + `solve(..., z)` 只对有理式（多项式分母/分子）可靠；
-  超越函数（如 `tan(z)`、`exp(1/z)`、`log(z)`）的分母/奇点可能检测不全或无法用 `solve` 表示。
-- 留数定理路径要求 `solve` 能给出全部分母根；若根列表为空、含 `rootof`/未解出符号 `z`，
-  自动退回参数化积分或数值 Simpson，不会用不完整极点集硬算。
-- 探针实测 Giac 符号 `integrate` 对复值参数被积函数可能长时间不返回，因此插件**不使用符号 integrate**：
+`ComplexAnalysisProbeTest` 把每个表达式放进独立子 JVM 求值（单表达式超时 6s，超时即强杀），
+CI 日志 `GIAC_PROBE` 真实输出（run `53242796622` / `53242192118`）：
+
+| 表达式 | 实测输出 |
+| --- | --- |
+| `residue(1/(z^2+1), z, i)` | `1/(2*i)`（`evalf` → `-0.5*i`） |
+| `residue(1/(z^2+1), z, -i)` | `1/(-2*i)` |
+| `residue(exp(z)/z^5, z, 0)` | `1/24` |
+| `residue(1/(z-1)^2, z, 1)` | `0` |
+| `residue(sin(z)/z, z, 0)` | `0`（0 点解析；`limit(sin(z)/z, z, 0)` = `1`） |
+| `residue(1/(z*(z-1)), z, 0)` / `at 1` | `-1` / `1` |
+| `residue(exp(z)/(z-1), z, 1)` | `exp(1)` |
+| `solve(z^2+1=0, z)` | `[]`（**host 默认 `solve` 只返回实根**） |
+| `solve(z^2+2*z+5=0, z)` | `[]` |
+| `solve((z-1)^2*(z+2)=0, z)` | `list[-2,1]` |
+| `cSolve(z^2+1=0, z)` | `list[i,-i]` |
+| `cSolve(z^2+2*z+5=0, z)` | `list[-1+2*i,-1-2*i]` |
+| `cSolve(z^5=0, z)` | `list[0]` |
+| `cZeros(z^2+1, z)` | `[-i,i]` |
+| `proots([1,0,1])` | `proots([1,0,1])`（未求值，不可用） |
+| `denom(1/(z^2+1))` | `z^2+1` |
+| `denom(exp(z)/z^5)` | `z^5` |
+| `denom(tan(z))` / `numer(tan(z))` | `1` / `tan(z)`（超越函数检测不出） |
+| `numer((z^2-1)/(z^2+1))` | `z^2-1` |
+| `denom(sin(z)/z)` | `z` |
+| `limit((z-i)/(z^2+1), z, i)` | `1/(2*i)` |
+| `limit((1/(z^2+1)), z, i)` | `infinity` |
+| `limit((1/(z-1)^2), z, 1)` | `+infinity` |
+| `limit((z-0)^5*(exp(z)/z^5), z, 0)` | `1` |
+| `2*pi*i*(residue(...i)+residue(...-i))` | `0`（\|z\|=2 两极点留数和抵消） |
+| `evalf(2*pi*i*sum(residue(1/(z^2+1), z, k*i), k=1..1), 12)` | `3.14159265359`（\|z-i\|=1 → π） |
+| 展开式 Simpson n=16，\|z\|=2 | `-0.104636054940259e-14+0.697573699601726e-15*i`（≈0） |
+| 展开式 Simpson n=16，\|z-i\|=1 | `3.13754991336773`（n=16 近似；n=64 更逼近 π） |
+
+结论与实现约束：
+
+- `residue(expr, z, point)` 可用，返回精确表达式；`residue(sin(z)/z, z, 0)=0`（解析点留数为 0；
+  可去奇点由 `limit=1` 判定）。近似值由 `evalf(residue(...), digits)` 得到。
+- **host `solve` 只给实根**：`solve(z^2+1=0, z)` 返回 `[]`。插件找极点/零点统一走 `cSolve`，
+  其后依次回退 `cZeros` → `solve`；根列表去重（`z^5` 只返回 `list[0]`）。
+- `denom` / `numer` 只对有理式可靠；`tan(z)` 的 `denom=1`、`numer=tan(z)` 检测不出，
+  留数定理路径会因根列表为空退回数值 Simpson。
+- 复点 `limit` 正常：极点/可去/阶数判定按 `limit` 结果分类（阶数检测到 8 阶，`exp(z)/z^5` 为 5 阶）。
+- 探针实测符号 `integrate` 对复值参数被积函数不返回，因此插件**不使用符号 integrate**：
   精确结果只来自圆围道的留数定理；线段 / 矩形 / 自定义参数曲线统一用 Giac 内 Simpson 数值求和（64 段），
   页面标注「参数化积分（数值 Simpson 64 段）」。
+- Simpson 逐节点生成 `evalf(subst(g, t, t_k))` 后按权重求和（Kotlin 只拼字符串，数值全部 Giac 算），
+  不使用带符号 `k` 的 `sum(subst(...))`；旧探针/测试曾因无超时表达式拖住 CI（step 以 143 被取消）。
 - 数值积分兜底为固定 64 段复合 Simpson：对被积函数在围道附近变化剧烈、或围道极靠近奇点的情况精度下降，
   可改用更小半径/更平滑围道。
 - 围道不能穿过奇点（数值积分会发散；留数定理路径不检测边界上的极点）。
@@ -89,7 +128,8 @@ gradle -p native :plugin-complex-analysis:packagePluginZip
 
 ## 已知限制 / 后续
 
-- 本批次只准备插件模块与 CI 产物，**尚未**创建 `plugin-complex-analysis-v1.0.0` tag / Release / `plugins/index.json` 条目
-  （计划批次 102 发布）。
+- 已发布 **1.0.0**：tag `plugin-complex-analysis-v1.0.0` → GitHub Release 资产 `complex-analysis-1.0.0.zip`
+  （42,712 字节，sha256 `02c2118969fa1e2b8c2cacdfb57ee36457b8782f82e0e64f9db462a8e9ae456d`），
+  并写入 `main` 的 `plugins/index.json`。
 - 绘图交互（缩放/平移/点击查看）暂未实现；图为静态自适应视窗。
 - 不自算任何数值：近似值、极点坐标、积分值、留数、判断点是否在圆内全部经 Giac。
