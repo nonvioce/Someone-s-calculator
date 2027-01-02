@@ -147,6 +147,11 @@ gradle -p native :plugin-complex-analysis:packagePluginZip
 
 ## 已知限制 / 后续
 
+- 已发布 **1.1.0**：tag `plugin-complex-analysis-v1.1.0` → GitHub Release 资产 `complex-analysis-1.1.0.zip`
+  （57,830 字节，sha256 `688d2092d587c532d6d8ded638f38ca24f46bdcd0d4a7ae2b1a79ba40e9956f1`），
+  `main` 的 `plugins/index.json` 已由 commit `6255e89` 更新到 1.1.0 并与资产一致；
+  Native CI run `53247142366` 全绿（app 518 / plugin 71 / android-instrumented success），
+  Release workflow run `53247785831` success。
 - 已发布 **1.0.0**：tag `plugin-complex-analysis-v1.0.0` → GitHub Release 资产 `complex-analysis-1.0.0.zip`
   （42,712 字节，sha256 `02c2118969fa1e2b8c2cacdfb57ee36457b8782f82e0e64f9db462a8e9ae456d`），
   并写入 `main` 的 `plugins/index.json`。

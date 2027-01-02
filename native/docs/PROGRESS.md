@@ -2499,9 +2499,15 @@ F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进
 - 插件单测新增 8 条 review 回归；宿主 `Batch101ComplexPluginTest` 新增 2 条真 Giac 回归；
   探针新增 `cSolve(cos(z)=0,z)` / `tan2sincos` / `exp(1/z)` / `sin(1/z)` 实测输出。
 
+### 已核对未发现缺陷项
+- 极点/留数：`exp(z)/z^5` 5 阶极点/留数 1/24、`1/(z-1)^2` 2 阶留数 0、`sin(z)/z` 可去/留数 0、`tan(z)` 提示不完整并给主值候选；圆围道多极点求和与 `2*pi*i` 系数正确；非圆围道不使用留数定理（线段/矩形预检边界极点，自定义曲线仅数值）。
+- Simpson：端点权重 1/1、奇数内点 4、偶数内点 2、复值逐节点 evalf 正确；精确值走 Giac 精确表达式，近似位数取宿主 `approxDigits()`。
+- 解析/性能/集成：`list[...]` 与 `[...]` 根列表已补测锁定；自定义曲线采样合并单次批量 evalf；超越分母不盲目 cSolve 防超时；输入长度上限 600；`createFormulaView`/`isEInk`/`approxDigits` 用法与宿主类 keep（R8 + `check_plugin_runtime.py`）通过。
+
 ### 验证记录
 - 中间提交 `1ca6762` Native CI run **53246138936** 全绿：native/release/android-instrumented/report 全 success，
   app 单测 518 通过、plugin_tests=71 failures=0、`complex-analysis-1.1.0.zip` 57379 字节；
   Giac 复测：`cSolve(cos(z)=0,z) => list[-1/2*pi,1/2*pi]`、`denom(tan2sincos(tan(z))) => cos(z)`、
   `denom(exp(1/z)) => 1`、`numer(exp(1/z)) => exp(1/z)`、`denom(sin(1/z)) => 1`。
-- 最终提交与 1.1.0 Release/索引校验见后续回填。
+- 最终提交 `bb4f880` Native CI run **53247142366** 全绿：native/release/android-instrumented/report 全 success；app 单测 518 通过、plugin_tests=71 failures=0、`complex-analysis-1.1.0.zip` 57830 字节；release job 的 `check_plugin_runtime.py` 通过。
+- Release workflow run **53247785831** success（tag `plugin-complex-analysis-v1.1.0`）：Release https://github.com/nonvioce/Someone-s-calculator/releases/tag/plugin-complex-analysis-v1.1.0 ，资产 `complex-analysis-1.1.0.zip` **57,830 字节**，sha256 `688d2092d587c532d6d8ded638f38ca24f46bdcd0d4a7ae2b1a79ba40e9956f1`（下载复核 entries=classes.dex/manifest.json，manifest version=1.1.0）；主分支 `plugins/index.json` 由 commit `6255e89` 更新到 1.1.0，sha256/字节/url 与 Release 资产一致。
