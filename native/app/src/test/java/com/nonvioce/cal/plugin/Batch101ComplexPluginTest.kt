@@ -156,7 +156,8 @@ class Batch101ComplexPluginTest {
         assertTrue(r3.kind?.contains("极点") == true)
 
         val r4 = computeResidue("sin(z)/z", "0", 12)
-        assertComplex(r4.exact, 1.0, 0.0, label = "Res sin(z)/z at 0")
+        // sin(z)/z 在 0 解析：留数为 0（lim = 1 是可去奇点判定，不是留数）。
+        assertComplex(r4.exact, 0.0, 0.0, label = "Res sin(z)/z at 0")
         assertTrue(r4.kind?.contains("可去") == true)
 
         val r5 = computeResidue("1/(z*(z-1))", "0", 12)

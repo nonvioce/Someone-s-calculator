@@ -231,7 +231,7 @@ class ComplexAnalysisPluginTest {
             calls.add(expr)
             when {
                 expr.startsWith("denom(") -> "z^2+1"
-                expr.startsWith("solve(") -> "[i, -i]"
+                expr.startsWith("cSolve(") -> "[i, -i]"
                 expr.startsWith("evalf(abs(") -> "-0.5"
                 expr.startsWith("residue(") -> "1"
                 expr.startsWith("2*pi*i*") -> "2*pi*i"
@@ -243,6 +243,7 @@ class ComplexAnalysisPluginTest {
         assertTrue(out.method.contains("留数定理"))
         assertEquals("2*pi*i", out.exact)
         assertTrue(calls.any { it.startsWith("2*pi*i*") })
+        assertTrue(calls.any { it == "cSolve(((z^2+1))=0, z)" })
         assertTrue(calls.any { it == "residue((1/(z^2+1)), z, (i))" })
         assertTrue(calls.any { it == "residue((1/(z^2+1)), z, (-i))" })
     }

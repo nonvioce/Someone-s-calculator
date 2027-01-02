@@ -251,8 +251,7 @@ fun computeResidue(fRaw: String, pointRaw: String, digits: Int): ResidueOutcome 
 
 // ---------------------------------------------------------------- 极点 / 零点
 
-fun solveComplexRoots(expr: String): List<String>? {
-    val out = ComplexEval.raw("solve((($expr))=0, z)")
+private fun parseComplexRootList(out: String): List<String>? {
     if (ComplexEval.failed(out)) return null
     val lower = out.lowercase()
     if (lower.contains("rootof") || lower.contains("root_of") || lower.contains("_root")) return null
@@ -262,11 +261,32 @@ fun solveComplexRoots(expr: String): List<String>? {
         t.startsWith("[") && t.endsWith("]") -> t = t.substring(1, t.length - 1)
         t.startsWith("{") && t.endsWith("}") -> t = t.substring(1, t.length - 1)
     }
-    if (t.isBlank()) return null
+    if (t.isBlank()) return emptyList()
     val parts = splitTopLevel(t).map { it.trim() }.filter { it.isNotEmpty() }
-    if (parts.isEmpty()) return null
     if (parts.any { it.contains("z") || it.contains("rootof", true) || it.contains("integrate(") }) return null
     return parts
+}
+
+/**
+ * 求复根。实测 host Giac 默认 `solve(z^2+1=0, z)` 只返回实根（输出空列表 `[]`），
+ * 因此优先用复数求解 `cSolve`，不可用时退回 `cZeros` / `solve`。
+ * 重复根去重（避免 `z^5=0` 之类在多极点求和时重复计留数）。
+ */
+fun solveComplexRoots(expr: String): List<String>? {
+    val calls = listOf(
+        "cSolve((($expr))=0, z)",
+        "cSolve((($expr)), z)",
+        "cZeros((($expr)), z)",
+        "solve((($expr))=0, z)",
+    )
+    var anyParsed = false
+    for (call in calls) {
+        val out = ComplexEval.raw(call)
+        val roots = parseComplexRootList(out) ?: continue
+        anyParsed = true
+        if (roots.isNotEmpty()) return roots.distinct()
+    }
+    return if (anyParsed) emptyList() else null
 }
 
 fun denominatorExpr(f: String): String? {
