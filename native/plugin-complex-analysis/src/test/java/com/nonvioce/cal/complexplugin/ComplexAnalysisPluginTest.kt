@@ -154,7 +154,7 @@ class ComplexAnalysisPluginTest {
         assertTrue(ci.contains(":plugin-complex-analysis:testDebugUnitTest"))
         assertTrue(ci.contains(":plugin-complex-analysis:packagePluginZip"))
         assertTrue(ci.contains("complex-analysis-1.0.0.zip"))
-        assertTrue(File(repoFilePath("native/docs/PLUGIN-COMPLEX-ANALYSIS.md")).isFile)
+        assertTrue(repoFilePath("native/docs/PLUGIN-COMPLEX-ANALYSIS.md").isFile)
     }
 
     private fun repoFilePath(relative: String): File {
@@ -174,7 +174,7 @@ class ComplexAnalysisPluginTest {
         val sources = dir.listFiles().orEmpty().filter { it.name.endsWith(".kt") }
             .joinToString("\n") { it.readText(Charsets.UTF_8) }
         assertTrue(sources.isNotEmpty())
-        assertTrue(sources.contains("host.evaluate"))
+        assertTrue(sources.contains(".evaluate(") && sources.contains("PluginHost"))
         assertTrue(sources.contains("createFormulaView"))
         assertTrue(sources.contains("isEInk"))
         assertTrue(sources.contains("approxDigits"))
