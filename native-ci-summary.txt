@@ -1,0 +1,99 @@
+result=failure
+native_result=failure
+release_result=cancelled
+sha=212e8bbcc140427dd835d4676aed03ea379e78de
+run_id=53236560638
+--- env / step outcomes ---
+outcomes: sdk=success dart=success golden=success gradle=success build=failure
+ANDROID_HOME=/usr/local/lib/android/sdk
+--- java ---
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)
+--- dart ---
+Dart SDK version: 3.13.5 (stable) (Tue Sep 29 01:00:52 2026 -0700) on "linux_x64"
+--- gradle ---
+
+------------------------------------------------------------
+Gradle 9.5.0
+------------------------------------------------------------
+
+Build time:    2026-04-28 12:05:30 UTC
+Revision:      3fe117d68f3907790f3809f121aa36303a9151f8
+
+--- platforms ---
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+android-37.2-ext25
+android-38.0-beta1
+android-38.0-beta2
+--- build-tools ---
+34.0.0
+35.0.0
+35.0.1
+36.0.0
+36.1.0
+37.0.0
+--- apk ---
+apk=native/app/build/outputs/apk/full/debug/app-full-debug.apk
+file-size=11655115 (11.12 MB)
+  lib: 6004738 (5.73 MB)
+  dex: 4592083 (4.38 MB)
+  other: 587617 (0.56 MB)
+  res: 310663 (0.30 MB)
+  assets: 4867 (0.00 MB)
+--- badging ---
+no badging.txt
+--- release apk ---
+no release apk-size.txt
+--- release badging (head) ---
+no release badging.txt
+--- release signing check ---
+no release signing-check.txt
+--- release tests ---
+no release test-summary.txt
+--- release r8 mapping ---
+no release r8-mapping-info.txt
+--- giac (native) ---
+lib-size=10984432
+host-lib-size=27187480
+lib=native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+giac_commit=e6a23b066e3469e3b67e7288758dad65c84531f6
+giac_sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+android_seconds=50
+host_seconds=3
+ndk=/usr/local/lib/android/sdk/ndk/27.0.12077973
+ndk_version=27.0.12077973
+cxx_version=Android (12027248, +pgo, +bolt, +lto, +mlgo, based on r522817) clang version 18.0.1 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+--- giac (release) ---
+no release giac-size.txt
+no release giac-probe.txt
+--- plugin ---
+plugin_tests=63 failures=0 errors=0 skipped=0
+zip=native/plugin-math-tools/build/dist/math-tools-1.1.5.zip bytes=137242
+zip=native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip bytes=2153
+zip=native/plugin-mcp-server/build/dist/mcp-server-1.0.2.zip bytes=42004
+zip=native/plugin-complex-analysis/build/dist/complex-analysis-1.0.0.zip bytes=42599
+--- golden ---
+version 2
+parse 35
+solutions 26
+valueTex 14
+exprDoc 63
+slotPath 2
