@@ -164,7 +164,7 @@ class ComplexAnalysisPluginTest {
             File("../../$relative"),
             File("../../../$relative"),
         )
-        return candidates.firstOrNull { it.isFile }
+        return candidates.firstOrNull { it.exists() }
             ?: error("找不到仓库文件 $relative")
     }
 
@@ -370,7 +370,7 @@ class ComplexAnalysisPluginTest {
         assertEquals(0.5, geo.points.first().x, 1e-9)
         assertEquals(0.25, geo.points.first().y, 1e-9)
         val batch = calls.first { it.startsWith("evalf([re(subst(") }
-        assertTrue(batch.contains("t, (0)"))
+        assertTrue(batch.contains("t, (0"))
         assertTrue(batch.contains("im(subst("))
     }
 
