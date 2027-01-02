@@ -1,6 +1,16 @@
 {
   "plugins": [
     {
+      "id": "complex-analysis",
+      "name": "复变函数",
+      "version": "1.0.0",
+      "description": "复变函数插件：复积分（圆/线段/矩形/自定义围道）、留数计算与围道奇点分布图，计算全部走 Giac",
+      "minAppVersion": "2.1.2",
+      "sha256": "02c2118969fa1e2b8c2cacdfb57ee36457b8782f82e0e64f9db462a8e9ae456d",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-complex-analysis-v1.0.0/complex-analysis-1.0.0.zip",
+      "sizeBytes": 42712
+    },
+    {
       "id": "eink-theme",
       "name": "E-Ink 主题",
       "version": "1.0.0",
