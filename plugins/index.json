@@ -3,12 +3,12 @@
     {
       "id": "complex-analysis",
       "name": "复变函数",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "复变函数插件：复积分（圆/线段/矩形/自定义围道）、留数计算与围道奇点分布图，计算全部走 Giac",
       "minAppVersion": "2.1.2",
-      "sha256": "02c2118969fa1e2b8c2cacdfb57ee36457b8782f82e0e64f9db462a8e9ae456d",
-      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-complex-analysis-v1.0.0/complex-analysis-1.0.0.zip",
-      "sizeBytes": 42712
+      "sha256": "688d2092d587c532d6d8ded638f38ca24f46bdcd0d4a7ae2b1a79ba40e9956f1",
+      "url": "https://github.com/nonvioce/Someone-s-calculator/releases/download/plugin-complex-analysis-v1.1.0/complex-analysis-1.1.0.zip",
+      "sizeBytes": 57830
     },
     {
       "id": "eink-theme",
