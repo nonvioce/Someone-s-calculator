@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.util.TypedValue
 import android.view.View
@@ -77,6 +79,55 @@ internal open class ComplexPageScaffold(
     val eInk: Boolean = eInk
     val theme = ComplexTheme(hostContext, eInk)
     val content = LinearLayout(hostContext)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var taskGeneration = 0
+    private var taskDetached = false
+    private var activeButton: Button? = null
+    private var taskBusy = false
+
+    fun isTaskBusy(): Boolean = taskBusy
+
+    /**
+     * 在后台线程执行阻塞的 host.evaluate 计算，结果回主线程渲染。
+     * 页面 detach（旋转/退出/工具页销毁）后旧任务结果直接丢弃，避免操作已分离的 View。
+     */
+    fun <T> startTask(
+        button: Button,
+        work: () -> T,
+        onSuccess: (T) -> Unit,
+        onFailure: (Throwable) -> Unit,
+    ): Boolean {
+        if (taskBusy) return false
+        taskBusy = true
+        activeButton = button
+        button.isEnabled = false
+        val token = ++taskGeneration
+        Thread {
+            val result = runCatching(work)
+            mainHandler.post {
+                if (taskDetached || token != taskGeneration) return@post
+                taskBusy = false
+                activeButton = null
+                button.isEnabled = true
+                result.onSuccess(onSuccess).onFailure(onFailure)
+            }
+        }.start()
+        return true
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        taskDetached = false
+    }
+
+    override fun onDetachedFromWindow() {
+        taskDetached = true
+        taskGeneration++
+        taskBusy = false
+        activeButton?.isEnabled = true
+        activeButton = null
+        super.onDetachedFromWindow()
+    }
 
     init {
         isFillViewport = true
@@ -164,6 +215,20 @@ internal open class ComplexPageScaffold(
         ).apply { topMargin = hostContext.dp(10) }
     }
 
+    /** 紧凑次级按钮（图缩放/平移等），不抢主操作按钮的视觉层级。 */
+    fun compactButton(text: String, onClick: () -> Unit): Button = Button(hostContext).apply {
+        this.text = text
+        textSize = 12f
+        isAllCaps = false
+        setTextColor(theme.onSurface)
+        backgroundTintList = ColorStateList.valueOf(theme.surface)
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { rightMargin = hostContext.dp(8) }
+    }
+
     fun presetRow(presets: List<Pair<String, () -> Unit>>): HorizontalScrollView {
         val row = LinearLayout(hostContext).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -205,30 +270,8 @@ internal open class ComplexPageScaffold(
             textSize = fontSizeSp
             setTextColor(theme.onSurface)
             setPadding(0, hostContext.dp(4), 0, hostContext.dp(4))
+            setTextIsSelectable(true)
         }
-    }
-
-    fun addFormula(plain: String, fontSizeSp: Float = 18f) {
-        content.addView(formulaView(plain, fontSizeSp))
-    }
-
-    fun addBodyText(text: String, color: Int = theme.onSurface) {
-        content.addView(
-            TextView(hostContext).apply {
-                this.text = text
-                textSize = 14f
-                setTextColor(color)
-                setPadding(0, hostContext.dp(3), 0, hostContext.dp(3))
-            },
-        )
-    }
-
-    fun addError(text: String) {
-        addBodyText("错误：$text", theme.error)
-    }
-
-    fun clearContainer(container: LinearLayout) {
-        container.removeAllViews()
     }
 }
 
@@ -239,9 +282,6 @@ internal class ContourEditor(
     private val onKindChanged: () -> Unit = {},
 ) {
     private val ctx = scaffold.hostContext
-    val root = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-    }
     private val spinner: Spinner
     private val groups = mutableListOf<LinearLayout>()
 
@@ -358,22 +398,22 @@ internal class ContourEditor(
 
     fun readContour(): Contour = when (selectedKind()) {
         0 -> Contour.Circle(
-            cleanComplexExpr(circleZ0.text.toString(), "圆心 z0"),
-            cleanComplexExpr(circleR.text.toString(), "半径 R"),
+            cleanComplexNumberExpr(circleZ0.text.toString(), "圆心 z0"),
+            cleanComplexNumberExpr(circleR.text.toString(), "半径 R"),
         )
         1 -> Contour.Segment(
-            cleanComplexExpr(segA.text.toString(), "起点 A"),
-            cleanComplexExpr(segB.text.toString(), "终点 B"),
+            cleanComplexNumberExpr(segA.text.toString(), "起点 A"),
+            cleanComplexNumberExpr(segB.text.toString(), "终点 B"),
         )
         2 -> Contour.Rectangle(
-            cleanComplexExpr(rectZ0.text.toString(), "左下角 z0"),
-            cleanComplexExpr(rectW.text.toString(), "宽 w"),
-            cleanComplexExpr(rectH.text.toString(), "高 h"),
+            cleanComplexNumberExpr(rectZ0.text.toString(), "左下角 z0"),
+            cleanComplexNumberExpr(rectW.text.toString(), "宽 w"),
+            cleanComplexNumberExpr(rectH.text.toString(), "高 h"),
         )
         else -> Contour.Custom(
-            cleanComplexExpr(customZt.text.toString(), "参数方程 z(t)"),
-            cleanComplexExpr(customA.text.toString(), "t 的起点 a"),
-            cleanComplexExpr(customB.text.toString(), "t 的终点 b"),
+            cleanParamExpr(customZt.text.toString(), "参数方程 z(t)"),
+            cleanComplexNumberExpr(customA.text.toString(), "t 的起点 a"),
+            cleanComplexNumberExpr(customB.text.toString(), "t 的终点 b"),
         )
     }
 }

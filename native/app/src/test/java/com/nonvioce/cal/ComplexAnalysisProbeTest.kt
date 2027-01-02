@@ -149,6 +149,12 @@ class ComplexAnalysisProbeTest {
         probe("numer (z^2-1)/(z^2+1)", "numer((z^2-1)/(z^2+1))")
         probe("denom sin(z)/z", "denom(sin(z)/z)")
         probe("factor z^2+1", "factor(z^2+1)")
+        // 批次 103：核对超越函数说明，判断哪些可用作极点检测依据
+        probe("cSolve cos(z)=0", "cSolve(cos(z)=0, z)")
+        probe("denom tan2sincos tan(z)", "denom(tan2sincos(tan(z)))")
+        probe("denom exp(1/z)", "denom(exp(1/z))")
+        probe("numer exp(1/z)", "numer(exp(1/z))")
+        probe("denom sin(1/z)", "denom(sin(1/z))")
     }
 
     @Test

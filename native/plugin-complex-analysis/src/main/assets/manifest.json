@@ -1,7 +1,7 @@
 {
   "id": "complex-analysis",
   "name": "复变函数",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 3,
   "minAppVersion": "2.1.2",
   "entry": "com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin",

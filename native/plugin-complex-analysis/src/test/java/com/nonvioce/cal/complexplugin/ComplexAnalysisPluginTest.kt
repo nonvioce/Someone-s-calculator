@@ -132,14 +132,14 @@ class ComplexAnalysisPluginTest {
         val manifest = repoFile("native/plugin-complex-analysis/src/main/assets/manifest.json")
         assertTrue(manifest.contains("\"id\": \"complex-analysis\""))
         assertTrue(manifest.contains("\"name\": \"复变函数\""))
-        assertTrue(manifest.contains("\"version\": \"1.0.0\""))
+        assertTrue(manifest.contains("\"version\": \"1.1.0\""))
         assertTrue(manifest.contains("\"apiVersion\": 3"))
         assertTrue(manifest.contains("\"minAppVersion\": \"2.1.2\""))
         assertTrue(manifest.contains("\"entry\": \"com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin\""))
         assertTrue(manifest.contains("description"))
 
         val gradle = repoFile("native/plugin-complex-analysis/build.gradle.kts")
-        assertTrue(gradle.contains("val pluginVersion = \"1.0.0\""))
+        assertTrue(gradle.contains("val pluginVersion = \"1.1.0\""))
         assertTrue(gradle.contains("complex-analysis-\$pluginVersion.zip"))
         assertTrue(gradle.contains("compileOnly(project(\":plugin-api\"))"))
         assertTrue(gradle.contains("packagePluginZip"))
@@ -153,7 +153,7 @@ class ComplexAnalysisPluginTest {
         val ci = repoFile(".github/workflows/native-ci.yml")
         assertTrue(ci.contains(":plugin-complex-analysis:testDebugUnitTest"))
         assertTrue(ci.contains(":plugin-complex-analysis:packagePluginZip"))
-        assertTrue(ci.contains("complex-analysis-1.0.0.zip"))
+        assertTrue(ci.contains("complex-analysis-1.1.0.zip"))
         assertTrue(repoFilePath("native/docs/PLUGIN-COMPLEX-ANALYSIS.md").isFile)
     }
 
@@ -218,9 +218,9 @@ class ComplexAnalysisPluginTest {
     @Test
     fun residueRejectsUnevaluatedResult() {
         stubEval { expr ->
-            if (expr.startsWith("residue(")) "residue(1/(z^2+1), z, z0)" else "0"
+            if (expr.startsWith("residue(")) "residue(1/(z^2+1), z, 0)" else "0"
         }
-        val e = runCatching { computeResidue("1/(z^2+1)", "z0", 10) }.exceptionOrNull()
+        val e = runCatching { computeResidue("1/(z^2+1)", "0", 10) }.exceptionOrNull()
         assertTrue(e is ComplexInputException)
     }
 
@@ -230,9 +230,11 @@ class ComplexAnalysisPluginTest {
         stubEval { expr ->
             calls.add(expr)
             when {
+                expr == "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                expr == "evalf([re((2)), im((2))], 14)" -> "[2.0, 0.0]"
                 expr.startsWith("denom(") -> "z^2+1"
                 expr.startsWith("cSolve(") -> "[i, -i]"
-                expr.startsWith("evalf(abs(") -> "-0.5"
+                expr.startsWith("evalf(abs(") -> "0.5"
                 expr.startsWith("residue(") -> "1"
                 expr.startsWith("2*pi*i*") -> "2*pi*i"
                 expr.startsWith("evalf(") -> "6.2831853072*i"
@@ -252,6 +254,8 @@ class ComplexAnalysisPluginTest {
     fun segmentIntegralFallsBackToNumericWhenExactUnevaluated() {
         stubEval { expr ->
             when {
+                expr == "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                expr == "evalf([re((1+i)), im((1+i))], 14)" -> "[1.0, 1.0]"
                 expr.contains("integrate(") -> expr
                 expr.startsWith("evalf(") -> "-0.6666666667+0.6666666667*i"
                 else -> "ERROR: unexpected $expr"
@@ -269,6 +273,8 @@ class ComplexAnalysisPluginTest {
         stubEval { expr ->
             calls.add(expr)
             when {
+                expr.startsWith("evalf([re((0)), im((0))],") -> "[0.0, 0.0]"
+                expr.startsWith("evalf([re((2*pi)), im((2*pi))],") -> "[6.283185307179586, 0.0]"
                 expr.startsWith("evalf(") -> "6.2831853072*i"
                 else -> "ERROR: unexpected $expr"
             }
@@ -277,7 +283,7 @@ class ComplexAnalysisPluginTest {
         assertNull(out.exact)
         assertTrue(out.method.contains("数值"))
         assertEquals("6.2831853072*i", out.approx)
-        val simpsonCall = calls.first { it.startsWith("evalf(") }
+        val simpsonCall = calls.first { it.contains("evalf(subst(") }
         assertTrue(simpsonCall.contains("subst((1/(z^2+1)), z, ((exp(i*t)))"))
         assertTrue(simpsonCall.contains("diff((exp(i*t)), t)"))
         assertTrue(simpsonCall.contains("2*pi"))
@@ -319,6 +325,9 @@ class ComplexAnalysisPluginTest {
         val nums = parseNumberList("[0.0, -1.5, 2.0]")
         assertEquals(listOf(0.0, -1.5, 2.0), nums.map { it!! })
         assertTrue(parseNumberList("[]").isEmpty())
+        assertEquals("2*pi*i", normalizeComplexInput("2πi"))
+        assertEquals("2*pi*i", normalizeComplexInput("2π i"))
+        assertEquals("1-i", normalizeComplexInput("1−i"))
     }
 
     @Test
@@ -371,7 +380,7 @@ class ComplexAnalysisPluginTest {
                 else -> "ERROR: unexpected $expr"
             }
         }
-        val geo = contourGeometry(Contour.Custom("0.5+0.5*i", "0", "pi"), 10)
+        val geo = contourGeometry(Contour.Custom("0.5+0.5*i+0*t", "0", "pi"), 10)
         assertEquals(65, geo.points.size)
         assertTrue(geo.closed)
         assertEquals(0.5, geo.points.first().x, 1e-9)
@@ -412,5 +421,152 @@ class ComplexAnalysisPluginTest {
         assertTrue(singularityKind("1/(z-1)^2", "1")!!.contains("2 阶"))
         assertTrue(singularityKind("sin(z)/z", "0")!!.contains("可去"))
         assertTrue(singularityKind("exp(1/z)", "0")!!.contains("本性"))
+    }
+
+    // ---------------------------------------------------------------- 批次 103 review 回归
+
+    @Test
+    fun listRootFormatStripsWrapperAndParsesComplexRoots() {
+        stubEval { expr ->
+            when {
+                expr.startsWith("denom(") && expr.contains("z^2+2*z+5") -> "z^2+2*z+5"
+                expr.startsWith("denom(") -> "z^2+1"
+                expr.startsWith("cSolve(") && expr.contains("z^2+2*z+5") -> "list[-1+2*i,-1-2*i]"
+                expr.startsWith("cSolve(") -> "list[i,-i]"
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val scan = scanPoles("1/(z^2+1)")
+        assertTrue(scan.complete)
+        assertEquals(listOf("i", "-i"), scan.poles)
+        val scan2 = scanPoles("1/(z^2+2*z+5)")
+        assertEquals(listOf("-1+2*i", "-1-2*i"), scan2.poles)
+    }
+
+    @Test
+    fun poleOnCircleBoundaryIsRejectedInsteadOfSilentlyDropped() {
+        stubEval { expr ->
+            when {
+                expr == "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                expr == "evalf([re((1)), im((1))], 14)" -> "[1.0, 0.0]"
+                expr.startsWith("denom(") -> "z-1"
+                expr.startsWith("cSolve(") -> "list[1]"
+                expr.startsWith("evalf(abs(") -> "1.0"
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val e = runCatching { computeIntegral("1/(z-1)", Contour.Circle("0", "1"), 10) }.exceptionOrNull()
+        assertTrue(e is ComplexInputException)
+        assertTrue(e!!.message!!.contains("位于围道"))
+    }
+
+    @Test
+    fun inputRejectsFreeVariablesAndComplexRadius() {
+        assertTrue(runCatching { cleanFunctionExpr("a/z", "f(z)") }.exceptionOrNull() is ComplexInputException)
+        assertTrue(runCatching { cleanFunctionExpr("x^2+1", "f(z)") }.exceptionOrNull() is ComplexInputException)
+        assertTrue(runCatching { cleanComplexNumberExpr("z", "点 z0") }.exceptionOrNull() is ComplexInputException)
+        assertTrue(runCatching { cleanParamExpr("exp(i*z)", "参数方程") }.exceptionOrNull() is ComplexInputException)
+        assertTrue(runCatching { cleanParamExpr("1", "参数方程") }.exceptionOrNull() is ComplexInputException)
+        assertTrue(runCatching { cleanFunctionExpr("z=1", "f(z)") }.exceptionOrNull() is ComplexInputException)
+
+        stubEval { expr ->
+            when (expr) {
+                "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                "evalf([re((1+i)), im((1+i))], 14)" -> "[1.0, 1.0]"
+                "evalf([re((-1)), im((-1))], 14)" -> "[-1.0, 0.0]"
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val e = runCatching { contourGeometry(Contour.Circle("0", "1+i"), 10) }.exceptionOrNull()
+        assertTrue(e is ComplexInputException)
+        assertTrue(e!!.message!!.contains("实数"))
+        val e2 = runCatching { contourGeometry(Contour.Circle("0", "-1"), 10) }.exceptionOrNull()
+        assertTrue(e2 is ComplexInputException)
+    }
+
+    @Test
+    fun customOpenContourIsNotMarkedClosed() {
+        stubEval { expr ->
+            when {
+                expr == "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                expr == "evalf([re((pi)), im((pi))], 14)" -> "[3.141592653589793, 0.0]"
+                expr.startsWith("evalf([re(subst(") -> {
+                    val values = mutableListOf<String>()
+                    for (i in 0..64) {
+                        val ang = Math.PI * i / 64.0
+                        values.add(Math.cos(ang).toString())
+                        values.add(Math.sin(ang).toString())
+                    }
+                    values.joinToString(", ", "[", "]")
+                }
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val geo = contourGeometry(Contour.Custom("exp(i*t)", "0", "pi"), 10)
+        assertFalse(geo.closed)
+        assertEquals(65, geo.points.size)
+        assertEquals(1.0, geo.points.first().x, 1e-6)
+        assertEquals(-1.0, geo.points.last().x, 1e-6)
+    }
+
+    @Test
+    fun transcendentalPolesAreFlaggedIncompleteWithHint() {
+        stubEval { expr ->
+            if (expr.startsWith("denom(")) "cos(z)" else "ERROR: unexpected $expr"
+        }
+        val scan = scanPoles("tan(z)")
+        assertFalse(scan.complete)
+        assertTrue(scan.note!!.contains("漏检"))
+        assertTrue(scan.note!!.contains("cos(z)=0"))
+        assertNull(findPoles("tan(z)"))
+    }
+
+    @Test
+    fun transcendentalCircleIntegralFallsBackToNumericWithNote() {
+        stubEval { expr ->
+            when {
+                expr == "evalf([re((0)), im((0))], 14)" -> "[0.0, 0.0]"
+                expr == "evalf([re((1)), im((1))], 14)" -> "[1.0, 0.0]"
+                expr.startsWith("denom(") -> "cos(z)"
+                expr.startsWith("evalf(abs(") -> "0.0"
+                expr.startsWith("evalf(") -> "0.0"
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val out = computeIntegral("tan(z)", Contour.Circle("0", "1"), 10)
+        assertNull(out.exact)
+        assertTrue(out.method.contains("数值"))
+        assertTrue(out.note!!.contains("漏检"))
+        assertEquals("0.0", out.approx)
+    }
+
+    @Test
+    fun adaptiveSimpsonRefinesUntilErrorConverges() {
+        var simpsonCalls = 0
+        stubEval { expr ->
+            when {
+                expr.startsWith("evalf(abs(") -> "1e-11"
+                expr.startsWith("evalf(") -> {
+                    simpsonCalls++
+                    if (simpsonCalls == 1) "1.0" else "1.0000000001"
+                }
+                else -> "ERROR: unexpected $expr"
+            }
+        }
+        val res = adaptiveNumericIntegral("z", Contour.Segment("0", "1"), 10)!!
+        assertTrue(res.converged)
+        assertEquals(128, res.segments)
+        assertEquals("1e-11", res.errorEstimate)
+        assertEquals("1.0000000001", res.value)
+    }
+
+    @Test
+    fun fitBoundsDropsDistantSingularitySoContourStaysVisible() {
+        val b = fitBounds(
+            listOf(PlotPoint(-1.0, 0.0), PlotPoint(1.0, 0.0)),
+            listOf(SingularityInfo("1e6", 1e6, 0.0, "极点（1 阶，简单极点）", false)),
+        )
+        assertTrue(b.xMin > -100.0 && b.xMax < 100.0)
+        assertTrue(b.yMin > -100.0 && b.yMax < 100.0)
     }
 }

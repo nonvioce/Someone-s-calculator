@@ -3,6 +3,7 @@ package com.nonvioce.cal.plugin
 import android.content.Context
 import android.view.View
 import com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin
+import com.nonvioce.cal.complexplugin.ComplexInputException
 import com.nonvioce.cal.complexplugin.ComplexEval
 import com.nonvioce.cal.complexplugin.Contour
 import com.nonvioce.cal.complexplugin.computeIntegral
@@ -12,6 +13,7 @@ import com.nonvioce.cal.complexplugin.contourGeometry
 import com.nonvioce.cal.complexplugin.findPoles
 import com.nonvioce.cal.complexplugin.numericIntegral
 import com.nonvioce.cal.complexplugin.parseNumberList
+import com.nonvioce.cal.complexplugin.scanPoles
 import com.nonvioce.cal.tools.SymjaEvalPool
 import java.io.File
 import kotlin.math.PI
@@ -131,7 +133,7 @@ class Batch101ComplexPluginTest {
         )
         assertEquals("complex-analysis", manifest.id)
         assertEquals("复变函数", manifest.name)
-        assertEquals("1.0.0", manifest.version)
+        assertEquals("1.1.0", manifest.version)
         assertEquals(3, manifest.apiVersion)
         assertEquals("2.1.2", manifest.minAppVersion)
         assertEquals("com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin", manifest.entry)
@@ -235,9 +237,27 @@ class Batch101ComplexPluginTest {
 
         val custom = contourGeometry(Contour.Custom("exp(i*t)", "0", "pi"), 10)
         assertEquals(65, custom.points.size)
+        assertFalse("半圆参数曲线是开放曲线，不应补弦", custom.closed)
         assertEquals(1.0, custom.points.first().x, 1e-4)
         assertEquals(0.0, custom.points.first().y, 1e-4)
         assertEquals(-1.0, custom.points.last().x, 1e-4)
         assertEquals(0.0, custom.points.last().y, 1e-4)
+    }
+
+    // ---------------------------------------------------------------- 批次 103 review 回归（真 Giac）
+
+    @Test
+    fun poleOnCircleBoundaryIsRejectedWithRealGiac() {
+        val e = runCatching { computeIntegral("1/(z-1)", Contour.Circle("0", "1"), 12) }.exceptionOrNull()
+        assertTrue("围道经过极点应报错：$e", e is ComplexInputException)
+        assertTrue(e!!.message!!.contains("位于围道"))
+    }
+
+    @Test
+    fun transcendentalPoleScanIsFlaggedIncompleteWithRealGiac() {
+        val scan = scanPoles("tan(z)")
+        assertFalse("tan(z) 含无穷多极点，不应声称完整", scan.complete)
+        assertTrue("应给出漏检提示：${scan.note}", scan.note!!.contains("漏检"))
+        assertTrue(scan.note!!.contains("cos(z)=0"))
     }
 }
