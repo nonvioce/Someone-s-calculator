@@ -2392,6 +2392,15 @@ F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进
 ### 文档
 - 新增 `native/docs/PLUGIN-COMPLEX-ANALYSIS.md`。
 
+### 验证记录（截至本批收口）
+- CI run **53236560638**（`212e8bb`）：插件单测 **plugin_tests=63 failures=0 errors=0 skipped=0**，
+  插件 zip 产出 `native/plugin-complex-analysis/build/dist/complex-analysis-1.0.0.zip` **42,599 字节**；
+  app 单测编译曾报 `Batch101ComplexPluginTest` 跨模块 smart cast 错误，已随 `03e44b8` 修复。
+- Giac 探针：符号 `integrate` 在复值参数被积函数上长时间不返回（旧探针在 CI step 内挂住），
+  因此实现不使用符号 `integrate`，参数化围道统一用 Giac 内 Simpson 数值求和；圆围道精确结果走留数定理。
+- 因多个旧探针 CI run 占住 runner 且 GitHub API 限流，修复后的完整 app 单测/probe 最终 CI run 在本批 55 分钟窗口内未跑完；
+  代码已推送 main，后续批 102 发版前需确认 native CI 全绿并回填最终 run 号。
+
 ### 遗留
 - 本批不发插件 Release / tag / index，计划批次 102 发布。
-- 探针结论、CI run 与 zip 字节数待发版前回填。
+- 需在批次 102 前补跑完整 CI（确认 app 单测 + 探针输出）并回填最终证据。
