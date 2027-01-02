@@ -297,8 +297,8 @@ class ComplexAnalysisPluginTest {
         assertTrue(expr.contains("evalf(subst("))
         // n=8：9 个节点（0..8），奇数节点权重 4（4 个），偶数内点权重 2（3 个）。
         assertEquals(9, Regex("evalf\\(subst\\(").findAll(expr).count())
-        assertEquals(4, Regex("\\+4\\(evalf\\(subst\\(").findAll(expr).count())
-        assertEquals(3, Regex("\\+2\\(evalf\\(subst\\(").findAll(expr).count())
+        assertEquals(4, Regex("\\+4\\*\\(evalf\\(subst\\(").findAll(expr).count())
+        assertEquals(3, Regex("\\+2\\*\\(evalf\\(subst\\(").findAll(expr).count())
         assertFalse("不再使用符号 k 的 sum", expr.contains("sum(") || expr.contains("k="))
         assertTrue(expr.contains("z^2"))
         assertTrue(expr.contains("1+i"))

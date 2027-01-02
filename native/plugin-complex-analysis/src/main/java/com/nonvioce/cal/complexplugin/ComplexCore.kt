@@ -221,11 +221,11 @@ private fun isZeroText(raw: String): Boolean {
     return Regex("^[+-]?0+(?:\\.0+)?$").matches(t)
 }
 
-/** 判断 z0 处的奇点类型（全部通过 Giac limit，不自行计算）。 */
+/** 判断 z0 处的奇点类型（全部通过 Giac limit，不自行计算；阶数检测到 8 阶）。 */
 fun singularityKind(f: String, point: String): String? {
     val lim = ComplexEval.raw("limit((($f)), z, ($point))")
     if (isFiniteText(lim)) return "可去奇点/解析点"
-    for (k in 1..4) {
+    for (k in 1..8) {
         val r = ComplexEval.raw("limit((z-($point))^$k*(($f)), z, ($point))")
         if (isFiniteText(r) && !isZeroText(r)) {
             return if (k == 1) "极点（1 阶，简单极点）" else "极点（$k 阶）"

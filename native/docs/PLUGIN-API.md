@@ -2,7 +2,7 @@
 
 面向想给「计算器」写扩展的高级用户 / 插件作者。本文按仓库当前实现（`native/`，批次 87）编写，
 所有行为以源码为准：`plugin-api/`、`app/.../plugin/`、`plugin-math-tools/`、`plugin-eink-theme/`、
-`plugin-mcp-server/`。
+`plugin-mcp-server/`、`plugin-complex-analysis/`。
 
 ---
 
@@ -29,6 +29,11 @@
     `PluginHost.evaluate` 暴露 6 个只读 / 求值工具（`evaluate` / `differentiate` / `integrate` /
     `solve` / `simplify` / `numeric`，Giac 语法）与 `history://recent` 资源；不提供会话变量、
     LaTeX 工具与前台保活（宿主插件 API 3 尚未暴露这些能力）。
+  - `:plugin-complex-analysis`（「复变函数」，id=`complex-analysis`，API 3，批次 101/102）：注册 3 个工具页
+    `complex-integral`（复积分）/ `complex-residue`（留数）/ `complex-plane`（围道与奇点分布图）；
+    计算全部拼成 Giac 表达式经 `PluginHost.evaluate`（`residue` / `limit` / `denom` / `numer` /
+    `solve` / `subst` / `evalf`），围道绘图用插件自带 `Canvas` 视图，不依赖宿主绘图类。详见
+    `native/docs/PLUGIN-COMPLEX-ANALYSIS.md`。
 
 ---
 
