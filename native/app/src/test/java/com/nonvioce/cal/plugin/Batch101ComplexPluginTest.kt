@@ -259,5 +259,6 @@ class Batch101ComplexPluginTest {
         assertFalse("tan(z) 含无穷多极点，不应声称完整", scan.complete)
         assertTrue("应给出漏检提示：${scan.note}", scan.note!!.contains("漏检"))
         assertTrue(scan.note!!.contains("cos(z)=0"))
+        assertTrue("应通过 cos(z)=0 的 cSolve 列出主值候选极点：${scan.poles}", scan.poles.isNotEmpty())
     }
 }

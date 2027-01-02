@@ -2442,3 +2442,66 @@ F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进
 ### 遗留
 - `denom`/`numer` 对超越函数（`tan` 等）不可靠，极点/零点图会漏检；数值积分固定 64 段 Simpson 精度有限。
 - 绘图交互（缩放/平移/点击）暂未实现；`proots` 在 host Giac 不可用。
+
+## 2027-01-02 · 批次 103：复变插件 1.1.0 —— 深度 review + 补短板
+
+### Review 发现（编号 + 严重度 + 修法）
+- **F1（中）绘图输入校验缺失**：`contourGeometry` 对圆半径/矩形宽高/参数区间只取 `coordinatesOf(...).first`，
+  复数（如 `1+i`）被当成实部、负半径翻转方向、计算积分路径根本不校验围道。
+  修：新增 `validateContour`/`realValue`，要求半径/宽高为正实数、端点/区间为实数且非退化、坐标有限且不溢出；
+  `computeIntegral`/`computePlot`/`contourGeometry` 统一调用。
+- **F2（高）圆围道边界极点被静默丢弃**：`isInsideCircle` 仅在 `v<0` 判内部，极点落在 `|z-z0|=R`
+  上时既不算内部也不报错，留数定理返回 `0` 等伪精确值（如 `1/(z-1)` 沿 `|z|=1`）。
+  修：`circleRelation` 用比值与容差判边界并抛 `ComplexInputException`；线段/矩形新增路径经过已知极点检查。
+- **F3（中）超越函数奇点被当成"无极点"**：`denom(tan(z))=1`、`exp(1/z)` 的 `denom=1`，原 `findPoles`
+  把 denom 失败/无 z 都返回空列表，留数定理静默跳过、图上表现为无奇点。
+  修：新增 `scanPoles`/`scanZeros` 返回 `complete/note`；`tan/cot/sec/csc` 改写为 sin/cos（回退 `tan2sincos`），
+  对 `cos(z)/sin(z)` 分母用实测可用的 `cSolve(cos(z)=0,z)`（`list[-1/2*pi,1/2*pi]`）列出主值候选，
+  但标记不完整；`exp(1/z)`/`sin(1/z)` 等复合超越项同样标记不完整，页面明确提示「可能漏检」并保留数值回退。
+- **F4（高）Android 后台任务生命周期**：`host.evaluate` 在 Thread 中阻塞调用后直接 `View.post`，
+  旋转/页面销毁时无取消/代际保护，可能回调已 detach 的 View、残留 busy/泄漏；忙碌期预设仍改输入框。
+  修：`ComplexPageScaffold.startTask` 统一主线程 Handler + generation token + `onDetachedFromWindow` 丢弃结果；
+  忙碌期禁用主按钮并忽略预设重入。
+- **F5（中）输入健壮性**：`cleanComplexExpr` 只拦换行/分号/`:=`，`f(z)` 可出现 `a/z`、`x^2+1` 等自由变量，
+  点/围道可含 `z`，参数曲线可不含 `t` 或含 `z`；宿主超时/中文错误文本未全部归入失败。
+  修：按字段实现 `cleanFunctionExpr`/`cleanComplexNumberExpr`/`cleanParamExpr` 标识符白名单（z/t/i/pi+白名单函数），
+  拒绝赋值/比较/冒号等字符与超长输入；`ComplexEval.failed` 补 timeout/超时/内核忙/stuck/异常；
+  `approxText`/留数/根列表拒绝未求值 `integrate/subst/sum/limit/solve/rootof` 及含自由变量的根。
+- **F6（中）数值积分固定 64 段无误差控制**：改为 `adaptiveNumericIntegral` 64→128→256 段，
+  用 Giac `evalf(abs(S2-S1))` 作误差估计，收敛即停；到上限标记未收敛，页面显示估计误差/提示。
+- **F7（中）自定义参数曲线闭合判定错误**：原 `ContourGeometry(pts, true)` 把 `exp(i*t), t∈[0,π]` 半圆补成闭合弦。
+  修：按首尾距离相对尺度判断 closed；新增开放/闭合回归测试。
+- **F8（中）自适应视窗与极端坐标**：`fitBounds` 总是纳入原点和所有奇点，极远极点把围道压成不可见小点；
+  `ComplexPlaneView` 刻度循环 `Double.toInt()` 在极远坐标会饱和越界；大/小刻度标签重叠。
+  修：仅纳入与围道尺度相近的原点/奇点，far 奇点不参与 bounds 但页面提示可拖拽/缩放查看；
+  用 Double 步进 + 上限保护、极大/极小刻度改科学计数法，补有限性/溢出检查。
+- **F9（中）深色主题标记对比度**：极点红 `#C62828` / 零点蓝 `#1565C0` 在深色背景下对比度不足。
+  修：按背景亮度自动切亮色（`#FF8A80` / `#82B1FF`），E-Ink 仍白底黑线。
+- **F10（中）`2πi` 归一化错误**：先替换 π→pi 后 `2πi` 成 `2pii`，原数字/pi 与数字/i 规则均不匹配。
+  修：先处理 `pi*i` 再处理数字*pi/数字*i，补单测。
+- **F11（低）`parseNumberList` 对 `list[...]` 只剥前缀未剥尾括号**（坐标输出为 `[...]` 未触发；
+  `parseComplexRootList` 原实现已正确剥两端）；统一 `stripListWrapper` 避免两套解析分叉。
+- **F12（低）代码卫生**：删除未调用的 `exactParametricIntegral`、`ContourEditor.root` 与未使用 UI helper；
+  合并三页重复的 Thread/post 代码为 `startTask`；统一 `list[...]`/错误文本/根合法性校验。
+- **F13（低）版本/CI 契约**：`manifest.json`、`build.gradle.kts`、`native-ci.yml` 内硬编码 `1.0.0` zip 名统一升到 `1.1.0`；
+  补 review 回归测试（根格式、边界极点、自由变量、开放曲线、超越提示、自适应误差、远极点 fitBounds）
+  与 host 真 Giac 回归（边界极点拒绝、tan 极点不完整提示+主值候选）。
+
+### 改进项
+- 奇点检测：超越函数不静默；tan/cot 改写 + `cSolve(cos(z)=0,z)` 主值候选（不完整标记）；页面提示漏检。
+- 数值积分：自适应 Simpson 64→256 + 误差估计 + 未收敛提示；圆围道极点在边界明确报错。
+- 绘图：放大/缩小/复位按钮、双指缩放、单指拖动、点击标记选中显示信息；等比例视窗；远奇点提示；
+  深色/E-Ink 高对比；开放曲线不误闭合。
+- UI/输入：分字段校验与清晰中文错误；结果可选中多行排版；估计误差/提示分开展示。
+- 生命周期：后台任务代际/丢弃，防旋转/销毁回调和快速重入。
+
+### 测试
+- 插件单测新增 8 条 review 回归；宿主 `Batch101ComplexPluginTest` 新增 2 条真 Giac 回归；
+  探针新增 `cSolve(cos(z)=0,z)` / `tan2sincos` / `exp(1/z)` / `sin(1/z)` 实测输出。
+
+### 验证记录
+- 中间提交 `1ca6762` Native CI run **53246138936** 全绿：native/release/android-instrumented/report 全 success，
+  app 单测 518 通过、plugin_tests=71 failures=0、`complex-analysis-1.1.0.zip` 57379 字节；
+  Giac 复测：`cSolve(cos(z)=0,z) => list[-1/2*pi,1/2*pi]`、`denom(tan2sincos(tan(z))) => cos(z)`、
+  `denom(exp(1/z)) => 1`、`numer(exp(1/z)) => exp(1/z)`、`denom(sin(1/z)) => 1`。
+- 最终提交与 1.1.0 Release/索引校验见后续回填。

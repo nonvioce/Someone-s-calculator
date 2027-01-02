@@ -512,13 +512,18 @@ class ComplexAnalysisPluginTest {
     @Test
     fun transcendentalPolesAreFlaggedIncompleteWithHint() {
         stubEval { expr ->
-            if (expr.startsWith("denom(")) "cos(z)" else "ERROR: unexpected $expr"
+            when {
+                expr.startsWith("denom(") -> "cos(z)"
+                expr.startsWith("cSolve(") -> "list[-1/2*pi,1/2*pi]"
+                else -> "ERROR: unexpected $expr"
+            }
         }
         val scan = scanPoles("tan(z)")
         assertFalse(scan.complete)
         assertTrue(scan.note!!.contains("漏检"))
         assertTrue(scan.note!!.contains("cos(z)=0"))
-        assertNull(findPoles("tan(z)"))
+        assertEquals(listOf("-1/2*pi", "1/2*pi"), scan.poles)
+        assertNull("不完整扫描不冒充完整极点列表", findPoles("tan(z)"))
     }
 
     @Test

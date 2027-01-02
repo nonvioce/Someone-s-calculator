@@ -556,6 +556,14 @@ data class PoleScan(
     val note: String?,
 )
 
+private fun stripOuterParens(raw: String): String {
+    var t = raw.trim()
+    while (t.startsWith("(") && t.endsWith(")") && t.length > 2) {
+        t = t.substring(1, t.length - 1).trim()
+    }
+    return t
+}
+
 private fun denomRaw(expr: String): String? {
     val d = ComplexEval.raw("denom(($expr))")
     if (ComplexEval.failed(d)) return null
@@ -576,17 +584,37 @@ fun denominatorExpr(f: String): String? {
  */
 fun scanPoles(f: String): PoleScan {
     val r = rewriteTrigReciprocals(f)
-    val d = denomRaw(r)
+    var d = denomRaw(r)
         ?: return PoleScan(emptyList(), false, "Giac denom 求值失败，极点检测不完整")
-    val dNames = transcendentalNames(d)
+    var dNames = transcendentalNames(d)
     val hadRecipTrig = Regex("(?i)\\b(tan|cot|sec|csc)\\s*\\(").containsMatchIn(f)
+    val needsAltDenom = hadRecipTrig &&
+        (dNames.isEmpty() || dNames.any { it == "tan" || it == "cot" || it == "sec" || it == "csc" })
+    if (needsAltDenom) {
+        // 若 Giac 把 sin/cos 化简回 tan 导致 denom 丢失 cos 因子，用 tan2sincos 再取一次分母。
+        val alt = denomRaw("tan2sincos(($f))")
+        if (alt != null) {
+            val altNames = transcendentalNames(alt)
+            if (altNames.isNotEmpty() &&
+                altNames.none { it == "tan" || it == "cot" || it == "sec" || it == "csc" }
+            ) {
+                d = alt
+                dNames = altNames
+            }
+        }
+    }
     if (dNames.isNotEmpty()) {
         val hint = if (hadRecipTrig) "（如 tan(z) 奇点在 cos(z)=0，可能有无穷多个）" else ""
-        return PoleScan(
-            emptyList(),
-            false,
-            "分母含超越函数 ${dNames.joinToString("、")}$hint，极点可能漏检或有无穷多个，未使用留数定理",
-        )
+        // 实测 host Giac：cSolve(cos(z)=0,z) 约 83ms 返回 list[-1/2*pi,1/2*pi]（有限主值候选）；
+        // 只对纯 cos(z)/sin(z) 分母尝试，其余超越分母不冒险调用求解器。
+        val core = stripOuterParens(d)
+        val roots = if (core == "cos(z)" || core == "sin(z)") solveComplexRoots(d) else null
+        val note = if (!roots.isNullOrEmpty()) {
+            "分母含超越函数 ${dNames.joinToString("、")}$hint，仅列出 Giac 求得的有限候选极点（可能漏检/有无穷多个），未使用留数定理"
+        } else {
+            "分母含超越函数 ${dNames.joinToString("、")}$hint，极点可能漏检或有无穷多个，未使用留数定理"
+        }
+        return PoleScan(roots ?: emptyList(), false, note)
     }
     if (hadRecipTrig) {
         // 即使 Giac 把 sin(z)/cos(z) 化简回 tan(z) 导致 denom 丢失 cos 因子，也必须判定不完整。
