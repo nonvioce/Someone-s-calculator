@@ -1,0 +1,9 @@
+{
+  "id": "complex-analysis",
+  "name": "复变函数",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minAppVersion": "2.1.2",
+  "entry": "com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin",
+  "description": "复变函数插件：复积分（圆/线段/矩形/自定义围道）、留数计算与围道奇点分布图，计算全部走 Giac"
+}

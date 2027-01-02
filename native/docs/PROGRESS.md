@@ -2368,3 +2368,30 @@ F-Droid 的 Inclusion Policy 明确软件「不应下载额外的可执行二进
   https://github.com/nonvioce/Someone-s-calculator/releases/tag/v2.1.2
   （draft=false，**prerelease=false**，占 Latest）；资产 `app-arm64-v8a-release.apk` **8,689,770 字节**，
   sha256 `396b6ba27efb0ee490857f93c5d2cf629b92021df55c95d4cede270c29f61d57`。
+
+## 2027-01-02 · 批次 101：新插件「复变函数」（复积分 / 留数 / 围道与奇点图）
+
+### 需求
+扩展复变函数能力，对标 Mathematica 的 `Integrate` 做复积分、`Residue` 求留数，并绘制围道与奇点分布图。
+
+### 实现
+- 新模块 `native/plugin-complex-analysis/`：`manifest.json`（id=`complex-analysis`、version=1.0.0、apiVersion=3、
+  minAppVersion=2.1.2、entry=`com.nonvioce.cal.complexplugin.ComplexAnalysisPlugin`）、
+  Gradle 模块与 `packagePluginZip`（d8 → classes.dex + manifest.json → `build/dist/complex-analysis-1.0.0.zip`）。
+- 入口注册 3 个工具页：`complex-integral`（复积分）、`complex-residue`（留数）、`complex-plane`（围道与奇点分布图）。
+- 计算全部走宿主 `PluginHost.evaluate`（Giac）：`residue` / `limit` / `denom` / `numer` / `solve` /
+  `integrate` / `subst` / `sum` + `evalf`；Kotlin 只做输入解析、表达式拼接、排版与坐标换算。
+- 复积分：圆围道优先留数定理 `2πi·ΣRes`，否则参数化积分（精确）与 64 段 Simpson 数值兜底；
+  支持圆形/线段/矩形/自定义参数化围道与常见例子预设。
+- 留数：精确 + evalf 近似 + 奇点类型（可去/1..4 阶极点/本性），可选圆围道校核。
+- 绘图：插件自绘 `ComplexPlaneView`（Canvas，不依赖宿主绘图类，不引用 math-tools），
+  画 Re/Im 轴、网格刻度、围道、极点/零点/可去/本性标记与图例；配色兼容 E-Ink 与宿主主题。
+- 单测：插件模块 `ComplexAnalysisPluginTest` + 宿主 `Batch101ComplexPluginTest`（真实 host Giac 真值）+ `ComplexAnalysisProbeTest`。
+- CI：`native-ci.yml` 接入插件单测/打包/上传 artifact/androidTest 资产/报告。
+
+### 文档
+- 新增 `native/docs/PLUGIN-COMPLEX-ANALYSIS.md`。
+
+### 遗留
+- 本批不发插件 Release / tag / index，计划批次 102 发布。
+- 探针结论、CI run 与 zip 字节数待发版前回填。

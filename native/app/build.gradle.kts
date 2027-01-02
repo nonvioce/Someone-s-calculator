@@ -206,6 +206,7 @@ dependencies {
 
     // 工具实现已迁 plugin-math-tools；宿主 JVM 单测仍复用其纯逻辑类（不进 APK）。
     testImplementation(project(":plugin-math-tools"))
+    testImplementation(project(":plugin-complex-analysis"))
     testImplementation("junit:junit:4.13.2")
     // Android 的 org.json 在本地 JVM 单测里是空实现，测试侧显式引入实现。
     testImplementation("org.json:json:20240303")
