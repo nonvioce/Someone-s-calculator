@@ -319,25 +319,30 @@ private fun exactParametricIntegral(f: String, contour: Contour): String? {
     return out
 }
 
-private fun simpsonPiece(f: String, piece: ParamPiece, n: Int): String {
-    val half = n / 2
+private fun simpsonPiece(f: String, piece: ParamPiece, n: Int, prec: Int): String {
     val a = "(${piece.a})"
     val b = "(${piece.b})"
     val h = "(($b)-($a))/$n"
     val g = integrandExpr(f, piece)
-    fun node(j: String): String = "$a+($j)*($h)"
-    val odd = "sum(subst(($g), t, ${node("2*k+1")}), k=0..${half - 1})"
-    val even = "sum(subst(($g), t, ${node("2*k")}), k=1..${half - 1})"
-    val bracket = "subst(($g), t, $a)+subst(($g), t, $b)+4*($odd)+2*($even)"
-    return "($h)/3*($bracket)"
+    fun node(j: Int): String = "$a+($j)*($h)"
+    // 逐节点在 Giac 内数值求值后再做 Simpson 加权：不用带符号 k 的 sum/subst，
+    // 避免 Giac 把 64 个复指数项当符号和展开造成长时间不返回/内存膨胀。
+    fun valueAt(j: Int): String = "evalf(subst(($g), t, ${node(j)}), $prec)"
+    val parts = mutableListOf<String>()
+    parts.add(valueAt(0))
+    parts.add(valueAt(n))
+    for (j in 1 until n step 2) parts.add("4*(${valueAt(j)})")
+    for (j in 2 until n step 2) parts.add("2*(${valueAt(j)})")
+    return "($h)/3*(${parts.joinToString("+")})"
 }
 
 /** 复积分数值兜底：Simpson 公式，被积函数与求和全部在 Giac 内求值。 */
 fun numericIntegral(f: String, contour: Contour, digits: Int, n: Int = 64): String? {
     require(n >= 2 && n % 2 == 0) { "n 必须为正偶数" }
+    val prec = (digits + 4).coerceIn(4, 15)
     val pieces = paramPieces(contour)
-    val sum = pieces.joinToString("+") { simpsonPiece(f, it, n) }
-    val out = ComplexEval.raw("evalf(($sum), ${(digits + 4).coerceIn(4, 15)})")
+    val sum = pieces.joinToString("+") { simpsonPiece(f, it, n, prec) }
+    val out = ComplexEval.raw("evalf(($sum), $prec)")
     if (ComplexEval.failed(out)) return null
     val lower = out.lowercase()
     if (lower.contains("sum(") || lower.contains("subst(") || lower.contains("integrate(")) return null

@@ -280,7 +280,8 @@ class ComplexAnalysisPluginTest {
         assertTrue(simpsonCall.contains("subst((1/(z^2+1)), z, ((exp(i*t)))"))
         assertTrue(simpsonCall.contains("diff((exp(i*t)), t)"))
         assertTrue(simpsonCall.contains("2*pi"))
-        assertTrue(simpsonCall.contains("sum(subst("))
+        assertTrue(simpsonCall.contains("evalf(subst("))
+        assertTrue(simpsonCall.contains("4*(") && simpsonCall.contains("2*("))
     }
 
     @Test
@@ -293,9 +294,12 @@ class ComplexAnalysisPluginTest {
         val out = numericIntegral("z^2", Contour.Segment("0", "1+i"), 10, n = 8)
         assertEquals("1.0", out)
         val expr = calls.single()
-        assertTrue(expr.contains("sum(subst("))
-        assertTrue(expr.contains("k=0..3"))
-        assertTrue(expr.contains("k=1..3"))
+        assertTrue(expr.contains("evalf(subst("))
+        // n=8：9 个节点（0..8），奇数节点权重 4（4 个），偶数内点权重 2（3 个）。
+        assertEquals(9, Regex("evalf\\(subst\\(").findAll(expr).count())
+        assertEquals(4, Regex("\\+4\\(evalf\\(subst\\(").findAll(expr).count())
+        assertEquals(3, Regex("\\+2\\(evalf\\(subst\\(").findAll(expr).count())
+        assertFalse("不再使用符号 k 的 sum", expr.contains("sum(") || expr.contains("k="))
         assertTrue(expr.contains("z^2"))
         assertTrue(expr.contains("1+i"))
     }
