@@ -1,0 +1,32 @@
+result=failure
+native_result=failure
+release_result=cancelled
+sha=ee03fe1969a908dc5683dcfbba5c7c39f8e10108
+run_id=53237900522
+--- env / step outcomes ---
+no native-env.txt
+--- apk ---
+no apk-size.txt
+--- badging ---
+no badging.txt
+--- release apk ---
+no release apk-size.txt
+--- release badging (head) ---
+no release badging.txt
+--- release signing check ---
+no release signing-check.txt
+--- release tests ---
+no release test-summary.txt
+--- release r8 mapping ---
+no release r8-mapping-info.txt
+--- giac (native) ---
+no giac-size.txt
+no giac-probe.txt
+--- giac (release) ---
+no release giac-size.txt
+no release giac-probe.txt
+--- plugin ---
+no plugin-test-summary.txt
+no plugin-zip.txt
+--- golden ---
+no golden.json
