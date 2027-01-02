@@ -1,0 +1,4 @@
+zip=missing:native/plugin-math-tools/build/dist/math-tools-1.1.5.zip
+zip=native/plugin-eink-theme/build/dist/eink-theme-1.0.0.zip bytes=2153
+zip=missing:native/plugin-mcp-server/build/dist/mcp-server-1.0.2.zip
+zip=missing:native/plugin-complex-analysis/build/dist/complex-analysis-1.0.0.zip
