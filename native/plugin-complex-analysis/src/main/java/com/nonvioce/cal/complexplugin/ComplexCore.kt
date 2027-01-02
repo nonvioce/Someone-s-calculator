@@ -45,13 +45,18 @@ object ComplexEval {
     }
 }
 
-fun normalizeComplexInput(raw: String): String = raw.trim()
-    .replace('×', '*')
-    .replace('÷', '/')
-    .replace('−', '-')
-    .replace('（', '(')
-    .replace('）', ')')
-    .replace("π", "pi")
+fun normalizeComplexInput(raw: String): String {
+    var s = raw.trim()
+        .replace('×', '*')
+        .replace('÷', '/')
+        .replace('−', '-')
+        .replace('（', '(')
+        .replace('）', ')')
+        .replace("π", "pi")
+    s = Regex("(\\d)\\s*pi(?![A-Za-z])").replace(s) { "${it.groupValues[1]}*pi" }
+    s = Regex("(\\d)\\s*i(?![A-Za-z])").replace(s) { "${it.groupValues[1]}*i" }
+    return s
+}
 
 fun cleanComplexExpr(raw: String, label: String): String {
     val t = normalizeComplexInput(raw)
@@ -252,15 +257,13 @@ fun solveComplexRoots(expr: String): List<String>? {
     val lower = out.lowercase()
     if (lower.contains("rootof") || lower.contains("root_of") || lower.contains("_root")) return null
     var t = out.trim()
-    if (t.startsWith("list[")) t = t.substring(5)
-    if (t.startsWith("[") && t.endsWith("]")) t = t.substring(1, t.length - 1)
-    if (t.startsWith("{") && t.endsWith("}")) t = t.substring(1, t.length - 1)
-    if (t.isBlank()) return null
-    var wrapped = t
-    if (!(out.trim().startsWith("[") || out.trim().startsWith("{") || out.trim().startsWith("list["))) {
-        wrapped = t
+    when {
+        t.startsWith("list[") && t.endsWith("]") -> t = t.substring(5, t.length - 1)
+        t.startsWith("[") && t.endsWith("]") -> t = t.substring(1, t.length - 1)
+        t.startsWith("{") && t.endsWith("}") -> t = t.substring(1, t.length - 1)
     }
-    val parts = splitTopLevel(wrapped).map { it.trim() }.filter { it.isNotEmpty() }
+    if (t.isBlank()) return null
+    val parts = splitTopLevel(t).map { it.trim() }.filter { it.isNotEmpty() }
     if (parts.isEmpty()) return null
     if (parts.any { it.contains("z") || it.contains("rootof", true) || it.contains("integrate(") }) return null
     return parts
@@ -361,6 +364,18 @@ private fun residueTheoremCircle(f: String, circle: Contour.Circle, digits: Int)
     return exact
 }
 
+private val TRANSCENDENTAL_FN = Regex(
+    "(?i)(exp|sin|cos|tan|log|ln|sqrt|asin|acos|atan|sinh|cosh|tanh|sec|csc|cot|gamma|erf|abs|conj|arg|re\\s*\\(|im\\s*\\()",
+)
+
+/** 只对多项式/有理式尝试符号参数化积分，避免复杂超越函数让 Giac 符号积分长时间不返回。 */
+private fun canTryExactParametric(f: String): Boolean {
+    if (TRANSCENDENTAL_FN.containsMatchIn(f)) return false
+    if (Regex("\\^\\s*\\(?\\s*-?\\d+(?:\\.\\d+)?\\s*/").containsMatchIn(f)) return false
+    if (Regex("\\^\\s*\\d*\\.\\d+").containsMatchIn(f)) return false
+    return true
+}
+
 fun computeIntegral(fRaw: String, contour: Contour, digits: Int): IntegralOutcome {
     val f = cleanComplexExpr(fRaw, "f(z)")
     if (contour is Contour.Circle) {
@@ -371,12 +386,13 @@ fun computeIntegral(fRaw: String, contour: Contour, digits: Int): IntegralOutcom
                 return IntegralOutcome(exact, approx, "留数定理（2πi·ΣRes）")
             }
         }
-    }
-    val exact = exactParametricIntegral(f, contour)
-    if (exact != null) {
-        val approx = approxText(exact, digits)
-        if (approx != null) {
-            return IntegralOutcome(exact, approx, "参数化积分（精确 + evalf）")
+    } else if (canTryExactParametric(f)) {
+        val exact = exactParametricIntegral(f, contour)
+        if (exact != null) {
+            val approx = approxText(exact, digits)
+            if (approx != null) {
+                return IntegralOutcome(exact, approx, "参数化积分（精确 + evalf）")
+            }
         }
     }
     val num = numericIntegral(f, contour, digits)

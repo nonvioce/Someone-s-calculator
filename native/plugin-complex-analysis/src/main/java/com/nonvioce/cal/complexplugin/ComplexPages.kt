@@ -24,7 +24,7 @@ private fun resultText(
 }
 
 /** 页面 1：复积分。 */
-class ComplexIntegralPageView(hostContext: Context) :
+internal class ComplexIntegralPageView(hostContext: Context) :
     ComplexPageScaffold(
         hostContext,
         "复积分",
@@ -117,7 +117,7 @@ class ComplexIntegralPageView(hostContext: Context) :
 }
 
 /** 页面 2：留数。 */
-class ComplexResiduePageView(hostContext: Context) :
+internal class ComplexResiduePageView(hostContext: Context) :
     ComplexPageScaffold(
         hostContext,
         "留数",
@@ -228,7 +228,7 @@ class ComplexResiduePageView(hostContext: Context) :
 }
 
 /** 页面 3：围道与奇点分布图。 */
-class ComplexPlanePageView(hostContext: Context) :
+internal class ComplexPlanePageView(hostContext: Context) :
     ComplexPageScaffold(
         hostContext,
         "围道与奇点分布图",
