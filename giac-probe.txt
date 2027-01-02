@@ -1,0 +1,59 @@
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so classpath_entries=114
+    GIAC_PROBE limit (z-i)/(z^2+1) at i (231ms) :: limit((z-i)/(z^2+1), z, i) => 1/(2*i)
+    GIAC_PROBE limit (z-1)^2*(1/(z-1)^2) (180ms) :: limit((z-1)^2*(1/(z-1)^2), z, 1) => 1
+    GIAC_PROBE limit sin(z)/z at 0 (202ms) :: limit(sin(z)/z, z, 0) => 1
+    GIAC_PROBE limit z^2/(z^2+1) at i (206ms) :: limit(z^2/(z^2+1), z, i) => infinity
+    GIAC_PROBE limit 1/(z-1)^2 at 1 (207ms) :: limit((1/(z-1)^2), z, 1) => +infinity
+    GIAC_PROBE evalbool abs (232ms) :: abs(1+i)<2 => true
+    GIAC_PROBE evalf abs diff inside (204ms) :: evalf(abs((i)-(0))-abs(2), 12) => -1.0
+    GIAC_PROBE evalf pi*i/2 (210ms) :: evalf(pi*i/2, 12) => 1.57079632679*i
+    GIAC_PROBE evalf 2pii*(-i/2) (215ms) :: evalf(2*pi*i*(-i/2), 12) => 3.14159265359
+    GIAC_PROBE evalf 2pii*(1/24) (229ms) :: evalf(2*pi*i*(1/24), 12) => 0.261799387799*i
+    GIAC_PROBE evalf coord i (162ms) :: evalf([re((i)), im((i))], 12) => [0.0,1.0]
+    GIAC_PROBE evalf coord -i (229ms) :: evalf([re((-i)), im((-i))], 12) => [0.0,-1.0]
+    GIAC_PROBE complex scatter (145ms) :: evalf(piecewise(1, 1), 12) => 1.0
+    GIAC_PROBE solve z^2+1=0 (78ms) :: solve(z^2+1=0, z) => []
+    GIAC_PROBE solve z^2+1 (89ms) :: solve(z^2+1, z) => []
+    GIAC_PROBE solve z^5=0 (84ms) :: solve(z^5=0, z) => list[0]
+    GIAC_PROBE solve z^2+2z+5=0 (85ms) :: solve(z^2+2*z+5=0, z) => []
+    GIAC_PROBE solve (z-1)^2(z+2)=0 (78ms) :: solve((z-1)^2*(z+2)=0, z) => list[-2,1]
+    GIAC_PROBE denom 1/(z^2+1) (69ms) :: denom(1/(z^2+1)) => z^2+1
+    GIAC_PROBE denom exp(z)/z^5 (105ms) :: denom(exp(z)/z^5) => z^5
+    GIAC_PROBE denom tan(z) (88ms) :: denom(tan(z)) => 1
+    GIAC_PROBE numer 1/(z^2+1) (88ms) :: numer(1/(z^2+1)) => 1
+    GIAC_PROBE numer exp(z)/z^5 (88ms) :: numer(exp(z)/z^5) => exp(z)
+    GIAC_PROBE numer tan(z) (77ms) :: numer(tan(z)) => tan(z)
+    GIAC_PROBE numer (z^2-1)/(z^2+1) (87ms) :: numer((z^2-1)/(z^2+1)) => z^2-1
+    GIAC_PROBE denom sin(z)/z (84ms) :: denom(sin(z)/z) => z
+    GIAC_PROBE factor z^2+1 (83ms) :: factor(z^2+1) => z^2+1
+    GIAC_PROBE residue theorem full |z|=2 (86ms) :: 2*pi*i*(residue(1/(z^2+1), z, i)+residue(1/(z^2+1), z, -i)) => 0
+    GIAC_PROBE evalf residue theorem full |z|=2 (81ms) :: evalf(2*pi*i*(residue(1/(z^2+1), z, i)+residue(1/(z^2+1), z, -i)), 12) => 0.0
+    GIAC_PROBE residue theorem single pole i (77ms) :: 2*pi*i*residue(1/(z^2+1), z, i) => 2*pi*i/(2*i)
+    GIAC_PROBE evalf residue theorem single pole i (87ms) :: evalf(2*pi*i*residue(1/(z^2+1), z, i), 12) => 3.14159265359
+    GIAC_PROBE 2*pi*i*sum residue k=1..1 (75ms) :: evalf(2*pi*i*sum(residue(1/(z^2+1), z, k*i), k=1..1), 12) => 3.14159265359
+    GIAC_PROBE sum 0..1 of subst (87ms) :: evalf(sum(subst(1/(z^2+1), z, k), k=0..1), 12) => 1.5
+    GIAC_PROBE symbolic sum simpson n=16 R=2 (220ms) :: evalf(sum(subst(1/((2*exp(i*t))^2+1)*(2*i*exp(i*t)), t, k*2*pi/16), k=0..15)*2*pi/16, 12) => 1.72331258098e-13-2.97922131676e-13*i
+    GIAC_PROBE concrete simpson n=16 |z|=2 (84ms) :: evalf(((((2*pi))-((0)))/16)/3*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(0)*((((2*pi))-((0)))/16)), 15)+evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(16)*((((2*pi))-((0)))/16)), 15)+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(1)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(3)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(5)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(7)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(9)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(11)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(13)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(15)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(2)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(4)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(6)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(8)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(10)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(12)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((0)+(2)*exp(i*t)))*(i*(2)*exp(i*t))), t, (0)+(14)*((((2*pi))-((0)))/16)), 15))), 15) => -0.104636054940259e-14+0.697573699601726e-15*i
+    GIAC_PROBE concrete simpson n=16 |z-i|=1 (81ms) :: evalf(((((2*pi))-((0)))/16)/3*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(0)*((((2*pi))-((0)))/16)), 15)+evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(16)*((((2*pi))-((0)))/16)), 15)+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(1)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(3)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(5)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(7)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(9)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(11)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(13)*((((2*pi))-((0)))/16)), 15))+4*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(15)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(2)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(4)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(6)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(8)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(10)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(12)*((((2*pi))-((0)))/16)), 15))+2*(evalf(subst((subst((1/(z^2+1)), z, ((i)+(1)*exp(i*t)))*(i*(1)*exp(i*t))), t, (0)+(14)*((((2*pi))-((0)))/16)), 15))), 15) => 3.13754991336773-0.244150794860604e-14*i
+    GIAC_PROBE residue 1/(z^2+1) at i (110ms) :: residue(1/(z^2+1), z, i) => 1/(2*i)
+    GIAC_PROBE evalf residue 1/(z^2+1) at i (88ms) :: evalf(residue(1/(z^2+1), z, i), 12) => -0.5*i
+    GIAC_PROBE residue exp(z)/z^5 at 0 (79ms) :: residue(exp(z)/z^5, z, 0) => 1/24
+    GIAC_PROBE evalf residue exp(z)/z^5 at 0 (82ms) :: evalf(residue(exp(z)/z^5, z, 0), 12) => 0.0416666666667
+    GIAC_PROBE residue 1/(z-1)^2 at 1 (88ms) :: residue(1/(z-1)^2, z, 1) => 0
+    GIAC_PROBE residue sin(z)/z at 0 (87ms) :: residue(sin(z)/z, z, 0) => 0
+    GIAC_PROBE residue 1/(z(z-1)) at 0 (106ms) :: residue(1/(z*(z-1)), z, 0) => -1
+    GIAC_PROBE residue 1/(z(z-1)) at 1 (71ms) :: residue(1/(z*(z-1)), z, 1) => 1
+    GIAC_PROBE residue exp(z)/(z-1) at 1 (77ms) :: residue(exp(z)/(z-1), z, 1) => exp(1)
+    GIAC_PROBE residue 1/(z^2+1) at 0 (91ms) :: residue(1/(z^2+1), z, 0) => 0
+    GIAC_PROBE residue 1/(z^2+1) at 2i (91ms) :: residue(1/(z^2+1), z, 2*i) => 1/(4*i)
+    GIAC_PROBE residue 1/z^2 at 0 (82ms) :: residue(1/z^2, z, 0) => 0
+    GIAC_PROBE loaded=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/test/resources/native/linux-x86_64/libgiac_jni.so
+    GIAC_PROBE limit(sin(x)/x, x, 0) = 1
+    GIAC_PROBE laplace(e^(a*t), t, s) = -1/(a-s)
+    GIAC_PROBE integrate(x^2, x) = x^3/3
+    GIAC_PROBE solve(x^2-1=0, x) = list[-1,1]
+    GIAC_PROBE solve(x^2-1, x) = list[-1,1]
+    GIAC_PROBE latex(x^2-1) = x^{2}-1
+    GIAC_PROBE diff(x^3, x) = 3*x^2
+    GIAC_PROBE probe_x := 5 = 5
+    GIAC_PROBE probe_x+1 = 6

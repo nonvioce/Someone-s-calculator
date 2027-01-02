@@ -1,0 +1,5 @@
+[giac] source=/home/runner/.cache/giac-probe/src/giac-e6a23b066e3469e3b67e7288758dad65c84531f6 commit=e6a23b066e3469e3b67e7288758dad65c84531f6 sha256=e15ed252fbf65a4e071235d569aa48cacc442dbf237e30c775c1e64bc8fc3302
+[giac] object cache hit: /home/runner/.cache/giac-probe/build-android-arm64
+[giac] ndk=27.0.12077973 api=24 abi=arm64-v8a so=/home/runner/work/Someone-s-calculator/Someone-s-calculator/native/app/src/main/jniLibs/arm64-v8a/libgiac_jni.so
+[giac] compile_seconds=0 link_seconds=38 bytes=10984432
+[giac] sections: .note.android.ident=152 .dynsym=4320 .gnu.version=360 .gnu.version_r=96 .gnu.hash=80 .dynstr=1940 .rela.dyn=334488 .rela.plt=3960 .rodata=609848 .gcc_except_table=1066956 .eh_frame_hdr=306916 .eh_frame=1007220 .text=7476332 .plt=2672 .data.rel.ro=159952 .fini_array=16 .init_array=328 .dynamic=416 .got=2560 .got.plt=1344 .relro_padding=760 .data=1504 .bss=3316800 .comment=387 
