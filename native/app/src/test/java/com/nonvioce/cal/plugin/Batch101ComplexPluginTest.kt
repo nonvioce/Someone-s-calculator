@@ -145,19 +145,19 @@ class Batch101ComplexPluginTest {
     fun residueClassicValues() {
         val r1 = computeResidue("1/(z^2+1)", "i", 12)
         assertComplex(r1.exact, 0.0, -0.5, label = "Res 1/(z^2+1) at i")
-        assertTrue(r1.kind != null && r1.kind.contains("极点"))
+        assertTrue(r1.kind?.contains("极点") == true)
 
         val r2 = computeResidue("exp(z)/z^5", "0", 12)
         assertComplex(r2.exact, 1.0 / 24.0, 0.0, label = "Res exp(z)/z^5 at 0")
-        assertTrue(r2.kind != null && r2.kind.contains("极点"))
+        assertTrue(r2.kind?.contains("极点") == true)
 
         val r3 = computeResidue("1/(z-1)^2", "1", 12)
         assertComplex(r3.exact, 0.0, 0.0, label = "Res 1/(z-1)^2 at 1")
-        assertTrue(r3.kind != null && r3.kind.contains("极点"))
+        assertTrue(r3.kind?.contains("极点") == true)
 
         val r4 = computeResidue("sin(z)/z", "0", 12)
         assertComplex(r4.exact, 1.0, 0.0, label = "Res sin(z)/z at 0")
-        assertTrue(r4.kind != null && r4.kind.contains("可去"))
+        assertTrue(r4.kind?.contains("可去") == true)
 
         val r5 = computeResidue("1/(z*(z-1))", "0", 12)
         assertComplex(r5.exact, -1.0, 0.0, label = "Res 1/(z(z-1)) at 0")
