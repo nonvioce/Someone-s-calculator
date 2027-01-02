@@ -70,12 +70,7 @@ class ComplexAnalysisProbeTest {
 
     @Test
     fun integrateProbe() {
-        probe("int exp(it) 0..2pi", "integrate(exp(i*t), t, 0, 2*pi)")
         probeEvalf("int exp(it) 0..2pi", "integrate(exp(i*t), t, 0, 2*pi)")
-        probe("int t real", "integrate(t, t, 0, 1)")
-        probe("int i*t", "integrate(i*t, t, 0, 1)")
-        probe("int segment z 0..1+i", "integrate((t*(1+i))*(1+i), t, 0, 1)")
-        probe("int segment z^2 0..i", "integrate((i*t)^2*i, t, 0, 1)")
         probe("evalf subst complex", "evalf(subst(1/(2*exp(i*t)+1), t, 1.0), 12)")
         probe("re exp(it)", "re(exp(i*t))")
         probe("im exp(it)", "im(exp(i*t))")
@@ -123,7 +118,6 @@ class ComplexAnalysisProbeTest {
         probe("limit (z-i)/(z^2+1) at i", "limit((z-i)/(z^2+1), z, i)")
         probe("limit (z-1)^2*(1/(z-1)^2)", "limit((z-1)^2*(1/(z-1)^2), z, 1)")
         probe("limit sin(z)/z at 0", "limit(sin(z)/z, z, 0)")
-        probe("limit exp(1/z) at 0", "limit(exp(1/z), z, 0)")
         probe("limit z^2/(z^2+1) at i", "limit(z^2/(z^2+1), z, i)")
         probe("evalbool abs", "abs(1+i)<2")
         probe("evalb abs", "evalb(abs(1+i)<2)")

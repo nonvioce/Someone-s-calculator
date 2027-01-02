@@ -364,18 +364,6 @@ private fun residueTheoremCircle(f: String, circle: Contour.Circle, digits: Int)
     return exact
 }
 
-private val TRANSCENDENTAL_FN = Regex(
-    "(?i)(exp|sin|cos|tan|log|ln|sqrt|asin|acos|atan|sinh|cosh|tanh|sec|csc|cot|gamma|erf|abs|conj|arg|re\\s*\\(|im\\s*\\()",
-)
-
-/** 只对多项式/有理式尝试符号参数化积分，避免复杂超越函数让 Giac 符号积分长时间不返回。 */
-private fun canTryExactParametric(f: String): Boolean {
-    if (TRANSCENDENTAL_FN.containsMatchIn(f)) return false
-    if (Regex("\\^\\s*\\(?\\s*-?\\d+(?:\\.\\d+)?\\s*/").containsMatchIn(f)) return false
-    if (Regex("\\^\\s*\\d*\\.\\d+").containsMatchIn(f)) return false
-    return true
-}
-
 fun computeIntegral(fRaw: String, contour: Contour, digits: Int): IntegralOutcome {
     val f = cleanComplexExpr(fRaw, "f(z)")
     if (contour is Contour.Circle) {
@@ -386,15 +374,8 @@ fun computeIntegral(fRaw: String, contour: Contour, digits: Int): IntegralOutcom
                 return IntegralOutcome(exact, approx, "留数定理（2πi·ΣRes）")
             }
         }
-    } else if (canTryExactParametric(f)) {
-        val exact = exactParametricIntegral(f, contour)
-        if (exact != null) {
-            val approx = approxText(exact, digits)
-            if (approx != null) {
-                return IntegralOutcome(exact, approx, "参数化积分（精确 + evalf）")
-            }
-        }
     }
+    // 符号 integrate 对复值参数被积函数不可靠（实测可能长时间不返回），统一用 Giac 内 Simpson 数值求和。
     val num = numericIntegral(f, contour, digits)
     if (num != null) {
         return IntegralOutcome(null, num, "参数化积分（数值 Simpson 64 段）")

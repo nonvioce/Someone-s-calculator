@@ -263,22 +263,24 @@ class ComplexAnalysisPluginTest {
     }
 
     @Test
-    fun customContourBuildsSubstAndDiffIntegrand() {
+    fun customContourBuildsNumericSimpsonWithDiffIntegrand() {
         val calls = mutableListOf<String>()
         stubEval { expr ->
             calls.add(expr)
             when {
-                expr.startsWith("integrate(") -> "2*i*pi"
                 expr.startsWith("evalf(") -> "6.2831853072*i"
                 else -> "ERROR: unexpected $expr"
             }
         }
         val out = computeIntegral("1/(z^2+1)", Contour.Custom("exp(i*t)", "0", "2*pi"), 10)
-        assertEquals("2*i*pi", out.exact)
-        val integrateCall = calls.first { it.startsWith("integrate(") }
-        assertTrue(integrateCall.contains("subst((1/(z^2+1)), z, ((exp(i*t)))"))
-        assertTrue(integrateCall.contains("diff((exp(i*t)), t)"))
-        assertTrue(integrateCall.contains("2*pi"))
+        assertNull(out.exact)
+        assertTrue(out.method.contains("数值"))
+        assertEquals("6.2831853072*i", out.approx)
+        val simpsonCall = calls.first { it.startsWith("evalf(") }
+        assertTrue(simpsonCall.contains("subst((1/(z^2+1)), z, ((exp(i*t)))"))
+        assertTrue(simpsonCall.contains("diff((exp(i*t)), t)"))
+        assertTrue(simpsonCall.contains("2*pi"))
+        assertTrue(simpsonCall.contains("sum(subst("))
     }
 
     @Test
